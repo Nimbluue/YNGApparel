@@ -1,10 +1,12 @@
 import {
+  CANCEL_REQUEST_STATUS,
   FULFILLMENT_LABELS,
   FULFILLMENT_TYPE,
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
   PRODUCTION_STATUS_LABELS,
   getFulfillmentLabel,
+  type CancelRequestStatus,
   type FulfillmentType,
   type PaymentStatus,
   type ProductionStatus,
@@ -53,6 +55,7 @@ export default function AdminOrders() {
   const [statusFilter, setStatusFilter] = useState<ProductionStatus | ''>('');
   const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | ''>('');
   const [fulfillmentFilter, setFulfillmentFilter] = useState<FulfillmentType | ''>('');
+  const [cancelRequestFilter, setCancelRequestFilter] = useState<CancelRequestStatus | ''>('');
   const [page, setPage] = useState(1);
 
   useEffect(() => {
@@ -67,6 +70,7 @@ export default function AdminOrders() {
     status: statusFilter || undefined,
     paymentStatus: paymentFilter || undefined,
     fulfillmentType: fulfillmentFilter || undefined,
+    cancelRequest: cancelRequestFilter || undefined,
     search: debouncedSearch || undefined,
     page,
     limit: PAGE_LIMIT,
@@ -78,7 +82,7 @@ export default function AdminOrders() {
   });
 
   const hasActiveFilter = Boolean(
-    searchInput.trim() || statusFilter || paymentFilter || fulfillmentFilter
+    searchInput.trim() || statusFilter || paymentFilter || fulfillmentFilter || cancelRequestFilter
   );
 
   function handleResetFilters() {
@@ -87,6 +91,7 @@ export default function AdminOrders() {
     setStatusFilter('');
     setPaymentFilter('');
     setFulfillmentFilter('');
+    setCancelRequestFilter('');
     setPage(1);
   }
 
@@ -209,6 +214,35 @@ export default function AdminOrders() {
             </Button>
           </div>
         </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+          <span className="text-xs font-medium text-muted">Filter Cepat:</span>
+          <button
+            type="button"
+            aria-pressed={cancelRequestFilter === CANCEL_REQUEST_STATUS.PENDING}
+            onClick={() => {
+              setCancelRequestFilter((prev) =>
+                prev === CANCEL_REQUEST_STATUS.PENDING ? '' : CANCEL_REQUEST_STATUS.PENDING
+              );
+              setPage(1);
+            }}
+            className={`inline-flex min-h-[36px] items-center gap-2 rounded-sm border px-3 py-1.5 font-display text-xs font-semibold transition-colors ${
+              cancelRequestFilter === CANCEL_REQUEST_STATUS.PENDING
+                ? 'border-amber-500 bg-amber-50 text-amber-900'
+                : 'border-line bg-white text-ink hover:border-ink hover:bg-[#FAFAFA]'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`inline-block h-1.5 w-1.5 rounded-full ${
+                cancelRequestFilter === CANCEL_REQUEST_STATUS.PENDING
+                  ? 'bg-status-warn'
+                  : 'bg-status-err'
+              }`}
+            />
+            <span>Pengajuan Batal</span>
+          </button>
+        </div>
       </section>
 
       {ordersQuery.isLoading ? (
@@ -292,6 +326,11 @@ export default function AdminOrders() {
                       Bukti Pending
                     </Badge>
                   ) : null}
+                  {order.cancelRequestStatus === CANCEL_REQUEST_STATUS.PENDING ? (
+                    <Badge variant="err" dot>
+                      Pengajuan Batal
+                    </Badge>
+                  ) : null}
                 </div>
 
                 <div className="mt-3 flex items-end justify-between gap-3 border-t border-line pt-3">
@@ -365,6 +404,11 @@ export default function AdminOrders() {
                             fulfillmentType={order.fulfillmentType}
                           />
                           <DesignBadge status={order.designStatus} />
+                          {order.cancelRequestStatus === CANCEL_REQUEST_STATUS.PENDING ? (
+                            <Badge variant="err" dot>
+                              Pengajuan Batal
+                            </Badge>
+                          ) : null}
                         </div>
                       </td>
                       <td className="px-4 py-4 align-top">

@@ -13,6 +13,7 @@ import {
   type ProductionStatus,
   type PublicPaymentAccountDto,
   type Rupiah,
+  type TrackerCancelOrderResponseDto,
   type TrackerOrderDto,
   type TrackerProductionStageDto,
   type TrackerStageKey,
@@ -24,6 +25,8 @@ import { AppError } from '../middleware/errorHandler.js';
 import catalogModel, { type CatalogRepository } from '../models/catalogModel.js';
 import type { PaymentAccountRow } from '../models/masterModel.js';
 import orderModel, {
+  evaluateCancellationEligibility,
+  mapOrderCancelRequest,
   type OrderDetailRecord,
   type OrderPaymentRow,
   type OrderStatusHistoryRow,
@@ -54,10 +57,12 @@ const GENERIC_PROOF_ACCESS_ERROR_MESSAGE = 'Pesanan atau tagihan pembayaran tida
 export interface TrackerServiceDeps {
   trackerRepo?: TrackerRepository;
   catalogRepo?: Pick<CatalogRepository, 'listActivePaymentAccounts'>;
-  orderService?: Pick<OrderService, 'uploadPaymentProof'>;
+  orderService?: Pick<OrderService, 'uploadPaymentProof' | 'cancelOrderByTracker'>;
   getSignedUrl?: typeof storageService.getSignedUrl;
   getPublicCatalogUrl?: (filePath: string | null) => string | null;
 }
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function toIsoString(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
@@ -302,6 +307,10 @@ export function createTrackerService(deps: TrackerServiceDeps = {}) {
       payments,
       statusHistory,
     });
+    const cancelEvaluation = evaluateCancellationEligibility({
+      productionStatus: order.production_status,
+      payments,
+    });
 
     return {
       transactionUuid: order.transaction_uuid,
@@ -340,6 +349,8 @@ export function createTrackerService(deps: TrackerServiceDeps = {}) {
       cancelledReason: order.cancelled_reason,
       cancelledAt: toNullableIsoString(order.cancelled_at),
       completedAt: toNullableIsoString(order.completed_at),
+      cancelRequest: mapOrderCancelRequest(order),
+      cancellationEligibility: cancelEvaluation.eligibility,
       createdAt: toIsoString(order.created_at),
       updatedAt: toIsoString(order.updated_at),
       stages,
@@ -457,6 +468,90 @@ export function createTrackerService(deps: TrackerServiceDeps = {}) {
         paymentAccountId: input.paymentAccountId,
         buffer: input.buffer,
       });
+    },
+
+    async cancelOrderViaTracker(input: {
+      identifier: string;
+      reason: string;
+      refundInfo: string | null;
+      code?: string | null;
+      whatsappLast4?: string | null;
+    }): Promise<TrackerCancelOrderResponseDto> {
+      const trimmedIdentifier = input.identifier.trim();
+      let transactionUuid: string;
+
+      if (UUID_REGEX.test(trimmedIdentifier)) {
+        const hasCode = typeof input.code === 'string' && input.code.trim().length > 0;
+        const hasWaLast4 =
+          typeof input.whatsappLast4 === 'string' && input.whatsappLast4.trim().length > 0;
+
+        if (hasCode || hasWaLast4) {
+          if (!hasCode || !hasWaLast4) {
+            throw new AppError(GENERIC_LOOKUP_ERROR_MESSAGE, 404);
+          }
+          const normalizedCode = normalizeTrackerOrderCode(input.code!);
+          const record = normalizedCode
+            ? await trackerRepo.findOrderDetailByUuid(trimmedIdentifier)
+            : null;
+          if (!record || !normalizedCode) {
+            throw new AppError(GENERIC_LOOKUP_ERROR_MESSAGE, 404);
+          }
+
+          const expectedLast4 = extractLast4Digits(record.order.customer_whatsapp);
+          const codeMatches = constantTimeEquals(
+            record.order.order_code.toUpperCase(),
+            normalizedCode
+          );
+          const waMatches =
+            expectedLast4 !== null &&
+            constantTimeEquals(expectedLast4, input.whatsappLast4!.trim());
+          if (!codeMatches || !waMatches) {
+            throw new AppError(GENERIC_LOOKUP_ERROR_MESSAGE, 404);
+          }
+        }
+        transactionUuid = trimmedIdentifier;
+      } else {
+        const normalizedCode = normalizeTrackerOrderCode(trimmedIdentifier);
+        if (!normalizedCode) {
+          throw new AppError(GENERIC_LOOKUP_ERROR_MESSAGE, 404);
+        }
+
+        const trimmedLast4 = input.whatsappLast4?.trim() ?? '';
+        if (!/^[0-9]{4}$/.test(trimmedLast4)) {
+          throw new AppError(
+            '4 digit terakhir nomor WhatsApp wajib diisi untuk memverifikasi pesanan.',
+            400
+          );
+        }
+
+        const record = await trackerRepo.findOrderDetailByOrderCode(normalizedCode);
+        if (!record) {
+          throw new AppError(GENERIC_LOOKUP_ERROR_MESSAGE, 404);
+        }
+
+        const expectedLast4 = extractLast4Digits(record.order.customer_whatsapp);
+        if (!expectedLast4 || !constantTimeEquals(expectedLast4, trimmedLast4)) {
+          throw new AppError(GENERIC_LOOKUP_ERROR_MESSAGE, 404);
+        }
+
+        transactionUuid = record.order.transaction_uuid;
+      }
+
+      const result = await orderSvc.cancelOrderByTracker({
+        transactionUuid,
+        reason: input.reason,
+        refundInfo: input.refundInfo,
+      });
+
+      const updatedRecord = await trackerRepo.findOrderDetailByUuid(result.transactionUuid);
+      if (!updatedRecord) {
+        throw new AppError('Pesanan tidak ditemukan.', 404);
+      }
+
+      return {
+        action: result.action,
+        order: await mapRecordToTrackerDto(updatedRecord),
+      };
     },
   };
 }

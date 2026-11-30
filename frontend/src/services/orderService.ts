@@ -3,6 +3,8 @@ import {
   PRODUCTION_STATUS,
   type ApiSuccessResponse,
   type CreateOrderRequestDto,
+  type CustomerCancelOrderRequestDto,
+  type CustomerCancelOrderResponseDto,
   type FulfillmentType,
   type OrderDetailDto,
   type OrderSummaryDto,
@@ -189,6 +191,20 @@ export async function uploadPaymentProof(input: {
         'Content-Type': 'multipart/form-data',
       },
     }
+  );
+  return response.data.data;
+}
+
+/**
+ * Membatalkan atau mengajukan pembatalan pesanan dari sisi pelanggan (`POST /api/orders/:uuid/cancel`).
+ */
+export async function cancelMyOrder(
+  transactionUuid: string,
+  payload: CustomerCancelOrderRequestDto
+): Promise<CustomerCancelOrderResponseDto> {
+  const response = await api.post<ApiSuccessResponse<CustomerCancelOrderResponseDto>>(
+    `/orders/${encodeURIComponent(transactionUuid)}/cancel`,
+    payload
   );
   return response.data.data;
 }

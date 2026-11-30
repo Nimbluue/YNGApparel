@@ -1,4 +1,5 @@
 import {
+  CANCEL_REQUEST_STATUS,
   COURIERS,
   DESIGN_STATUS,
   FULFILLMENT_LABELS,
@@ -13,6 +14,7 @@ import {
   type ProductionStatus,
 } from '@yng/shared';
 import { useMutation } from '@tanstack/react-query';
+import { Copy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../ui/Button';
 import { Input, Textarea } from '../ui/Input';
@@ -21,6 +23,7 @@ import { Select } from '../ui/Select';
 import { useToast } from '../ui/toastContext';
 import {
   cancelAdminOrder,
+  rejectAdminOrderCancelRequest,
   reviewAdminOrderDesign,
   transitionAdminOrderStatus,
   updateAdminOrderAddress,
@@ -29,6 +32,7 @@ import {
   updateAdminOrderShipment,
   updateAdminOrderShippingCost,
 } from '../../services/adminOrderService';
+import { formatWibDateTime } from '../../services/orderService';
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah } from '../../utils/formatRupiah';
 import { openWaLink } from '../../utils/whatsapp';
@@ -102,11 +106,15 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
   const [editPostalCode, setEditPostalCode] = useState(order.postalCode ?? '');
   const [editFullAddress, setEditFullAddress] = useState(order.fullAddress ?? '');
 
-  // Modal pembatalan + refund
+  // Modal pembatalan + refund & penolakan pengajuan batal
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [refundAmountInput, setRefundAmountInput] = useState('0');
   const [cancelFormError, setCancelFormError] = useState<string | null>(null);
+
+  const [rejectCancelModalOpen, setRejectCancelModalOpen] = useState(false);
+  const [rejectCancelNote, setRejectCancelNote] = useState('');
+  const [rejectCancelFormError, setRejectCancelFormError] = useState<string | null>(null);
 
   const totalVerifiedPaid = useMemo(() => getTotalVerifiedPaid(order), [order]);
   const waTemplates = useMemo(
@@ -202,6 +210,22 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
     },
   });
 
+  const rejectCancelMutation = useMutation({
+    mutationFn: (adminNote: string) =>
+      rejectAdminOrderCancelRequest(order.transactionUuid, { adminNote }),
+    onSuccess: async (updated) => {
+      setRejectCancelModalOpen(false);
+      setRejectCancelNote('');
+      setRejectCancelFormError(null);
+      await handleMutationSuccess(updated, 'Pengajuan pembatalan pelanggan ditolak.');
+    },
+    onError: (err) => {
+      const parsed = extractApiError(err, 'Gagal menolak pengajuan pembatalan.');
+      setRejectCancelFormError(parsed.message);
+      toast(parsed.message, 'err', { details: parsed.details });
+    },
+  });
+
   function handleTransitionSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!effectiveNextOption || !effectiveNextOption.enabled) return;
@@ -291,11 +315,36 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
     });
   }
 
-  function handleOpenCancelModal() {
-    setCancelReason('');
+  function handleOpenCancelModal(prefillReason = '') {
+    setCancelReason(prefillReason);
     setRefundAmountInput(String(totalVerifiedPaid));
     setCancelFormError(null);
     setCancelModalOpen(true);
+  }
+
+  function handleOpenRejectCancelModal() {
+    setRejectCancelNote('');
+    setRejectCancelFormError(null);
+    setRejectCancelModalOpen(true);
+  }
+
+  function handleConfirmRejectCancel() {
+    const trimmed = rejectCancelNote.trim();
+    if (trimmed.length < 5) {
+      setRejectCancelFormError('Alasan penolakan wajib diisi minimal 5 karakter.');
+      return;
+    }
+    setRejectCancelFormError(null);
+    rejectCancelMutation.mutate(trimmed);
+  }
+
+  async function handleCopyRefundInfo(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Informasi rekening refund disalin.', 'ok');
+    } catch {
+      toast('Gagal menyalin ke clipboard browser.', 'err');
+    }
   }
 
   function handleConfirmCancel() {
@@ -333,6 +382,74 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
 
   return (
     <div className="w-full min-w-0 space-y-5">
+      {/* 0. Panel Prioritas Peninjauan Pengajuan Pembatalan Pelanggan */}
+      {order.cancelRequest.status === CANCEL_REQUEST_STATUS.PENDING && !isTerminal ? (
+        <section className="rounded-sm border border-amber-400 bg-amber-50/60 p-5 space-y-4">
+          <div className="space-y-1">
+            <p className="eyebrow text-status-warn">Tindakan Prioritas</p>
+            <h2 className="font-display text-lg font-semibold text-ink">
+              Pengajuan Pembatalan Pelanggan
+            </h2>
+            {order.cancelRequest.requestedAt ? (
+              <p className="tabular-price text-xs text-muted">
+                Diajukan: {formatWibDateTime(order.cancelRequest.requestedAt)}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="space-y-2.5 rounded-sm border border-amber-200 bg-white p-3.5 text-xs">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                Alasan Pelanggan
+              </p>
+              <p className="mt-0.5 leading-relaxed font-medium text-ink">
+                {order.cancelRequest.reason || '—'}
+              </p>
+            </div>
+
+            {order.cancelRequest.refundInfo ? (
+              <div className="border-t border-line pt-2.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  Info Rekening / E-Wallet Refund
+                </p>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <p className="min-w-0 break-all font-mono text-xs font-semibold text-ink">
+                    {order.cancelRequest.refundInfo}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyRefundInfo(order.cancelRequest.refundInfo ?? '')}
+                    className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-sm border border-line-strong bg-[#FAFAFA] px-2.5 text-[11px] font-semibold text-ink hover:border-ink"
+                  >
+                    <Copy size={12} strokeWidth={1.5} aria-hidden="true" />
+                    <span>Salin</span>
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Button
+              type="button"
+              variant="danger"
+              size="sm"
+              onClick={() => handleOpenCancelModal(order.cancelRequest.reason ?? '')}
+            >
+              Setujui &amp; Proses Batal
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={handleOpenRejectCancelModal}
+            >
+              Tolak Pengajuan
+            </Button>
+          </div>
+        </section>
+      ) : null}
+
       {/* 1. Panel Transisi Status Produksi */}
       <section className="rounded-2xl border border-line bg-white p-5">
         <p className="eyebrow">Alur Produksi</p>
@@ -779,7 +896,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
             variant="danger"
             size="sm"
             className="mt-4 w-full"
-            onClick={handleOpenCancelModal}
+            onClick={() => handleOpenCancelModal()}
           >
             Batalkan Pesanan
           </Button>
@@ -847,6 +964,58 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
           {cancelFormError ? (
             <p className="text-xs font-medium text-status-err" role="alert">
               {cancelFormError}
+            </p>
+          ) : null}
+        </div>
+      </Modal>
+
+      <Modal
+        open={rejectCancelModalOpen}
+        onClose={() => {
+          if (!rejectCancelMutation.isPending) setRejectCancelModalOpen(false);
+        }}
+        title={`Tolak Pengajuan Batal #${order.orderCode}`}
+        description="Berikan alasan jelas kepada pelanggan mengapa pengajuan pembatalan ditolak."
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={rejectCancelMutation.isPending}
+              onClick={() => setRejectCancelModalOpen(false)}
+            >
+              Kembali
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              loading={rejectCancelMutation.isPending}
+              onClick={handleConfirmRejectCancel}
+            >
+              Tolak Pengajuan
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-3">
+          <Textarea
+            label="Alasan Penolakan"
+            placeholder="Contoh: Kain sudah dipotong / masuk jadwal sablon"
+            rows={3}
+            value={rejectCancelNote}
+            onChange={(event) => {
+              setRejectCancelNote(event.target.value);
+              if (rejectCancelFormError) setRejectCancelFormError(null);
+            }}
+            hint="Minimal 5 karakter."
+          />
+
+          {rejectCancelFormError ? (
+            <p className="text-xs font-medium text-status-err" role="alert">
+              {rejectCancelFormError}
             </p>
           ) : null}
         </div>

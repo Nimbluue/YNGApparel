@@ -1,4 +1,5 @@
 import {
+  CANCEL_REQUEST_STATUS,
   DESIGN_STATUS,
   FULFILLMENT_TYPE,
   PAYMENT_SCHEME,
@@ -6,6 +7,7 @@ import {
   PAYMENT_STATUS,
   PRINT_POSITION,
   PRODUCTION_STATUS,
+  type CancelRequestStatus,
   type DesignStatus,
   type FulfillmentType,
   type PaymentScheme,
@@ -34,6 +36,13 @@ export const DESIGN_STATUS_LABELS: Readonly<Record<DesignStatus, string>> = {
 export const FULFILLMENT_LABELS: Readonly<Record<FulfillmentType, string>> = {
   [FULFILLMENT_TYPE.SHIP]: 'KIRIM',
   [FULFILLMENT_TYPE.PICKUP]: 'AMBIL DI TEMPAT',
+};
+
+export const CANCEL_REQUEST_STATUS_LABELS: Readonly<Record<CancelRequestStatus, string>> = {
+  [CANCEL_REQUEST_STATUS.NONE]: 'TIDAK ADA',
+  [CANCEL_REQUEST_STATUS.PENDING]: 'PENGAJUAN BATAL',
+  [CANCEL_REQUEST_STATUS.APPROVED]: 'DISETUJUI',
+  [CANCEL_REQUEST_STATUS.REJECTED]: 'DITOLAK',
 };
 
 export const PRINT_POSITION_LABELS: Readonly<Record<PrintPosition, string>> = {

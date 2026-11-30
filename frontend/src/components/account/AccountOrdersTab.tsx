@@ -1,3 +1,4 @@
+import { CANCEL_REQUEST_STATUS } from '@yng/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -9,7 +10,7 @@ import {
   formatLocalizedWibDateTime,
   getLocalizedFulfillmentLabel,
 } from '../../utils/localizedLabels';
-import { PaymentBadge, ProductionBadge } from '../ui/Badge';
+import { Badge, PaymentBadge, ProductionBadge } from '../ui/Badge';
 import { EmptyState } from '../ui/EmptyState';
 import { ErrorState } from '../ui/ErrorState';
 import { CardSkeleton } from '../ui/Skeleton';
@@ -108,6 +109,11 @@ export function AccountOrdersTab() {
                       proofImagePath={order.initialPaymentHasProof ? 'uploaded' : null}
                       locale={locale}
                     />
+                  ) : null}
+                  {order.cancelRequestStatus === CANCEL_REQUEST_STATUS.PENDING ? (
+                    <Badge variant="warn" dot>
+                      {t('cancel.badgePending')}
+                    </Badge>
                   ) : null}
                 </div>
 

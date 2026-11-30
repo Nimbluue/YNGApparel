@@ -2,6 +2,7 @@ import { Router, type RequestHandler } from 'express';
 import {
   createOrderBodySchema,
   createOrderController,
+  customerCancelOrderBodySchema,
   listOrdersQuerySchema,
   orderUuidParamSchema,
   paymentProofParamsSchema,
@@ -54,6 +55,13 @@ export function createOrderRouter(options: OrderRouterOptions = {}): Router {
     paymentProofUploadMiddleware,
     validate({ params: paymentProofParamsSchema, body: uploadProofBodySchema }),
     controller.uploadPaymentProof
+  );
+
+  router.post(
+    '/:uuid/cancel',
+    requireAuthMiddleware,
+    validate({ params: orderUuidParamSchema, body: customerCancelOrderBodySchema }),
+    controller.cancelMyOrder
   );
 
   router.get(

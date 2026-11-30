@@ -1,4 +1,5 @@
 import {
+  CANCEL_REQUEST_STATUS,
   COURIER_CODES,
   DESIGN_STATUS,
   FULFILLMENT_TYPE,
@@ -16,6 +17,7 @@ import {
   type AdminOrderDetailDto,
   type AdminOrderQcPhotoDto,
   type AdminPaymentListItemDto,
+  type AdminRejectCancelRequestDto,
   type AdminRejectPaymentRequestDto,
   type AdminReviewDesignRequestDto,
   type AdminTransitionStatusRequestDto,
@@ -25,6 +27,7 @@ import {
   type AdminUpdateShipmentRequestDto,
   type AdminUpdateShippingCostRequestDto,
   type AdminVerifyPaymentRequestDto,
+  type CancelRequestStatus,
   type CourierCode,
   type DesignStatus,
   type FulfillmentType,
@@ -56,6 +59,13 @@ const PAYMENT_STATUS_VALUES: readonly [PaymentStatus, ...PaymentStatus[]] = [
   PAYMENT_STATUS.PENDING,
   PAYMENT_STATUS.VERIFIED,
   PAYMENT_STATUS.REJECTED,
+];
+
+const CANCEL_REQUEST_STATUS_VALUES: readonly [CancelRequestStatus, ...CancelRequestStatus[]] = [
+  CANCEL_REQUEST_STATUS.NONE,
+  CANCEL_REQUEST_STATUS.PENDING,
+  CANCEL_REQUEST_STATUS.APPROVED,
+  CANCEL_REQUEST_STATUS.REJECTED,
 ];
 
 const DESIGN_STATUS_VALUES: readonly [DesignStatus, ...DesignStatus[]] = [
@@ -125,6 +135,7 @@ export const listAdminOrdersQuerySchema = z
     status: z.enum(PRODUCTION_STATUS_VALUES).optional(),
     paymentStatus: z.enum(PAYMENT_STATUS_VALUES).optional(),
     fulfillmentType: z.enum(FULFILLMENT_VALUES).optional(),
+    cancelRequest: z.enum(CANCEL_REQUEST_STATUS_VALUES).optional(),
     search: z.string().trim().max(100).optional(),
     page: z.coerce.number().int().min(1).max(1000).optional().default(1),
     limit: z.coerce.number().int().min(1).max(50).optional().default(20),
@@ -185,6 +196,16 @@ export const cancelOrderBodySchema: z.ZodType<AdminCancelOrderRequestDto> = z
       .int('Nominal refund harus berupa bilangan bulat rupiah.')
       .min(0, 'Nominal refund tidak boleh negatif.')
       .optional(),
+  })
+  .strict();
+
+export const rejectCancelRequestBodySchema: z.ZodType<AdminRejectCancelRequestDto> = z
+  .object({
+    adminNote: z
+      .string({ required_error: 'Alasan penolakan pengajuan pembatalan wajib diisi.' })
+      .trim()
+      .min(5, 'Alasan penolakan minimal 5 karakter.')
+      .max(500, 'Alasan penolakan maksimal 500 karakter.'),
   })
   .strict();
 
@@ -421,6 +442,7 @@ export function createAdminOrderController(service: AdminOrderService = defaultA
   transitionStatus: RequestHandler;
   reviewDesign: RequestHandler;
   cancelOrder: RequestHandler;
+  rejectCancelRequest: RequestHandler;
   updateDiscount: RequestHandler;
   updateAddress: RequestHandler;
   updateNotes: RequestHandler;
@@ -525,6 +547,22 @@ export function createAdminOrderController(service: AdminOrderService = defaultA
       res.setHeader('Cache-Control', 'no-store');
       return sendSuccess<AdminOrderDetailDto>(res, {
         message: 'Pesanan berhasil dibatalkan.',
+        data: detail,
+      });
+    }),
+
+    rejectCancelRequest: asyncHandler(async (req, res) => {
+      if (!req.user) throw new AppError('Autentikasi admin diperlukan.', 401);
+      const { uuid } = req.params as { uuid: string };
+      const body = req.body as AdminRejectCancelRequestDto;
+      const detail = await service.rejectCancelRequest({
+        transactionUuid: uuid,
+        adminNote: body.adminNote,
+        adminUserId: req.user.id,
+      });
+      res.setHeader('Cache-Control', 'no-store');
+      return sendSuccess<AdminOrderDetailDto>(res, {
+        message: 'Pengajuan pembatalan pelanggan ditolak.',
         data: detail,
       });
     }),

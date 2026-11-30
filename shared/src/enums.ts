@@ -97,3 +97,20 @@ export const COLLECTION_STATUS = {
   ARCHIVED: 'ARCHIVED',
 } as const;
 export type CollectionStatus = (typeof COLLECTION_STATUS)[keyof typeof COLLECTION_STATUS];
+
+export const CANCEL_REQUEST_STATUS = {
+  NONE: 'NONE',
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+} as const;
+export type CancelRequestStatus =
+  (typeof CANCEL_REQUEST_STATUS)[keyof typeof CANCEL_REQUEST_STATUS];
+
+export const CANCELLATION_ELIGIBILITY = {
+  INSTANT: 'INSTANT',
+  REQUEST: 'REQUEST',
+  LOCKED: 'LOCKED',
+} as const;
+export type CancellationEligibility =
+  (typeof CANCELLATION_ELIGIBILITY)[keyof typeof CANCELLATION_ELIGIBILITY];

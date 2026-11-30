@@ -388,6 +388,12 @@ function createTestEnvironment() {
         cancelled_reason: null,
         cancelled_at: null,
         completed_at: null,
+        cancel_request_status: 'NONE',
+        cancel_request_reason: null,
+        cancel_request_refund_info: null,
+        cancel_requested_at: null,
+        cancel_request_resolved_at: null,
+        cancel_request_admin_note: null,
         created_at: createdAt,
         updated_at: createdAt,
       };
@@ -532,6 +538,16 @@ function createTestEnvironment() {
           design_status: o.design_status,
           initial_payment_status: initPay?.status ?? null,
           initial_payment_has_proof: Boolean(initPay?.proof_image_path),
+          has_pending_proof: Boolean(
+            initPay?.status === PAYMENT_STATUS.PENDING && initPay?.proof_image_path
+          ),
+          verified_paid_amount: initPay?.status === PAYMENT_STATUS.VERIFIED ? initPay.amount : 0,
+          cancel_request_status: o.cancel_request_status,
+          cancel_request_reason: o.cancel_request_reason,
+          cancel_request_refund_info: o.cancel_request_refund_info,
+          cancel_requested_at: o.cancel_requested_at,
+          cancel_request_resolved_at: o.cancel_request_resolved_at,
+          cancel_request_admin_note: o.cancel_request_admin_note,
           payment_due_at: o.payment_due_at,
           created_at: o.created_at,
         };
@@ -621,6 +637,10 @@ function createTestEnvironment() {
         payment: { ...payment },
         previousProofPath,
       };
+    },
+
+    async customerCancelOrderAtomic() {
+      throw new Error('Not used in stage3b1 tests');
     },
   };
 

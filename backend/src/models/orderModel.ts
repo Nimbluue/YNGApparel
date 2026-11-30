@@ -1,4 +1,6 @@
 import {
+  CANCEL_REQUEST_STATUS,
+  CANCELLATION_ELIGIBILITY,
   DESIGN_STATUS,
   FULFILLMENT_TYPE,
   ORDER_SOURCE,
@@ -6,9 +8,13 @@ import {
   PAYMENT_STAGE,
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
+  type CancelRequestStatus,
+  type CancellationEligibility,
   type CreateOrderRequestDto,
+  type CustomerCancelAction,
   type DesignStatus,
   type FulfillmentType,
+  type OrderCancelRequestDto,
   type OrderSource,
   type PaymentMethod,
   type PaymentScheme,
@@ -71,6 +77,12 @@ export interface OrderRow {
   cancelled_reason: string | null;
   cancelled_at: Date | string | null;
   completed_at: Date | string | null;
+  cancel_request_status: CancelRequestStatus;
+  cancel_request_reason: string | null;
+  cancel_request_refund_info: string | null;
+  cancel_requested_at: Date | string | null;
+  cancel_request_resolved_at: Date | string | null;
+  cancel_request_admin_note: string | null;
   created_at: Date | string;
   updated_at: Date | string;
 }
@@ -160,6 +172,14 @@ export interface OrderSummaryRow {
   design_status: DesignStatus;
   initial_payment_status: PaymentStatus | null;
   initial_payment_has_proof: boolean;
+  has_pending_proof: boolean;
+  verified_paid_amount: Rupiah;
+  cancel_request_status: CancelRequestStatus;
+  cancel_request_reason: string | null;
+  cancel_request_refund_info: string | null;
+  cancel_requested_at: Date | string | null;
+  cancel_request_resolved_at: Date | string | null;
+  cancel_request_admin_note: string | null;
   payment_due_at: Date | string | null;
   created_at: Date | string;
 }
@@ -213,6 +233,12 @@ export interface OrderRepository {
     payment: OrderPaymentRow;
     previousProofPath: string | null;
   } | null>;
+  customerCancelOrderAtomic(input: {
+    transactionUuid: string;
+    userId?: number;
+    reason: string;
+    refundInfo: string | null;
+  }): Promise<{ action: CustomerCancelAction; transactionUuid: string } | null>;
 }
 
 export interface TrackerRepository {
@@ -225,10 +251,72 @@ export interface TrackerRepository {
 }
 
 const ORDER_COLUMNS =
-  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, province_name, city_name, district_name, postal_code, full_address, total_qty, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, tracking_receipt_number, shipped_at, payment_due_at, cancelled_reason, cancelled_at, completed_at, created_at, updated_at';
+  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, province_name, city_name, district_name, postal_code, full_address, total_qty, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, tracking_receipt_number, shipped_at, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, created_at, updated_at';
 
 const PAYMENT_COLUMNS =
   'id, payment_uuid, order_id, payment_stage, payment_method, payment_account_id, amount, proof_image_path, status, rejection_reason, proof_uploaded_at, verified_at, created_at';
+
+export function resolveCancellationEligibilityFromFlags(input: {
+  productionStatus: ProductionStatus;
+  verifiedPaidAmount: number;
+  hasPendingProof: boolean;
+}): CancellationEligibility {
+  if (input.productionStatus !== PRODUCTION_STATUS.NEW_ORDER) {
+    return CANCELLATION_ELIGIBILITY.LOCKED;
+  }
+  if (input.verifiedPaidAmount > 0 || input.hasPendingProof) {
+    return CANCELLATION_ELIGIBILITY.REQUEST;
+  }
+  return CANCELLATION_ELIGIBILITY.INSTANT;
+}
+
+export function evaluateCancellationEligibility(input: {
+  productionStatus: ProductionStatus;
+  payments: ReadonlyArray<Pick<OrderPaymentRow, 'status' | 'proof_image_path' | 'amount'>>;
+}): {
+  eligibility: CancellationEligibility;
+  verifiedPaidAmount: number;
+  hasPendingProof: boolean;
+} {
+  const verifiedPaidAmount = input.payments
+    .filter((p) => p.status === PAYMENT_STATUS.VERIFIED)
+    .reduce((sum, p) => sum + Math.round(Number(p.amount)), 0);
+  const hasPendingProof = input.payments.some(
+    (p) => p.status === PAYMENT_STATUS.PENDING && p.proof_image_path !== null
+  );
+  const eligibility = resolveCancellationEligibilityFromFlags({
+    productionStatus: input.productionStatus,
+    verifiedPaidAmount,
+    hasPendingProof,
+  });
+  return { eligibility, verifiedPaidAmount, hasPendingProof };
+}
+
+function toNullableIsoTimestamp(value: Date | string | null | undefined): string | null {
+  if (!value) return null;
+  return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
+}
+
+export function mapOrderCancelRequest(
+  row: Pick<
+    OrderRow,
+    | 'cancel_request_status'
+    | 'cancel_request_reason'
+    | 'cancel_request_refund_info'
+    | 'cancel_requested_at'
+    | 'cancel_request_resolved_at'
+    | 'cancel_request_admin_note'
+  >
+): OrderCancelRequestDto {
+  return {
+    status: row.cancel_request_status ?? CANCEL_REQUEST_STATUS.NONE,
+    reason: row.cancel_request_reason ?? null,
+    refundInfo: row.cancel_request_refund_info ?? null,
+    requestedAt: toNullableIsoTimestamp(row.cancel_requested_at),
+    resolvedAt: toNullableIsoTimestamp(row.cancel_request_resolved_at),
+    adminNote: row.cancel_request_admin_note ?? null,
+  };
+}
 
 export interface OrderModelDeps {
   query?: typeof query;
@@ -838,6 +926,28 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
               o.design_status,
               p.status AS initial_payment_status,
               (p.proof_image_path IS NOT NULL) AS initial_payment_has_proof,
+              EXISTS (
+                SELECT 1
+                FROM payments pp
+                WHERE pp.order_id = o.id
+                  AND pp.status = 'PENDING'
+                  AND pp.proof_image_path IS NOT NULL
+              ) AS has_pending_proof,
+              COALESCE(
+                (
+                  SELECT SUM(pv.amount)
+                  FROM payments pv
+                  WHERE pv.order_id = o.id
+                    AND pv.status = 'VERIFIED'
+                ),
+                0
+              )::numeric AS verified_paid_amount,
+              o.cancel_request_status,
+              o.cancel_request_reason,
+              o.cancel_request_refund_info,
+              o.cancel_requested_at,
+              o.cancel_request_resolved_at,
+              o.cancel_request_admin_note,
               o.payment_due_at,
               o.created_at
        FROM orders o
@@ -1006,6 +1116,136 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
           order,
           payment: updatedRes.rows[0],
           previousProofPath: payment.proof_image_path,
+        };
+      });
+    },
+
+    async customerCancelOrderAtomic({ transactionUuid, userId, reason, refundInfo }) {
+      return runInTransaction(async (client) => {
+        const orderRes =
+          userId !== undefined
+            ? await client.query<OrderRow>(
+                `SELECT ${ORDER_COLUMNS}
+                 FROM orders
+                 WHERE transaction_uuid = $1
+                   AND user_id = $2
+                 FOR UPDATE`,
+                [transactionUuid, userId]
+              )
+            : await client.query<OrderRow>(
+                `SELECT ${ORDER_COLUMNS}
+                 FROM orders
+                 WHERE transaction_uuid = $1
+                 FOR UPDATE`,
+                [transactionUuid]
+              );
+
+        const order = orderRes.rows[0];
+        if (!order) {
+          return null;
+        }
+
+        const paymentsRes = await client.query<OrderPaymentRow>(
+          `SELECT ${PAYMENT_COLUMNS}
+           FROM payments
+           WHERE order_id = $1
+           ORDER BY id ASC
+           FOR UPDATE`,
+          [order.id]
+        );
+
+        const evaluation = evaluateCancellationEligibility({
+          productionStatus: order.production_status,
+          payments: paymentsRes.rows,
+        });
+
+        if (evaluation.eligibility === CANCELLATION_ELIGIBILITY.LOCKED) {
+          throw new AppError(
+            'Pesanan tidak dapat dibatalkan karena sudah masuk tahap produksi atau sudah selesai/dibatalkan.',
+            409
+          );
+        }
+
+        const trimmedReason = reason.trim();
+        const trimmedRefundInfo = refundInfo?.trim() || null;
+
+        if (evaluation.eligibility === CANCELLATION_ELIGIBILITY.INSTANT) {
+          await client.query(
+            `UPDATE orders
+             SET production_status = $1,
+                 cancelled_reason = $2,
+                 cancelled_at = NOW(),
+                 refunded_amount = 0,
+                 cancel_request_status = $3,
+                 cancel_request_reason = NULL,
+                 cancel_request_refund_info = NULL,
+                 cancel_requested_at = NULL,
+                 cancel_request_resolved_at = NULL,
+                 cancel_request_admin_note = NULL
+             WHERE id = $4`,
+            [PRODUCTION_STATUS.CANCELLED, trimmedReason, CANCEL_REQUEST_STATUS.NONE, order.id]
+          );
+
+          await client.query(
+            `INSERT INTO order_status_history (order_id, from_status, to_status, notes, changed_by)
+             VALUES ($1, $2, $3, $4, NULL)`,
+            [
+              order.id,
+              order.production_status,
+              PRODUCTION_STATUS.CANCELLED,
+              `Dibatalkan sendiri oleh pelanggan: ${trimmedReason}`,
+            ]
+          );
+
+          return {
+            action: 'INSTANT_CANCELLED' as const,
+            transactionUuid: order.transaction_uuid,
+          };
+        }
+
+        if (order.cancel_request_status === CANCEL_REQUEST_STATUS.PENDING) {
+          throw new AppError(
+            'Pengajuan pembatalan untuk pesanan ini sudah dikirim dan sedang ditinjau admin.',
+            409
+          );
+        }
+
+        if (
+          evaluation.verifiedPaidAmount > 0 &&
+          (!trimmedRefundInfo || trimmedRefundInfo.length < 5)
+        ) {
+          throw new AppError(
+            'Informasi rekening atau e-wallet tujuan refund wajib diisi karena pembayaran sudah terverifikasi.',
+            400
+          );
+        }
+
+        await client.query(
+          `UPDATE orders
+           SET cancel_request_status = $1,
+               cancel_request_reason = $2,
+               cancel_request_refund_info = $3,
+               cancel_requested_at = NOW(),
+               cancel_request_resolved_at = NULL,
+               cancel_request_admin_note = NULL
+           WHERE id = $4`,
+          [CANCEL_REQUEST_STATUS.PENDING, trimmedReason, trimmedRefundInfo, order.id]
+        );
+
+        await client.query(
+          `INSERT INTO order_status_history (order_id, from_status, to_status, notes, changed_by)
+           VALUES ($1, $2, $3, $4, NULL)`,
+          [
+            order.id,
+            order.production_status,
+            order.production_status,
+            `Pelanggan mengajukan pembatalan: ${trimmedReason}`,
+          ]
+        );
+
+        return {
+          action: 'REQUEST_SUBMITTED' as const,
+          transactionUuid: order.transaction_uuid,
         };
       });
     },

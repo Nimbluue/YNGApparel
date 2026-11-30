@@ -3,6 +3,8 @@ import {
   PAYMENT_METHOD,
   PAYMENT_SCHEME,
   type CreateOrderRequestDto,
+  type CustomerCancelOrderRequestDto,
+  type CustomerCancelOrderResponseDto,
   type FulfillmentType,
   type OrderDetailDto,
   type OrderPaymentsResponseDto,
@@ -156,6 +158,29 @@ export const uploadProofBodySchema = z
 
 const idempotencyHeaderSchema = z.string().uuid('Header Idempotency-Key harus berupa UUID valid.');
 
+export const customerCancelOrderBodySchema: z.ZodType<
+  CustomerCancelOrderRequestDto,
+  z.ZodTypeDef,
+  unknown
+> = z
+  .object({
+    reason: z
+      .string({ required_error: 'Alasan pembatalan wajib diisi.' })
+      .trim()
+      .min(5, 'Alasan pembatalan minimal 5 karakter.')
+      .max(255, 'Alasan pembatalan maksimal 255 karakter.'),
+    refundInfo: z.preprocess(
+      (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
+      z
+        .string({ invalid_type_error: 'Informasi rekening refund harus berupa teks.' })
+        .trim()
+        .max(500, 'Informasi rekening refund maksimal 500 karakter.')
+        .nullable()
+        .optional()
+    ),
+  })
+  .strict();
+
 /**
  * Membangun controller checkout pesanan dan pembayaran pelanggan.
  */
@@ -165,6 +190,7 @@ export function createOrderController(service: OrderService = defaultOrderServic
   createOrder: RequestHandler;
   getOrderPayments: RequestHandler;
   uploadPaymentProof: RequestHandler;
+  cancelMyOrder: RequestHandler;
 } {
   return {
     listMyOrders: asyncHandler(async (req, res) => {
@@ -276,6 +302,30 @@ export function createOrderController(service: OrderService = defaultOrderServic
       return sendSuccess<UploadPaymentProofResultDto>(res, {
         message: 'Bukti pembayaran berhasil diunggah dan menunggu verifikasi admin.',
         data,
+      });
+    }),
+
+    cancelMyOrder: asyncHandler(async (req, res) => {
+      if (!req.user) {
+        throw new AppError('Silakan login terlebih dahulu.', 401);
+      }
+
+      const { uuid } = req.params as { uuid: string };
+      const body = req.body as CustomerCancelOrderRequestDto;
+      const result = await service.cancelMyOrder({
+        userId: req.user.id,
+        transactionUuid: uuid,
+        reason: body.reason,
+        refundInfo: body.refundInfo ?? null,
+      });
+
+      res.setHeader('Cache-Control', 'no-store');
+      return sendSuccess<CustomerCancelOrderResponseDto>(res, {
+        message:
+          result.action === 'INSTANT_CANCELLED'
+            ? 'Pesanan berhasil dibatalkan.'
+            : 'Pengajuan pembatalan berhasil dikirim dan menunggu peninjauan admin.',
+        data: result,
       });
     }),
   };

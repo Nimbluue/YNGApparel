@@ -1,4 +1,5 @@
 import {
+  CANCEL_REQUEST_STATUS,
   DESIGN_STATUS,
   getFulfillmentLabel,
   getProductionStatusLabel,
@@ -28,7 +29,8 @@ function orderNeedsAttention(order: AdminOrderCardDto): boolean {
     order.hasPendingProof ||
     order.designStatus === DESIGN_STATUS.NEED_REVISION ||
     order.addressIncomplete ||
-    order.readyToProcess
+    order.readyToProcess ||
+    order.cancelRequestStatus === CANCEL_REQUEST_STATUS.PENDING
   );
 }
 
@@ -94,6 +96,11 @@ function KanbanOrderCard({ order }: KanbanOrderCardProps) {
           </Badge>
         ) : null}
         {order.hasCustomColor ? <Badge variant="neutral">Warna Custom</Badge> : null}
+        {order.cancelRequestStatus === CANCEL_REQUEST_STATUS.PENDING ? (
+          <Badge variant="err" dot>
+            Pengajuan Batal
+          </Badge>
+        ) : null}
       </div>
 
       <div className="mt-2.5 flex items-end justify-between gap-2 border-t border-line pt-2.5">

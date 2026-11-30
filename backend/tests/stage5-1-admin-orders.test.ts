@@ -128,6 +128,12 @@ function createAdminTestEnv() {
         cancelled_reason: null,
         cancelled_at: null,
         completed_at: null,
+        cancel_request_status: 'NONE',
+        cancel_request_reason: null,
+        cancel_request_refund_info: null,
+        cancel_requested_at: null,
+        cancel_request_resolved_at: null,
+        cancel_request_admin_note: null,
         created_at: now,
         updated_at: now,
       },
@@ -245,12 +251,21 @@ function createAdminTestEnv() {
       has_pending_proof: orderPays.some(
         (p) => p.status === PAYMENT_STATUS.PENDING && p.proof_image_path !== null
       ),
+      verified_paid_amount: orderPays
+        .filter((p) => p.status === PAYMENT_STATUS.VERIFIED)
+        .reduce((sum, p) => sum + p.amount, 0),
       has_custom_color: orderItems.some((i) => i.order_id === o.id && i.is_custom_color),
       qc_photo_count: qcPhotos.filter((q) => q.order_id === o.id).length,
       shipping_courier: o.shipping_courier,
       tracking_receipt_number: o.tracking_receipt_number,
       payment_due_at: o.payment_due_at,
       estimated_finish_date: o.estimated_finish_date,
+      cancel_request_status: o.cancel_request_status,
+      cancel_request_reason: o.cancel_request_reason,
+      cancel_request_refund_info: o.cancel_request_refund_info,
+      cancel_requested_at: o.cancel_requested_at,
+      cancel_request_resolved_at: o.cancel_request_resolved_at,
+      cancel_request_admin_note: o.cancel_request_admin_note,
       created_at: o.created_at,
     };
   }
@@ -414,6 +429,15 @@ function createAdminTestEnv() {
         notes: `Dibatalkan: ${reason}`,
         created_at: new Date().toISOString(),
       });
+      return assembleDetail(order);
+    },
+
+    async rejectCancelRequestAtomic({ transactionUuid, adminNote }) {
+      const order = orders.find((o) => o.transaction_uuid === transactionUuid);
+      if (!order) return null;
+      order.cancel_request_status = 'REJECTED';
+      order.cancel_request_admin_note = adminNote;
+      order.cancel_request_resolved_at = new Date().toISOString();
       return assembleDetail(order);
     },
 

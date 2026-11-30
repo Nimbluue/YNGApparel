@@ -37,6 +37,7 @@ import {
   createManualOrderBodySchema,
   listAdminOrdersQuerySchema,
   listAdminPaymentsQuerySchema,
+  rejectCancelRequestBodySchema,
   rejectPaymentBodySchema,
   reviewDesignBodySchema,
   transitionStatusBodySchema,
@@ -335,6 +336,11 @@ export function createAdminRouter(
     '/orders/:uuid/cancel',
     validate({ params: adminOrderUuidParamSchema, body: cancelOrderBodySchema }),
     adminOrderController.cancelOrder
+  );
+  router.post(
+    '/orders/:uuid/cancel-request/reject',
+    validate({ params: adminOrderUuidParamSchema, body: rejectCancelRequestBodySchema }),
+    adminOrderController.rejectCancelRequest
   );
   router.patch(
     '/orders/:uuid/discount',

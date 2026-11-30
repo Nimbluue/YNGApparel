@@ -1,6 +1,8 @@
 import { Router, type RequestHandler } from 'express';
 import {
   createTrackerController,
+  trackCancelIdentifierParamSchema,
+  trackCancelOrderBodySchema,
   trackLookupBodySchema,
   trackPaymentProofParamsSchema,
   trackUploadProofBodySchema,
@@ -38,6 +40,13 @@ export function createTrackerRouter(options: TrackerRouterOptions = {}): Router 
     trackerLimiterMiddleware,
     validate({ params: trackUuidParamSchema }),
     controller.getOrderByMagicLink
+  );
+
+  router.post(
+    '/:identifier/cancel',
+    trackerLimiterMiddleware,
+    validate({ params: trackCancelIdentifierParamSchema, body: trackCancelOrderBodySchema }),
+    controller.cancelOrder
   );
 
   router.post(

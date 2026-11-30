@@ -1,4 +1,5 @@
 import {
+  CANCEL_REQUEST_STATUS,
   FULFILLMENT_TYPE,
   PAYMENT_STATUS,
   PRINT_POSITION_LABELS,
@@ -294,6 +295,11 @@ export default function AdminOrderDetail() {
               />
               <DesignBadge status={order.designStatus} />
               <Badge variant="neutral">{order.source}</Badge>
+              {order.cancelRequest.status === CANCEL_REQUEST_STATUS.PENDING ? (
+                <Badge variant="err" dot>
+                  Pengajuan Batal
+                </Badge>
+              ) : null}
             </div>
             <p className="text-xs text-muted tabular-nums">
               Masuk: {formatWibDateTime(order.createdAt)} · {order.totalQty} pcs ·{' '}

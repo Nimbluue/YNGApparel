@@ -6,6 +6,7 @@ import type {
   AdminOrderDetailDto,
   AdminOrderQcPhotoDto,
   AdminPaymentListItemDto,
+  AdminRejectCancelRequestDto,
   AdminRejectPaymentRequestDto,
   AdminReviewDesignRequestDto,
   AdminTransitionStatusRequestDto,
@@ -16,6 +17,7 @@ import type {
   AdminUpdateShippingCostRequestDto,
   AdminVerifyPaymentRequestDto,
   ApiSuccessResponse,
+  CancelRequestStatus,
   FulfillmentType,
   PaginationMeta,
   PaymentStatus,
@@ -27,6 +29,7 @@ export interface AdminOrdersQueryParams {
   status?: ProductionStatus;
   paymentStatus?: PaymentStatus;
   fulfillmentType?: FulfillmentType;
+  cancelRequest?: CancelRequestStatus;
   search?: string;
   page?: number;
   limit?: number;
@@ -53,6 +56,7 @@ function sanitizeOrderParams(params: AdminOrdersQueryParams): Record<string, str
   if (params.status) cleaned.status = params.status;
   if (params.paymentStatus) cleaned.paymentStatus = params.paymentStatus;
   if (params.fulfillmentType) cleaned.fulfillmentType = params.fulfillmentType;
+  if (params.cancelRequest) cleaned.cancelRequest = params.cancelRequest;
   if (params.search && params.search.trim().length > 0) cleaned.search = params.search.trim();
   if (typeof params.page === 'number' && params.page >= 1) cleaned.page = params.page;
   if (typeof params.limit === 'number' && params.limit >= 1) cleaned.limit = params.limit;
@@ -157,6 +161,20 @@ export async function cancelAdminOrder(
 ): Promise<AdminOrderDetailDto> {
   const response = await api.post<ApiSuccessResponse<AdminOrderDetailDto>>(
     `/admin/orders/${uuid}/cancel`,
+    payload
+  );
+  return response.data.data;
+}
+
+/**
+ * Menolak pengajuan pembatalan pelanggan (`POST /api/admin/orders/:uuid/cancel-request/reject`).
+ */
+export async function rejectAdminOrderCancelRequest(
+  uuid: string,
+  payload: AdminRejectCancelRequestDto
+): Promise<AdminOrderDetailDto> {
+  const response = await api.post<ApiSuccessResponse<AdminOrderDetailDto>>(
+    `/admin/orders/${uuid}/cancel-request/reject`,
     payload
   );
   return response.data.data;

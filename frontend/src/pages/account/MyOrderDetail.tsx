@@ -4,6 +4,7 @@ import {
   PAYMENT_METHOD,
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
+  type CustomerCancelOrderRequestDto,
   type FulfillmentType,
   type OrderPaymentDto,
   type PaymentMethod,
@@ -11,6 +12,7 @@ import {
 } from '@yng/shared';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
+import { OrderCancellationSection } from '../../components/order/OrderCancellationSection';
 import { Badge, DesignBadge, PaymentBadge, ProductionBadge } from '../../components/ui/Badge';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -18,7 +20,12 @@ import { CardSkeleton, Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/ui/toastContext';
 import { useLanguage, type Locale } from '../../context/LanguageContext';
 import { catalogQueryKeys, getCatalogConfig } from '../../services/catalogService';
-import { getMyOrderDetail, orderQueryKeys, uploadPaymentProof } from '../../services/orderService';
+import {
+  cancelMyOrder,
+  getMyOrderDetail,
+  orderQueryKeys,
+  uploadPaymentProof,
+} from '../../services/orderService';
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah } from '../../utils/formatRupiah';
 import {
@@ -171,6 +178,28 @@ export default function MyOrderDetail() {
         pick('Gagal mengunggah bukti pembayaran.', 'Failed to upload payment proof.')
       );
       setUploadError(parsed.message);
+      toast(parsed.message, 'err');
+    },
+  });
+
+  const cancelMutation = useMutation({
+    mutationFn: (payload: CustomerCancelOrderRequestDto) =>
+      cancelMyOrder(order?.transactionUuid ?? uuid, payload),
+    onSuccess: async (res) => {
+      queryClient.setQueryData(orderQueryKeys.detail(uuid), res.order);
+      await queryClient.invalidateQueries({ queryKey: orderQueryKeys.all });
+      toast(
+        res.action === 'INSTANT_CANCELLED'
+          ? t('cancel.instantSuccessToast')
+          : t('cancel.requestSuccessToast'),
+        'ok'
+      );
+    },
+    onError: (err) => {
+      const parsed = extractApiError(
+        err,
+        pick('Gagal memproses pembatalan pesanan.', 'Failed to process order cancellation.')
+      );
       toast(parsed.message, 'err');
     },
   });
@@ -1166,6 +1195,19 @@ export default function MyOrderDetail() {
               </ol>
             </section>
           ) : null}
+
+          <OrderCancellationSection
+            orderCode={order.orderCode}
+            productionStatus={order.productionStatus}
+            cancellationEligibility={order.cancellationEligibility}
+            cancelRequest={order.cancelRequest}
+            payments={order.payments}
+            adminWhatsapp={adminWhatsapp}
+            isSubmitting={cancelMutation.isPending}
+            onSubmitCancel={async (payload) => {
+              await cancelMutation.mutateAsync(payload);
+            }}
+          />
         </aside>
       </div>
     </div>

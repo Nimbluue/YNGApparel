@@ -240,6 +240,66 @@ export const idDictionary = {
   'lab.sizeGuideTitle': 'Panduan Ukuran · {category}',
   'lab.sizeGuideClose': 'Tutup panduan ukuran',
 
+  'cancel.eyebrow': 'Pembatalan Pesanan',
+  'cancel.titleInstant': 'Batalkan Pesanan Ini',
+  'cancel.titleRequest': 'Ajukan Pembatalan Pesanan',
+  'cancel.titlePending': 'Menunggu Peninjauan Pembatalan',
+  'cancel.titleLocked': 'Pesanan Dalam Proses Produksi',
+  'cancel.badgePending': 'Pengajuan Batal',
+  'cancel.instantDesc':
+    'Pembayaran belum masuk sehingga pesanan dapat dibatalkan langsung tanpa konfirmasi admin.',
+  'cancel.instantBtn': 'Batalkan Pesanan',
+  'cancel.instantModalTitle': 'Batalkan Pesanan {code}',
+  'cancel.instantModalDesc':
+    'Pesanan akan langsung dibatalkan secara permanen dan tidak masuk antrean produksi.',
+  'cancel.instantSubmit': 'Ya, Batalkan Pesanan',
+  'cancel.instantSubmitting': 'Membatalkan...',
+  'cancel.instantSuccessToast': 'Pesanan berhasil dibatalkan.',
+  'cancel.requestDescPendingProof':
+    'Bukti pembayaran sedang menunggu verifikasi. Ajukan pembatalan agar admin meninjau status bukti pembayaran Anda.',
+  'cancel.requestDescVerified':
+    'Pembayaran telah terverifikasi. Pengajuan pembatalan memerlukan peninjauan admin dan informasi tujuan refund.',
+  'cancel.requestBtn': 'Ajukan Pembatalan',
+  'cancel.requestModalTitle': 'Ajukan Pembatalan {code}',
+  'cancel.requestModalDesc':
+    'Admin akan meninjau pengajuan Anda sebelum pembatalan dan pengembalian dana diproses.',
+  'cancel.requestSubmit': 'Kirim Pengajuan Pembatalan',
+  'cancel.requestSubmitting': 'Mengirim Pengajuan...',
+  'cancel.requestSuccessToast': 'Pengajuan pembatalan dikirim untuk ditinjau admin.',
+  'cancel.rejectedNoticeTitle': 'Pengajuan pembatalan sebelumnya ditolak:',
+  'cancel.pendingDesc':
+    'Permintaan pembatalan Anda telah diterima dan sedang ditinjau oleh tim admin sebelum diproses lebih lanjut.',
+  'cancel.pendingReasonLabel': 'Alasan diajukan',
+  'cancel.pendingRefundInfoLabel': 'Tujuan refund',
+  'cancel.pendingRequestedAtLabel': 'Diajukan pada',
+  'cancel.lockedDesc':
+    'Pesanan custom ini sudah masuk proses produksi sehingga tidak dapat dibatalkan mandiri.',
+  'cancel.contactAdminWa': 'Hubungi Admin via WhatsApp',
+  'cancel.waCancelHelpPrefill':
+    'Halo admin YNG Apparel, saya ingin berkonsultasi mengenai pembatalan pesanan {code}.',
+  'cancel.reasonLabel': 'Alasan & Catatan Pembatalan',
+  'cancel.reasonPlaceholder': 'Jelaskan alasan pembatalan pesanan minimal 5 karakter...',
+  'cancel.reasonMinError': 'Alasan pembatalan minimal 5 karakter.',
+  'cancel.presetLabel': 'Pilih alasan cepat',
+  'cancel.presetChangedMind': 'Berubah pikiran',
+  'cancel.presetWrongModelOrSize': 'Salah pilih ukuran atau model',
+  'cancel.presetChangeQty': 'Ingin ubah jumlah pesanan',
+  'cancel.presetOther': 'Lainnya',
+  'cancel.refundSectionTitle': 'Info Rekening / E-Wallet Refund',
+  'cancel.refundSectionHintRequired':
+    'Wajib diisi karena pembayaran sudah terverifikasi. Admin akan meninjau sebelum dana diproses.',
+  'cancel.refundSectionHintOptional':
+    'Opsional saat bukti masih menunggu verifikasi, disarankan diisi untuk mempercepat tindak lanjut admin.',
+  'cancel.refundBankLabel': 'Bank / E-Wallet',
+  'cancel.refundBankPlaceholder': 'Contoh: BCA / Mandiri / GoPay / OVO',
+  'cancel.refundAccountLabel': 'Nomor Rekening / No. HP',
+  'cancel.refundAccountPlaceholder': 'Contoh: 1234567890',
+  'cancel.refundHolderLabel': 'Atas Nama',
+  'cancel.refundHolderPlaceholder': 'Nama pemilik rekening',
+  'cancel.refundRequiredError':
+    'Lengkapi nama Bank/E-Wallet, nomor rekening/HP, dan nama pemilik untuk refund.',
+  'cancel.modalClose': 'Kembali',
+
   'common.loading': 'Memuat...',
   'common.errorEyebrow': 'Perlu dicek',
   'common.retry': 'Coba Lagi',
@@ -472,6 +532,66 @@ export const enDictionary: Record<TranslationKey, string> = {
   'lab.sizeGuide': 'Size Guide',
   'lab.sizeGuideTitle': 'Size Guide · {category}',
   'lab.sizeGuideClose': 'Close size guide',
+
+  'cancel.eyebrow': 'Order Cancellation',
+  'cancel.titleInstant': 'Cancel This Order',
+  'cancel.titleRequest': 'Request Order Cancellation',
+  'cancel.titlePending': 'Awaiting Cancellation Review',
+  'cancel.titleLocked': 'Order In Production',
+  'cancel.badgePending': 'Cancellation Requested',
+  'cancel.instantDesc':
+    'No payment has been submitted yet, so you can cancel this order immediately without admin review.',
+  'cancel.instantBtn': 'Cancel Order',
+  'cancel.instantModalTitle': 'Cancel Order {code}',
+  'cancel.instantModalDesc':
+    'This order will be cancelled immediately and will not enter the production queue.',
+  'cancel.instantSubmit': 'Yes, Cancel Order',
+  'cancel.instantSubmitting': 'Cancelling...',
+  'cancel.instantSuccessToast': 'Order cancelled successfully.',
+  'cancel.requestDescPendingProof':
+    'A payment proof is awaiting verification. Submit a cancellation request so our admin can review your payment proof.',
+  'cancel.requestDescVerified':
+    'Payment has been verified. Submitting a cancellation request requires admin review and your refund destination.',
+  'cancel.requestBtn': 'Request Cancellation',
+  'cancel.requestModalTitle': 'Request Cancellation for {code}',
+  'cancel.requestModalDesc':
+    'Admin will review your request before processing the cancellation and any refund.',
+  'cancel.requestSubmit': 'Submit Cancellation Request',
+  'cancel.requestSubmitting': 'Submitting Request...',
+  'cancel.requestSuccessToast': 'Cancellation request submitted for admin review.',
+  'cancel.rejectedNoticeTitle': 'Previous cancellation request was rejected:',
+  'cancel.pendingDesc':
+    'Your cancellation request has been received and is currently under review by our admin team.',
+  'cancel.pendingReasonLabel': 'Submitted reason',
+  'cancel.pendingRefundInfoLabel': 'Refund destination',
+  'cancel.pendingRequestedAtLabel': 'Requested on',
+  'cancel.lockedDesc':
+    'This custom order has entered production and can no longer be cancelled directly.',
+  'cancel.contactAdminWa': 'Contact Admin via WhatsApp',
+  'cancel.waCancelHelpPrefill':
+    'Hello YNG Apparel admin, I would like to ask about cancelling order {code}.',
+  'cancel.reasonLabel': 'Cancellation Reason & Notes',
+  'cancel.reasonPlaceholder': 'Describe your reason for cancelling (min. 5 characters)...',
+  'cancel.reasonMinError': 'Cancellation reason must be at least 5 characters.',
+  'cancel.presetLabel': 'Quick reason',
+  'cancel.presetChangedMind': 'Changed my mind',
+  'cancel.presetWrongModelOrSize': 'Selected wrong model or size',
+  'cancel.presetChangeQty': 'Want to change order quantity',
+  'cancel.presetOther': 'Other',
+  'cancel.refundSectionTitle': 'Refund Bank / E-Wallet Details',
+  'cancel.refundSectionHintRequired':
+    'Required because payment is verified. Admin will review before processing the refund.',
+  'cancel.refundSectionHintOptional':
+    'Optional while proof is still pending verification; recommended to speed up admin review.',
+  'cancel.refundBankLabel': 'Bank / E-Wallet',
+  'cancel.refundBankPlaceholder': 'e.g. BCA / Mandiri / GoPay / OVO',
+  'cancel.refundAccountLabel': 'Account / Phone Number',
+  'cancel.refundAccountPlaceholder': 'e.g. 1234567890',
+  'cancel.refundHolderLabel': 'Account Holder Name',
+  'cancel.refundHolderPlaceholder': 'Full name on account',
+  'cancel.refundRequiredError':
+    'Please complete Bank/E-Wallet name, account/phone number, and account holder name for refund.',
+  'cancel.modalClose': 'Back',
 
   'nav.back': 'Back',
   'nav.breadcrumbAria': 'Breadcrumb navigation',

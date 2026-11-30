@@ -247,6 +247,12 @@ function createManualOrderTestEnv() {
           cancelled_reason: null,
           cancelled_at: null,
           completed_at: null,
+          cancel_request_status: 'NONE',
+          cancel_request_reason: null,
+          cancel_request_refund_info: null,
+          cancel_requested_at: null,
+          cancel_request_resolved_at: null,
+          cancel_request_admin_note: null,
           created_at: '2026-11-26T05:00:00.000Z',
           updated_at: '2026-11-26T05:00:00.000Z',
         };

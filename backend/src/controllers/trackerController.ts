@@ -1,6 +1,8 @@
 import {
   PAYMENT_METHOD,
   type PaymentMethod,
+  type TrackerCancelOrderRequestDto,
+  type TrackerCancelOrderResponseDto,
   type TrackerOrderDto,
   type TrackOrderLookupRequestDto,
   type UploadPaymentProofResultDto,
@@ -98,6 +100,63 @@ export const trackUploadProofBodySchema = z
     }
   });
 
+export const trackCancelIdentifierParamSchema = z
+  .object({
+    identifier: z
+      .string({ required_error: 'Identifier pesanan wajib diisi.' })
+      .trim()
+      .min(6, 'Identifier pesanan tidak valid.')
+      .max(64, 'Identifier pesanan tidak valid.'),
+  })
+  .strict();
+
+export const trackCancelOrderBodySchema: z.ZodType<
+  TrackerCancelOrderRequestDto,
+  z.ZodTypeDef,
+  unknown
+> = z
+  .object({
+    reason: z
+      .string({ required_error: 'Alasan pembatalan wajib diisi.' })
+      .trim()
+      .min(5, 'Alasan pembatalan minimal 5 karakter.')
+      .max(255, 'Alasan pembatalan maksimal 255 karakter.'),
+    refundInfo: z.preprocess(
+      (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
+      z
+        .string({ invalid_type_error: 'Informasi rekening refund harus berupa teks.' })
+        .trim()
+        .max(500, 'Informasi rekening refund maksimal 500 karakter.')
+        .nullable()
+        .optional()
+    ),
+    code: z.preprocess(
+      (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
+      z
+        .string()
+        .trim()
+        .regex(TRACKER_ORDER_CODE_REGEX, 'Format kode pesanan tidak valid.')
+        .optional()
+    ),
+    whatsappLast4: z.preprocess(
+      (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
+      z
+        .string()
+        .trim()
+        .regex(/^[0-9]{4}$/, 'Masukkan tepat 4 digit terakhir nomor WhatsApp.')
+        .optional()
+    ),
+    phoneLast4: z.preprocess(
+      (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
+      z
+        .string()
+        .trim()
+        .regex(/^[0-9]{4}$/, 'Masukkan tepat 4 digit terakhir nomor WhatsApp.')
+        .optional()
+    ),
+  })
+  .strict();
+
 /**
  * Membangun controller Live Tracker publik (`/api/track/*`).
  */
@@ -105,6 +164,7 @@ export function createTrackerController(service: TrackerService = defaultTracker
   lookupOrder: RequestHandler;
   getOrderByMagicLink: RequestHandler;
   uploadPaymentProof: RequestHandler;
+  cancelOrder: RequestHandler;
 } {
   return {
     lookupOrder: asyncHandler(async (req, res) => {
@@ -154,6 +214,28 @@ export function createTrackerController(service: TrackerService = defaultTracker
       return sendSuccess<UploadPaymentProofResultDto>(res, {
         message: 'Bukti pembayaran berhasil diunggah dan menunggu verifikasi admin.',
         data,
+      });
+    }),
+
+    cancelOrder: asyncHandler(async (req, res) => {
+      const { identifier } = req.params as { identifier: string };
+      const body = req.body as TrackerCancelOrderRequestDto;
+
+      const result = await service.cancelOrderViaTracker({
+        identifier,
+        reason: body.reason,
+        refundInfo: body.refundInfo ?? null,
+        code: body.code ?? null,
+        whatsappLast4: body.whatsappLast4 ?? body.phoneLast4 ?? null,
+      });
+
+      res.setHeader('Cache-Control', 'no-store');
+      return sendSuccess<TrackerCancelOrderResponseDto>(res, {
+        message:
+          result.action === 'INSTANT_CANCELLED'
+            ? 'Pesanan berhasil dibatalkan.'
+            : 'Pengajuan pembatalan berhasil dikirim dan menunggu peninjauan admin.',
+        data: result,
       });
     }),
   };

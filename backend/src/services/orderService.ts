@@ -3,6 +3,8 @@ import {
   getCourierByCode,
   getPaymentStageLabel,
   type CreateOrderRequestDto,
+  type CustomerCancelAction,
+  type CustomerCancelOrderResponseDto,
   type OrderDetailDto,
   type OrderPaymentDto,
   type OrderPaymentsResponseDto,
@@ -17,6 +19,9 @@ import { AppError } from '../middleware/errorHandler.js';
 import catalogModel, { type CatalogRepository } from '../models/catalogModel.js';
 import type { PaymentAccountRow } from '../models/masterModel.js';
 import orderModel, {
+  evaluateCancellationEligibility,
+  mapOrderCancelRequest,
+  resolveCancellationEligibilityFromFlags,
   type DesignFileTransferPlan,
   type OrderDetailRecord,
   type OrderPaymentRow,
@@ -156,6 +161,10 @@ async function mapOrderDetailRecordToDto(
 
   const courierInfo = getCourierByCode(order.shipping_courier);
   const trackingUrl = buildTrackingUrl(order.shipping_courier, order.tracking_receipt_number);
+  const cancelEvaluation = evaluateCancellationEligibility({
+    productionStatus: order.production_status,
+    payments,
+  });
 
   return {
     transactionUuid: order.transaction_uuid,
@@ -196,6 +205,8 @@ async function mapOrderDetailRecordToDto(
     cancelledReason: order.cancelled_reason,
     cancelledAt: toNullableIsoString(order.cancelled_at),
     completedAt: toNullableIsoString(order.completed_at),
+    cancelRequest: mapOrderCancelRequest(order),
+    cancellationEligibility: cancelEvaluation.eligibility,
     createdAt: toIsoString(order.created_at),
     updatedAt: toIsoString(order.updated_at),
     items: items.map((item) => ({
@@ -346,24 +357,35 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
         limit: input.limit,
       });
 
-      const items: OrderSummaryDto[] = rows.map((row) => ({
-        transactionUuid: row.transaction_uuid,
-        orderCode: row.order_code,
-        fulfillmentType: row.fulfillment_type,
-        totalQty: Number(row.total_qty),
-        paymentScheme: row.payment_scheme,
-        dpPercentSnapshot:
-          row.dp_percent_snapshot !== null ? Number(row.dp_percent_snapshot) : null,
-        grandTotal: Number(row.grand_total),
-        dpRequiredAmount: Number(row.dp_required_amount),
-        remainingBalance: Number(row.remaining_balance),
-        productionStatus: row.production_status,
-        designStatus: row.design_status,
-        initialPaymentStatus: row.initial_payment_status,
-        initialPaymentHasProof: Boolean(row.initial_payment_has_proof),
-        paymentDueAt: toNullableIsoString(row.payment_due_at),
-        createdAt: toIsoString(row.created_at),
-      }));
+      const items: OrderSummaryDto[] = rows.map((row) => {
+        const cancelRequest = mapOrderCancelRequest(row);
+        const cancellationEligibility = resolveCancellationEligibilityFromFlags({
+          productionStatus: row.production_status,
+          verifiedPaidAmount: Math.round(Number(row.verified_paid_amount ?? 0)),
+          hasPendingProof: Boolean(row.has_pending_proof),
+        });
+        return {
+          transactionUuid: row.transaction_uuid,
+          orderCode: row.order_code,
+          fulfillmentType: row.fulfillment_type,
+          totalQty: Number(row.total_qty),
+          paymentScheme: row.payment_scheme,
+          dpPercentSnapshot:
+            row.dp_percent_snapshot !== null ? Number(row.dp_percent_snapshot) : null,
+          grandTotal: Number(row.grand_total),
+          dpRequiredAmount: Number(row.dp_required_amount),
+          remainingBalance: Number(row.remaining_balance),
+          productionStatus: row.production_status,
+          designStatus: row.design_status,
+          initialPaymentStatus: row.initial_payment_status,
+          initialPaymentHasProof: Boolean(row.initial_payment_has_proof),
+          cancelRequestStatus: cancelRequest.status,
+          cancelRequest,
+          cancellationEligibility,
+          paymentDueAt: toNullableIsoString(row.payment_due_at),
+          createdAt: toIsoString(row.created_at),
+        };
+      });
 
       return {
         items,
@@ -476,6 +498,53 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
         orderCode: result.order.order_code,
         payment: paymentDto,
       };
+    },
+
+    async cancelMyOrder(input: {
+      userId: number;
+      transactionUuid: string;
+      reason: string;
+      refundInfo: string | null;
+    }): Promise<CustomerCancelOrderResponseDto> {
+      const result = await orderRepo.customerCancelOrderAtomic({
+        transactionUuid: input.transactionUuid,
+        userId: input.userId,
+        reason: input.reason,
+        refundInfo: input.refundInfo,
+      });
+      if (!result) {
+        throw new AppError('Pesanan tidak ditemukan.', 404);
+      }
+
+      const [record, paymentAccounts] = await Promise.all([
+        orderRepo.findOrderDetailByUuid(result.transactionUuid, input.userId),
+        loadActivePaymentAccountDtos(),
+      ]);
+      if (!record) {
+        throw new AppError('Pesanan tidak ditemukan.', 404);
+      }
+
+      const order = await mapOrderDetailRecordToDto(record, paymentAccounts, storage.getSignedUrl);
+      return {
+        action: result.action,
+        order,
+      };
+    },
+
+    async cancelOrderByTracker(input: {
+      transactionUuid: string;
+      reason: string;
+      refundInfo: string | null;
+    }): Promise<{ action: CustomerCancelAction; transactionUuid: string }> {
+      const result = await orderRepo.customerCancelOrderAtomic({
+        transactionUuid: input.transactionUuid,
+        reason: input.reason,
+        refundInfo: input.refundInfo,
+      });
+      if (!result) {
+        throw new AppError('Pesanan tidak ditemukan.', 404);
+      }
+      return result;
     },
   };
 }

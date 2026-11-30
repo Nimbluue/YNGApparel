@@ -129,6 +129,12 @@ function createTrackerTestEnv() {
         cancelled_reason: null,
         cancelled_at: null,
         completed_at: null,
+        cancel_request_status: 'NONE',
+        cancel_request_reason: null,
+        cancel_request_refund_info: null,
+        cancel_requested_at: null,
+        cancel_request_resolved_at: null,
+        cancel_request_admin_note: null,
         created_at: now,
         updated_at: now,
       },
@@ -173,6 +179,12 @@ function createTrackerTestEnv() {
         cancelled_reason: null,
         cancelled_at: null,
         completed_at: null,
+        cancel_request_status: 'NONE',
+        cancel_request_reason: null,
+        cancel_request_refund_info: null,
+        cancel_requested_at: null,
+        cancel_request_resolved_at: null,
+        cancel_request_admin_note: null,
         created_at: now,
         updated_at: now,
       },
@@ -491,6 +503,9 @@ function createTrackerTestEnv() {
         payment: { ...payment },
         previousProofPath,
       };
+    },
+    async customerCancelOrderAtomic() {
+      throw new Error('Not used in stage4-1 tests');
     },
   };
 

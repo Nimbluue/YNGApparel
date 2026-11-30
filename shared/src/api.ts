@@ -1,4 +1,6 @@
 import type {
+  CancelRequestStatus,
+  CancellationEligibility,
   CollectionStatus,
   DesignStatus,
   FulfillmentType,
@@ -840,6 +842,42 @@ export interface OrderStatusHistoryDto {
   createdAt: string;
 }
 
+export interface OrderCancelRequestDto {
+  status: CancelRequestStatus;
+  reason: string | null;
+  refundInfo: string | null;
+  requestedAt: string | null;
+  resolvedAt: string | null;
+  adminNote: string | null;
+}
+
+export type CustomerCancelAction = 'INSTANT_CANCELLED' | 'REQUEST_SUBMITTED';
+
+export interface CustomerCancelOrderRequestDto {
+  reason: string;
+  refundInfo?: string | null;
+}
+
+export interface TrackerCancelOrderRequestDto extends CustomerCancelOrderRequestDto {
+  code?: string | null;
+  whatsappLast4?: string | null;
+  phoneLast4?: string | null;
+}
+
+export interface CustomerCancelOrderResponseDto {
+  action: CustomerCancelAction;
+  order: OrderDetailDto;
+}
+
+export interface TrackerCancelOrderResponseDto {
+  action: CustomerCancelAction;
+  order: TrackerOrderDto;
+}
+
+export interface AdminRejectCancelRequestDto {
+  adminNote: string;
+}
+
 export interface OrderSummaryDto {
   transactionUuid: string;
   orderCode: string;
@@ -854,6 +892,9 @@ export interface OrderSummaryDto {
   designStatus: DesignStatus;
   initialPaymentStatus: PaymentStatus | null;
   initialPaymentHasProof: boolean;
+  cancelRequestStatus: CancelRequestStatus;
+  cancelRequest: OrderCancelRequestDto;
+  cancellationEligibility: CancellationEligibility;
   paymentDueAt: string | null;
   createdAt: string;
 }
@@ -896,6 +937,8 @@ export interface OrderDetailDto {
   cancelledReason: string | null;
   cancelledAt: string | null;
   completedAt: string | null;
+  cancelRequest: OrderCancelRequestDto;
+  cancellationEligibility: CancellationEligibility;
   createdAt: string;
   updatedAt: string;
   items: OrderItemDto[];
@@ -931,6 +974,9 @@ export interface AdminOrderCardDto {
   trackingReceiptNumber: string | null;
   paymentDueAt: string | null;
   estimatedFinishDate: string | null;
+  cancelRequestStatus: CancelRequestStatus;
+  cancelRequest: OrderCancelRequestDto;
+  cancellationEligibility: CancellationEligibility;
   createdAt: string;
 }
 
@@ -1024,6 +1070,8 @@ export interface AdminOrderDetailDto {
   completedAt: string | null;
   readyToProcess: boolean;
   addressIncomplete: boolean;
+  cancelRequest: OrderCancelRequestDto;
+  cancellationEligibility: CancellationEligibility;
   createdAt: string;
   updatedAt: string;
   items: AdminOrderItemDto[];
@@ -1162,6 +1210,8 @@ export interface TrackerOrderDto {
   cancelledReason: string | null;
   cancelledAt: string | null;
   completedAt: string | null;
+  cancelRequest: OrderCancelRequestDto;
+  cancellationEligibility: CancellationEligibility;
   createdAt: string;
   updatedAt: string;
   stages: TrackerProductionStageDto[];

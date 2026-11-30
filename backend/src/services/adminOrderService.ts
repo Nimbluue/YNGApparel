@@ -31,7 +31,13 @@ import adminOrderModel, {
   type AdminPaymentListFilters,
 } from '../models/adminOrderModel.js';
 import catalogModel, { type CatalogRepository } from '../models/catalogModel.js';
-import type { DesignFileTransferPlan, OrderDetailRecord } from '../models/orderModel.js';
+import {
+  evaluateCancellationEligibility,
+  mapOrderCancelRequest,
+  resolveCancellationEligibilityFromFlags,
+  type DesignFileTransferPlan,
+  type OrderDetailRecord,
+} from '../models/orderModel.js';
 import { processQcPhotoImage } from './imageService.js';
 import { generateSpkPdfBuffer } from './spkService.js';
 import * as storageService from './storageService.js';
@@ -93,6 +99,13 @@ async function resolveSignedUrlSafe(
 }
 
 function mapAdminOrderCard(row: AdminOrderListRow): AdminOrderCardDto {
+  const cancelRequest = mapOrderCancelRequest(row);
+  const cancellationEligibility = resolveCancellationEligibilityFromFlags({
+    productionStatus: row.production_status,
+    verifiedPaidAmount: Math.round(Number(row.verified_paid_amount ?? 0)),
+    hasPendingProof: Boolean(row.has_pending_proof),
+  });
+
   return {
     id: Number(row.id),
     transactionUuid: row.transaction_uuid,
@@ -122,6 +135,9 @@ function mapAdminOrderCard(row: AdminOrderListRow): AdminOrderCardDto {
     trackingReceiptNumber: row.tracking_receipt_number,
     paymentDueAt: toNullableIsoString(row.payment_due_at),
     estimatedFinishDate: toNullableIsoString(row.estimated_finish_date),
+    cancelRequestStatus: cancelRequest.status,
+    cancelRequest,
+    cancellationEligibility,
     createdAt: toIsoString(row.created_at),
   };
 }
@@ -238,6 +254,10 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
     const initialPayment = payments.find(
       (p) => p.payment_stage === (order.payment_scheme === 'DP' ? 'DP' : 'FULL')
     );
+    const cancelEvaluation = evaluateCancellationEligibility({
+      productionStatus: order.production_status,
+      payments,
+    });
 
     return {
       id: Number(order.id),
@@ -288,6 +308,8 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
         initialPayment?.status === PAYMENT_STATUS.VERIFIED,
       addressIncomplete:
         order.fulfillment_type === FULFILLMENT_TYPE.SHIP && !hasCompleteAddress(order),
+      cancelRequest: mapOrderCancelRequest(order),
+      cancellationEligibility: cancelEvaluation.eligibility,
       createdAt: toIsoString(order.created_at),
       updatedAt: toIsoString(order.updated_at),
       items: items.map((item) => ({
@@ -420,6 +442,18 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       adminUserId: number;
     }): Promise<AdminOrderDetailDto> {
       const record = await repo.cancelOrderAtomic(input);
+      if (!record) {
+        throw new AppError('Pesanan tidak ditemukan.', 404);
+      }
+      return mapDetailRecordToAdminDto(record);
+    },
+
+    async rejectCancelRequest(input: {
+      transactionUuid: string;
+      adminNote: string;
+      adminUserId: number;
+    }): Promise<AdminOrderDetailDto> {
+      const record = await repo.rejectCancelRequestAtomic(input);
       if (!record) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
       }

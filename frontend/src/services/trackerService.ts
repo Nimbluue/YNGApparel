@@ -2,6 +2,8 @@ import type {
   ApiSuccessResponse,
   PaymentMethod,
   TrackOrderLookupRequestDto,
+  TrackerCancelOrderRequestDto,
+  TrackerCancelOrderResponseDto,
   TrackerOrderDto,
   UploadPaymentProofResultDto,
 } from '@yng/shared';
@@ -65,6 +67,20 @@ export async function uploadTrackerPaymentProof(input: {
         'Content-Type': 'multipart/form-data',
       },
     }
+  );
+  return response.data.data;
+}
+
+/**
+ * Membatalkan atau mengajukan pembatalan pesanan melalui tracker publik (`POST /api/track/:identifier/cancel`).
+ */
+export async function cancelTrackerOrder(
+  identifier: string,
+  payload: TrackerCancelOrderRequestDto
+): Promise<TrackerCancelOrderResponseDto> {
+  const response = await api.post<ApiSuccessResponse<TrackerCancelOrderResponseDto>>(
+    `/track/${encodeURIComponent(identifier)}/cancel`,
+    payload
   );
   return response.data.data;
 }

@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
-import { PAYMENT_STATUS, PRODUCTION_STATUS } from '@yng/shared';
+import { CANCEL_REQUEST_STATUS, PAYMENT_STATUS, PRODUCTION_STATUS } from '@yng/shared';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PaymentBadge, ProductionBadge } from '../../components/ui/Badge';
+import { Badge, PaymentBadge, ProductionBadge } from '../../components/ui/Badge';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -153,6 +153,11 @@ export default function MyOrders() {
                           proofImagePath={order.initialPaymentHasProof ? 'uploaded' : null}
                           locale={locale}
                         />
+                      ) : null}
+                      {order.cancelRequestStatus === CANCEL_REQUEST_STATUS.PENDING ? (
+                        <Badge variant="warn" dot>
+                          {t('cancel.badgePending')}
+                        </Badge>
                       ) : null}
                     </div>
                     <p className="tabular-price text-xs text-muted">

@@ -1,5 +1,6 @@
 import path from 'node:path';
 import {
+  CANCEL_REQUEST_STATUS,
   DESIGN_STATUS,
   FULFILLMENT_TYPE,
   PAYMENT_SCHEME,
@@ -8,6 +9,7 @@ import {
   PRODUCTION_STATUS,
   type AdminCreateManualOrderRequestDto,
   type AdminUpdateAddressRequestDto,
+  type CancelRequestStatus,
   type CourierCode,
   type DesignStatus,
   type FulfillmentType,
@@ -58,12 +60,19 @@ export interface AdminOrderListRow {
   initial_payment_status: PaymentStatus | null;
   initial_payment_has_proof: boolean;
   has_pending_proof: boolean;
+  verified_paid_amount: Rupiah;
   has_custom_color: boolean;
   qc_photo_count: number;
   shipping_courier: string | null;
   tracking_receipt_number: string | null;
   payment_due_at: Date | string | null;
   estimated_finish_date: Date | string | null;
+  cancel_request_status: CancelRequestStatus;
+  cancel_request_reason: string | null;
+  cancel_request_refund_info: string | null;
+  cancel_requested_at: Date | string | null;
+  cancel_request_resolved_at: Date | string | null;
+  cancel_request_admin_note: string | null;
   created_at: Date | string;
 }
 
@@ -81,6 +90,7 @@ export interface AdminOrderListFilters {
   status?: ProductionStatus;
   paymentStatus?: PaymentStatus;
   fulfillmentType?: FulfillmentType;
+  cancelRequest?: CancelRequestStatus;
   search?: string;
   page: number;
   limit: number;
@@ -118,6 +128,11 @@ export interface AdminOrderRepository {
     transactionUuid: string;
     reason: string;
     refundedAmount?: Rupiah;
+    adminUserId: number;
+  }): Promise<OrderDetailRecord | null>;
+  rejectCancelRequestAtomic(input: {
+    transactionUuid: string;
+    adminNote: string;
     adminUserId: number;
   }): Promise<OrderDetailRecord | null>;
   updateDiscountAtomic(input: {
@@ -184,7 +199,7 @@ export interface AdminOrderModelDeps {
 }
 
 const ORDER_COLUMNS =
-  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, province_name, city_name, district_name, postal_code, full_address, total_qty, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, tracking_receipt_number, shipped_at, payment_due_at, cancelled_reason, cancelled_at, completed_at, created_at, updated_at';
+  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, province_name, city_name, district_name, postal_code, full_address, total_qty, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, tracking_receipt_number, shipped_at, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, created_at, updated_at';
 
 const PAYMENT_COLUMNS =
   'id, payment_uuid, order_id, payment_stage, payment_method, payment_account_id, amount, proof_image_path, status, rejection_reason, proof_uploaded_at, verified_at, created_at';
@@ -218,6 +233,15 @@ const ADMIN_ORDER_LIST_SELECT = `
              AND pp.status = 'PENDING'
              AND pp.proof_image_path IS NOT NULL
          ) AS has_pending_proof,
+         COALESCE(
+           (
+             SELECT SUM(pv.amount)
+             FROM payments pv
+             WHERE pv.order_id = o.id
+               AND pv.status = 'VERIFIED'
+           ),
+           0
+         )::numeric AS verified_paid_amount,
          EXISTS (
            SELECT 1
            FROM order_items oi
@@ -229,6 +253,12 @@ const ADMIN_ORDER_LIST_SELECT = `
          o.tracking_receipt_number,
          o.payment_due_at,
          o.estimated_finish_date,
+         o.cancel_request_status,
+         o.cancel_request_reason,
+         o.cancel_request_refund_info,
+         o.cancel_requested_at,
+         o.cancel_request_resolved_at,
+         o.cancel_request_admin_note,
          o.created_at
   FROM orders o
   LEFT JOIN payments ip
@@ -411,6 +441,10 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
         conditions.push(
           `EXISTS (SELECT 1 FROM payments pf WHERE pf.order_id = o.id AND pf.status = $${params.length})`
         );
+      }
+      if (filters.cancelRequest) {
+        params.push(filters.cancelRequest);
+        conditions.push(`o.cancel_request_status = $${params.length}`);
       }
       if (filters.search && filters.search.trim().length > 0) {
         params.push(`%${filters.search.trim()}%`);
@@ -634,15 +668,37 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
           );
         }
 
-        await client.query(
-          `UPDATE orders
-           SET production_status = $1,
-               cancelled_reason = $2,
-               cancelled_at = NOW(),
-               refunded_amount = $3
-           WHERE id = $4`,
-          [PRODUCTION_STATUS.CANCELLED, reason, finalRefund, order.id]
-        );
+        const wasPendingRequest = order.cancel_request_status === CANCEL_REQUEST_STATUS.PENDING;
+
+        if (wasPendingRequest) {
+          await client.query(
+            `UPDATE orders
+             SET production_status = $1,
+                 cancelled_reason = $2,
+                 cancelled_at = NOW(),
+                 refunded_amount = $3,
+                 cancel_request_status = $4,
+                 cancel_request_resolved_at = NOW()
+             WHERE id = $5`,
+            [
+              PRODUCTION_STATUS.CANCELLED,
+              reason,
+              finalRefund,
+              CANCEL_REQUEST_STATUS.APPROVED,
+              order.id,
+            ]
+          );
+        } else {
+          await client.query(
+            `UPDATE orders
+             SET production_status = $1,
+                 cancelled_reason = $2,
+                 cancelled_at = NOW(),
+                 refunded_amount = $3
+             WHERE id = $4`,
+            [PRODUCTION_STATUS.CANCELLED, reason, finalRefund, order.id]
+          );
+        }
 
         await client.query(
           `INSERT INTO order_status_history (order_id, from_status, to_status, notes, changed_by)
@@ -651,7 +707,67 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
             order.id,
             order.production_status,
             PRODUCTION_STATUS.CANCELLED,
-            `Dibatalkan: ${reason} (Refund: Rp ${finalRefund})`,
+            wasPendingRequest
+              ? `Dibatalkan (pengajuan pelanggan disetujui): ${reason} (Refund: Rp ${finalRefund})`
+              : `Dibatalkan: ${reason} (Refund: Rp ${finalRefund})`,
+            adminUserId,
+          ]
+        );
+
+        return order.transaction_uuid;
+      });
+
+      if (!updatedTxUuid) return null;
+      return loadDetail(updatedTxUuid);
+    },
+
+    async rejectCancelRequestAtomic({ transactionUuid, adminNote, adminUserId }) {
+      const updatedTxUuid = await runInTransaction(async (client) => {
+        const orderRes = await client.query<OrderRow>(
+          `SELECT ${ORDER_COLUMNS}
+           FROM orders
+           WHERE transaction_uuid = $1
+           FOR UPDATE`,
+          [transactionUuid]
+        );
+        const order = orderRes.rows[0];
+        if (!order) return null;
+
+        if (
+          order.production_status === PRODUCTION_STATUS.CANCELLED ||
+          order.production_status === PRODUCTION_STATUS.COMPLETED
+        ) {
+          throw new AppError(
+            'Pengajuan pembatalan tidak dapat ditolak karena pesanan sudah selesai atau dibatalkan.',
+            409
+          );
+        }
+
+        if (order.cancel_request_status !== CANCEL_REQUEST_STATUS.PENDING) {
+          throw new AppError(
+            'Pesanan ini tidak memiliki pengajuan pembatalan yang menunggu peninjauan.',
+            409
+          );
+        }
+
+        const trimmedNote = adminNote.trim();
+        await client.query(
+          `UPDATE orders
+           SET cancel_request_status = $1,
+               cancel_request_admin_note = $2,
+               cancel_request_resolved_at = NOW()
+           WHERE id = $3`,
+          [CANCEL_REQUEST_STATUS.REJECTED, trimmedNote, order.id]
+        );
+
+        await client.query(
+          `INSERT INTO order_status_history (order_id, from_status, to_status, notes, changed_by)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [
+            order.id,
+            order.production_status,
+            order.production_status,
+            `Pengajuan pembatalan ditolak admin: ${trimmedNote}`,
             adminUserId,
           ]
         );
