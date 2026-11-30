@@ -1034,11 +1034,11 @@ export default function CustomLab() {
         editCartItemUuid
           ? pick(
               'Konfigurasi item keranjang berhasil diperbarui.',
-              'Bag item configuration updated.'
+              'Cart item configuration updated.'
             )
           : pick(
               'Item berhasil ditambahkan ke Keranjang Custom Lab.',
-              'Item added to your Custom Lab bag.'
+              'Item added to your Custom Lab cart.'
             ),
         'ok'
       );
@@ -1047,7 +1047,7 @@ export default function CustomLab() {
     onError: (err) => {
       const parsed = extractApiError(
         err,
-        pick('Gagal menyimpan item ke keranjang.', 'Failed to save item to bag.')
+        pick('Gagal menyimpan item ke keranjang.', 'Failed to save item to cart.')
       );
       toast(parsed.message, 'err', { details: parsed.details });
     },
@@ -1059,7 +1059,7 @@ export default function CustomLab() {
       toast(
         pick(
           'Silakan masuk terlebih dahulu untuk menyimpan ke keranjang.',
-          'Please sign in first to save to your bag.'
+          'Please sign in first to save to your cart.'
         ),
         'info'
       );
@@ -1917,7 +1917,7 @@ export default function CustomLab() {
             isGuest={isGuest}
             isSubmittingCart={saveCartMutation.isPending}
             submitCartLabel={
-              editCartItemUuid ? pick('Simpan Perubahan Keranjang', 'Save Bag Changes') : undefined
+              editCartItemUuid ? pick('Simpan Perubahan Keranjang', 'Save Cart Changes') : undefined
             }
             onAddToCart={handleAddToCart}
             onAskWhatsApp={handleAskWhatsApp}

@@ -320,8 +320,8 @@ export function PriceSummary({
             ? pick('Menyimpan...', 'Saving...')
             : (submitCartLabel ??
               (isGuest
-                ? pick('Tambah ke Keranjang (Masuk)', 'Add to Bag (Sign In)')
-                : pick('Tambah ke Keranjang', 'Add to Bag')))}
+                ? pick('Tambah ke Keranjang (Masuk)', 'Add to Cart (Sign In)')
+                : pick('Tambah ke Keranjang', 'Add to Cart')))}
         </button>
 
         <button type="button" onClick={onAskWhatsApp} className="btn-secondary w-full">
@@ -415,7 +415,7 @@ export function PriceSummary({
                   ? pick('Masuk', 'Sign In')
                   : submitCartLabel
                     ? pick('Simpan', 'Save')
-                    : pick('Keranjang', 'Add to Bag')}
+                    : pick('Keranjang', 'Add to Cart')}
             </button>
           </div>
         </div>

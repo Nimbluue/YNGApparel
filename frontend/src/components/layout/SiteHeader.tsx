@@ -33,7 +33,7 @@ function DesktopNavLink({ to, label, end = false }: { to: string; label: string;
 
 /**
  * Header publik 1 baris putih editorial (64px), shortcut Ctrl+K / ⌘K Command Palette,
- * badge Wishlist & Studio Bag, serta Mobile Drawer.
+ * badge Wishlist & Keranjang, serta Mobile Drawer.
  */
 export function SiteHeader() {
   const { isGuest, loading: authLoading } = useAuth();
@@ -81,6 +81,7 @@ export function SiteHeader() {
   }, []);
 
   const cartBadgeCount = !isGuest ? (cartQuery.data?.summary.totalItems ?? 0) : 0;
+  const isOnCartPage = location.pathname === '/keranjang' || location.pathname === '/cart';
 
   function openSearch() {
     searchReturnRef.current =
@@ -91,6 +92,13 @@ export function SiteHeader() {
   }
 
   function openCart() {
+    if (isOnCartPage) {
+      setSearchOpen(false);
+      setCartOpen(false);
+      setMobileOpen(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     cartReturnRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setSearchOpen(false);
@@ -139,7 +147,16 @@ export function SiteHeader() {
               <IconTooltip label={t('tooltip.wishlist')} to="/wishlist" badge={wishlistCount}>
                 <Heart size={20} strokeWidth={1.5} aria-hidden="true" />
               </IconTooltip>
-              <IconTooltip label={t('tooltip.cart')} badge={cartBadgeCount} onClick={openCart}>
+              <IconTooltip
+                label={t('tooltip.cart')}
+                badge={cartBadgeCount}
+                onClick={openCart}
+                className={
+                  isOnCartPage
+                    ? 'h-11 w-11 bg-surface text-ink after:absolute after:bottom-2 after:left-2.5 after:right-2.5 after:h-px after:bg-ink'
+                    : undefined
+                }
+              >
                 <ShoppingBag size={20} strokeWidth={1.5} aria-hidden="true" />
               </IconTooltip>
               <AccountMenu />
@@ -149,7 +166,16 @@ export function SiteHeader() {
               <IconTooltip label={t('tooltip.search')} onClick={openSearch}>
                 <Search size={20} strokeWidth={1.5} aria-hidden="true" />
               </IconTooltip>
-              <IconTooltip label={t('tooltip.cart')} badge={cartBadgeCount} onClick={openCart}>
+              <IconTooltip
+                label={t('tooltip.cart')}
+                badge={cartBadgeCount}
+                onClick={openCart}
+                className={
+                  isOnCartPage
+                    ? 'h-11 w-11 bg-surface text-ink after:absolute after:bottom-2 after:left-2.5 after:right-2.5 after:h-px after:bg-ink'
+                    : undefined
+                }
+              >
                 <ShoppingBag size={20} strokeWidth={1.5} aria-hidden="true" />
               </IconTooltip>
               <IconTooltip

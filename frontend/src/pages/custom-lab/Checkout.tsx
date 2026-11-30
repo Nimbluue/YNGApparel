@@ -269,7 +269,7 @@ export default function Checkout() {
       setFormError(
         pick(
           'Tidak ada item keranjang yang dipilih untuk checkout.',
-          'No bag items selected for checkout.'
+          'No cart items selected for checkout.'
         )
       );
       return;
@@ -279,7 +279,7 @@ export default function Checkout() {
       setFormError(
         pick(
           'Sebagian item yang dipilih sudah tidak tersedia. Kembali ke keranjang untuk memperbarui atau menghapusnya.',
-          'Some selected items are no longer available. Return to your bag to update or remove them.'
+          'Some selected items are no longer available. Return to your cart to update or remove them.'
         )
       );
       return;
@@ -439,7 +439,7 @@ export default function Checkout() {
   if (cartQuery.error) {
     const parsed = extractApiError(
       cartQuery.error,
-      pick('Gagal memuat data checkout dari keranjang.', 'Failed to load checkout data from bag.')
+      pick('Gagal memuat data checkout dari keranjang.', 'Failed to load checkout data from cart.')
     );
     return (
       <div className="mx-auto max-w-2xl py-6">
@@ -458,15 +458,15 @@ export default function Checkout() {
     return (
       <div className="mx-auto max-w-2xl py-8">
         <EmptyState
-          title={pick('Belum ada item keranjang dipilih', 'No bag items selected')}
+          title={pick('Belum ada item keranjang dipilih', 'No cart items selected')}
           description={pick(
             'Pilih minimal satu konfigurasi Custom Lab di keranjang sebelum melanjutkan ke tahap checkout.',
-            'Select at least one Custom Lab configuration in your bag before proceeding to checkout.'
+            'Select at least one Custom Lab configuration in your cart before proceeding to checkout.'
           )}
           action={
             <div className="flex flex-wrap justify-center gap-3">
               <Link to="/keranjang" className="btn-primary">
-                {pick('Kembali ke Keranjang', 'Back to Bag')}
+                {pick('Kembali ke Keranjang', 'Back to Cart')}
               </Link>
               <Link to="/custom-lab" className="btn-secondary">
                 {pick('Buka Custom Lab', 'Open Custom Lab')}
@@ -514,7 +514,7 @@ export default function Checkout() {
             <>
               Some selected items are unavailable due to catalog updates. Return to your{' '}
               <Link to="/keranjang" className="font-semibold underline">
-                Bag
+                Cart
               </Link>{' '}
               to update or remove them.
             </>

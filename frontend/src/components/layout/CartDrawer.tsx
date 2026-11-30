@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PublicGarmentModelDto } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Loader2, ShoppingBag, Trash2, X } from 'lucide-react';
+import { Loader2, Maximize2, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
@@ -29,15 +29,18 @@ export interface CartDrawerProps {
 }
 
 /**
- * Floating "Studio Bag" drawer dengan checkbox checkout, DP Gatekeeper Progress Bar,
- * dan metadata spec-sheet per item tersinkron dengan `useCartStore`.
+ * Floating "Keranjang" drawer dengan checkbox checkout, DP Gatekeeper Progress Bar,
+ * metadata spec-sheet per item tersinkron dengan `useCartStore`, dan tombol buka halaman penuh.
  */
 export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
   const { isGuest, loading: authLoading } = useAuth();
   const { t } = useLanguage();
   const { toast } = useToast();
+  const location = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  const isOnCartPage = location.pathname === '/keranjang' || location.pathname === '/cart';
 
   const checkedItems = useCartStore((s) => s.checkedItems);
   const toggleItem = useCartStore((s) => s.toggleItem);
@@ -229,15 +232,31 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                 ) : null}
               </div>
 
-              <button
-                ref={closeButtonRef}
-                type="button"
-                onClick={onClose}
-                aria-label={t('cart.close')}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink transition-colors hover:bg-surface focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900"
-              >
-                <X size={20} strokeWidth={1.5} aria-hidden="true" />
-              </button>
+              <div className="flex items-center gap-1">
+                {!isOnCartPage ? (
+                  <IconTooltip
+                    label={t('cart.openFullPage')}
+                    tooltipPosition="bottom"
+                    onClick={() => {
+                      onClose();
+                      navigate('/keranjang');
+                    }}
+                    className="h-11 w-11 text-ink hover:bg-surface"
+                  >
+                    <Maximize2 size={18} strokeWidth={1.5} aria-hidden="true" />
+                  </IconTooltip>
+                ) : null}
+
+                <button
+                  ref={closeButtonRef}
+                  type="button"
+                  onClick={onClose}
+                  aria-label={t('cart.close')}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink transition-colors hover:bg-surface focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900"
+                >
+                  <X size={20} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
             {!isGuest && items.length > 0 ? (
@@ -546,13 +565,15 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                   {t('cart.checkout')}
                 </EditorialButton>
 
-                <Link
-                  to="/keranjang"
-                  onClick={onClose}
-                  className="mt-2 inline-flex min-h-touch w-full items-center justify-center text-xs font-semibold uppercase tracking-[0.14em] text-ink underline-offset-4 hover:underline"
-                >
-                  {t('cart.viewFull')}
-                </Link>
+                {!isOnCartPage ? (
+                  <Link
+                    to="/keranjang"
+                    onClick={onClose}
+                    className="mt-2.5 inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-line bg-white px-4 text-xs font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:border-ink hover:bg-surface"
+                  >
+                    {t('cart.viewFull')}
+                  </Link>
+                ) : null}
               </div>
             ) : null}
           </motion.aside>

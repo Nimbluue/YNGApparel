@@ -97,7 +97,7 @@ export default function MyOrders() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link to="/keranjang" className="btn-secondary">
-            {pick('Keranjang', 'Studio Bag')}
+            {pick('Keranjang', 'Cart')}
           </Link>
           <Link to="/custom-lab" className="btn-primary">
             {pick('+ Buat Custom Baru', '+ New Custom Design')}
@@ -118,7 +118,7 @@ export default function MyOrders() {
                 {pick('Mulai di Custom Lab', 'Start in Custom Lab')}
               </Link>
               <Link to="/keranjang" className="btn-secondary">
-                {pick('Cek Keranjang', 'Check Bag')}
+                {pick('Cek Keranjang', 'View Cart')}
               </Link>
             </div>
           }

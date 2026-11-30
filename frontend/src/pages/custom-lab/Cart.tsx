@@ -157,12 +157,12 @@ export default function Cart() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: cartQueryKeys.items });
       setEditingItem(null);
-      toast(pick('Item keranjang berhasil diperbarui.', 'Bag item updated.'), 'ok');
+      toast(pick('Item keranjang berhasil diperbarui.', 'Cart item updated.'), 'ok');
     },
     onError: (err) => {
       const parsed = extractApiError(
         err,
-        pick('Gagal memperbarui item keranjang.', 'Failed to update bag item.')
+        pick('Gagal memperbarui item keranjang.', 'Failed to update cart item.')
       );
       toast(parsed.message, 'err');
     },
@@ -175,12 +175,12 @@ export default function Cart() {
       const nextChecked = [...checkedItems].filter((uuid) => uuid !== deleted.cartItemUuid);
       setCheckedItems(nextChecked);
       setDeleteTarget(null);
-      toast(pick('Item dihapus dari keranjang.', 'Item removed from bag.'), 'ok');
+      toast(pick('Item dihapus dari keranjang.', 'Item removed from cart.'), 'ok');
     },
     onError: (err) => {
       const parsed = extractApiError(
         err,
-        pick('Gagal menghapus item keranjang.', 'Failed to remove bag item.')
+        pick('Gagal menghapus item keranjang.', 'Failed to remove cart item.')
       );
       toast(parsed.message, 'err');
     },
@@ -288,14 +288,14 @@ export default function Cart() {
   if (cartQuery.error) {
     const parsed = extractApiError(
       cartQuery.error,
-      pick('Gagal memuat keranjang Custom Lab.', 'Failed to load Custom Lab bag.')
+      pick('Gagal memuat keranjang Custom Lab.', 'Failed to load Custom Lab cart.')
     );
     return (
       <div className="mx-auto max-w-2xl py-6">
         <ErrorState
           eyebrow={t('common.errorEyebrow')}
           retryLabel={t('common.retry')}
-          title={pick('Keranjang belum dapat dimuat', 'Studio bag could not be loaded')}
+          title={pick('Keranjang belum dapat dimuat', 'Cart could not be loaded')}
           message={parsed.message}
           retry={() => void cartQuery.refetch()}
         />
@@ -316,9 +316,9 @@ export default function Cart() {
 
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
         <div className="min-w-0">
-          <p className="eyebrow">YNG Studio · {pick('Tas Produksi', 'Studio Bag')}</p>
+          <p className="eyebrow">YNG Studio</p>
           <h1 className="mt-2 font-display text-2xl font-semibold text-ink sm:text-3xl">
-            {pick('Keranjang Konfigurasi', 'Saved Configurations')}
+            {pick('Keranjang', 'Cart')}
           </h1>
         </div>
 
@@ -339,7 +339,7 @@ export default function Cart() {
 
       {items.length === 0 ? (
         <EmptyState
-          title={pick('Keranjang masih kosong', 'Your bag is empty')}
+          title={pick('Keranjang masih kosong', 'Your cart is empty')}
           description={pick(
             'Rancang model, bahan, warna, dan ukuran di Custom Lab untuk menambahkannya ke sini.',
             'Configure model, fabric, color, and sizes in Custom Lab to add items here.'
@@ -852,10 +852,10 @@ export default function Cart() {
       <Modal
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
-        title={pick('Hapus Item Keranjang?', 'Remove Bag Item?')}
+        title={pick('Hapus Item Keranjang?', 'Remove Cart Item?')}
         description={pick(
           'Item ini beserta file desain yang tidak digunakan item lain akan dihapus dari keranjang.',
-          'This item and any unused design files will be removed from your bag.'
+          'This item and any unused design files will be removed from your cart.'
         )}
         size="sm"
       >
