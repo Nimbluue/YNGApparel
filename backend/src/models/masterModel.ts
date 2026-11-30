@@ -1,24 +1,29 @@
-import type {
-  AppSettingKey,
-  CollectionStatus,
-  CreateCatalogCategoryDto,
-  CreateCatalogCollectionDto,
-  CreateFabricColorDto,
-  CreateFabricDto,
-  CreateGarmentModelDto,
-  CreatePaymentAccountDto,
-  CreatePrintSizeDto,
-  CreateSizeDto,
-  PaymentMethod,
-  ReorderCatalogEntitiesDto,
-  UpdateCatalogCategoryDto,
-  UpdateCatalogCollectionDto,
-  UpdateFabricColorDto,
-  UpdateFabricDto,
-  UpdateGarmentModelDto,
-  UpdatePaymentAccountDto,
-  UpdatePrintSizeDto,
-  UpdateSizeDto,
+import {
+  MODEL_COLOR_MODE,
+  type AppSettingKey,
+  type CollectionStatus,
+  type CreateCatalogCategoryDto,
+  type CreateCatalogCollectionDto,
+  type CreateFabricColorDto,
+  type CreateFabricDto,
+  type CreateGarmentModelDto,
+  type CreateModelColorVariantDto,
+  type CreatePaymentAccountDto,
+  type CreatePrintSizeDto,
+  type CreateSizeDto,
+  type ModelColorMode,
+  type PaymentMethod,
+  type ReorderCatalogEntitiesDto,
+  type ReorderModelColorVariantsDto,
+  type UpdateCatalogCategoryDto,
+  type UpdateCatalogCollectionDto,
+  type UpdateFabricColorDto,
+  type UpdateFabricDto,
+  type UpdateGarmentModelDto,
+  type UpdateModelColorVariantDto,
+  type UpdatePaymentAccountDto,
+  type UpdatePrintSizeDto,
+  type UpdateSizeDto,
 } from '@yng/shared';
 import { query, withTransaction } from '../config/database.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -49,6 +54,18 @@ export interface CatalogCollectionRow {
   updated_at: Date | string;
 }
 
+export interface ModelColorVariantRow {
+  id: string;
+  model_id: number;
+  name: string;
+  hex_code: string;
+  image_path: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: Date | string;
+  updated_at: Date | string;
+}
+
 export interface GarmentModelRow {
   id: number;
   slug: string;
@@ -59,6 +76,10 @@ export interface GarmentModelRow {
   mockup_template: string | null;
   category_id: string | null;
   collection_id: string | null;
+  color_mode?: ModelColorMode;
+  default_color_name?: string | null;
+  default_color_hex?: string | null;
+  allow_custom_color?: boolean;
   sort_order: number;
   is_active: boolean;
   created_at: Date | string;
@@ -154,6 +175,7 @@ export interface MasterRepository {
     fabricIdsByModel: Map<number, number[]>;
     categoriesById: Map<string, CatalogCategoryRow>;
     collectionsById: Map<string, CatalogCollectionRow>;
+    colorVariantsByModel: Map<number, ModelColorVariantRow[]>;
   }>;
   findModelById(id: number): Promise<GarmentModelRow | null>;
   findModelFabricIds(modelId: number): Promise<number[]>;
@@ -161,6 +183,29 @@ export interface MasterRepository {
   updateModel(id: number, patch: UpdateGarmentModelDto): Promise<GarmentModelRow | null>;
   deactivateModel(id: number): Promise<GarmentModelRow | null>;
   replaceModelFabrics(modelId: number, fabricIds: number[]): Promise<number[] | null>;
+
+  listModelColorVariants(
+    modelId: number,
+    includeInactive: boolean
+  ): Promise<ModelColorVariantRow[]>;
+  findModelColorVariantById(
+    modelId: number,
+    variantId: string
+  ): Promise<ModelColorVariantRow | null>;
+  createModelColorVariant(
+    modelId: number,
+    input: CreateModelColorVariantDto
+  ): Promise<ModelColorVariantRow>;
+  updateModelColorVariant(
+    modelId: number,
+    variantId: string,
+    patch: UpdateModelColorVariantDto
+  ): Promise<ModelColorVariantRow | null>;
+  deleteModelColorVariant(modelId: number, variantId: string): Promise<ModelColorVariantRow | null>;
+  reorderModelColorVariants(
+    modelId: number,
+    items: ReorderModelColorVariantsDto['items']
+  ): Promise<ModelColorVariantRow[]>;
 
   listFabrics(includeInactive: boolean): Promise<{
     fabrics: FabricRow[];
@@ -233,7 +278,9 @@ const CATEGORY_COLUMNS =
 const COLLECTION_COLUMNS =
   'id, name, slug, description, status, sort_order, is_active, created_at, updated_at';
 const MODEL_COLUMNS =
-  'id, slug, name, description, base_price, image_path, mockup_template, category_id, collection_id, sort_order, is_active, created_at, updated_at';
+  'id, slug, name, description, base_price, image_path, mockup_template, category_id, collection_id, color_mode, default_color_name, default_color_hex, allow_custom_color, sort_order, is_active, created_at, updated_at';
+const MODEL_COLOR_VARIANT_COLUMNS =
+  'id, model_id, name, hex_code, image_path, sort_order, is_active, created_at, updated_at';
 const FABRIC_COLUMNS =
   'id, code, name, description, gsm_weight, thickness_level, comfort_level, additional_price, image_path, macro_image_path, sort_order, is_active, created_at, updated_at';
 const FABRIC_COLOR_COLUMNS = 'id, fabric_id, color_name, color_hex, sort_order, is_active';
@@ -456,6 +503,7 @@ export const masterModel: MasterRepository = {
     const fabricIdsByModel = new Map<number, number[]>();
     const categoriesById = new Map<string, CatalogCategoryRow>();
     const collectionsById = new Map<string, CatalogCollectionRow>();
+    const colorVariantsByModel = new Map<number, ModelColorVariantRow[]>();
 
     if (modelsResult.rows.length > 0) {
       const modelIds = modelsResult.rows.map((row) => row.id);
@@ -474,7 +522,7 @@ export const masterModel: MasterRepository = {
         ),
       ];
 
-      const [relResult, categoriesRes, collectionsRes] = await Promise.all([
+      const [relResult, categoriesRes, collectionsRes, variantsRes] = await Promise.all([
         query<{ model_id: number; fabric_id: number }>(
           `SELECT model_id, fabric_id
            FROM model_fabrics
@@ -494,6 +542,13 @@ export const masterModel: MasterRepository = {
               [collectionIds]
             )
           : Promise.resolve({ rows: [] as CatalogCollectionRow[] }),
+        query<ModelColorVariantRow>(
+          `SELECT ${MODEL_COLOR_VARIANT_COLUMNS}
+           FROM garment_model_color_variants
+           WHERE model_id = ANY($1::bigint[])
+           ORDER BY sort_order ASC, created_at ASC`,
+          [modelIds]
+        ),
       ]);
 
       for (const rel of relResult.rows) {
@@ -507,9 +562,20 @@ export const masterModel: MasterRepository = {
       for (const col of collectionsRes.rows) {
         collectionsById.set(col.id, col);
       }
+      for (const variant of variantsRes.rows) {
+        const list = colorVariantsByModel.get(variant.model_id) ?? [];
+        list.push(variant);
+        colorVariantsByModel.set(variant.model_id, list);
+      }
     }
 
-    return { models: modelsResult.rows, fabricIdsByModel, categoriesById, collectionsById };
+    return {
+      models: modelsResult.rows,
+      fabricIdsByModel,
+      categoriesById,
+      collectionsById,
+      colorVariantsByModel,
+    };
   },
 
   async findModelById(id: number) {
@@ -529,27 +595,84 @@ export const masterModel: MasterRepository = {
   },
 
   async createModel(input: CreateGarmentModelDto) {
-    const result = await query<GarmentModelRow>(
-      `INSERT INTO garment_models (
-         slug, name, description, base_price, image_path, mockup_template,
-         category_id, collection_id, sort_order, is_active
-       )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-       RETURNING ${MODEL_COLUMNS}`,
-      [
-        input.slug,
-        input.name,
-        input.description ?? null,
-        input.basePrice,
-        input.imagePath ?? null,
-        input.mockupTemplate ?? null,
-        input.categoryId ?? null,
-        input.collectionId ?? null,
-        input.sortOrder ?? 0,
-        input.isActive ?? true,
-      ]
-    );
-    return result.rows[0];
+    const initialVariants = input.colorVariants ?? [];
+    if (initialVariants.length === 0) {
+      const result = await query<GarmentModelRow>(
+        `INSERT INTO garment_models (
+           slug, name, description, base_price, image_path, mockup_template,
+           category_id, collection_id, color_mode, default_color_name, default_color_hex,
+           allow_custom_color, sort_order, is_active
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         RETURNING ${MODEL_COLUMNS}`,
+        [
+          input.slug,
+          input.name,
+          input.description ?? null,
+          input.basePrice,
+          input.imagePath ?? null,
+          input.mockupTemplate ?? null,
+          input.categoryId ?? null,
+          input.collectionId ?? null,
+          input.colorMode ?? MODEL_COLOR_MODE.FABRIC_PRESET,
+          input.defaultColorName ?? null,
+          input.defaultColorHex ?? null,
+          input.allowCustomColor ?? false,
+          input.sortOrder ?? 0,
+          input.isActive ?? true,
+        ]
+      );
+      return result.rows[0];
+    }
+
+    return withTransaction(async (client) => {
+      const result = await client.query<GarmentModelRow>(
+        `INSERT INTO garment_models (
+           slug, name, description, base_price, image_path, mockup_template,
+           category_id, collection_id, color_mode, default_color_name, default_color_hex,
+           allow_custom_color, sort_order, is_active
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         RETURNING ${MODEL_COLUMNS}`,
+        [
+          input.slug,
+          input.name,
+          input.description ?? null,
+          input.basePrice,
+          input.imagePath ?? null,
+          input.mockupTemplate ?? null,
+          input.categoryId ?? null,
+          input.collectionId ?? null,
+          input.colorMode ?? MODEL_COLOR_MODE.FABRIC_PRESET,
+          input.defaultColorName ?? null,
+          input.defaultColorHex ?? null,
+          input.allowCustomColor ?? false,
+          input.sortOrder ?? 0,
+          input.isActive ?? true,
+        ]
+      );
+      const created = result.rows[0];
+
+      for (let idx = 0; idx < initialVariants.length; idx += 1) {
+        const variant = initialVariants[idx]!;
+        await client.query(
+          `INSERT INTO garment_model_color_variants (
+             model_id, name, hex_code, image_path, sort_order, is_active
+           )
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [
+            created.id,
+            variant.name.trim(),
+            variant.hexCode.trim().toUpperCase(),
+            variant.imagePath ?? null,
+            variant.sortOrder ?? idx,
+            variant.isActive ?? true,
+          ]
+        );
+      }
+
+      return created;
+    });
   },
 
   async updateModel(id: number, patch: UpdateGarmentModelDto) {
@@ -562,6 +685,10 @@ export const masterModel: MasterRepository = {
       ['mockup_template', patch.mockupTemplate],
       ['category_id', patch.categoryId],
       ['collection_id', patch.collectionId],
+      ['color_mode', patch.colorMode],
+      ['default_color_name', patch.defaultColorName],
+      ['default_color_hex', patch.defaultColorHex],
+      ['allow_custom_color', patch.allowCustomColor],
       ['sort_order', patch.sortOrder],
       ['is_active', patch.isActive],
     ]);
@@ -628,6 +755,111 @@ export const masterModel: MasterRepository = {
 
       return uniqueFabricIds;
     });
+  },
+
+  async listModelColorVariants(modelId: number, includeInactive: boolean) {
+    const activeFilter = includeInactive ? '' : 'AND is_active = TRUE';
+    const result = await query<ModelColorVariantRow>(
+      `SELECT ${MODEL_COLOR_VARIANT_COLUMNS}
+       FROM garment_model_color_variants
+       WHERE model_id = $1 ${activeFilter}
+       ORDER BY sort_order ASC, created_at ASC`,
+      [modelId]
+    );
+    return result.rows;
+  },
+
+  async findModelColorVariantById(modelId: number, variantId: string) {
+    const result = await query<ModelColorVariantRow>(
+      `SELECT ${MODEL_COLOR_VARIANT_COLUMNS}
+       FROM garment_model_color_variants
+       WHERE id = $1 AND model_id = $2
+       LIMIT 1`,
+      [variantId, modelId]
+    );
+    return result.rows[0] ?? null;
+  },
+
+  async createModelColorVariant(modelId: number, input: CreateModelColorVariantDto) {
+    const result = await query<ModelColorVariantRow>(
+      `INSERT INTO garment_model_color_variants (
+         model_id, name, hex_code, image_path, sort_order, is_active
+       )
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING ${MODEL_COLOR_VARIANT_COLUMNS}`,
+      [
+        modelId,
+        input.name.trim(),
+        input.hexCode.trim().toUpperCase(),
+        input.imagePath ?? null,
+        input.sortOrder ?? 0,
+        input.isActive ?? true,
+      ]
+    );
+    return result.rows[0];
+  },
+
+  async updateModelColorVariant(
+    modelId: number,
+    variantId: string,
+    patch: UpdateModelColorVariantDto
+  ) {
+    const { setSql, values } = buildUpdateSetClause([
+      ['name', patch.name !== undefined ? patch.name.trim() : undefined],
+      ['hex_code', patch.hexCode !== undefined ? patch.hexCode.trim().toUpperCase() : undefined],
+      ['image_path', patch.imagePath],
+      ['sort_order', patch.sortOrder],
+      ['is_active', patch.isActive],
+    ]);
+
+    if (!setSql) {
+      return this.findModelColorVariantById(modelId, variantId);
+    }
+
+    const result = await query<ModelColorVariantRow>(
+      `UPDATE garment_model_color_variants
+       SET ${setSql}
+       WHERE id = $${values.length + 1} AND model_id = $${values.length + 2}
+       RETURNING ${MODEL_COLOR_VARIANT_COLUMNS}`,
+      [...values, variantId, modelId]
+    );
+    return result.rows[0] ?? null;
+  },
+
+  async deleteModelColorVariant(modelId: number, variantId: string) {
+    const result = await query<ModelColorVariantRow>(
+      `DELETE FROM garment_model_color_variants
+       WHERE id = $1 AND model_id = $2
+       RETURNING ${MODEL_COLOR_VARIANT_COLUMNS}`,
+      [variantId, modelId]
+    );
+    return result.rows[0] ?? null;
+  },
+
+  async reorderModelColorVariants(modelId: number, items: ReorderModelColorVariantsDto['items']) {
+    await withTransaction(async (client) => {
+      const variantIds = items.map((item) => item.id);
+      const checkRes = await client.query<{ id: string }>(
+        `SELECT id
+         FROM garment_model_color_variants
+         WHERE model_id = $1 AND id = ANY($2::uuid[])`,
+        [modelId, variantIds]
+      );
+      const foundSet = new Set(checkRes.rows.map((row) => row.id));
+      if (foundSet.size !== new Set(variantIds).size) {
+        throw new AppError('Sebagian varian warna tidak ditemukan pada model pakaian ini.', 400);
+      }
+
+      for (const item of items) {
+        await client.query(
+          `UPDATE garment_model_color_variants
+           SET sort_order = $1
+           WHERE id = $2 AND model_id = $3`,
+          [item.sortOrder, item.id, modelId]
+        );
+      }
+    });
+    return this.listModelColorVariants(modelId, true);
   },
 
   async listFabrics(includeInactive: boolean) {

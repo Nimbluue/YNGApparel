@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import { MODEL_COLOR_MODE, type PublicGarmentModelDto } from '@yng/shared';
 import useEmblaCarousel from 'embla-carousel-react';
 import { motion } from 'framer-motion';
 import { ArrowRight, ChevronLeft, ChevronRight, Layers, PenTool, Truck } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ProductColorSwatches } from '../components/catalog/ProductColorSwatches';
 import { EditorialCarousel } from '../components/home/EditorialCarousel';
 import { EditorialButton } from '../components/ui/EditorialButton';
 import { Skeleton } from '../components/ui/Skeleton';
@@ -31,6 +33,69 @@ function getCategoryGridClass(count: number): string {
     return 'mx-auto grid max-w-5xl grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3';
   }
   return 'mx-auto grid max-w-5xl grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-4';
+}
+
+function HomeCollectionCard({ model }: { model: PublicGarmentModelDto }) {
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
+  const activeVariants = useMemo(
+    () =>
+      model.colorMode === MODEL_COLOR_MODE.VARIANTS
+        ? model.colorVariants.filter((variant) => variant.isActive)
+        : [],
+    [model.colorMode, model.colorVariants]
+  );
+
+  const activeVariant = activeVariants.find((variant) => variant.id === selectedVariantId) ?? null;
+  const previewImageUrl = activeVariant?.imageUrl ?? model.imageUrl;
+  const targetHref = `/custom-lab?model=${encodeURIComponent(model.slug)}${
+    activeVariant ? `&color=${encodeURIComponent(activeVariant.name)}` : ''
+  }`;
+
+  return (
+    <article className="group relative flex flex-col">
+      <WishlistHeartButton
+        modelSlug={model.slug}
+        modelName={model.name}
+        modelHint={model}
+        variant="overlay"
+        size="sm"
+        className="absolute right-2.5 top-2.5 z-10"
+      />
+
+      <Link
+        to={targetHref}
+        className="flex flex-col focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900"
+      >
+        <div className="aspect-[3/4] w-full overflow-hidden bg-surface">
+          {previewImageUrl ? (
+            <img
+              src={previewImageUrl}
+              alt={activeVariant ? `${model.name} — ${activeVariant.name}` : model.name}
+              className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center px-4 text-center text-xs font-medium text-muted">
+              {model.name}
+            </div>
+          )}
+        </div>
+
+        <h3 className="mt-3 line-clamp-1 font-display text-sm font-medium text-ink group-hover:underline sm:text-[15px]">
+          {model.name}
+        </h3>
+        <p className="mt-1 tabular-price text-xs font-medium text-muted sm:text-sm">
+          {formatRupiah(model.basePrice)}
+        </p>
+      </Link>
+
+      <ProductColorSwatches
+        modelName={model.name}
+        variants={activeVariants}
+        selectedVariantId={activeVariant?.id ?? null}
+        onSelectVariant={(variant) => setSelectedVariantId(variant.id)}
+      />
+    </article>
+  );
 }
 
 export default function Home() {
@@ -420,42 +485,7 @@ export default function Home() {
                   key={model.id}
                   className="min-w-0 shrink-0 basis-[66%] pl-4 sm:basis-[44%] md:basis-[31%] lg:basis-[24%]"
                 >
-                  <article className="group relative flex flex-col">
-                    <WishlistHeartButton
-                      modelSlug={model.slug}
-                      modelName={model.name}
-                      modelHint={model}
-                      variant="overlay"
-                      size="sm"
-                      className="absolute right-2.5 top-2.5 z-10"
-                    />
-
-                    <Link
-                      to={`/custom-lab?model=${encodeURIComponent(model.slug)}`}
-                      className="flex flex-col focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900"
-                    >
-                      <div className="aspect-[3/4] w-full overflow-hidden bg-surface">
-                        {model.imageUrl ? (
-                          <img
-                            src={model.imageUrl}
-                            alt={model.name}
-                            className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center px-4 text-center text-xs font-medium text-muted">
-                            {model.name}
-                          </div>
-                        )}
-                      </div>
-
-                      <h3 className="mt-3 line-clamp-1 font-display text-sm font-medium text-ink group-hover:underline sm:text-[15px]">
-                        {model.name}
-                      </h3>
-                      <p className="mt-1 tabular-price text-xs font-medium text-muted sm:text-sm">
-                        {formatRupiah(model.basePrice)}
-                      </p>
-                    </Link>
-                  </article>
+                  <HomeCollectionCard model={model} />
                 </div>
               ))}
             </EditorialCarousel>

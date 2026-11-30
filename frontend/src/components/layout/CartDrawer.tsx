@@ -17,6 +17,7 @@ import {
 } from '../../services/catalogService';
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah } from '../../utils/formatRupiah';
+import { resolveModelColorImageUrl } from '../../utils/modelColors';
 import { EditorialButton } from '../ui/EditorialButton';
 import { IconTooltip } from '../ui/IconTooltip';
 import { useToast } from '../ui/toastContext';
@@ -399,6 +400,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                     const fabricName = item.pricing?.fabricName ?? '';
                     const colorName = item.pricing?.colorName ?? item.config.colorName ?? '';
                     const colorHex = item.pricing?.colorHex ?? item.config.colorHex ?? '#d4d4d4';
+                    const thumbnailUrl = resolveModelColorImageUrl(catalogModel, colorName);
                     const spotsCount = item.config.prints.length;
                     const isDeleting =
                       deleteMutation.isPending && deleteMutation.variables === item.cartItemUuid;
@@ -423,9 +425,9 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                           onClick={onClose}
                           className="aspect-[3/4] w-[72px] shrink-0 overflow-hidden border border-line bg-surface"
                         >
-                          {catalogModel?.imageUrl ? (
+                          {thumbnailUrl ? (
                             <img
-                              src={catalogModel.imageUrl}
+                              src={thumbnailUrl}
                               alt={modelName}
                               className="h-full w-full object-cover"
                             />

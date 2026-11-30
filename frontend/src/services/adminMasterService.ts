@@ -10,15 +10,18 @@ import type {
   CreateFabricColorDto,
   CreateFabricDto,
   CreateGarmentModelDto,
+  CreateModelColorVariantDto,
   CreatePaymentAccountDto,
   CreatePrintSizeDto,
   CreateSizeDto,
   FabricColorDto,
   FabricDto,
   GarmentModelDto,
+  ModelColorVariantDto,
   PaymentAccountDto,
   PrintSizeDto,
   ReorderCatalogEntitiesDto,
+  ReorderModelColorVariantsDto,
   ReplaceModelFabricsDto,
   SizeDto,
   UpdateAppSettingsDto,
@@ -27,6 +30,7 @@ import type {
   UpdateFabricColorDto,
   UpdateFabricDto,
   UpdateGarmentModelDto,
+  UpdateModelColorVariantDto,
   UpdatePaymentAccountDto,
   UpdatePrintSizeDto,
   UpdateSizeDto,
@@ -185,6 +189,62 @@ export async function replaceModelFabrics(
 ): Promise<GarmentModelDto> {
   const response = await api.put<ApiSuccessResponse<GarmentModelDto>>(
     `/admin/models/${id}/fabrics`,
+    payload
+  );
+  return response.data.data;
+}
+
+// ── Varian Warna per Model ─────────────────────────────────────────────────
+export async function listModelColorVariants(
+  modelId: number,
+  includeInactive = false
+): Promise<ModelColorVariantDto[]> {
+  const response = await api.get<ApiSuccessResponse<ModelColorVariantDto[]>>(
+    `/admin/models/${modelId}/color-variants`,
+    { params: buildIncludeInactiveParams(includeInactive) }
+  );
+  return response.data.data;
+}
+
+export async function createModelColorVariant(
+  modelId: number,
+  payload: CreateModelColorVariantDto
+): Promise<ModelColorVariantDto> {
+  const response = await api.post<ApiSuccessResponse<ModelColorVariantDto>>(
+    `/admin/models/${modelId}/color-variants`,
+    payload
+  );
+  return response.data.data;
+}
+
+export async function updateModelColorVariant(
+  modelId: number,
+  variantId: string,
+  payload: UpdateModelColorVariantDto
+): Promise<ModelColorVariantDto> {
+  const response = await api.patch<ApiSuccessResponse<ModelColorVariantDto>>(
+    `/admin/models/${modelId}/color-variants/${encodeURIComponent(variantId)}`,
+    payload
+  );
+  return response.data.data;
+}
+
+export async function deleteModelColorVariant(
+  modelId: number,
+  variantId: string
+): Promise<ModelColorVariantDto> {
+  const response = await api.delete<ApiSuccessResponse<ModelColorVariantDto>>(
+    `/admin/models/${modelId}/color-variants/${encodeURIComponent(variantId)}`
+  );
+  return response.data.data;
+}
+
+export async function reorderModelColorVariants(
+  modelId: number,
+  payload: ReorderModelColorVariantsDto
+): Promise<ModelColorVariantDto[]> {
+  const response = await api.patch<ApiSuccessResponse<ModelColorVariantDto[]>>(
+    `/admin/models/${modelId}/color-variants/reorder`,
     payload
   );
   return response.data.data;

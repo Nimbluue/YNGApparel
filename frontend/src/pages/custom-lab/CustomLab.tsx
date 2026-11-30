@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  MODEL_COLOR_MODE,
   PAYMENT_SCHEME,
   PRINT_POSITION,
   type PaymentScheme,
@@ -8,6 +9,7 @@ import {
   type PublicCatalogConfigDto,
   type UpsertCartItemRequestDto,
 } from '@yng/shared';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Ruler } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -47,6 +49,7 @@ import { requestPricingQuote } from '../../services/pricingService';
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah } from '../../utils/formatRupiah';
 import { getLocalizedPrintPositionLabel } from '../../utils/localizedLabels';
+import { findMatchingColorVariant } from '../../utils/modelColors';
 import { estimateCustomLabPricing, resolveActivePaymentScheme } from '../../utils/pricing';
 import { rememberViewedModel } from '../../utils/recentlyViewed';
 import { openWaLink } from '../../utils/whatsapp';
@@ -62,6 +65,7 @@ interface CustomLabDraft {
   fabricId: number | null;
   isCustomColor: boolean;
   fabricColorId: number | null;
+  selectedColorVariantId: string | null;
   customColorName: string;
   customColorHex: string;
   quantities: Record<number, number>;
@@ -75,6 +79,7 @@ const DEFAULT_DRAFT: CustomLabDraft = {
   fabricId: null,
   isCustomColor: false,
   fabricColorId: null,
+  selectedColorVariantId: null,
   customColorName: '',
   customColorHex: '',
   quantities: {},
@@ -145,6 +150,10 @@ function readInitialDraft(): CustomLabDraft {
         typeof parsed.fabricColorId === 'number' && Number.isInteger(parsed.fabricColorId)
           ? parsed.fabricColorId
           : null,
+      selectedColorVariantId:
+        typeof parsed.selectedColorVariantId === 'string' && parsed.selectedColorVariantId
+          ? parsed.selectedColorVariantId
+          : null,
       customColorName: typeof parsed.customColorName === 'string' ? parsed.customColorName : '',
       customColorHex: typeof parsed.customColorHex === 'string' ? parsed.customColorHex : '',
       quantities,
@@ -174,6 +183,7 @@ export default function CustomLab() {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedModelSlug = searchParams.get('model');
+  const requestedColorQuery = searchParams.get('color');
   const editCartItemUuid = searchParams.get('edit');
   const { toast } = useToast();
 
@@ -192,6 +202,7 @@ export default function CustomLab() {
   );
 
   const hydratedEditUuidRef = useRef<string | null>(null);
+  const pendingColorQueryRef = useRef<string | null>(requestedColorQuery);
   const quoteRequestIdRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
   const fabricSectionRef = useRef<HTMLElement>(null);
@@ -273,6 +284,23 @@ export default function CustomLab() {
       }
     }
 
+    const targetModel = (modelsQuery.data ?? []).find((m) => m.id === targetItem.modelId) ?? null;
+    const matchedVariant =
+      targetModel &&
+      targetModel.colorMode === MODEL_COLOR_MODE.VARIANTS &&
+      !targetItem.config.isCustomColor
+        ? findMatchingColorVariant(targetModel.colorVariants, targetItem.config.colorName)
+        : null;
+
+    if (
+      !matchedVariant &&
+      !targetItem.config.isCustomColor &&
+      targetItem.config.fabricColorId === null &&
+      targetItem.config.colorName
+    ) {
+      pendingColorQueryRef.current = targetItem.config.colorName;
+    }
+
     hydratedEditUuidRef.current = editCartItemUuid;
     setNotesExpanded(Boolean(targetItem.config.productionNotes?.trim()));
     setServerQuote(null);
@@ -282,6 +310,7 @@ export default function CustomLab() {
       fabricId: targetItem.fabricId,
       isCustomColor: targetItem.config.isCustomColor,
       fabricColorId: targetItem.config.fabricColorId,
+      selectedColorVariantId: matchedVariant?.id ?? null,
       customColorName: targetItem.config.colorName ?? '',
       customColorHex: targetItem.config.colorHex ?? '',
       quantities,
@@ -298,7 +327,7 @@ export default function CustomLab() {
       productionNotes: targetItem.config.productionNotes ?? '',
       paymentScheme: PAYMENT_SCHEME.FULL,
     });
-  }, [editCartItemUuid, editCartQuery.data, toast, pick]);
+  }, [editCartItemUuid, editCartQuery.data, modelsQuery.data, toast, pick]);
 
   const models = useMemo(() => modelsQuery.data ?? [], [modelsQuery.data]);
   const sizes = useMemo(() => sizesQuery.data ?? [], [sizesQuery.data]);
@@ -344,6 +373,26 @@ export default function CustomLab() {
     [availableFabrics, draft.fabricId, singleCompatibleFabric]
   );
 
+  const activeModel = (isModelDetailSynced ? modelDetailQuery.data : null) ?? selectedModel;
+  const activeColorMode = activeModel?.colorMode ?? MODEL_COLOR_MODE.FABRIC_PRESET;
+  const activeColorVariants = useMemo(
+    () => (activeModel?.colorVariants ?? []).filter((variant) => variant.isActive),
+    [activeModel?.colorVariants]
+  );
+  const selectedVariant = useMemo(
+    () =>
+      activeColorVariants.find((variant) => variant.id === draft.selectedColorVariantId) ??
+      activeColorVariants[0] ??
+      null,
+    [activeColorVariants, draft.selectedColorVariantId]
+  );
+  const activeMainImageUrl = useMemo(() => {
+    if (activeColorMode === MODEL_COLOR_MODE.VARIANTS && !draft.isCustomColor) {
+      return selectedVariant?.imageUrl ?? activeModel?.imageUrl ?? null;
+    }
+    return activeModel?.imageUrl ?? null;
+  }, [activeColorMode, draft.isCustomColor, selectedVariant?.imageUrl, activeModel?.imageUrl]);
+
   const activeCategory = modelDetailQuery.data?.category ?? selectedModel?.category ?? null;
   const sizeChartImageUrl = activeCategory?.sizeChartImageUrl ?? null;
 
@@ -351,6 +400,20 @@ export default function CustomLab() {
   useEffect(() => {
     saveDraftToSessionStorage(draft);
   }, [draft]);
+
+  // Tangkap ?color= jika diperbarui dari navigasi dan bersihkan param URL
+  useEffect(() => {
+    if (!requestedColorQuery) return;
+    pendingColorQueryRef.current = requestedColorQuery;
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('color');
+        return next;
+      },
+      { replace: true }
+    );
+  }, [requestedColorQuery, setSearchParams]);
 
   // Pilih model dari parameter ?model=<slug> atau model pertama otomatis bila draft belum valid
   useEffect(() => {
@@ -367,6 +430,13 @@ export default function CustomLab() {
         { replace: true }
       );
       if (matched && matched.id !== draft.modelId) {
+        const matchedVariant =
+          matched.colorMode === MODEL_COLOR_MODE.VARIANTS
+            ? findMatchingColorVariant(matched.colorVariants, pendingColorQueryRef.current)
+            : null;
+        if (matchedVariant) {
+          pendingColorQueryRef.current = null;
+        }
         setServerQuote(null);
         setQuoteError(null);
         setDraft((prev) => ({
@@ -375,6 +445,10 @@ export default function CustomLab() {
           fabricId: null,
           isCustomColor: false,
           fabricColorId: null,
+          selectedColorVariantId:
+            matched.colorMode === MODEL_COLOR_MODE.VARIANTS
+              ? (matchedVariant?.id ?? matched.colorVariants.find((v) => v.isActive)?.id ?? null)
+              : null,
           customColorName: '',
           customColorHex: '',
         }));
@@ -383,12 +457,17 @@ export default function CustomLab() {
     }
 
     if (!draft.modelId || !models.some((m) => m.id === draft.modelId)) {
+      const firstModel = models[0]!;
       setDraft((prev) => ({
         ...prev,
-        modelId: models[0]!.id,
+        modelId: firstModel.id,
         fabricId: null,
         isCustomColor: false,
         fabricColorId: null,
+        selectedColorVariantId:
+          firstModel.colorMode === MODEL_COLOR_MODE.VARIANTS
+            ? (firstModel.colorVariants.find((v) => v.isActive)?.id ?? null)
+            : null,
         customColorName: '',
         customColorHex: '',
       }));
@@ -396,12 +475,60 @@ export default function CustomLab() {
     }
   }, [models, draft.modelId, requestedModelSlug, setSearchParams]);
 
+  // Otomatis pilih varian warna aktif pertama (atau yang cocok dari ?color=) untuk mode VARIANTS
+  useEffect(() => {
+    if (!activeModel || activeColorMode !== MODEL_COLOR_MODE.VARIANTS) return;
+    if (activeColorVariants.length === 0) {
+      if (draft.selectedColorVariantId !== null) {
+        setDraft((prev) => ({ ...prev, selectedColorVariantId: null }));
+      }
+      return;
+    }
+
+    if (pendingColorQueryRef.current) {
+      const matched = findMatchingColorVariant(activeColorVariants, pendingColorQueryRef.current);
+      pendingColorQueryRef.current = null;
+      if (matched) {
+        setDraft((prev) => ({
+          ...prev,
+          isCustomColor: false,
+          fabricColorId: null,
+          selectedColorVariantId: matched.id,
+          customColorName: '',
+          customColorHex: '',
+        }));
+        setServerQuote(null);
+        return;
+      }
+    }
+
+    if (
+      !draft.isCustomColor &&
+      (!draft.selectedColorVariantId ||
+        !activeColorVariants.some((variant) => variant.id === draft.selectedColorVariantId))
+    ) {
+      setDraft((prev) => ({
+        ...prev,
+        selectedColorVariantId: activeColorVariants[0]!.id,
+      }));
+    }
+  }, [
+    activeModel,
+    activeColorMode,
+    activeColorVariants,
+    draft.isCustomColor,
+    draft.selectedColorVariantId,
+  ]);
+
   // Validasi ulang & otomatis pilih jika model hanya memiliki 1 bahan kompatibel
   useEffect(() => {
     if (!selectedModel || !modelDetailQuery.data) return;
     if (modelDetailQuery.data.id !== selectedModel.id) return;
 
     const modelFabrics = modelDetailQuery.data.fabrics;
+    const isPresetMode =
+      (modelDetailQuery.data.colorMode ?? MODEL_COLOR_MODE.FABRIC_PRESET) ===
+      MODEL_COLOR_MODE.FABRIC_PRESET;
 
     if (modelFabrics.length === 1) {
       const onlyFabric = modelFabrics[0]!;
@@ -409,10 +536,14 @@ export default function CustomLab() {
         setDraft((prev) => ({
           ...prev,
           fabricId: onlyFabric.id,
-          isCustomColor: false,
-          fabricColorId: null,
-          customColorName: '',
-          customColorHex: '',
+          ...(isPresetMode
+            ? {
+                isCustomColor: false,
+                fabricColorId: null,
+                customColorName: '',
+                customColorHex: '',
+              }
+            : {}),
         }));
         setServerQuote(null);
       }
@@ -423,17 +554,22 @@ export default function CustomLab() {
       setDraft((prev) => ({
         ...prev,
         fabricId: null,
-        isCustomColor: false,
-        fabricColorId: null,
-        customColorName: '',
-        customColorHex: '',
+        ...(isPresetMode
+          ? {
+              isCustomColor: false,
+              fabricColorId: null,
+              customColorName: '',
+              customColorHex: '',
+            }
+          : {}),
       }));
       setServerQuote(null);
     }
   }, [selectedModel, modelDetailQuery.data, draft.fabricId]);
 
-  // Validasi ulang preset warna bila bahan dimuat ulang
+  // Validasi ulang preset warna bila bahan dimuat ulang (hanya mode FABRIC_PRESET)
   useEffect(() => {
+    if (activeColorMode !== MODEL_COLOR_MODE.FABRIC_PRESET) return;
     if (!selectedFabric || draft.isCustomColor) return;
     if (
       draft.fabricColorId !== null &&
@@ -445,7 +581,7 @@ export default function CustomLab() {
       }));
       setServerQuote(null);
     }
-  }, [selectedFabric, draft.isCustomColor, draft.fabricColorId]);
+  }, [activeColorMode, selectedFabric, draft.isCustomColor, draft.fabricColorId]);
 
   const selectedPrintSizes = useMemo(() => {
     const map = new Map(printSizes.map((ps) => [ps.id, ps]));
@@ -497,6 +633,10 @@ export default function CustomLab() {
       const trimmedHex = draft.customColorHex.trim();
       if (!trimmedName) return null;
       if (trimmedHex.length > 0 && !HEX_COLOR_REGEX.test(trimmedHex)) return null;
+    } else if (activeColorMode === MODEL_COLOR_MODE.FIXED) {
+      // Warna bawaan model FIXED bersifat otomatis tanpa wajib memilih warna terpisah.
+    } else if (activeColorMode === MODEL_COLOR_MODE.VARIANTS) {
+      if (!selectedVariant) return null;
     } else if (!draft.fabricColorId) {
       return null;
     }
@@ -505,22 +645,40 @@ export default function CustomLab() {
       return null;
     }
 
+    const fixedColorName = activeModel?.defaultColorName?.trim() || 'Sesuai Foto Model';
+    const fixedColorHex = activeModel?.defaultColorHex?.trim().toUpperCase() || null;
+
+    const colorPayload = draft.isCustomColor
+      ? {
+          isCustomColor: true,
+          colorName: draft.customColorName.trim(),
+          ...(draft.customColorHex.trim()
+            ? { colorHex: draft.customColorHex.trim().toUpperCase() }
+            : {}),
+        }
+      : activeColorMode === MODEL_COLOR_MODE.FIXED
+        ? {
+            isCustomColor: false,
+            colorName: fixedColorName,
+            ...(fixedColorHex ? { colorHex: fixedColorHex } : {}),
+          }
+        : activeColorMode === MODEL_COLOR_MODE.VARIANTS
+          ? {
+              isCustomColor: false,
+              colorName: selectedVariant!.name,
+              colorHex: selectedVariant!.hexCode,
+            }
+          : {
+              isCustomColor: false,
+              fabricColorId: draft.fabricColorId!,
+            };
+
     return {
       items: [
         {
           modelId: selectedModel.id,
           fabricId: selectedFabric.id,
-          isCustomColor: draft.isCustomColor,
-          ...(draft.isCustomColor
-            ? {
-                colorName: draft.customColorName.trim(),
-                ...(draft.customColorHex.trim()
-                  ? { colorHex: draft.customColorHex.trim().toUpperCase() }
-                  : {}),
-              }
-            : {
-                fabricColorId: draft.fabricColorId!,
-              }),
+          ...colorPayload,
           sizes: sizeEntries,
           prints: draft.prints.map((spot) => ({
             printSizeId: spot.printSizeId!,
@@ -532,6 +690,10 @@ export default function CustomLab() {
   }, [
     selectedModel,
     selectedFabric,
+    activeModel?.defaultColorHex,
+    activeModel?.defaultColorName,
+    activeColorMode,
+    selectedVariant,
     sizes,
     draft.quantities,
     draft.isCustomColor,
@@ -593,36 +755,51 @@ export default function CustomLab() {
     };
   }, []);
 
-  const handleSelectModel = useCallback((modelId: number) => {
-    setServerQuote(null);
-    setQuoteError(null);
-    setCatalogModalOpen(false);
-    setDraft((prev) => {
-      if (prev.modelId === modelId) return prev;
-      return {
-        ...prev,
-        modelId,
-        fabricId: null,
-        isCustomColor: false,
-        fabricColorId: null,
-        customColorName: '',
-        customColorHex: '',
-      };
-    });
-  }, []);
+  const handleSelectModel = useCallback(
+    (modelId: number) => {
+      const nextModel = models.find((m) => m.id === modelId) ?? null;
+      setServerQuote(null);
+      setQuoteError(null);
+      setCatalogModalOpen(false);
+      setDraft((prev) => {
+        if (prev.modelId === modelId) return prev;
+        return {
+          ...prev,
+          modelId,
+          fabricId: null,
+          isCustomColor: false,
+          fabricColorId: null,
+          selectedColorVariantId:
+            nextModel?.colorMode === MODEL_COLOR_MODE.VARIANTS
+              ? (nextModel.colorVariants.find((v) => v.isActive)?.id ?? null)
+              : null,
+          customColorName: '',
+          customColorHex: '',
+        };
+      });
+    },
+    [models]
+  );
 
-  const handleSelectFabric = useCallback((fabricId: number) => {
-    setServerQuote(null);
-    setQuoteError(null);
-    setDraft((prev) => ({
-      ...prev,
-      fabricId,
-      isCustomColor: false,
-      fabricColorId: null,
-      customColorName: '',
-      customColorHex: '',
-    }));
-  }, []);
+  const handleSelectFabric = useCallback(
+    (fabricId: number) => {
+      setServerQuote(null);
+      setQuoteError(null);
+      setDraft((prev) => ({
+        ...prev,
+        fabricId,
+        ...(activeColorMode === MODEL_COLOR_MODE.FABRIC_PRESET
+          ? {
+              isCustomColor: false,
+              fabricColorId: null,
+              customColorName: '',
+              customColorHex: '',
+            }
+          : {}),
+      }));
+    },
+    [activeColorMode]
+  );
 
   const handleReset = useCallback(() => {
     abortControllerRef.current?.abort();
@@ -793,18 +970,49 @@ export default function CustomLab() {
         ? `${draft.customColorName.trim()} (Custom · WA)`
         : pick('Warna custom (belum diisi)', 'Custom color (not filled)');
     }
+    if (activeColorMode === MODEL_COLOR_MODE.FIXED) {
+      return activeModel?.defaultColorName?.trim() || t('lab.colorMatchesPhoto');
+    }
+    if (activeColorMode === MODEL_COLOR_MODE.VARIANTS) {
+      return selectedVariant?.name ?? null;
+    }
     if (!selectedFabric || draft.fabricColorId === null) return null;
     return selectedFabric.colors.find((c) => c.id === draft.fabricColorId)?.colorName ?? null;
-  }, [draft.isCustomColor, draft.customColorName, draft.fabricColorId, pick, selectedFabric]);
+  }, [
+    draft.isCustomColor,
+    draft.customColorName,
+    draft.fabricColorId,
+    activeColorMode,
+    activeModel?.defaultColorName,
+    selectedVariant?.name,
+    pick,
+    t,
+    selectedFabric,
+  ]);
 
   const activeColorHex = useMemo(() => {
     if (draft.isCustomColor) {
       const trimmed = draft.customColorHex.trim();
       return HEX_COLOR_REGEX.test(trimmed) ? trimmed.toUpperCase() : null;
     }
+    if (activeColorMode === MODEL_COLOR_MODE.FIXED) {
+      const trimmed = activeModel?.defaultColorHex?.trim() ?? '';
+      return HEX_COLOR_REGEX.test(trimmed) ? trimmed.toUpperCase() : null;
+    }
+    if (activeColorMode === MODEL_COLOR_MODE.VARIANTS) {
+      return selectedVariant?.hexCode ?? null;
+    }
     if (!selectedFabric || draft.fabricColorId === null) return null;
     return selectedFabric.colors.find((c) => c.id === draft.fabricColorId)?.colorHex ?? null;
-  }, [draft.isCustomColor, draft.customColorHex, draft.fabricColorId, selectedFabric]);
+  }, [
+    draft.isCustomColor,
+    draft.customColorHex,
+    draft.fabricColorId,
+    activeColorMode,
+    activeModel?.defaultColorHex,
+    selectedVariant?.hexCode,
+    selectedFabric,
+  ]);
 
   const saveCartMutation = useMutation({
     mutationFn: async (payload: UpsertCartItemRequestDto) => {
@@ -889,7 +1097,11 @@ export default function CustomLab() {
     const isColorMissing = draft.isCustomColor
       ? draft.customColorName.trim().length < 2 ||
         (customColorHexTrimmed.length > 0 && !HEX_COLOR_REGEX.test(customColorHexTrimmed))
-      : draft.fabricColorId === null;
+      : activeColorMode === MODEL_COLOR_MODE.FIXED
+        ? false
+        : activeColorMode === MODEL_COLOR_MODE.VARIANTS
+          ? selectedVariant === null
+          : draft.fabricColorId === null;
 
     if (isColorMissing) {
       toast(
@@ -964,7 +1176,13 @@ export default function CustomLab() {
             colorName: baseItem.colorName ?? '',
             ...(baseItem.colorHex ? { colorHex: baseItem.colorHex } : {}),
           }
-        : { fabricColorId: baseItem.fabricColorId ?? null }),
+        : baseItem.fabricColorId !== undefined && baseItem.fabricColorId !== null
+          ? { fabricColorId: baseItem.fabricColorId }
+          : {
+              fabricColorId: null,
+              colorName: baseItem.colorName ?? null,
+              ...(baseItem.colorHex ? { colorHex: baseItem.colorHex } : {}),
+            }),
       sizes: baseItem.sizes,
       prints: draft.prints.map((spot) => ({
         printSizeId: spot.printSizeId!,
@@ -977,6 +1195,7 @@ export default function CustomLab() {
 
     saveCartMutation.mutate(payload);
   }, [
+    activeColorMode,
     draft,
     focusIncompleteSection,
     isGuest,
@@ -987,6 +1206,7 @@ export default function CustomLab() {
     saveCartMutation,
     selectedFabric,
     selectedModel,
+    selectedVariant,
     toast,
     uploadingSpotKey,
   ]);
@@ -1146,13 +1366,24 @@ export default function CustomLab() {
       <div className="grid gap-8 lg:grid-cols-2 lg:items-start xl:gap-12">
         {/* Kolom Kiri PDP: Galeri Model Aktif & Thumbnail Strip (sticky di desktop) */}
         <div className="min-w-0 space-y-4 lg:sticky lg:top-24">
-          <div className="aspect-[4/5] w-full overflow-hidden rounded-sm border border-line bg-[#FAFAFA]">
-            {selectedModel?.imageUrl ? (
-              <img
-                src={selectedModel.imageUrl}
-                alt={selectedModel.name}
-                className="h-full w-full object-cover object-center"
-              />
+          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-sm border border-line bg-[#FAFAFA]">
+            {activeMainImageUrl ? (
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.img
+                  key={activeMainImageUrl}
+                  src={activeMainImageUrl}
+                  alt={
+                    colorSummary
+                      ? `${selectedModel?.name ?? ''} — ${colorSummary}`
+                      : (selectedModel?.name ?? '')
+                  }
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2, ease: 'easeOut' }}
+                  className="h-full w-full object-cover object-center"
+                />
+              </AnimatePresence>
             ) : (
               <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-6 text-center">
                 <span className="font-display text-lg font-semibold text-ink">
@@ -1460,17 +1691,29 @@ export default function CustomLab() {
             }`}
             aria-labelledby="step-color-heading"
           >
-            <h2 id="step-color-heading" className="font-display text-base font-semibold text-ink">
-              {pick('Warna', 'Color')}
-            </h2>
+            {!(activeColorMode === MODEL_COLOR_MODE.FIXED && !draft.isCustomColor) ? (
+              <h2 id="step-color-heading" className="font-display text-base font-semibold text-ink">
+                {pick('Warna', 'Color')}
+              </h2>
+            ) : null}
 
             <ColorPicker
+              colorMode={activeColorMode}
               colors={selectedFabric?.colors ?? []}
               selectedColorId={draft.fabricColorId}
+              variants={activeColorVariants}
+              selectedVariantId={selectedVariant?.id ?? null}
+              defaultColorName={activeModel?.defaultColorName ?? null}
+              defaultColorHex={activeModel?.defaultColorHex ?? null}
+              allowCustomColor={
+                activeColorMode === MODEL_COLOR_MODE.FABRIC_PRESET
+                  ? true
+                  : (activeModel?.allowCustomColor ?? false)
+              }
               isCustomColor={draft.isCustomColor}
               customColorName={draft.customColorName}
               customColorHex={draft.customColorHex}
-              disabled={!selectedFabric}
+              disabled={activeColorMode === MODEL_COLOR_MODE.FABRIC_PRESET && !selectedFabric}
               onSelectPresetColor={(colorId) => {
                 setDraft((prev) => ({
                   ...prev,
@@ -1480,11 +1723,29 @@ export default function CustomLab() {
                   customColorHex: '',
                 }));
               }}
+              onSelectVariant={(variantId) => {
+                setDraft((prev) => ({
+                  ...prev,
+                  isCustomColor: false,
+                  fabricColorId: null,
+                  selectedColorVariantId: variantId,
+                  customColorName: '',
+                  customColorHex: '',
+                }));
+              }}
               onSelectCustomColor={() => {
                 setDraft((prev) => ({
                   ...prev,
                   isCustomColor: true,
                   fabricColorId: null,
+                }));
+              }}
+              onClearCustomColor={() => {
+                setDraft((prev) => ({
+                  ...prev,
+                  isCustomColor: false,
+                  customColorName: '',
+                  customColorHex: '',
                 }));
               }}
               onChangeCustomColorName={(value) => {

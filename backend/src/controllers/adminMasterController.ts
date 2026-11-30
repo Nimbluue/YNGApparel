@@ -1,5 +1,6 @@
 import {
   COLLECTION_STATUS,
+  MODEL_COLOR_MODE,
   PAYMENT_METHOD,
   type AppSettingsResponseDto,
   type CatalogCategoryDto,
@@ -11,15 +12,18 @@ import {
   type CreateFabricColorDto,
   type CreateFabricDto,
   type CreateGarmentModelDto,
+  type CreateModelColorVariantDto,
   type CreatePaymentAccountDto,
   type CreatePrintSizeDto,
   type CreateSizeDto,
   type FabricColorDto,
   type FabricDto,
   type GarmentModelDto,
+  type ModelColorVariantDto,
   type PaymentAccountDto,
   type PrintSizeDto,
   type ReorderCatalogEntitiesDto,
+  type ReorderModelColorVariantsDto,
   type ReplaceModelFabricsDto,
   type SizeDto,
   type UpdateAppSettingsDto,
@@ -28,6 +32,7 @@ import {
   type UpdateFabricColorDto,
   type UpdateFabricDto,
   type UpdateGarmentModelDto,
+  type UpdateModelColorVariantDto,
   type UpdatePaymentAccountDto,
   type UpdatePrintSizeDto,
   type UpdateSizeDto,
@@ -58,6 +63,19 @@ export const idParamSchema = z
 export const uuidParamSchema = z
   .object({
     id: z.string().uuid('Parameter ID harus berupa UUID yang valid.'),
+  })
+  .strict();
+
+export const modelIdParamSchema = z
+  .object({
+    modelId: positiveIntParam,
+  })
+  .strict();
+
+export const modelColorVariantParamsSchema = z
+  .object({
+    modelId: positiveIntParam,
+    variantId: z.string().uuid('Parameter ID varian warna harus berupa UUID yang valid.'),
   })
   .strict();
 
@@ -105,7 +123,9 @@ const sortOrderSchema = z
   .min(0, 'Urutan tampilan tidak boleh negatif.')
   .max(100_000, 'Urutan tampilan terlalu besar.');
 
-function catalogImagePathSchema(folder: 'models' | 'fabrics' | 'qris' | 'size-charts') {
+function catalogImagePathSchema(
+  folder: 'models' | 'model-variants' | 'fabrics' | 'qris' | 'size-charts'
+) {
   return z
     .string({
       invalid_type_error: 'Path gambar harus berupa teks.',
@@ -117,6 +137,19 @@ function catalogImagePathSchema(folder: 'models' | 'fabrics' | 'qris' | 'size-ch
       `Path gambar tidak valid. Harus berformat ${folder}/<32-hex>.(jpg|png|webp).`
     );
 }
+
+const variantImagePathSchema = z
+  .string({
+    invalid_type_error: 'Path gambar varian harus berupa teks.',
+  })
+  .trim()
+  .max(500, 'Path gambar maksimal 500 karakter.')
+  .refine(
+    (val) =>
+      CATALOG_IMAGE_PATH_REGEX.test(val) &&
+      (val.startsWith('model-variants/') || val.startsWith('models/')),
+    'Path gambar varian tidak valid. Harus berformat model-variants/<32-hex>.(jpg|png|webp) atau models/<32-hex>.(jpg|png|webp).'
+  );
 
 const slugSchema = z
   .string({
@@ -221,30 +254,103 @@ export const reorderCatalogEntitiesBodySchema = z
   })
   .strict();
 
-// ── Skema Zod Model Pakaian ────────────────────────────────────────────────
-export const createModelBodySchema = z
+// ── Skema Zod Model Pakaian & Varian Warna ─────────────────────────────────
+export const createModelColorVariantBodySchema = z
   .object({
-    slug: slugSchema,
     name: z
       .string({
-        required_error: 'Nama model wajib diisi.',
-        invalid_type_error: 'Nama model harus berupa teks.',
+        required_error: 'Nama varian warna wajib diisi.',
+        invalid_type_error: 'Nama varian warna harus berupa teks.',
       })
       .trim()
-      .min(2, 'Nama model minimal 2 karakter.')
-      .max(150, 'Nama model maksimal 150 karakter.'),
-    description: z.string().trim().max(2000).nullable().optional(),
-    basePrice: rupiahSchema('Harga dasar model'),
-    imagePath: catalogImagePathSchema('models').nullable().optional(),
-    mockupTemplate: z.string().trim().min(1).max(100).nullable().optional(),
-    categoryId: z.string().uuid('ID kategori tidak valid.').nullable().optional(),
-    collectionId: z.string().uuid('ID koleksi tidak valid.').nullable().optional(),
+      .min(1, 'Nama varian warna wajib diisi.')
+      .max(50, 'Nama varian warna maksimal 50 karakter.'),
+    hexCode: colorHexSchema,
+    imagePath: variantImagePathSchema.nullable().optional(),
     sortOrder: sortOrderSchema.optional(),
     isActive: z.boolean().optional(),
   })
   .strict();
 
-export const updateModelBodySchema = nonEmptyPatch(createModelBodySchema.partial().strict());
+export const updateModelColorVariantBodySchema = nonEmptyPatch(
+  createModelColorVariantBodySchema.partial().strict()
+);
+
+export const reorderModelColorVariantsBodySchema = z
+  .object({
+    items: z
+      .array(
+        z
+          .object({
+            id: z.string().uuid('ID varian warna harus berupa UUID valid.'),
+            sortOrder: sortOrderSchema,
+          })
+          .strict()
+      )
+      .min(1, 'Minimal satu item urutan varian wajib dikirim.')
+      .max(200, 'Maksimal 200 varian per permintaan reorder.'),
+  })
+  .strict();
+
+const baseModelBodyShape = {
+  slug: slugSchema,
+  name: z
+    .string({
+      required_error: 'Nama model wajib diisi.',
+      invalid_type_error: 'Nama model harus berupa teks.',
+    })
+    .trim()
+    .min(2, 'Nama model minimal 2 karakter.')
+    .max(150, 'Nama model maksimal 150 karakter.'),
+  description: z.string().trim().max(2000).nullable().optional(),
+  basePrice: rupiahSchema('Harga dasar model'),
+  imagePath: catalogImagePathSchema('models').nullable().optional(),
+  mockupTemplate: z.string().trim().min(1).max(100).nullable().optional(),
+  categoryId: z.string().uuid('ID kategori tidak valid.').nullable().optional(),
+  collectionId: z.string().uuid('ID koleksi tidak valid.').nullable().optional(),
+  colorMode: z
+    .enum([MODEL_COLOR_MODE.FIXED, MODEL_COLOR_MODE.VARIANTS, MODEL_COLOR_MODE.FABRIC_PRESET])
+    .optional(),
+  defaultColorName: z
+    .string({ invalid_type_error: 'Nama warna bawaan harus berupa teks.' })
+    .trim()
+    .min(1, 'Nama warna bawaan tidak boleh kosong.')
+    .max(50, 'Nama warna bawaan maksimal 50 karakter.')
+    .nullable()
+    .optional(),
+  defaultColorHex: colorHexSchema.nullable().optional(),
+  allowCustomColor: z.boolean().optional(),
+  sortOrder: sortOrderSchema.optional(),
+  isActive: z.boolean().optional(),
+};
+
+export const createModelBodySchema = z
+  .object({
+    ...baseModelBodyShape,
+    colorVariants: z
+      .array(createModelColorVariantBodySchema)
+      .max(50, 'Maksimal 50 varian warna per model.')
+      .optional(),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (data.colorVariants && data.colorVariants.length > 0) {
+      const seen = new Set<string>();
+      data.colorVariants.forEach((variant, idx) => {
+        const key = variant.name.trim().toLowerCase();
+        if (seen.has(key)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['colorVariants', idx, 'name'],
+            message: `Nama varian warna "${variant.name}" duplikat.`,
+          });
+        }
+        seen.add(key);
+      });
+    }
+  });
+
+export const updateModelBodySchema = nonEmptyPatch(z.object(baseModelBodyShape).partial().strict());
 
 export const replaceModelFabricsBodySchema = z
   .object({
@@ -464,6 +570,11 @@ export interface AdminMasterController {
   updateModel: RequestHandler;
   deactivateModel: RequestHandler;
   replaceModelFabrics: RequestHandler;
+  listModelColorVariants: RequestHandler;
+  createModelColorVariant: RequestHandler;
+  updateModelColorVariant: RequestHandler;
+  deleteModelColorVariant: RequestHandler;
+  reorderModelColorVariants: RequestHandler;
   listFabrics: RequestHandler;
   createFabric: RequestHandler;
   updateFabric: RequestHandler;
@@ -506,7 +617,7 @@ export function createAdminMasterController(
       const folder = bodyFolder ?? queryFolder;
       if (!folder) {
         throw new AppError(
-          'Folder tujuan unggahan wajib diisi (models, fabrics, qris, logs, ready, size-charts).',
+          'Folder tujuan unggahan wajib diisi (models, model-variants, fabrics, qris, logs, ready, size-charts).',
           400
         );
       }
@@ -658,6 +769,57 @@ export function createAdminMasterController(
       return sendSuccess<GarmentModelDto>(res, {
         message: 'Daftar bahan yang kompatibel untuk model berhasil diperbarui.',
         data: updated,
+      });
+    }),
+
+    listModelColorVariants: asyncHandler(async (req, res) => {
+      const modelId = Number(req.params.modelId);
+      const includeInactive = req.query.includeInactive === 'true';
+      const data = await service.listModelColorVariants(modelId, includeInactive);
+      return sendSuccess<ModelColorVariantDto[]>(res, {
+        message: 'Daftar varian warna model berhasil dimuat.',
+        data,
+      });
+    }),
+
+    createModelColorVariant: asyncHandler(async (req, res) => {
+      const modelId = Number(req.params.modelId);
+      const body = req.body as CreateModelColorVariantDto;
+      const created = await service.createModelColorVariant(modelId, body);
+      return sendCreated<ModelColorVariantDto>(res, {
+        message: 'Varian warna model berhasil dibuat.',
+        data: created,
+      });
+    }),
+
+    updateModelColorVariant: asyncHandler(async (req, res) => {
+      const modelId = Number(req.params.modelId);
+      const variantId = String(req.params.variantId ?? '');
+      const body = req.body as UpdateModelColorVariantDto;
+      const updated = await service.updateModelColorVariant(modelId, variantId, body);
+      return sendSuccess<ModelColorVariantDto>(res, {
+        message: 'Varian warna model berhasil diperbarui.',
+        data: updated,
+      });
+    }),
+
+    deleteModelColorVariant: asyncHandler(async (req, res) => {
+      const modelId = Number(req.params.modelId);
+      const variantId = String(req.params.variantId ?? '');
+      const deleted = await service.deleteModelColorVariant(modelId, variantId);
+      return sendSuccess<ModelColorVariantDto>(res, {
+        message: 'Varian warna model berhasil dihapus.',
+        data: deleted,
+      });
+    }),
+
+    reorderModelColorVariants: asyncHandler(async (req, res) => {
+      const modelId = Number(req.params.modelId);
+      const body = req.body as ReorderModelColorVariantsDto;
+      const data = await service.reorderModelColorVariants(modelId, body.items);
+      return sendSuccess<ModelColorVariantDto[]>(res, {
+        message: 'Urutan varian warna model berhasil diperbarui.',
+        data,
       });
     }),
 

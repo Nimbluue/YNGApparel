@@ -4,6 +4,7 @@ import type {
   CollectionStatus,
   DesignStatus,
   FulfillmentType,
+  ModelColorMode,
   OrderSource,
   PaymentMethod,
   PaymentScheme,
@@ -90,7 +91,8 @@ export interface ChangePasswordRequestDto {
   newPassword: string;
 }
 
-export type CatalogImageFolder = 'models' | 'fabrics' | 'qris' | 'logs' | 'ready' | 'size-charts';
+export type CatalogImageFolder =
+  'models' | 'model-variants' | 'fabrics' | 'qris' | 'logs' | 'ready' | 'size-charts';
 
 export interface CatalogCategorySummaryDto {
   id: string;
@@ -274,6 +276,36 @@ export interface UpdateFabricDto {
   isActive?: boolean;
 }
 
+export interface ModelColorVariantDto {
+  id: string;
+  name: string;
+  hexCode: string;
+  imagePath: string | null;
+  imageUrl: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface CreateModelColorVariantDto {
+  name: string;
+  hexCode: string;
+  imagePath?: string | null;
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+export interface UpdateModelColorVariantDto {
+  name?: string;
+  hexCode?: string;
+  imagePath?: string | null;
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+export interface ReorderModelColorVariantsDto {
+  items: Array<{ id: string; sortOrder: number }>;
+}
+
 export interface GarmentModelDto {
   id: number;
   slug: string;
@@ -287,12 +319,19 @@ export interface GarmentModelDto {
   collectionId: string | null;
   category: CatalogCategorySummaryDto | null;
   collection: CatalogCollectionSummaryDto | null;
+  colorMode: ModelColorMode;
+  defaultColorName: string | null;
+  defaultColorHex: string | null;
+  allowCustomColor: boolean;
+  colorVariants: ModelColorVariantDto[];
   sortOrder: number;
   isActive: boolean;
   fabricIds: number[];
   createdAt: string;
   updatedAt: string;
 }
+
+export type AdminGarmentModelDto = GarmentModelDto;
 
 export interface CreateGarmentModelDto {
   slug: string;
@@ -303,6 +342,11 @@ export interface CreateGarmentModelDto {
   mockupTemplate?: string | null;
   categoryId?: string | null;
   collectionId?: string | null;
+  colorMode?: ModelColorMode;
+  defaultColorName?: string | null;
+  defaultColorHex?: string | null;
+  allowCustomColor?: boolean;
+  colorVariants?: CreateModelColorVariantDto[];
   sortOrder?: number;
   isActive?: boolean;
 }
@@ -316,6 +360,10 @@ export interface UpdateGarmentModelDto {
   mockupTemplate?: string | null;
   categoryId?: string | null;
   collectionId?: string | null;
+  colorMode?: ModelColorMode;
+  defaultColorName?: string | null;
+  defaultColorHex?: string | null;
+  allowCustomColor?: boolean;
   sortOrder?: number;
   isActive?: boolean;
 }
@@ -530,6 +578,11 @@ export interface PublicGarmentModelDto {
   collectionId: string | null;
   category: CatalogCategorySummaryDto | null;
   collection: CatalogCollectionSummaryDto | null;
+  colorMode: ModelColorMode;
+  defaultColorName: string | null;
+  defaultColorHex: string | null;
+  allowCustomColor: boolean;
+  colorVariants: ModelColorVariantDto[];
   sortOrder: number;
   fabricIds: number[];
 }

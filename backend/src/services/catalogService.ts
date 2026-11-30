@@ -1,18 +1,20 @@
-import type {
-  AppSettingKey,
-  CatalogCategorySummaryDto,
-  CatalogCollectionSummaryDto,
-  PublicCatalogCategoryDto,
-  PublicCatalogCollectionDto,
-  PublicCatalogConfigDto,
-  PublicFabricColorDto,
-  PublicFabricDto,
-  PublicGarmentModelDto,
-  PublicModelDetailDto,
-  PublicPaymentAccountDto,
-  PublicPrintSizeDto,
-  PublicSizeDto,
-  Rupiah,
+import {
+  MODEL_COLOR_MODE,
+  type AppSettingKey,
+  type CatalogCategorySummaryDto,
+  type CatalogCollectionSummaryDto,
+  type ModelColorVariantDto,
+  type PublicCatalogCategoryDto,
+  type PublicCatalogCollectionDto,
+  type PublicCatalogConfigDto,
+  type PublicFabricColorDto,
+  type PublicFabricDto,
+  type PublicGarmentModelDto,
+  type PublicModelDetailDto,
+  type PublicPaymentAccountDto,
+  type PublicPrintSizeDto,
+  type PublicSizeDto,
+  type Rupiah,
 } from '@yng/shared';
 import { STORAGE_BUCKETS } from '../config/constants.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -24,6 +26,7 @@ import type {
   FabricColorRow,
   FabricRow,
   GarmentModelRow,
+  ModelColorVariantRow,
   PaymentAccountRow,
   PrintSizeRow,
   SizeRow,
@@ -150,14 +153,32 @@ export function createCatalogService(deps: CatalogServiceDeps) {
     };
   }
 
+  function toPublicColorVariantDto(row: ModelColorVariantRow): ModelColorVariantDto {
+    return {
+      id: row.id,
+      name: row.name,
+      hexCode: row.hex_code,
+      imagePath: row.image_path,
+      imageUrl: getPublicCatalogUrl(row.image_path),
+      sortOrder: toNumber(row.sort_order),
+      isActive: row.is_active,
+    };
+  }
+
   function toPublicGarmentModelDto(
     row: GarmentModelRow,
     fabricIds: number[],
     categoryRow?: CatalogCategoryRow | null,
-    collectionRow?: CatalogCollectionRow | null
+    collectionRow?: CatalogCollectionRow | null,
+    colorVariants: readonly ModelColorVariantRow[] = []
   ): PublicGarmentModelDto {
     const resolvedCategory = toCategorySummaryDto(categoryRow);
     const resolvedCollection = toCollectionSummaryDto(collectionRow);
+    const activeVariants = colorVariants
+      .filter((variant) => variant.is_active)
+      .slice()
+      .sort((a, b) => Number(a.sort_order) - Number(b.sort_order))
+      .map(toPublicColorVariantDto);
     return {
       id: toNumber(row.id),
       slug: row.slug,
@@ -170,6 +191,11 @@ export function createCatalogService(deps: CatalogServiceDeps) {
       collectionId: resolvedCollection ? resolvedCollection.id : null,
       category: resolvedCategory,
       collection: resolvedCollection,
+      colorMode: row.color_mode ?? MODEL_COLOR_MODE.FABRIC_PRESET,
+      defaultColorName: row.default_color_name ?? null,
+      defaultColorHex: row.default_color_hex ?? null,
+      allowCustomColor: row.allow_custom_color ?? false,
+      colorVariants: activeVariants,
       sortOrder: toNumber(row.sort_order),
       fabricIds: fabricIds.map(toNumber),
     };
@@ -216,14 +242,15 @@ export function createCatalogService(deps: CatalogServiceDeps) {
     },
 
     async listModels(): Promise<PublicGarmentModelDto[]> {
-      const { models, fabricIdsByModel, categoriesById, collectionsById } =
+      const { models, fabricIdsByModel, categoriesById, collectionsById, colorVariantsByModel } =
         await catalogRepo.listActiveModels();
       return models.map((row) =>
         toPublicGarmentModelDto(
           row,
           fabricIdsByModel.get(row.id) ?? [],
           row.category_id ? categoriesById.get(row.category_id) : null,
-          row.collection_id ? collectionsById.get(row.collection_id) : null
+          row.collection_id ? collectionsById.get(row.collection_id) : null,
+          colorVariantsByModel?.get(row.id) ?? []
         )
       );
     },
@@ -243,7 +270,8 @@ export function createCatalogService(deps: CatalogServiceDeps) {
           detail.model,
           fabrics.map((fabric) => fabric.id),
           detail.category,
-          detail.collection
+          detail.collection,
+          detail.colorVariants ?? []
         ),
         fabrics,
       };

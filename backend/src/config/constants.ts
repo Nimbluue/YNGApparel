@@ -77,6 +77,7 @@ export const BUCKET_SPECS: readonly BucketSpec[] = [
 // ASSUMPTION: batas sisi terpanjang gambar katalog & QRIS 2000px agar ringan tanpa mengurangi keterbacaan
 export const CATALOG_IMAGE_FOLDERS = [
   'models',
+  'model-variants',
   'fabrics',
   'qris',
   'logs',
@@ -86,7 +87,7 @@ export const CATALOG_IMAGE_FOLDERS = [
 export const CATALOG_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const CATALOG_IMAGE_MAX_DIMENSION = 2000;
 export const CATALOG_IMAGE_PATH_REGEX =
-  /^(models|fabrics|qris|logs|ready|size-charts)\/[a-f0-9]{32}\.(jpg|png|webp)$/;
+  /^(models|model-variants|fabrics|qris|logs|ready|size-charts)\/[a-f0-9]{32}\.(jpg|png|webp)$/;
 
 export const DEFAULT_MAX_DESIGN_FILE_MB = 20;
 // Batas keras Multer di atas default 20 MB agar admin masih bisa menaikkan max_design_file_mb di app_settings.

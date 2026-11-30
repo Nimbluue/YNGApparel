@@ -7,19 +7,24 @@ import {
   createFabricBodySchema,
   createFabricColorBodySchema,
   createModelBodySchema,
+  createModelColorVariantBodySchema,
   createPaymentAccountBodySchema,
   createPrintSizeBodySchema,
   createSizeBodySchema,
   fabricColorParamsSchema,
   idParamSchema,
   listMasterQuerySchema,
+  modelColorVariantParamsSchema,
+  modelIdParamSchema,
   reorderCatalogEntitiesBodySchema,
+  reorderModelColorVariantsBodySchema,
   replaceModelFabricsBodySchema,
   updateCategoryBodySchema,
   updateCollectionBodySchema,
   updateFabricBodySchema,
   updateFabricColorBodySchema,
   updateModelBodySchema,
+  updateModelColorVariantBodySchema,
   updatePaymentAccountBodySchema,
   updatePrintSizeBodySchema,
   updateSettingsBodySchema,
@@ -187,6 +192,38 @@ export function createAdminRouter(
     '/models/:id/fabrics',
     validate({ params: idParamSchema, body: replaceModelFabricsBodySchema }),
     masterController.replaceModelFabrics
+  );
+
+  // Master: Varian warna per model (reorder dideklarasikan sebelum :variantId)
+  router.get(
+    '/models/:modelId/color-variants',
+    validate({ params: modelIdParamSchema, query: listMasterQuerySchema }),
+    masterController.listModelColorVariants
+  );
+  router.post(
+    '/models/:modelId/color-variants',
+    validate({ params: modelIdParamSchema, body: createModelColorVariantBodySchema }),
+    masterController.createModelColorVariant
+  );
+  router.patch(
+    '/models/:modelId/color-variants/reorder',
+    validate({ params: modelIdParamSchema, body: reorderModelColorVariantsBodySchema }),
+    masterController.reorderModelColorVariants
+  );
+  router.patch(
+    '/models/:modelId/color-variants/:variantId',
+    validate({ params: modelColorVariantParamsSchema, body: updateModelColorVariantBodySchema }),
+    masterController.updateModelColorVariant
+  );
+  router.put(
+    '/models/:modelId/color-variants/:variantId',
+    validate({ params: modelColorVariantParamsSchema, body: updateModelColorVariantBodySchema }),
+    masterController.updateModelColorVariant
+  );
+  router.delete(
+    '/models/:modelId/color-variants/:variantId',
+    validate({ params: modelColorVariantParamsSchema }),
+    masterController.deleteModelColorVariant
   );
 
   // Master: Bahan & preset warna per bahan

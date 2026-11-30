@@ -7,6 +7,7 @@ import type {
   FabricColorRow,
   FabricRow,
   GarmentModelRow,
+  ModelColorVariantRow,
   PaymentAccountRow,
   PrintSizeRow,
   SizeRow,
@@ -42,6 +43,7 @@ export interface PricingReferenceData {
   fabricsById: Map<number, FabricRow>;
   compatibleModelFabrics: Set<string>;
   fabricColorsById: Map<number, FabricColorRow>;
+  colorVariantsByModelId?: Map<number, ModelColorVariantRow[]>;
   sizesById: Map<number, SizeRow>;
   printSizesById: Map<number, PrintSizeRow>;
   dpMinQty: number;
@@ -54,6 +56,7 @@ export interface ActiveModelDetailResult {
   collection: CatalogCollectionRow | null;
   fabrics: FabricRow[];
   colorsByFabric: Map<number, FabricColorRow[]>;
+  colorVariants?: ModelColorVariantRow[];
 }
 
 export interface CatalogRepository {
@@ -64,6 +67,7 @@ export interface CatalogRepository {
     fabricIdsByModel: Map<number, number[]>;
     categoriesById: Map<string, CatalogCategoryRow>;
     collectionsById: Map<string, CatalogCollectionRow>;
+    colorVariantsByModel?: Map<number, ModelColorVariantRow[]>;
   }>;
   findActiveModelDetailBySlug(slug: string): Promise<ActiveModelDetailResult | null>;
   listActiveFabrics(): Promise<{
@@ -87,7 +91,9 @@ const CATEGORY_COLUMNS =
 const COLLECTION_COLUMNS =
   'id, name, slug, description, status, sort_order, is_active, created_at, updated_at';
 const MODEL_COLUMNS =
-  'id, slug, name, description, base_price, image_path, mockup_template, category_id, collection_id, sort_order, is_active, created_at, updated_at';
+  'id, slug, name, description, base_price, image_path, mockup_template, category_id, collection_id, color_mode, default_color_name, default_color_hex, allow_custom_color, sort_order, is_active, created_at, updated_at';
+const MODEL_COLOR_VARIANT_COLUMNS =
+  'id, model_id, name, hex_code, image_path, sort_order, is_active, created_at, updated_at';
 const FABRIC_COLUMNS =
   'id, code, name, description, gsm_weight, thickness_level, comfort_level, additional_price, image_path, macro_image_path, sort_order, is_active, created_at, updated_at';
 const FABRIC_COLUMNS_ALIASED =
@@ -151,6 +157,7 @@ export const catalogModel: CatalogRepository = {
     const fabricIdsByModel = new Map<number, number[]>();
     const categoriesById = new Map<string, CatalogCategoryRow>();
     const collectionsById = new Map<string, CatalogCollectionRow>();
+    const colorVariantsByModel = new Map<number, ModelColorVariantRow[]>();
 
     if (modelsResult.rows.length > 0) {
       const modelIds = modelsResult.rows.map((row) => row.id);
@@ -169,7 +176,7 @@ export const catalogModel: CatalogRepository = {
         ),
       ];
 
-      const [relResult, categoriesRes, collectionsRes] = await Promise.all([
+      const [relResult, categoriesRes, collectionsRes, variantsRes] = await Promise.all([
         query<{ model_id: number; fabric_id: number }>(
           `SELECT mf.model_id, mf.fabric_id
            FROM model_fabrics mf
@@ -194,6 +201,13 @@ export const catalogModel: CatalogRepository = {
               [collectionIds]
             )
           : Promise.resolve({ rows: [] as CatalogCollectionRow[] }),
+        query<ModelColorVariantRow>(
+          `SELECT ${MODEL_COLOR_VARIANT_COLUMNS}
+           FROM garment_model_color_variants
+           WHERE model_id = ANY($1::bigint[]) AND is_active = TRUE
+           ORDER BY sort_order ASC, created_at ASC`,
+          [modelIds]
+        ),
       ]);
 
       for (const rel of relResult.rows) {
@@ -207,9 +221,20 @@ export const catalogModel: CatalogRepository = {
       for (const col of collectionsRes.rows) {
         collectionsById.set(col.id, col);
       }
+      for (const variant of variantsRes.rows) {
+        const list = colorVariantsByModel.get(variant.model_id) ?? [];
+        list.push(variant);
+        colorVariantsByModel.set(variant.model_id, list);
+      }
     }
 
-    return { models: modelsResult.rows, fabricIdsByModel, categoriesById, collectionsById };
+    return {
+      models: modelsResult.rows,
+      fabricIdsByModel,
+      categoriesById,
+      collectionsById,
+      colorVariantsByModel,
+    };
   },
 
   async findActiveModelDetailBySlug(slug: string) {
@@ -225,7 +250,7 @@ export const catalogModel: CatalogRepository = {
       return null;
     }
 
-    const [fabricsResult, categoryRes, collectionRes] = await Promise.all([
+    const [fabricsResult, categoryRes, collectionRes, variantsRes] = await Promise.all([
       query<FabricRow>(
         `SELECT ${FABRIC_COLUMNS_ALIASED}
          FROM fabrics f
@@ -252,6 +277,13 @@ export const catalogModel: CatalogRepository = {
             [model.collection_id]
           )
         : Promise.resolve({ rows: [] as CatalogCollectionRow[] }),
+      query<ModelColorVariantRow>(
+        `SELECT ${MODEL_COLOR_VARIANT_COLUMNS}
+         FROM garment_model_color_variants
+         WHERE model_id = $1 AND is_active = TRUE
+         ORDER BY sort_order ASC, created_at ASC`,
+        [model.id]
+      ),
     ]);
 
     let colorsByFabric = new Map<number, FabricColorRow[]>();
@@ -273,6 +305,7 @@ export const catalogModel: CatalogRepository = {
       collection: collectionRes.rows[0] ?? null,
       fabrics: fabricsResult.rows,
       colorsByFabric,
+      colorVariants: variantsRes.rows,
     };
   },
 
@@ -349,16 +382,31 @@ export const catalogModel: CatalogRepository = {
     const fabricsById = new Map<number, FabricRow>();
     const compatibleModelFabrics = new Set<string>();
     const fabricColorsById = new Map<number, FabricColorRow>();
+    const colorVariantsByModelId = new Map<number, ModelColorVariantRow[]>();
     const sizesById = new Map<number, SizeRow>();
     const printSizesById = new Map<number, PrintSizeRow>();
 
     if (lookup.modelIds.length > 0) {
-      const modelsRes = await executor.query<GarmentModelRow>(
-        `SELECT ${MODEL_COLUMNS} FROM garment_models WHERE id = ANY($1::bigint[])`,
-        [lookup.modelIds]
-      );
+      const [modelsRes, variantsRes] = await Promise.all([
+        executor.query<GarmentModelRow>(
+          `SELECT ${MODEL_COLUMNS} FROM garment_models WHERE id = ANY($1::bigint[])`,
+          [lookup.modelIds]
+        ),
+        executor.query<ModelColorVariantRow>(
+          `SELECT ${MODEL_COLOR_VARIANT_COLUMNS}
+           FROM garment_model_color_variants
+           WHERE model_id = ANY($1::bigint[])
+           ORDER BY sort_order ASC, created_at ASC`,
+          [lookup.modelIds]
+        ),
+      ]);
       for (const row of modelsRes.rows) {
         modelsById.set(row.id, row);
+      }
+      for (const variant of variantsRes.rows) {
+        const list = colorVariantsByModelId.get(variant.model_id) ?? [];
+        list.push(variant);
+        colorVariantsByModelId.set(variant.model_id, list);
       }
     }
 
@@ -442,6 +490,7 @@ export const catalogModel: CatalogRepository = {
       fabricsById,
       compatibleModelFabrics,
       fabricColorsById,
+      colorVariantsByModelId,
       sizesById,
       printSizesById,
       dpMinQty,

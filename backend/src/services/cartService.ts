@@ -96,12 +96,17 @@ function normalizeCartConfig(userUuid: string, input: UpsertCartItemRequestDto):
   });
 
   const rawNotes = typeof input.productionNotes === 'string' ? input.productionNotes.trim() : '';
+  const hasFabricPreset =
+    !isCustomColor && input.fabricColorId !== undefined && input.fabricColorId !== null;
+  const trimmedColorName = typeof input.colorName === 'string' ? input.colorName.trim() : '';
+  const trimmedColorHex =
+    typeof input.colorHex === 'string' ? input.colorHex.trim().toUpperCase() : '';
 
   return {
     isCustomColor,
     fabricColorId: isCustomColor ? null : (input.fabricColorId ?? null),
-    colorName: isCustomColor ? (input.colorName?.trim() ?? null) : null,
-    colorHex: isCustomColor ? (input.colorHex?.trim().toUpperCase() ?? null) : null,
+    colorName: hasFabricPreset ? null : trimmedColorName.length > 0 ? trimmedColorName : null,
+    colorHex: hasFabricPreset ? null : trimmedColorHex.length > 0 ? trimmedColorHex : null,
     sizes: input.sizes.map((entry) => ({ sizeId: entry.sizeId, qty: entry.qty })),
     prints: normalizedPrints,
     productionNotes: rawNotes.length > 0 ? rawNotes : null,
@@ -296,13 +301,22 @@ export function createCartService(deps: CartServiceDeps = {}) {
       ]);
       const refData = await catalogRepo.loadPricingReferenceData(lookup);
       // Validasi penuh terhadap katalog aktif & aturan harga sebelum menyimpan
-      calculateQuoteFromReferenceData({ items: [pricingInput] }, refData);
+      const quote = calculateQuoteFromReferenceData({ items: [pricingInput] }, refData);
+      const canonicalBreakdown = quote.items[0];
+      const canonicalConfig: CartItemConfigDto =
+        !config.isCustomColor && config.fabricColorId === null && canonicalBreakdown
+          ? {
+              ...config,
+              colorName: canonicalBreakdown.colorName,
+              colorHex: canonicalBreakdown.colorHex,
+            }
+          : config;
 
       const created = await cartRepo.createAtomic({
         userId,
         modelId: input.modelId,
         fabricId: input.fabricId,
-        config,
+        config: canonicalConfig,
         maxItems: maxCartItems,
       });
 
@@ -331,14 +345,23 @@ export function createCartService(deps: CartServiceDeps = {}) {
         },
       ]);
       const refData = await catalogRepo.loadPricingReferenceData(lookup);
-      calculateQuoteFromReferenceData({ items: [pricingInput] }, refData);
+      const quote = calculateQuoteFromReferenceData({ items: [pricingInput] }, refData);
+      const canonicalBreakdown = quote.items[0];
+      const canonicalConfig: CartItemConfigDto =
+        !config.isCustomColor && config.fabricColorId === null && canonicalBreakdown
+          ? {
+              ...config,
+              colorName: canonicalBreakdown.colorName,
+              colorHex: canonicalBreakdown.colorHex,
+            }
+          : config;
 
       const updatedResult = await cartRepo.updateAtomic({
         userId,
         cartItemUuid,
         modelId: input.modelId,
         fabricId: input.fabricId,
-        config,
+        config: canonicalConfig,
       });
       if (!updatedResult) {
         throw new AppError('Item keranjang tidak ditemukan.', 404);

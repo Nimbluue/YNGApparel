@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { COLLECTION_STATUS } from '@yng/shared';
+import { COLLECTION_STATUS, MODEL_COLOR_MODE, type PublicGarmentModelDto } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
 import { RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ProductColorSwatches } from '../components/catalog/ProductColorSwatches';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ErrorState } from '../components/ui/ErrorState';
 import { CardSkeleton } from '../components/ui/Skeleton';
@@ -35,6 +36,87 @@ function parseSlugListParam(raw: string): string[] {
     }
   }
   return [...unique];
+}
+
+/**
+ * Kartu item katalog dengan pratinjau foto otomatis saat hover/klik swatch warna.
+ */
+function CatalogModelCard({ model }: { model: PublicGarmentModelDto }) {
+  const { t } = useLanguage();
+  const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
+
+  const activeVariants = useMemo(
+    () =>
+      model.colorMode === MODEL_COLOR_MODE.VARIANTS
+        ? model.colorVariants.filter((variant) => variant.isActive)
+        : [],
+    [model.colorMode, model.colorVariants]
+  );
+
+  const activeVariant = activeVariants.find((variant) => variant.id === selectedVariantId) ?? null;
+  const previewImageUrl = activeVariant?.imageUrl ?? model.imageUrl;
+  const targetHref = `/custom-lab?model=${encodeURIComponent(model.slug)}${
+    activeVariant ? `&color=${encodeURIComponent(activeVariant.name)}` : ''
+  }`;
+
+  return (
+    <article className="group relative flex flex-col">
+      <WishlistHeartButton
+        modelSlug={model.slug}
+        modelName={model.name}
+        modelHint={model}
+        variant="overlay"
+        size="sm"
+        className="absolute right-2.5 top-2.5 z-10"
+      />
+
+      <Link to={targetHref} className="flex flex-1 flex-col">
+        <div className="aspect-[3/4] w-full overflow-hidden rounded-sm border border-line bg-surface">
+          {previewImageUrl ? (
+            <img
+              src={previewImageUrl}
+              alt={activeVariant ? `${model.name} — ${activeVariant.name}` : model.name}
+              className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+            />
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-4 text-center">
+              <span className="font-display text-sm font-semibold text-ink">{model.name}</span>
+              <span className="text-[11px] text-muted">{t('catalog.comingSoon')}</span>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-3 space-y-1">
+          {model.collection ? (
+            <div className="flex items-center justify-between gap-2 text-[10px] font-medium uppercase tracking-[0.14em] text-muted">
+              <span className="truncate">{model.collection.name}</span>
+              {model.collection.status === COLLECTION_STATUS.SOLD_OUT ? (
+                <span className="shrink-0 font-mono text-ink">{t('catalog.soldOut')}</span>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="flex items-start justify-between gap-2">
+            <h2 className="line-clamp-2 font-display text-sm font-semibold text-ink group-hover:underline sm:text-base">
+              {model.name}
+            </h2>
+            <span className="shrink-0 pt-0.5 font-mono text-[10px] uppercase tracking-wider text-muted tabular-nums">
+              {t('catalog.fabricsCount', { count: model.fabricIds.length })}
+            </span>
+          </div>
+          <p className="tabular-price text-xs font-medium text-ink sm:text-sm">
+            {t('catalog.startingFrom', { price: formatRupiah(model.basePrice) })}
+          </p>
+        </div>
+      </Link>
+
+      <ProductColorSwatches
+        modelName={model.name}
+        variants={activeVariants}
+        selectedVariantId={activeVariant?.id ?? null}
+        onSelectVariant={(variant) => setSelectedVariantId(variant.id)}
+      />
+    </article>
+  );
 }
 
 /**
@@ -579,64 +661,7 @@ export default function Catalog() {
             ) : (
               <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
                 {filteredAndSortedModels.map((model) => (
-                  <article key={model.id} className="group relative flex flex-col">
-                    <WishlistHeartButton
-                      modelSlug={model.slug}
-                      modelName={model.name}
-                      modelHint={model}
-                      variant="overlay"
-                      size="sm"
-                      className="absolute right-2.5 top-2.5 z-10"
-                    />
-
-                    <Link
-                      to={`/custom-lab?model=${encodeURIComponent(model.slug)}`}
-                      className="flex flex-1 flex-col"
-                    >
-                      <div className="aspect-[3/4] w-full overflow-hidden rounded-sm border border-line bg-surface">
-                        {model.imageUrl ? (
-                          <img
-                            src={model.imageUrl}
-                            alt={model.name}
-                            className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-4 text-center">
-                            <span className="font-display text-sm font-semibold text-ink">
-                              {model.name}
-                            </span>
-                            <span className="text-[11px] text-muted">
-                              {t('catalog.comingSoon')}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="mt-3 space-y-1">
-                        {model.collection ? (
-                          <div className="flex items-center justify-between gap-2 text-[10px] font-medium uppercase tracking-[0.14em] text-muted">
-                            <span className="truncate">{model.collection.name}</span>
-                            {model.collection.status === COLLECTION_STATUS.SOLD_OUT ? (
-                              <span className="shrink-0 font-mono text-ink">
-                                {t('catalog.soldOut')}
-                              </span>
-                            ) : null}
-                          </div>
-                        ) : null}
-                        <div className="flex items-start justify-between gap-2">
-                          <h2 className="line-clamp-2 font-display text-sm font-semibold text-ink group-hover:underline sm:text-base">
-                            {model.name}
-                          </h2>
-                          <span className="shrink-0 pt-0.5 font-mono text-[10px] uppercase tracking-wider text-muted tabular-nums">
-                            {t('catalog.fabricsCount', { count: model.fabricIds.length })}
-                          </span>
-                        </div>
-                        <p className="tabular-price text-xs font-medium text-ink sm:text-sm">
-                          {t('catalog.startingFrom', { price: formatRupiah(model.basePrice) })}
-                        </p>
-                      </div>
-                    </Link>
-                  </article>
+                  <CatalogModelCard key={model.id} model={model} />
                 ))}
               </div>
             )}

@@ -129,27 +129,23 @@ export const upsertCartItemBodySchema: z.ZodType<UpsertCartItemRequestDto> = z
   .strict()
   .superRefine((item, ctx) => {
     if (!item.isCustomColor) {
-      if (item.colorName !== undefined && item.colorName !== null) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['colorName'],
-          message: 'Warna non-preset hanya diperbolehkan jika isCustomColor bernilai true.',
-        });
+      if (item.fabricColorId !== undefined && item.fabricColorId !== null) {
+        if (item.colorName !== undefined && item.colorName !== null) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['colorName'],
+            message: 'Warna non-preset hanya diperbolehkan jika isCustomColor bernilai true.',
+          });
+        }
+        if (item.colorHex !== undefined && item.colorHex !== null) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['colorHex'],
+            message: 'Kode hex warna custom hanya diperbolehkan jika isCustomColor bernilai true.',
+          });
+        }
       }
-      if (item.colorHex !== undefined && item.colorHex !== null) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['colorHex'],
-          message: 'Kode hex warna custom hanya diperbolehkan jika isCustomColor bernilai true.',
-        });
-      }
-      if (item.fabricColorId === undefined || item.fabricColorId === null) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['fabricColorId'],
-          message: 'Preset warna (fabricColorId) wajib dipilih jika bukan warna custom.',
-        });
-      }
+      // Mode warna per model (FIXED / VARIANTS / FABRIC_PRESET) divalidasi lebih lanjut di pricingService.
     } else {
       if (item.fabricColorId !== undefined && item.fabricColorId !== null) {
         ctx.addIssue({

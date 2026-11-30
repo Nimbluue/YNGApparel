@@ -256,6 +256,7 @@ function createInMemoryCategoryCollectionStore() {
         fabricIdsByModel,
         categoriesById,
         collectionsById,
+        colorVariantsByModel: new Map(),
       };
     },
 
@@ -320,6 +321,25 @@ function createInMemoryCategoryCollectionStore() {
     },
 
     async replaceModelFabrics() {
+      return [];
+    },
+
+    async listModelColorVariants() {
+      return [];
+    },
+    async findModelColorVariantById() {
+      return null;
+    },
+    async createModelColorVariant() {
+      throw new AppError('Unused in test.', 500);
+    },
+    async updateModelColorVariant() {
+      return null;
+    },
+    async deleteModelColorVariant() {
+      return null;
+    },
+    async reorderModelColorVariants() {
       return [];
     },
 

@@ -114,3 +114,10 @@ export const CANCELLATION_ELIGIBILITY = {
 } as const;
 export type CancellationEligibility =
   (typeof CANCELLATION_ELIGIBILITY)[keyof typeof CANCELLATION_ELIGIBILITY];
+
+export const MODEL_COLOR_MODE = {
+  FIXED: 'FIXED',
+  VARIANTS: 'VARIANTS',
+  FABRIC_PRESET: 'FABRIC_PRESET',
+} as const;
+export type ModelColorMode = (typeof MODEL_COLOR_MODE)[keyof typeof MODEL_COLOR_MODE];

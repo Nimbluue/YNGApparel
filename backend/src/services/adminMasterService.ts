@@ -1,4 +1,5 @@
 import {
+  MODEL_COLOR_MODE,
   PAYMENT_METHOD,
   type AppSettingItemDto,
   type AppSettingKey,
@@ -15,15 +16,18 @@ import {
   type CreateFabricColorDto,
   type CreateFabricDto,
   type CreateGarmentModelDto,
+  type CreateModelColorVariantDto,
   type CreatePaymentAccountDto,
   type CreatePrintSizeDto,
   type CreateSizeDto,
   type FabricColorDto,
   type FabricDto,
   type GarmentModelDto,
+  type ModelColorVariantDto,
   type PaymentAccountDto,
   type PrintSizeDto,
   type ReorderCatalogEntitiesDto,
+  type ReorderModelColorVariantsDto,
   type SizeDto,
   type UpdateAppSettingsDto,
   type UpdateCatalogCategoryDto,
@@ -31,6 +35,7 @@ import {
   type UpdateFabricColorDto,
   type UpdateFabricDto,
   type UpdateGarmentModelDto,
+  type UpdateModelColorVariantDto,
   type UpdatePaymentAccountDto,
   type UpdatePrintSizeDto,
   type UpdateSizeDto,
@@ -45,6 +50,7 @@ import masterModel, {
   type FabricRow,
   type GarmentModelRow,
   type MasterRepository,
+  type ModelColorVariantRow,
   type PaymentAccountRow,
   type PrintSizeRow,
   type SizeRow,
@@ -200,11 +206,24 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
     };
   }
 
+  function toModelColorVariantDto(row: ModelColorVariantRow): ModelColorVariantDto {
+    return {
+      id: row.id,
+      name: row.name,
+      hexCode: row.hex_code,
+      imagePath: row.image_path,
+      imageUrl: getPublicCatalogUrl(row.image_path),
+      sortOrder: Number(row.sort_order),
+      isActive: row.is_active,
+    };
+  }
+
   function toGarmentModelDto(
     row: GarmentModelRow,
     fabricIds: number[],
     categoryRow?: CatalogCategoryRow | null,
-    collectionRow?: CatalogCollectionRow | null
+    collectionRow?: CatalogCollectionRow | null,
+    colorVariants: readonly ModelColorVariantRow[] = []
   ): GarmentModelDto {
     return {
       id: row.id,
@@ -219,6 +238,11 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
       collectionId: row.collection_id ?? null,
       category: toCategorySummaryDto(categoryRow),
       collection: toCollectionSummaryDto(collectionRow),
+      colorMode: row.color_mode ?? MODEL_COLOR_MODE.FABRIC_PRESET,
+      defaultColorName: row.default_color_name ?? null,
+      defaultColorHex: row.default_color_hex ?? null,
+      allowCustomColor: row.allow_custom_color ?? false,
+      colorVariants: colorVariants.map(toModelColorVariantDto),
       sortOrder: row.sort_order,
       isActive: row.is_active,
       fabricIds,
@@ -404,14 +428,15 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
 
     // ── Model Pakaian & Relasi Bahan ──────────────────────────────────────
     async listModels(includeInactive: boolean): Promise<GarmentModelDto[]> {
-      const { models, fabricIdsByModel, categoriesById, collectionsById } =
+      const { models, fabricIdsByModel, categoriesById, collectionsById, colorVariantsByModel } =
         await masterRepo.listModels(includeInactive);
       return models.map((row) =>
         toGarmentModelDto(
           row,
           fabricIdsByModel.get(row.id) ?? [],
           row.category_id ? categoriesById.get(row.category_id) : null,
-          row.collection_id ? collectionsById.get(row.collection_id) : null
+          row.collection_id ? collectionsById.get(row.collection_id) : null,
+          colorVariantsByModel.get(row.id) ?? []
         )
       );
     },
@@ -434,7 +459,11 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
       }
 
       const created = await masterRepo.createModel(input);
-      return toGarmentModelDto(created, [], categoryRow, collectionRow);
+      const variants =
+        input.colorVariants && input.colorVariants.length > 0
+          ? await masterRepo.listModelColorVariants(created.id, true)
+          : [];
+      return toGarmentModelDto(created, [], categoryRow, collectionRow, variants);
     },
 
     async updateModel(id: number, patch: UpdateGarmentModelDto): Promise<GarmentModelDto> {
@@ -471,11 +500,18 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
         await cleanupReplacedPaths([existing.image_path]);
       }
 
-      const [fabricIds, relations] = await Promise.all([
+      const [fabricIds, relations, colorVariants] = await Promise.all([
         masterRepo.findModelFabricIds(id),
         resolveModelRelations(updated),
+        masterRepo.listModelColorVariants(id, true),
       ]);
-      return toGarmentModelDto(updated, fabricIds, relations.categoryRow, relations.collectionRow);
+      return toGarmentModelDto(
+        updated,
+        fabricIds,
+        relations.categoryRow,
+        relations.collectionRow,
+        colorVariants
+      );
     },
 
     async deactivateModel(id: number): Promise<GarmentModelDto> {
@@ -483,15 +519,17 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
       if (!deactivated) {
         throw new AppError('Model pakaian tidak ditemukan.', 404);
       }
-      const [fabricIds, relations] = await Promise.all([
+      const [fabricIds, relations, colorVariants] = await Promise.all([
         masterRepo.findModelFabricIds(id),
         resolveModelRelations(deactivated),
+        masterRepo.listModelColorVariants(id, true),
       ]);
       return toGarmentModelDto(
         deactivated,
         fabricIds,
         relations.categoryRow,
-        relations.collectionRow
+        relations.collectionRow,
+        colorVariants
       );
     },
 
@@ -504,13 +542,114 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
       if (!model) {
         throw new AppError('Model pakaian tidak ditemukan.', 404);
       }
-      const relations = await resolveModelRelations(model);
+      const [relations, colorVariants] = await Promise.all([
+        resolveModelRelations(model),
+        masterRepo.listModelColorVariants(modelId, true),
+      ]);
       return toGarmentModelDto(
         model,
         updatedFabricIds,
         relations.categoryRow,
-        relations.collectionRow
+        relations.collectionRow,
+        colorVariants
       );
+    },
+
+    // ── Varian Warna per Model ────────────────────────────────────────────
+    async listModelColorVariants(
+      modelId: number,
+      includeInactive: boolean
+    ): Promise<ModelColorVariantDto[]> {
+      const model = await masterRepo.findModelById(modelId);
+      if (!model) {
+        throw new AppError('Model pakaian tidak ditemukan.', 404);
+      }
+      const rows = await masterRepo.listModelColorVariants(modelId, includeInactive);
+      return rows.map(toModelColorVariantDto);
+    },
+
+    async createModelColorVariant(
+      modelId: number,
+      input: CreateModelColorVariantDto
+    ): Promise<ModelColorVariantDto> {
+      const model = await masterRepo.findModelById(modelId);
+      if (!model) {
+        throw new AppError('Model pakaian tidak ditemukan.', 404);
+      }
+      const created = await masterRepo.createModelColorVariant(modelId, {
+        ...input,
+        name: input.name.trim(),
+        hexCode: input.hexCode.trim().toUpperCase(),
+      });
+      return toModelColorVariantDto(created);
+    },
+
+    async updateModelColorVariant(
+      modelId: number,
+      variantId: string,
+      patch: UpdateModelColorVariantDto
+    ): Promise<ModelColorVariantDto> {
+      const model = await masterRepo.findModelById(modelId);
+      if (!model) {
+        throw new AppError('Model pakaian tidak ditemukan.', 404);
+      }
+      const existing = await masterRepo.findModelColorVariantById(modelId, variantId);
+      if (!existing) {
+        throw new AppError('Varian warna model tidak ditemukan.', 404);
+      }
+
+      const normalizedPatch: UpdateModelColorVariantDto = {
+        ...patch,
+        ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
+        ...(patch.hexCode !== undefined ? { hexCode: patch.hexCode.trim().toUpperCase() } : {}),
+      };
+
+      const updated = await masterRepo.updateModelColorVariant(modelId, variantId, normalizedPatch);
+      if (!updated) {
+        throw new AppError('Varian warna model tidak ditemukan.', 404);
+      }
+
+      if (
+        patch.imagePath !== undefined &&
+        existing.image_path &&
+        existing.image_path !== updated.image_path
+      ) {
+        await cleanupReplacedPaths([existing.image_path]);
+      }
+
+      return toModelColorVariantDto(updated);
+    },
+
+    async deleteModelColorVariant(
+      modelId: number,
+      variantId: string
+    ): Promise<ModelColorVariantDto> {
+      const model = await masterRepo.findModelById(modelId);
+      if (!model) {
+        throw new AppError('Model pakaian tidak ditemukan.', 404);
+      }
+      const deleted = await masterRepo.deleteModelColorVariant(modelId, variantId);
+      if (!deleted) {
+        throw new AppError('Varian warna model tidak ditemukan.', 404);
+      }
+
+      if (deleted.image_path) {
+        await cleanupReplacedPaths([deleted.image_path]);
+      }
+
+      return toModelColorVariantDto(deleted);
+    },
+
+    async reorderModelColorVariants(
+      modelId: number,
+      items: ReorderModelColorVariantsDto['items']
+    ): Promise<ModelColorVariantDto[]> {
+      const model = await masterRepo.findModelById(modelId);
+      if (!model) {
+        throw new AppError('Model pakaian tidak ditemukan.', 404);
+      }
+      const rows = await masterRepo.reorderModelColorVariants(modelId, items);
+      return rows.map(toModelColorVariantDto);
     },
 
     // ── Bahan & Preset Warna ──────────────────────────────────────────────

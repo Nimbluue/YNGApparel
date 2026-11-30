@@ -1,14 +1,27 @@
-import type { PublicFabricColorDto } from '@yng/shared';
+import {
+  MODEL_COLOR_MODE,
+  type ModelColorMode,
+  type ModelColorVariantDto,
+  type PublicFabricColorDto,
+} from '@yng/shared';
 import { useLanguage } from '../../context/LanguageContext';
 
 interface ColorPickerProps {
+  colorMode?: ModelColorMode;
   colors: readonly PublicFabricColorDto[];
   selectedColorId: number | null;
+  variants?: readonly ModelColorVariantDto[];
+  selectedVariantId?: string | null;
+  defaultColorName?: string | null;
+  defaultColorHex?: string | null;
+  allowCustomColor?: boolean;
   isCustomColor: boolean;
   customColorName: string;
   customColorHex: string;
   onSelectPresetColor: (colorId: number) => void;
+  onSelectVariant?: (variantId: string) => void;
   onSelectCustomColor: () => void;
+  onClearCustomColor?: () => void;
   onChangeCustomColorName: (value: string) => void;
   onChangeCustomColorHex: (value: string) => void;
   disabled?: boolean;
@@ -17,21 +30,226 @@ interface ColorPickerProps {
 const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
 
 export function ColorPicker({
+  colorMode = MODEL_COLOR_MODE.FABRIC_PRESET,
   colors,
   selectedColorId,
+  variants = [],
+  selectedVariantId = null,
+  defaultColorName = null,
+  defaultColorHex = null,
+  allowCustomColor,
   isCustomColor,
   customColorName,
   customColorHex,
   onSelectPresetColor,
+  onSelectVariant,
   onSelectCustomColor,
+  onClearCustomColor,
   onChangeCustomColorName,
   onChangeCustomColorHex,
   disabled = false,
 }: ColorPickerProps) {
-  const { pick } = useLanguage();
+  const { t, pick } = useLanguage();
   const trimmedHex = customColorHex.trim();
   const isHexInvalid = trimmedHex.length > 0 && !HEX_COLOR_REGEX.test(trimmedHex);
+  const canUseCustomColor = allowCustomColor ?? colorMode === MODEL_COLOR_MODE.FABRIC_PRESET;
 
+  const customColorForm = isCustomColor ? (
+    <div className="space-y-4 rounded-sm border border-line bg-[#FAFAFA] p-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="custom-color-name" className="block text-xs font-semibold text-ink">
+            {pick('Nama Warna Custom *', 'Custom Color Name *')}
+          </label>
+          <input
+            id="custom-color-name"
+            type="text"
+            maxLength={50}
+            value={customColorName}
+            onChange={(event) => onChangeCustomColorName(event.target.value)}
+            placeholder={pick(
+              'Contoh: Hijau Sage / Dusty Pink',
+              'Example: Sage Green / Dusty Pink'
+            )}
+            className="input-sharp mt-1.5"
+          />
+          {customColorName.trim().length === 0 ? (
+            <p className="mt-1 text-xs text-muted">
+              {pick(
+                'Wajib diisi agar warna dapat dikonfirmasi.',
+                'Required so the color can be confirmed.'
+              )}
+            </p>
+          ) : null}
+        </div>
+
+        <div>
+          <label htmlFor="custom-color-hex" className="block text-xs font-semibold text-ink">
+            {pick('Kode Warna Hex (Opsional)', 'Hex Color Code (Optional)')}
+          </label>
+          <div className="mt-1.5 flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="h-10 w-10 shrink-0 rounded-sm border border-line-strong bg-white"
+              style={HEX_COLOR_REGEX.test(trimmedHex) ? { backgroundColor: trimmedHex } : undefined}
+            />
+            <input
+              id="custom-color-hex"
+              type="text"
+              maxLength={7}
+              value={customColorHex}
+              onChange={(event) => onChangeCustomColorHex(event.target.value)}
+              placeholder="#9CAF88"
+              className={`input-sharp font-mono uppercase ${
+                isHexInvalid ? 'border-status-err focus:border-status-err' : ''
+              }`}
+            />
+          </div>
+          {isHexInvalid ? (
+            <p role="alert" className="mt-1 text-xs text-status-err">
+              {pick(
+                'Format kode warna harus #RRGGBB (contoh: #9CAF88).',
+                'Color code format must be #RRGGBB (e.g. #9CAF88).'
+              )}
+            </p>
+          ) : null}
+        </div>
+      </div>
+
+      <p className="rounded-sm border border-line bg-white px-3.5 py-2.5 text-xs leading-relaxed text-muted">
+        {pick(
+          'Ketersediaan stok bahan untuk warna custom akan dikonfirmasi oleh admin melalui WhatsApp sebelum pesanan masuk proses cetak.',
+          'Fabric stock availability for custom colors will be confirmed by admin via WhatsApp before printing starts.'
+        )}
+      </p>
+    </div>
+  ) : null;
+
+  // ── Mode 1: 1 Warna (Sesuai Foto Model / FIXED) ───────────────────────────
+  if (colorMode === MODEL_COLOR_MODE.FIXED) {
+    const fixedColorName = defaultColorName?.trim() || t('lab.colorMatchesPhoto');
+    const fixedHex = defaultColorHex?.trim().toUpperCase() || null;
+
+    if (!isCustomColor) {
+      return (
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-[#FAFAFA] px-4 py-3">
+            <h2
+              id="step-color-heading"
+              className="font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+            >
+              {pick('Warna', 'Color')}
+            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              {fixedHex ? (
+                <span
+                  className="h-4 w-4 shrink-0 rounded-full border border-neutral-300"
+                  style={{ backgroundColor: fixedHex }}
+                  aria-hidden="true"
+                />
+              ) : null}
+              <span className="font-display text-sm font-semibold text-ink">{fixedColorName}</span>
+              <span className="rounded-sm border border-line bg-white px-2 py-0.5 text-[11px] font-medium text-muted">
+                {t('lab.colorDefaultBadge')}
+              </span>
+            </div>
+          </div>
+
+          {canUseCustomColor ? (
+            <button
+              type="button"
+              onClick={onSelectCustomColor}
+              className="inline-flex min-h-[36px] items-center text-xs font-medium text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
+            >
+              {t('lab.colorRequestCustom')}
+            </button>
+          ) : null}
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-3">
+        {onClearCustomColor ? (
+          <button
+            type="button"
+            onClick={onClearCustomColor}
+            className="inline-flex min-h-[36px] items-center rounded-sm border border-line bg-white px-3 text-xs font-semibold text-ink transition-colors hover:border-ink"
+          >
+            {t('lab.colorUseDefault')} ({fixedColorName})
+          </button>
+        ) : null}
+        {customColorForm}
+      </div>
+    );
+  }
+
+  // ── Mode 2: Multi-Varian Warna per Model (VARIANTS) ────────────────────────
+  if (colorMode === MODEL_COLOR_MODE.VARIANTS) {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap gap-2.5">
+          {variants.map((variant) => {
+            const isSelected = !isCustomColor && selectedVariantId === variant.id;
+            return (
+              <button
+                key={variant.id}
+                type="button"
+                onClick={() => onSelectVariant?.(variant.id)}
+                aria-pressed={isSelected}
+                className={`inline-flex min-h-touch max-w-full items-center gap-2.5 rounded-sm border px-3.5 py-2 text-left transition-colors ${
+                  isSelected
+                    ? 'border-ink bg-ink text-white'
+                    : 'border-line-strong bg-white text-ink hover:border-ink hover:bg-[#FAFAFA]'
+                }`}
+              >
+                <span
+                  className="h-5 w-5 shrink-0 rounded-full border border-neutral-300"
+                  style={{ backgroundColor: variant.hexCode }}
+                  aria-hidden="true"
+                />
+                <span className="text-xs font-semibold sm:text-sm">{variant.name}</span>
+              </button>
+            );
+          })}
+
+          {canUseCustomColor ? (
+            <button
+              type="button"
+              onClick={onSelectCustomColor}
+              aria-pressed={isCustomColor}
+              className={`inline-flex min-h-touch max-w-full items-center gap-2 rounded-sm border px-4 py-2 text-left text-xs font-semibold transition-colors sm:text-sm ${
+                isCustomColor
+                  ? 'border-ink bg-ink text-white'
+                  : 'border-line-strong bg-[#FAFAFA] text-ink hover:border-ink'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`inline-block h-2.5 w-2.5 rounded-full border ${
+                  isCustomColor ? 'border-white bg-white' : 'border-ink bg-transparent'
+                }`}
+              />
+              {pick(
+                'Warna custom (konfirmasi via WhatsApp)',
+                'Custom color (confirm via WhatsApp)'
+              )}
+            </button>
+          ) : null}
+        </div>
+
+        {variants.length === 0 && !isCustomColor ? (
+          <p className="rounded-sm border border-dashed border-line-strong bg-[#FAFAFA] p-4 text-xs text-muted">
+            {t('lab.colorVariantsEmpty')}
+          </p>
+        ) : null}
+
+        {customColorForm}
+      </div>
+    );
+  }
+
+  // ── Mode 3: Warna Master Bahan (FABRIC_PRESET) ────────────────────────────
   if (disabled) {
     return (
       <div className="rounded-sm border border-dashed border-line-strong bg-[#FAFAFA] p-4 text-sm text-muted">
@@ -106,78 +324,7 @@ export function ColorPicker({
         </p>
       ) : null}
 
-      {isCustomColor ? (
-        <div className="space-y-4 rounded-sm border border-line bg-[#FAFAFA] p-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="custom-color-name" className="block text-xs font-semibold text-ink">
-                {pick('Nama Warna Custom *', 'Custom Color Name *')}
-              </label>
-              <input
-                id="custom-color-name"
-                type="text"
-                maxLength={50}
-                value={customColorName}
-                onChange={(event) => onChangeCustomColorName(event.target.value)}
-                placeholder={pick(
-                  'Contoh: Hijau Sage / Dusty Pink',
-                  'Example: Sage Green / Dusty Pink'
-                )}
-                className="input-sharp mt-1.5"
-              />
-              {customColorName.trim().length === 0 ? (
-                <p className="mt-1 text-xs text-muted">
-                  {pick(
-                    'Wajib diisi agar warna dapat dikonfirmasi.',
-                    'Required so the color can be confirmed.'
-                  )}
-                </p>
-              ) : null}
-            </div>
-
-            <div>
-              <label htmlFor="custom-color-hex" className="block text-xs font-semibold text-ink">
-                {pick('Kode Warna Hex (Opsional)', 'Hex Color Code (Optional)')}
-              </label>
-              <div className="mt-1.5 flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="h-10 w-10 shrink-0 rounded-sm border border-line-strong bg-white"
-                  style={
-                    HEX_COLOR_REGEX.test(trimmedHex) ? { backgroundColor: trimmedHex } : undefined
-                  }
-                />
-                <input
-                  id="custom-color-hex"
-                  type="text"
-                  maxLength={7}
-                  value={customColorHex}
-                  onChange={(event) => onChangeCustomColorHex(event.target.value)}
-                  placeholder="#9CAF88"
-                  className={`input-sharp font-mono uppercase ${
-                    isHexInvalid ? 'border-status-err focus:border-status-err' : ''
-                  }`}
-                />
-              </div>
-              {isHexInvalid ? (
-                <p role="alert" className="mt-1 text-xs text-status-err">
-                  {pick(
-                    'Format kode warna harus #RRGGBB (contoh: #9CAF88).',
-                    'Color code format must be #RRGGBB (e.g. #9CAF88).'
-                  )}
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          <p className="rounded-sm border border-line bg-white px-3.5 py-2.5 text-xs leading-relaxed text-muted">
-            {pick(
-              'Ketersediaan stok bahan untuk warna custom akan dikonfirmasi oleh admin melalui WhatsApp sebelum pesanan masuk proses cetak.',
-              'Fabric stock availability for custom colors will be confirmed by admin via WhatsApp before printing starts.'
-            )}
-          </p>
-        </div>
-      ) : null}
+      {customColorForm}
     </div>
   );
 }

@@ -169,6 +169,7 @@ function createInMemoryMasterRepo() {
         fabricIdsByModel,
         categoriesById: new Map(),
         collectionsById: new Map(),
+        colorVariantsByModel: new Map(),
       };
     },
 
@@ -253,6 +254,25 @@ function createInMemoryMasterRepo() {
       }
       modelFabrics.set(modelId, new Set(uniqueIds));
       return uniqueIds;
+    },
+
+    async listModelColorVariants() {
+      return [];
+    },
+    async findModelColorVariantById() {
+      return null;
+    },
+    async createModelColorVariant() {
+      throw new AppError('Unused in stage1a2 test.', 500);
+    },
+    async updateModelColorVariant() {
+      return null;
+    },
+    async deleteModelColorVariant() {
+      return null;
+    },
+    async reorderModelColorVariants() {
+      return [];
     },
 
     async listFabrics(includeInactive) {

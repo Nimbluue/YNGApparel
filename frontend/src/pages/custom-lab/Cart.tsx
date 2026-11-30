@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PAYMENT_SCHEME, type CartItemDto, type UpsertCartItemRequestDto } from '@yng/shared';
+import {
+  PAYMENT_SCHEME,
+  type CartItemDto,
+  type PublicGarmentModelDto,
+  type UpsertCartItemRequestDto,
+} from '@yng/shared';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Badge } from '../../components/ui/Badge';
@@ -17,7 +22,7 @@ import {
   getCartItems,
   updateCartItem,
 } from '../../services/cartService';
-import { catalogQueryKeys, getCatalogSizes } from '../../services/catalogService';
+import { catalogQueryKeys, getCatalogModels, getCatalogSizes } from '../../services/catalogService';
 import { saveCheckoutSelection } from '../../services/orderService';
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah } from '../../utils/formatRupiah';
@@ -25,6 +30,7 @@ import {
   getLocalizedPaymentSchemeLabel,
   getLocalizedPrintPositionLabel,
 } from '../../utils/localizedLabels';
+import { resolveModelColorImageUrl } from '../../utils/modelColors';
 
 function buildUpsertPayloadFromItem(
   item: CartItemDto,
@@ -41,7 +47,17 @@ function buildUpsertPayloadFromItem(
           colorName: item.config.colorName ?? '',
           ...(item.config.colorHex ? { colorHex: item.config.colorHex } : {}),
         }
-      : { fabricColorId: item.config.fabricColorId }),
+      : item.config.fabricColorId !== null
+        ? { fabricColorId: item.config.fabricColorId }
+        : {
+            fabricColorId: null,
+            colorName: item.config.colorName ?? item.pricing?.colorName ?? null,
+            ...(item.config.colorHex
+              ? { colorHex: item.config.colorHex }
+              : item.pricing?.colorHex
+                ? { colorHex: item.pricing.colorHex }
+                : {}),
+          }),
     sizes: nextSizes,
     prints: item.config.prints.map((p) => ({
       printSizeId: p.printSizeId,
@@ -75,9 +91,22 @@ export default function Cart() {
     queryFn: getCatalogSizes,
   });
 
+  const modelsQuery = useQuery({
+    queryKey: catalogQueryKeys.models,
+    queryFn: getCatalogModels,
+  });
+
   const items = useMemo(() => cartQuery.data?.items ?? [], [cartQuery.data]);
   const summary = cartQuery.data?.summary ?? null;
   const sizes = useMemo(() => sizesQuery.data ?? [], [sizesQuery.data]);
+
+  const modelById = useMemo(() => {
+    const map = new Map<number, PublicGarmentModelDto>();
+    for (const model of modelsQuery.data ?? []) {
+      map.set(model.id, model);
+    }
+    return map;
+  }, [modelsQuery.data]);
 
   const sizeCodeMap = useMemo(() => {
     const map = new Map<number, string>();
@@ -387,6 +416,8 @@ export default function Cart() {
                     ? pick('Warna Custom', 'Custom Color')
                     : pick('Preset warna', 'Preset color'));
                 const colorHex = pricing?.colorHex ?? item.config.colorHex;
+                const catalogModel = modelById.get(item.modelId);
+                const thumbnailUrl = resolveModelColorImageUrl(catalogModel, colorName);
 
                 return (
                   <article
@@ -410,6 +441,18 @@ export default function Cart() {
                             className="h-4 w-4 accent-ink"
                           />
                         </label>
+
+                        {thumbnailUrl ? (
+                          <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-sm border border-line bg-[#FAFAFA] sm:w-16">
+                            <img
+                              src={thumbnailUrl}
+                              alt={
+                                pricing?.modelName ?? catalogModel?.name ?? `Model #${item.modelId}`
+                              }
+                              className="h-full w-full object-cover object-center"
+                            />
+                          </div>
+                        ) : null}
 
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">

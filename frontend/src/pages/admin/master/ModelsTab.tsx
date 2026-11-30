@@ -1,10 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
   COLLECTION_STATUS,
+  MODEL_COLOR_MODE,
   type CatalogCategoryDto,
   type CatalogCollectionDto,
   type FabricDto,
   type GarmentModelDto,
+  type ModelColorMode,
+  type ModelColorVariantDto,
 } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -34,6 +37,9 @@ import {
 } from 'react';
 import { ActiveStatusBadge } from '../../../components/admin/AdminFeedbackBanner';
 import CatalogImageField from '../../../components/admin/CatalogImageField';
+import ModelColorVariantsSection, {
+  type DraftModelColorVariant,
+} from '../../../components/admin/ModelColorVariantsSection';
 import { Badge } from '../../../components/ui/Badge';
 import { IconTooltip } from '../../../components/ui/IconTooltip';
 import { Modal } from '../../../components/ui/Modal';
@@ -71,6 +77,10 @@ interface ModelFormState {
   description: string;
   imagePath: string | null;
   imageUrl: string | null;
+  colorMode: ModelColorMode;
+  defaultColorName: string;
+  defaultColorHex: string;
+  allowCustomColor: boolean;
 }
 
 interface DragSession {
@@ -92,6 +102,8 @@ interface CardPosition {
   top: number;
 }
 
+const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
+
 const INITIAL_FORM: ModelFormState = {
   name: '',
   slug: '',
@@ -102,7 +114,64 @@ const INITIAL_FORM: ModelFormState = {
   description: '',
   imagePath: null,
   imageUrl: null,
+  colorMode: MODEL_COLOR_MODE.FABRIC_PRESET,
+  defaultColorName: '',
+  defaultColorHex: '',
+  allowCustomColor: false,
 };
+
+function ModelColorSummaryTag({ model }: { model: GarmentModelDto }) {
+  if (model.colorMode === MODEL_COLOR_MODE.VARIANTS) {
+    const activeVariants = model.colorVariants.filter((v) => v.isActive);
+    const list = activeVariants.length > 0 ? activeVariants : model.colorVariants;
+    if (list.length === 0) {
+      return (
+        <span className="inline-flex items-center rounded-sm border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+          Varian (0)
+        </span>
+      );
+    }
+    const visible = list.slice(0, 5);
+    const remaining = list.length - visible.length;
+    return (
+      <div className="inline-flex items-center gap-1" title={`Multi-varian (${list.length} warna)`}>
+        {visible.map((variant) => (
+          <span
+            key={variant.id}
+            aria-hidden="true"
+            title={variant.name}
+            className="inline-block h-3 w-3 rounded-full border border-neutral-300"
+            style={{ backgroundColor: variant.hexCode }}
+          />
+        ))}
+        {remaining > 0 ? (
+          <span className="font-mono text-[10px] text-muted tabular-nums">+{remaining}</span>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (model.colorMode === MODEL_COLOR_MODE.FIXED) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-[#FAFAFA] px-2 py-0.5 text-[11px] font-medium text-ink">
+        {model.defaultColorHex ? (
+          <span
+            aria-hidden="true"
+            className="inline-block h-2.5 w-2.5 rounded-full border border-neutral-300"
+            style={{ backgroundColor: model.defaultColorHex }}
+          />
+        ) : null}
+        <span>{model.defaultColorName || '1 Warna'}</span>
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center rounded-sm border border-line bg-white px-2 py-0.5 text-[11px] text-muted">
+      Master Bahan
+    </span>
+  );
+}
 
 function slugify(value: string): string {
   return value
@@ -192,6 +261,8 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [slugTouched, setSlugTouched] = useState(false);
   const [form, setForm] = useState<ModelFormState>(INITIAL_FORM);
+  const [editingVariants, setEditingVariants] = useState<ModelColorVariantDto[]>([]);
+  const [draftVariants, setDraftVariants] = useState<DraftModelColorVariant[]>([]);
 
   // Modal Atur Bahan
   const [linkingModel, setLinkingModel] = useState<GarmentModelDto | null>(null);
@@ -605,6 +676,8 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
   function openCreateDrawer() {
     setEditingId(null);
     setSlugTouched(false);
+    setEditingVariants([]);
+    setDraftVariants([]);
     setForm({
       ...INITIAL_FORM,
       categoryId:
@@ -617,6 +690,8 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
   function startEdit(model: GarmentModelDto) {
     setEditingId(model.id);
     setSlugTouched(true);
+    setEditingVariants(model.colorVariants);
+    setDraftVariants([]);
     setForm({
       name: model.name,
       slug: model.slug,
@@ -627,6 +702,10 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
       description: model.description ?? '',
       imagePath: model.imagePath,
       imageUrl: model.imageUrl,
+      colorMode: model.colorMode,
+      defaultColorName: model.defaultColorName ?? '',
+      defaultColorHex: model.defaultColorHex ?? '',
+      allowCustomColor: model.allowCustomColor,
     });
     setDrawerOpen(true);
   }
@@ -684,6 +763,16 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
       return;
     }
 
+    const trimmedDefaultHex = form.defaultColorHex.trim().toUpperCase();
+    if (
+      form.colorMode === MODEL_COLOR_MODE.FIXED &&
+      trimmedDefaultHex.length > 0 &&
+      !HEX_COLOR_REGEX.test(trimmedDefaultHex)
+    ) {
+      toast('Kode hex warna bawaan harus berformat #RRGGBB.', 'err');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const basePayload = {
@@ -695,6 +784,15 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
         mockupTemplate: form.mockupTemplate.trim() || null,
         description: form.description.trim() || null,
         imagePath: form.imagePath,
+        colorMode: form.colorMode,
+        defaultColorName:
+          form.colorMode === MODEL_COLOR_MODE.FIXED ? form.defaultColorName.trim() || null : null,
+        defaultColorHex:
+          form.colorMode === MODEL_COLOR_MODE.FIXED && trimmedDefaultHex.length > 0
+            ? trimmedDefaultHex
+            : null,
+        allowCustomColor:
+          form.colorMode === MODEL_COLOR_MODE.FABRIC_PRESET ? false : form.allowCustomColor,
       };
 
       if (editingId !== null) {
@@ -709,6 +807,17 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
 
         const created = await createModel({
           ...basePayload,
+          ...(form.colorMode === MODEL_COLOR_MODE.VARIANTS && draftVariants.length > 0
+            ? {
+                colorVariants: draftVariants.map((variant, idx) => ({
+                  name: variant.name,
+                  hexCode: variant.hexCode,
+                  imagePath: variant.imagePath,
+                  sortOrder: idx,
+                  isActive: variant.isActive,
+                })),
+              }
+            : {}),
           sortOrder: nextSortOrder,
         });
         toast(`Model "${created.name}" berhasil ditambahkan ke Bank Model.`, 'ok');
@@ -717,6 +826,8 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
       setDrawerOpen(false);
       setEditingId(null);
       setSlugTouched(false);
+      setEditingVariants([]);
+      setDraftVariants([]);
       setForm(INITIAL_FORM);
       await loadData();
       await invalidatePublicCatalog();
@@ -983,6 +1094,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                   <th className="px-4 py-3">Kategori</th>
                   <th className="px-4 py-3">Koleksi / Series</th>
                   <th className="px-4 py-3 text-right">Harga Dasar</th>
+                  <th className="px-4 py-3">Warna</th>
                   <th className="px-4 py-3 text-center">Bahan</th>
                   <th className="px-4 py-3">Status</th>
                   <th className="px-4 py-3 text-right">Aksi</th>
@@ -1062,6 +1174,10 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
 
                       <td className="tabular-price px-4 py-3 text-right font-semibold text-ink">
                         {formatRupiah(model.basePrice)}
+                      </td>
+
+                      <td className="px-4 py-3">
+                        <ModelColorSummaryTag model={model} />
                       </td>
 
                       <td className="tabular-price px-4 py-3 text-center text-xs text-ink">
@@ -1236,6 +1352,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                             ) : null}
                           </span>
                         ) : null}
+                        <ModelColorSummaryTag model={model} />
                       </div>
                     </div>
                   </div>
@@ -1400,7 +1517,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', stiffness: 380, damping: 38 }}
-              className="fixed inset-y-0 right-0 z-10 flex w-[94vw] max-w-[540px] flex-col border-l border-line bg-white"
+              className="fixed inset-y-0 right-0 z-10 flex w-[94vw] max-w-[580px] flex-col border-l border-line bg-white"
             >
               <header className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5 sm:px-6">
                 <div>
@@ -1618,6 +1735,41 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                     onChange={(nextPath, nextUrl) =>
                       setForm((prev) => ({ ...prev, imagePath: nextPath, imageUrl: nextUrl }))
                     }
+                    disabled={submitting}
+                  />
+
+                  <ModelColorVariantsSection
+                    modelId={editingId}
+                    colorMode={form.colorMode}
+                    defaultColorName={form.defaultColorName}
+                    defaultColorHex={form.defaultColorHex}
+                    allowCustomColor={form.allowCustomColor}
+                    onChangeMode={(nextMode) =>
+                      setForm((prev) => ({ ...prev, colorMode: nextMode }))
+                    }
+                    onChangeDefaultColorName={(next) =>
+                      setForm((prev) => ({ ...prev, defaultColorName: next }))
+                    }
+                    onChangeDefaultColorHex={(next) =>
+                      setForm((prev) => ({ ...prev, defaultColorHex: next }))
+                    }
+                    onChangeAllowCustomColor={(next) =>
+                      setForm((prev) => ({ ...prev, allowCustomColor: next }))
+                    }
+                    variants={editingVariants}
+                    draftVariants={draftVariants}
+                    onVariantsUpdated={(nextVariants) => {
+                      setEditingVariants(nextVariants);
+                      if (editingId !== null) {
+                        setModels((prev) =>
+                          prev.map((m) =>
+                            m.id === editingId ? { ...m, colorVariants: nextVariants } : m
+                          )
+                        );
+                        void invalidatePublicCatalog();
+                      }
+                    }}
+                    onDraftVariantsChange={setDraftVariants}
                     disabled={submitting}
                   />
                 </div>

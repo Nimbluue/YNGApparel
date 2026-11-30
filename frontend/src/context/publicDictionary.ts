@@ -300,6 +300,15 @@ export const idDictionary = {
     'Lengkapi nama Bank/E-Wallet, nomor rekening/HP, dan nama pemilik untuk refund.',
   'cancel.modalClose': 'Kembali',
 
+  'lab.colorMatchesPhoto': 'Sesuai Foto Model',
+  'lab.colorDefaultBadge': 'Warna Bawaan',
+  'lab.colorRequestCustom': 'Request warna custom (WhatsApp)',
+  'lab.colorUseDefault': 'Gunakan warna bawaan',
+  'lab.colorVariantsEmpty': 'Belum ada varian warna aktif pada model ini.',
+  'catalog.colorVariantAria': 'Pilih warna {color} untuk {model}',
+  'catalog.moreColors': '+{count} warna lainnya',
+  'catalog.colorsCount': '{count} warna',
+
   'common.loading': 'Memuat...',
   'common.errorEyebrow': 'Perlu dicek',
   'common.retry': 'Coba Lagi',
@@ -592,6 +601,15 @@ export const enDictionary: Record<TranslationKey, string> = {
   'cancel.refundRequiredError':
     'Please complete Bank/E-Wallet name, account/phone number, and account holder name for refund.',
   'cancel.modalClose': 'Back',
+
+  'lab.colorMatchesPhoto': 'Matches Model Photo',
+  'lab.colorDefaultBadge': 'Default Color',
+  'lab.colorRequestCustom': 'Request custom color (WhatsApp)',
+  'lab.colorUseDefault': 'Use default color',
+  'lab.colorVariantsEmpty': 'No active color variants available for this model yet.',
+  'catalog.colorVariantAria': 'Preview {color} for {model}',
+  'catalog.moreColors': '+{count} more colors',
+  'catalog.colorsCount': '{count} colors',
 
   'nav.back': 'Back',
   'nav.breadcrumbAria': 'Breadcrumb navigation',

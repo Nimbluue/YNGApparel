@@ -1,5 +1,6 @@
 import {
   getPaymentSchemeLabel,
+  MODEL_COLOR_MODE,
   PAYMENT_SCHEME,
   PRINT_POSITION,
   type PaymentScheme,
@@ -116,13 +117,100 @@ export function calculateQuoteFromReferenceData(
       );
     }
 
-    // Validasi & resolusi warna preset vs warna custom
+    // Validasi & resolusi warna berdasarkan mode warna model (FIXED | VARIANTS | FABRIC_PRESET)
+    const colorMode = model.color_mode ?? MODEL_COLOR_MODE.FABRIC_PRESET;
+    const allowCustomColor = model.allow_custom_color ?? false;
     const isCustomColor = item.isCustomColor === true;
-    let resolvedColorId: number | null;
+    let resolvedColorId: number | null = null;
     let resolvedColorName: string;
-    let resolvedColorHex: string | null;
+    let resolvedColorHex: string | null = null;
 
-    if (!isCustomColor) {
+    if (isCustomColor) {
+      if (colorMode !== MODEL_COLOR_MODE.FABRIC_PRESET && !allowCustomColor) {
+        throw new AppError(
+          `${label}: model "${model.name}" tidak mengizinkan permintaan warna custom.`,
+          400
+        );
+      }
+
+      if (item.fabricColorId !== undefined && item.fabricColorId !== null) {
+        throw new AppError(
+          `${label}: warna custom tidak boleh menyertakan fabricColorId preset.`,
+          400
+        );
+      }
+
+      const trimmedColorName = typeof item.colorName === 'string' ? item.colorName.trim() : '';
+      if (!trimmedColorName || trimmedColorName.length > 50) {
+        throw new AppError(`${label}: nama warna custom wajib diisi (maksimal 50 karakter).`, 400);
+      }
+
+      let normalizedHex: string | null = null;
+      if (item.colorHex !== undefined && item.colorHex !== null) {
+        const trimmedHex = item.colorHex.trim();
+        if (!HEX_COLOR_REGEX.test(trimmedHex)) {
+          throw new AppError(`${label}: format kode warna hex harus #RRGGBB.`, 400);
+        }
+        normalizedHex = trimmedHex.toUpperCase();
+      }
+
+      resolvedColorId = null;
+      resolvedColorName = trimmedColorName;
+      resolvedColorHex = normalizedHex;
+    } else if (colorMode === MODEL_COLOR_MODE.FIXED) {
+      if (item.fabricColorId !== undefined && item.fabricColorId !== null) {
+        throw new AppError(
+          `${label}: model dengan warna tetap tidak menggunakan preset warna bahan (fabricColorId).`,
+          400
+        );
+      }
+
+      const canonicalName = model.default_color_name?.trim() || 'Sesuai Foto Model';
+      const canonicalHex = model.default_color_hex?.trim().toUpperCase() || null;
+
+      if (typeof item.colorName === 'string' && item.colorName.trim().length > 0) {
+        if (item.colorName.trim().toLowerCase() !== canonicalName.toLowerCase()) {
+          throw new AppError(
+            `${label}: warna harus sesuai warna bawaan model "${canonicalName}".`,
+            400
+          );
+        }
+      }
+
+      resolvedColorId = null;
+      resolvedColorName = canonicalName;
+      resolvedColorHex = canonicalHex;
+    } else if (colorMode === MODEL_COLOR_MODE.VARIANTS) {
+      if (item.fabricColorId !== undefined && item.fabricColorId !== null) {
+        throw new AppError(
+          `${label}: model dengan varian warna tersendiri tidak menggunakan fabricColorId bahan.`,
+          400
+        );
+      }
+
+      const requestedName = typeof item.colorName === 'string' ? item.colorName.trim() : '';
+      if (!requestedName) {
+        throw new AppError(`${label}: pilih salah satu varian warna model yang tersedia.`, 400);
+      }
+
+      const activeVariants = (ref.colorVariantsByModelId?.get(model.id) ?? []).filter(
+        (variant) => variant.is_active
+      );
+      const matchedVariant = activeVariants.find(
+        (variant) => variant.name.trim().toLowerCase() === requestedName.toLowerCase()
+      );
+      if (!matchedVariant) {
+        throw new AppError(
+          `${label}: varian warna "${requestedName}" tidak tersedia atau sedang nonaktif untuk model "${model.name}".`,
+          400
+        );
+      }
+
+      resolvedColorId = null;
+      resolvedColorName = matchedVariant.name;
+      resolvedColorHex = matchedVariant.hex_code.trim().toUpperCase();
+    } else {
+      // Mode FABRIC_PRESET (bawaan): memakai preset warna dari tabel fabric_colors
       if (
         (item.colorName !== undefined && item.colorName !== null) ||
         (item.colorHex !== undefined && item.colorHex !== null)
@@ -151,31 +239,6 @@ export function calculateQuoteFromReferenceData(
       resolvedColorId = Number(preset.id);
       resolvedColorName = preset.color_name;
       resolvedColorHex = preset.color_hex;
-    } else {
-      if (item.fabricColorId !== undefined && item.fabricColorId !== null) {
-        throw new AppError(
-          `${label}: warna custom tidak boleh menyertakan fabricColorId preset.`,
-          400
-        );
-      }
-
-      const trimmedColorName = typeof item.colorName === 'string' ? item.colorName.trim() : '';
-      if (!trimmedColorName || trimmedColorName.length > 50) {
-        throw new AppError(`${label}: nama warna custom wajib diisi (maksimal 50 karakter).`, 400);
-      }
-
-      let normalizedHex: string | null = null;
-      if (item.colorHex !== undefined && item.colorHex !== null) {
-        const trimmedHex = item.colorHex.trim();
-        if (!HEX_COLOR_REGEX.test(trimmedHex)) {
-          throw new AppError(`${label}: format kode warna hex harus #RRGGBB.`, 400);
-        }
-        normalizedHex = trimmedHex.toUpperCase();
-      }
-
-      resolvedColorId = null;
-      resolvedColorName = trimmedColorName;
-      resolvedColorHex = normalizedHex;
     }
 
     // Validasi & hitung titik sablon
