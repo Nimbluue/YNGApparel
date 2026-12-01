@@ -128,7 +128,44 @@ export const catalogModel: CatalogRepository = {
        GROUP BY c.id
        ORDER BY c.sort_order ASC, c.name ASC`
     );
-    return result.rows;
+
+    if (result.rows.length === 0) {
+      return [];
+    }
+
+    const categoryIds = result.rows.map((row) => row.id);
+    const relRes = await query<{
+      category_id: string;
+      collection_id: string;
+      collection_slug: string;
+    }>(
+      `SELECT ccc.category_id, col.id AS collection_id, col.slug AS collection_slug
+       FROM catalog_category_collections ccc
+       INNER JOIN catalog_collections col ON col.id = ccc.collection_id
+       WHERE ccc.category_id = ANY($1::uuid[])
+         AND col.is_active = TRUE
+         AND col.status <> 'ARCHIVED'
+       ORDER BY col.sort_order ASC, col.name ASC`,
+      [categoryIds]
+    );
+
+    const idsByCat = new Map<string, string[]>();
+    const slugsByCat = new Map<string, string[]>();
+    for (const rel of relRes.rows) {
+      const idList = idsByCat.get(rel.category_id) ?? [];
+      idList.push(rel.collection_id);
+      idsByCat.set(rel.category_id, idList);
+
+      const slugList = slugsByCat.get(rel.category_id) ?? [];
+      slugList.push(rel.collection_slug);
+      slugsByCat.set(rel.category_id, slugList);
+    }
+
+    return result.rows.map((row) => ({
+      ...row,
+      collection_ids: idsByCat.get(row.id) ?? [],
+      collection_slugs: slugsByCat.get(row.id) ?? [],
+    }));
   },
 
   async listActiveCollections() {

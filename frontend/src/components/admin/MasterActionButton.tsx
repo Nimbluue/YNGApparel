@@ -1,8 +1,8 @@
-import { Layers, Loader2, Palette, Pencil, Power, Trash2 } from 'lucide-react';
+import { Layers, Loader2, Palette, Pencil, Power, Tags, Trash2 } from 'lucide-react';
 import { IconTooltip } from '../ui/IconTooltip';
 
 export type MasterActionVariant =
-  'edit' | 'fabrics' | 'colors' | 'deactivate' | 'activate' | 'hardDelete';
+  'edit' | 'fabrics' | 'collections' | 'colors' | 'deactivate' | 'activate' | 'hardDelete';
 
 export interface MasterActionButtonProps {
   variant: MasterActionVariant;
@@ -17,6 +17,7 @@ export interface MasterActionButtonProps {
 const DEFAULT_LABELS: Readonly<Record<MasterActionVariant, string>> = {
   edit: 'Edit',
   fabrics: 'Atur bahan kompatibel',
+  collections: 'Atur koleksi kategori',
   colors: 'Kelola preset warna',
   deactivate: 'Nonaktifkan',
   activate: 'Aktifkan kembali',
@@ -64,6 +65,8 @@ export function MasterActionButton({
         return <Pencil size={15} strokeWidth={1.5} aria-hidden="true" />;
       case 'fabrics':
         return <Layers size={15} strokeWidth={1.5} aria-hidden="true" />;
+      case 'collections':
+        return <Tags size={15} strokeWidth={1.5} aria-hidden="true" />;
       case 'colors':
         return <Palette size={15} strokeWidth={1.5} aria-hidden="true" />;
       case 'deactivate':

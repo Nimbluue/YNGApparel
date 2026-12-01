@@ -111,6 +111,7 @@ export interface CatalogCategoryDto {
   sortOrder: number;
   isActive: boolean;
   activeModelCount?: number;
+  collectionIds: string[];
   canHardDelete?: boolean;
   hardDeleteBlockedReason?: string | null;
   createdAt: string;
@@ -127,6 +128,12 @@ export interface PublicCatalogCategoryDto {
   sizeChartImageUrl: string | null;
   sortOrder: number;
   activeModelCount: number;
+  collectionIds: string[];
+  collectionSlugs: string[];
+}
+
+export interface ReplaceCategoryCollectionsDto {
+  collectionIds: string[];
 }
 
 export interface CreateCatalogCategoryDto {

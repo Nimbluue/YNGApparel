@@ -203,6 +203,9 @@ function createInMemoryHardDeleteStore() {
     async reorderCategories() {
       return this.listCategories(true);
     },
+    async replaceCategoryCollections() {
+      return null;
+    },
 
     async listCollections(includeInactive) {
       return [...collections.values()]

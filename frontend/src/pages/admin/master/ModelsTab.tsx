@@ -337,6 +337,27 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
     return map;
   }, [models]);
 
+  const selectedDrawerCategory = useMemo(
+    () => (form.categoryId ? (categories.find((c) => c.id === form.categoryId) ?? null) : null),
+    [categories, form.categoryId]
+  );
+
+  const drawerCollectionOptions = useMemo(() => {
+    if (!selectedDrawerCategory || selectedDrawerCategory.collectionIds.length === 0) {
+      return collections;
+    }
+    const allowedSet = new Set(selectedDrawerCategory.collectionIds);
+    return collections.filter((col) => allowedSet.has(col.id));
+  }, [collections, selectedDrawerCategory]);
+
+  const outOfMappingCollection = useMemo(() => {
+    if (editingId === null || !form.collectionId) return null;
+    if (drawerCollectionOptions.some((col) => col.id === form.collectionId)) {
+      return null;
+    }
+    return collections.find((col) => col.id === form.collectionId) ?? null;
+  }, [editingId, form.collectionId, drawerCollectionOptions, collections]);
+
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
@@ -1638,9 +1659,22 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                       <select
                         id="model-category"
                         value={form.categoryId}
-                        onChange={(event) =>
-                          setForm((prev) => ({ ...prev, categoryId: event.target.value }))
-                        }
+                        onChange={(event) => {
+                          const nextCategoryId = event.target.value;
+                          const nextCategory = categories.find((c) => c.id === nextCategoryId);
+                          setForm((prev) => {
+                            const shouldResetCollection =
+                              Boolean(nextCategory) &&
+                              (nextCategory?.collectionIds.length ?? 0) > 0 &&
+                              Boolean(prev.collectionId) &&
+                              !nextCategory!.collectionIds.includes(prev.collectionId);
+                            return {
+                              ...prev,
+                              categoryId: nextCategoryId,
+                              collectionId: shouldResetCollection ? '' : prev.collectionId,
+                            };
+                          });
+                        }}
                         className="input-sharp mt-1.5"
                         disabled={submitting}
                       >
@@ -1671,7 +1705,12 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                         disabled={submitting}
                       >
                         <option value="">Tanpa Koleksi</option>
-                        {collections.map((col) => (
+                        {outOfMappingCollection ? (
+                          <option value={outOfMappingCollection.id}>
+                            {outOfMappingCollection.name} (Di luar pemetaan kategori)
+                          </option>
+                        ) : null}
+                        {drawerCollectionOptions.map((col) => (
                           <option key={col.id} value={col.id}>
                             {col.name}
                             {col.status === COLLECTION_STATUS.SOLD_OUT
@@ -1682,6 +1721,11 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                           </option>
                         ))}
                       </select>
+                      {outOfMappingCollection ? (
+                        <p className="mt-1 text-[11px] text-muted">
+                          Koleksi tersimpan berada di luar pemetaan kategori ini.
+                        </p>
+                      ) : null}
                     </div>
                   </div>
 

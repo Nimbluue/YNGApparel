@@ -246,6 +246,7 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
       sortOrder: row.sort_order,
       isActive: row.is_active,
       activeModelCount,
+      collectionIds: row.collection_ids ?? [],
       ...computeModelCountHardDeleteMeta(row.is_active, activeModelCount),
       createdAt: toIsoString(row.created_at),
       updatedAt: toIsoString(row.updated_at),
@@ -460,6 +461,17 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
     ): Promise<CatalogCategoryDto[]> {
       const rows = await masterRepo.reorderCategories(items);
       return rows.map(toCategoryDto);
+    },
+
+    async replaceCategoryCollections(
+      categoryId: string,
+      collectionIds: string[]
+    ): Promise<CatalogCategoryDto> {
+      const updated = await masterRepo.replaceCategoryCollections(categoryId, collectionIds);
+      if (!updated) {
+        throw new AppError('Kategori pakaian tidak ditemukan.', 404);
+      }
+      return toCategoryDto(updated);
     },
 
     // ── Koleksi / Series ──────────────────────────────────────────────────

@@ -63,8 +63,34 @@ function createInMemoryCategoryCollectionStore() {
   let modelIdSeq = 1;
   const categories = new Map<string, CatalogCategoryRow>();
   const collections = new Map<string, CatalogCollectionRow>();
+  const categoryCollections = new Map<string, Set<string>>();
   const models = new Map<number, GarmentModelRow>();
   const now = () => new Date().toISOString();
+
+  function getOrderedCollectionIdsForCategory(
+    categoryId: string,
+    activeOnly: boolean
+  ): {
+    ids: string[];
+    slugs: string[];
+  } {
+    const idSet = categoryCollections.get(categoryId);
+    if (!idSet || idSet.size === 0) {
+      return { ids: [], slugs: [] };
+    }
+    const matched = [...idSet]
+      .map((cid) => collections.get(cid))
+      .filter((col): col is CatalogCollectionRow => {
+        if (!col) return false;
+        if (!activeOnly) return true;
+        return col.is_active && col.status !== COLLECTION_STATUS.ARCHIVED;
+      })
+      .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name));
+    return {
+      ids: matched.map((col) => col.id),
+      slugs: matched.map((col) => col.slug),
+    };
+  }
 
   function countActiveModelsForCategory(categoryId: string): number {
     return [...models.values()].filter((m) => m.is_active && m.category_id === categoryId).length;
@@ -80,13 +106,25 @@ function createInMemoryCategoryCollectionStore() {
       return [...categories.values()]
         .filter((c) => includeInactive || c.is_active)
         .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
-        .map((c) => ({ ...c, active_model_count: countActiveModelsForCategory(c.id) }));
+        .map((c) => {
+          const { ids } = getOrderedCollectionIdsForCategory(c.id, false);
+          return {
+            ...c,
+            active_model_count: countActiveModelsForCategory(c.id),
+            collection_ids: ids,
+          };
+        });
     },
 
     async findCategoryById(id) {
       const row = categories.get(id);
       if (!row) return null;
-      return { ...row, active_model_count: countActiveModelsForCategory(row.id) };
+      const { ids } = getOrderedCollectionIdsForCategory(row.id, false);
+      return {
+        ...row,
+        active_model_count: countActiveModelsForCategory(row.id),
+        collection_ids: ids,
+      };
     },
 
     async createCategory(input: CreateCatalogCategoryDto) {
@@ -148,6 +186,17 @@ function createInMemoryCategoryCollectionStore() {
     },
     async hardDeleteCategory() {
       return null;
+    },
+
+    async replaceCategoryCollections(categoryId, collectionIds) {
+      if (!categories.has(categoryId)) return null;
+      const uniqueIds = [...new Set(collectionIds)];
+      const missing = uniqueIds.filter((cid) => !collections.has(cid));
+      if (missing.length > 0) {
+        throw new AppError(`ID koleksi tidak ditemukan: ${missing.join(', ')}.`, 400);
+      }
+      categoryCollections.set(categoryId, new Set(uniqueIds));
+      return this.findCategoryById(categoryId);
     },
 
     async reorderCategories(items) {
@@ -452,7 +501,15 @@ function createInMemoryCategoryCollectionStore() {
       return [...categories.values()]
         .filter((c) => c.is_active)
         .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
-        .map((c) => ({ ...c, active_model_count: countActiveModelsForCategory(c.id) }));
+        .map((c) => {
+          const { ids, slugs } = getOrderedCollectionIdsForCategory(c.id, true);
+          return {
+            ...c,
+            active_model_count: countActiveModelsForCategory(c.id),
+            collection_ids: ids,
+            collection_slugs: slugs,
+          };
+        });
     },
 
     async listActiveCollections() {
@@ -802,5 +859,122 @@ describe('Tahap 1 — Kategori, Koleksi/Series, Size Chart, & Relasi Bank Model'
     expect(pubModels[0]?.collection?.slug).toBe('christmas-collection');
     expect(pubDetail.category?.sizeChartImageUrl).toBeTruthy();
     expect(pubDetail.collection?.status).toBe(COLLECTION_STATUS.SOLD_OUT);
+  });
+
+  it('PUT /api/admin/categories/:id/collections menyimpan pemetaan, menolak ID invalid/missing, & memaparkan collectionSlugs di katalog publik', async () => {
+    const createCatRes = await fetch(`${baseUrl}/api/admin/categories`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'http://localhost:5173',
+        Cookie: adminCookie,
+      },
+      body: JSON.stringify({ name: 'Sweatshirt', slug: 'sweatshirt', sortOrder: 3 }),
+    });
+    expect(createCatRes.status).toBe(201);
+    const sweatshirt = ((await createCatRes.json()) as { data: CatalogCategoryDto }).data;
+    expect(sweatshirt.collectionIds).toEqual([]);
+
+    const colActiveRes = await fetch(`${baseUrl}/api/admin/collections`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'http://localhost:5173',
+        Cookie: adminCookie,
+      },
+      body: JSON.stringify({
+        name: 'Vintage Series',
+        slug: 'vintage-series',
+        status: COLLECTION_STATUS.ACTIVE,
+        sortOrder: 1,
+      }),
+    });
+    const vintageCol = ((await colActiveRes.json()) as { data: CatalogCollectionDto }).data;
+
+    const colArchivedRes = await fetch(`${baseUrl}/api/admin/collections`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'http://localhost:5173',
+        Cookie: adminCookie,
+      },
+      body: JSON.stringify({
+        name: 'Arsip Tersembunyi',
+        slug: 'arsip-tersembunyi',
+        status: COLLECTION_STATUS.ARCHIVED,
+        sortOrder: 2,
+      }),
+    });
+    const archivedCol = ((await colArchivedRes.json()) as { data: CatalogCollectionDto }).data;
+
+    // 1. Tolak UUID tidak valid (400)
+    const badUuidRes = await fetch(`${baseUrl}/api/admin/categories/${sweatshirt.id}/collections`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'http://localhost:5173',
+        Cookie: adminCookie,
+      },
+      body: JSON.stringify({ collectionIds: ['not-a-uuid'] }),
+    });
+    expect(badUuidRes.status).toBe(400);
+
+    // 2. Tolak ID koleksi yang tidak ditemukan di master (400)
+    const missingColRes = await fetch(
+      `${baseUrl}/api/admin/categories/${sweatshirt.id}/collections`,
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'http://localhost:5173',
+          Cookie: adminCookie,
+        },
+        body: JSON.stringify({ collectionIds: [crypto.randomUUID()] }),
+      }
+    );
+    expect(missingColRes.status).toBe(400);
+
+    // 3. Tolak kategori tidak ditemukan (404)
+    const missingCatRes = await fetch(
+      `${baseUrl}/api/admin/categories/${crypto.randomUUID()}/collections`,
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'http://localhost:5173',
+          Cookie: adminCookie,
+        },
+        body: JSON.stringify({ collectionIds: [vintageCol.id] }),
+      }
+    );
+    expect(missingCatRes.status).toBe(404);
+
+    // 4. Sukses simpan pemetaan (termasuk arsip untuk admin), lalu cek admin list & public catalog
+    const saveRes = await fetch(`${baseUrl}/api/admin/categories/${sweatshirt.id}/collections`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'http://localhost:5173',
+        Cookie: adminCookie,
+      },
+      body: JSON.stringify({ collectionIds: [vintageCol.id, archivedCol.id, vintageCol.id] }),
+    });
+    expect(saveRes.status).toBe(200);
+    const updatedCat = ((await saveRes.json()) as { data: CatalogCategoryDto }).data;
+    expect(updatedCat.collectionIds).toEqual([vintageCol.id, archivedCol.id]);
+
+    const adminListRes = await fetch(`${baseUrl}/api/admin/categories?includeInactive=true`, {
+      headers: { Cookie: adminCookie },
+    });
+    const adminList = ((await adminListRes.json()) as { data: CatalogCategoryDto[] }).data;
+    const foundAdmin = adminList.find((c) => c.id === sweatshirt.id);
+    expect(foundAdmin?.collectionIds).toEqual([vintageCol.id, archivedCol.id]);
+
+    const pubRes = await fetch(`${baseUrl}/api/catalog/categories`);
+    expect(pubRes.status).toBe(200);
+    const pubList = ((await pubRes.json()) as { data: PublicCatalogCategoryDto[] }).data;
+    const foundPub = pubList.find((c) => c.id === sweatshirt.id);
+    expect(foundPub?.collectionIds).toEqual([vintageCol.id]);
+    expect(foundPub?.collectionSlugs).toEqual(['vintage-series']);
   });
 });

@@ -6,13 +6,14 @@ import {
   type CollectionStatus,
 } from '@yng/shared';
 import { ArrowDown, ArrowUp, Wand2 } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ActiveStatusBadge } from '../../../components/admin/AdminFeedbackBanner';
 import CatalogImageField from '../../../components/admin/CatalogImageField';
 import { HardDeleteConfirmModal } from '../../../components/admin/HardDeleteConfirmModal';
 import { MasterActionButton } from '../../../components/admin/MasterActionButton';
 import { Badge } from '../../../components/ui/Badge';
 import { IconTooltip } from '../../../components/ui/IconTooltip';
+import { Modal } from '../../../components/ui/Modal';
 import { useToast } from '../../../components/ui/toastContext';
 import {
   createCategory,
@@ -25,6 +26,7 @@ import {
   listCollections,
   reorderCategories,
   reorderCollections,
+  replaceCategoryCollections,
   updateCategory,
   updateCollection,
 } from '../../../services/adminMasterService';
@@ -115,6 +117,7 @@ export default function CategoriesCollectionsTab({
 
   const [categories, setCategories] = useState<CatalogCategoryDto[]>([]);
   const [collections, setCollections] = useState<CatalogCollectionDto[]>([]);
+  const [allCollections, setAllCollections] = useState<CatalogCollectionDto[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
@@ -138,15 +141,41 @@ export default function CategoriesCollectionsTab({
     useState<CatalogCollectionDto | null>(null);
   const [hardDeleting, setHardDeleting] = useState(false);
 
+  // Modal Atur Koleksi Kategori
+  const [mappingCategory, setMappingCategory] = useState<CatalogCategoryDto | null>(null);
+  const [selectedCollectionIds, setSelectedCollectionIds] = useState<string[]>([]);
+  const [collectionSearch, setCollectionSearch] = useState('');
+  const [savingMapping, setSavingMapping] = useState(false);
+
+  const collectionMap = useMemo(() => {
+    const map = new Map<string, CatalogCollectionDto>();
+    for (const col of allCollections) {
+      map.set(col.id, col);
+    }
+    return map;
+  }, [allCollections]);
+
+  const filteredModalCollections = useMemo(() => {
+    const q = collectionSearch.trim().toLowerCase();
+    if (!q) return allCollections;
+    return allCollections.filter(
+      (col) => col.name.toLowerCase().includes(q) || col.slug.toLowerCase().includes(q)
+    );
+  }, [allCollections, collectionSearch]);
+
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [cats, cols] = await Promise.all([
+      const [cats, cols, allCols] = await Promise.all([
         listCategories(includeInactive),
         listCollections(includeInactive),
+        includeInactive
+          ? Promise.resolve<CatalogCollectionDto[] | null>(null)
+          : listCollections(true),
       ]);
       setCategories(cats);
       setCollections(cols);
+      setAllCollections(allCols ?? cols);
     } catch (err: unknown) {
       const parsed = extractApiError(err, 'Gagal memuat daftar kategori dan koleksi.');
       toast(parsed.message, 'err', { details: parsed.details });
@@ -460,6 +489,42 @@ export default function CategoriesCollectionsTab({
     }
   }
 
+  function openMapCollections(cat: CatalogCategoryDto) {
+    setMappingCategory(cat);
+    setSelectedCollectionIds(cat.collectionIds ?? []);
+    setCollectionSearch('');
+  }
+
+  function toggleCollectionSelection(collectionId: string) {
+    setSelectedCollectionIds((prev) =>
+      prev.includes(collectionId)
+        ? prev.filter((id) => id !== collectionId)
+        : [...prev, collectionId]
+    );
+  }
+
+  async function handleSaveCategoryCollections() {
+    if (!mappingCategory) return;
+    setSavingMapping(true);
+    try {
+      const updated = await replaceCategoryCollections(mappingCategory.id, {
+        collectionIds: selectedCollectionIds,
+      });
+      setMappingCategory(null);
+      await loadAll();
+      await invalidatePublicCatalog();
+      toast(
+        `Pemetaan koleksi untuk kategori "${updated.name}" disimpan (${updated.collectionIds.length} koleksi).`,
+        'ok'
+      );
+    } catch (err: unknown) {
+      const parsed = extractApiError(err, 'Gagal menyimpan pemetaan koleksi kategori.');
+      toast(parsed.message, 'err', { details: parsed.details });
+    } finally {
+      setSavingMapping(false);
+    }
+  }
+
   return (
     <div className="space-y-8">
       {/* Seksi Kategori Pakaian */}
@@ -656,10 +721,46 @@ export default function CategoriesCollectionsTab({
                       ) : null}
                     </div>
                   </div>
+
+                  <div className="border-t border-line pt-2.5">
+                    <p className="text-[11px] font-medium text-muted">
+                      Koleksi terhubung (
+                      <span className="tabular-price">{cat.collectionIds.length}</span>)
+                    </p>
+                    {cat.collectionIds.length > 0 ? (
+                      <div className="mt-1.5 flex flex-wrap gap-1">
+                        {cat.collectionIds.slice(0, 3).map((cid) => {
+                          const col = collectionMap.get(cid);
+                          return (
+                            <span
+                              key={cid}
+                              className="rounded-sm border border-line bg-[#FAFAFA] px-2 py-0.5 text-[11px] text-ink"
+                            >
+                              {col ? col.name : 'Koleksi'}
+                            </span>
+                          );
+                        })}
+                        {cat.collectionIds.length > 3 ? (
+                          <span className="rounded-sm border border-line bg-white px-2 py-0.5 font-mono text-[10px] text-muted tabular-nums">
+                            +{cat.collectionIds.length - 3}
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-[11px] text-muted">
+                        Belum dipetakan (tampilkan semua koleksi)
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-line pt-3">
                   <MasterActionButton variant="edit" onClick={() => startEditCategory(cat)} />
+                  <MasterActionButton
+                    variant="collections"
+                    label={`Atur koleksi kategori (${cat.collectionIds.length})`}
+                    onClick={() => openMapCollections(cat)}
+                  />
                   <MasterActionButton
                     variant={cat.isActive ? 'deactivate' : 'activate'}
                     loading={busyCatId === cat.id}
@@ -918,6 +1019,129 @@ export default function CategoriesCollectionsTab({
         onClose={() => setConfirmDeleteCollection(null)}
         onConfirm={() => void handleConfirmHardDeleteCollection()}
       />
+
+      {/* Modal Atur Koleksi Kategori */}
+      <Modal
+        open={Boolean(mappingCategory)}
+        onClose={() => {
+          if (!savingMapping) setMappingCategory(null);
+        }}
+        title={mappingCategory ? `Atur Koleksi · ${mappingCategory.name}` : 'Atur Koleksi Kategori'}
+        description="Pilih koleksi / series yang tersedia untuk kategori ini di form Model dan filter Katalog."
+        size="md"
+      >
+        {allCollections.length === 0 ? (
+          <p className="text-sm text-muted">
+            Belum ada koleksi. Tambahkan koleksi terlebih dahulu di bawah.
+          </p>
+        ) : (
+          <div className="space-y-3.5">
+            {allCollections.length > 5 ? (
+              <input
+                type="search"
+                value={collectionSearch}
+                onChange={(event) => setCollectionSearch(event.target.value)}
+                placeholder="Cari nama atau slug koleksi..."
+                aria-label="Cari koleksi untuk dipetakan"
+                className="input-sharp text-xs"
+                disabled={savingMapping}
+              />
+            ) : null}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+              <span className="tabular-price font-medium text-ink">
+                {selectedCollectionIds.length} koleksi dipilih
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={savingMapping}
+                  onClick={() =>
+                    setSelectedCollectionIds(
+                      allCollections.filter((c) => c.isActive).map((c) => c.id)
+                    )
+                  }
+                  className="rounded-sm border border-line bg-white px-2.5 py-1 text-[11px] font-medium text-ink transition-colors hover:border-ink disabled:opacity-40"
+                >
+                  Pilih Semua Aktif
+                </button>
+                <button
+                  type="button"
+                  disabled={savingMapping || selectedCollectionIds.length === 0}
+                  onClick={() => setSelectedCollectionIds([])}
+                  className="rounded-sm border border-line bg-white px-2.5 py-1 text-[11px] font-medium text-muted transition-colors hover:border-ink hover:text-ink disabled:opacity-40"
+                >
+                  Kosongkan
+                </button>
+              </div>
+            </div>
+
+            {filteredModalCollections.length === 0 ? (
+              <p className="rounded-sm border border-line bg-[#FAFAFA] py-6 text-center text-xs text-muted">
+                Tidak ada koleksi yang cocok dengan pencarian.
+              </p>
+            ) : (
+              <div className="grid max-h-[50vh] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                {filteredModalCollections.map((col) => {
+                  const checked = selectedCollectionIds.includes(col.id);
+                  const statusMeta = getCollectionStatusMeta(col.status);
+                  return (
+                    <label
+                      key={col.id}
+                      className={`flex min-h-touch cursor-pointer items-center justify-between gap-2.5 rounded-sm border px-3 py-2 transition-colors ${
+                        checked
+                          ? 'border-ink bg-white'
+                          : 'border-line bg-[#FAFAFA] hover:border-ink'
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleCollectionSelection(col.id)}
+                          disabled={savingMapping}
+                          className="h-4 w-4 shrink-0 accent-ink"
+                        />
+                        <span className="min-w-0">
+                          <span className="block truncate text-xs font-semibold text-ink">
+                            {col.name}
+                            {!col.isActive ? (
+                              <span className="ml-1 font-normal text-muted">(Nonaktif)</span>
+                            ) : null}
+                          </span>
+                          <span className="block truncate font-mono text-[10px] text-muted">
+                            {col.slug}
+                          </span>
+                        </span>
+                      </span>
+                      <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
+              <button
+                type="button"
+                onClick={() => setMappingCategory(null)}
+                disabled={savingMapping}
+                className="btn-secondary px-4 py-2 text-xs"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveCategoryCollections()}
+                disabled={savingMapping}
+                className="btn-primary px-5 py-2 text-xs"
+              >
+                {savingMapping ? 'Menyimpan...' : 'Simpan Pemetaan'}
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

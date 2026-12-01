@@ -23,6 +23,7 @@ import type {
   PrintSizeDto,
   ReorderCatalogEntitiesDto,
   ReorderModelColorVariantsDto,
+  ReplaceCategoryCollectionsDto,
   ReplaceModelFabricsDto,
   SizeDto,
   UpdateAppSettingsDto,
@@ -111,6 +112,17 @@ export async function reorderCategories(
 ): Promise<CatalogCategoryDto[]> {
   const response = await api.patch<ApiSuccessResponse<CatalogCategoryDto[]>>(
     '/admin/categories/reorder',
+    payload
+  );
+  return response.data.data;
+}
+
+export async function replaceCategoryCollections(
+  id: string,
+  payload: ReplaceCategoryCollectionsDto
+): Promise<CatalogCategoryDto> {
+  const response = await api.put<ApiSuccessResponse<CatalogCategoryDto>>(
+    `/admin/categories/${encodeURIComponent(id)}/collections`,
     payload
   );
   return response.data.data;

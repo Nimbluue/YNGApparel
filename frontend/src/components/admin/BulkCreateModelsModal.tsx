@@ -134,6 +134,32 @@ export default function BulkCreateModelsModal({
 
   const activeFabrics = useMemo(() => fabrics.filter((f) => f.isActive), [fabrics]);
 
+  const categoryMap = useMemo(() => {
+    const map = new Map<string, CatalogCategoryDto>();
+    for (const cat of categories) {
+      map.set(cat.id, cat);
+    }
+    return map;
+  }, [categories]);
+
+  const getFilteredCollections = useCallback(
+    (categoryId: string): readonly CatalogCollectionDto[] => {
+      if (!categoryId) return collections;
+      const cat = categoryMap.get(categoryId);
+      if (!cat || cat.collectionIds.length === 0) {
+        return collections;
+      }
+      const allowedSet = new Set(cat.collectionIds);
+      return collections.filter((col) => allowedSet.has(col.id));
+    },
+    [categoryMap, collections]
+  );
+
+  const defaultCollectionOptions = useMemo(
+    () => getFilteredCollections(defaults.categoryId),
+    [defaults.categoryId, getFilteredCollections]
+  );
+
   const revokeAllObjectUrls = useCallback(() => {
     const urls = objectUrlsRef.current;
     for (const url of urls) {
@@ -678,9 +704,19 @@ export default function BulkCreateModelsModal({
                     <select
                       id="bulk-def-cat"
                       value={defaults.categoryId}
-                      onChange={(event) =>
-                        setDefaults((prev) => ({ ...prev, categoryId: event.target.value }))
-                      }
+                      onChange={(event) => {
+                        const nextCategoryId = event.target.value;
+                        const nextAllowed = getFilteredCollections(nextCategoryId);
+                        setDefaults((prev) => ({
+                          ...prev,
+                          categoryId: nextCategoryId,
+                          collectionId:
+                            prev.collectionId &&
+                            nextAllowed.some((col) => col.id === prev.collectionId)
+                              ? prev.collectionId
+                              : '',
+                        }));
+                      }}
                       disabled={saving}
                       className="input-sharp mt-1"
                     >
@@ -708,7 +744,7 @@ export default function BulkCreateModelsModal({
                       className="input-sharp mt-1"
                     >
                       <option value="">Tanpa Koleksi</option>
-                      {collections.map((col) => (
+                      {defaultCollectionOptions.map((col) => (
                         <option key={col.id} value={col.id}>
                           {col.name}
                           {col.status === COLLECTION_STATUS.SOLD_OUT ? ' (Sold Out)' : ''}
@@ -1018,9 +1054,17 @@ export default function BulkCreateModelsModal({
                                   value={row.categoryId}
                                   disabled={isRowLocked}
                                   aria-label={`Kategori ${row.name}`}
-                                  onChange={(event) =>
-                                    updateRow(row.rowId, { categoryId: event.target.value })
-                                  }
+                                  onChange={(event) => {
+                                    const nextCatId = event.target.value;
+                                    const allowedCols = getFilteredCollections(nextCatId);
+                                    const keepCol =
+                                      row.collectionId &&
+                                      allowedCols.some((c) => c.id === row.collectionId);
+                                    updateRow(row.rowId, {
+                                      categoryId: nextCatId,
+                                      collectionId: keepCol ? row.collectionId : '',
+                                    });
+                                  }}
                                   className="w-full rounded-sm border border-line bg-white px-2 py-1.5 text-xs text-ink focus:border-ink focus:outline-none"
                                 >
                                   <option value="">Tanpa Kategori</option>
@@ -1041,7 +1085,7 @@ export default function BulkCreateModelsModal({
                                   className="w-full rounded-sm border border-line bg-white px-2 py-1.5 text-xs text-ink focus:border-ink focus:outline-none"
                                 >
                                   <option value="">Tanpa Koleksi</option>
-                                  {collections.map((col) => (
+                                  {getFilteredCollections(row.categoryId).map((col) => (
                                     <option key={col.id} value={col.id}>
                                       {col.name}
                                     </option>

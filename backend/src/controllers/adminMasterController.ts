@@ -25,6 +25,7 @@ import {
   type PrintSizeDto,
   type ReorderCatalogEntitiesDto,
   type ReorderModelColorVariantsDto,
+  type ReplaceCategoryCollectionsDto,
   type ReplaceModelFabricsDto,
   type SizeDto,
   type UpdateAppSettingsDto,
@@ -252,6 +253,14 @@ export const reorderCatalogEntitiesBodySchema = z
       )
       .min(1, 'Minimal satu item urutan wajib dikirim.')
       .max(200, 'Maksimal 200 item per permintaan reorder.'),
+  })
+  .strict();
+
+export const replaceCategoryCollectionsBodySchema = z
+  .object({
+    collectionIds: z
+      .array(z.string().uuid('ID koleksi harus berupa UUID yang valid.'))
+      .max(200, 'Maksimal 200 koleksi per kategori.'),
   })
   .strict();
 
@@ -561,6 +570,7 @@ export interface AdminMasterController {
   updateCategory: RequestHandler;
   deactivateCategory: RequestHandler;
   hardDeleteCategory: RequestHandler;
+  replaceCategoryCollections: RequestHandler;
   reorderCategories: RequestHandler;
   listCollections: RequestHandler;
   createCollection: RequestHandler;
@@ -693,6 +703,16 @@ export function createAdminMasterController(
       return sendSuccess<CatalogCategoryDto[]>(res, {
         message: 'Urutan kategori pakaian berhasil diperbarui.',
         data,
+      });
+    }),
+
+    replaceCategoryCollections: asyncHandler(async (req, res) => {
+      const id = String(req.params.id ?? '');
+      const body = req.body as ReplaceCategoryCollectionsDto;
+      const updated = await service.replaceCategoryCollections(id, body.collectionIds);
+      return sendSuccess<CatalogCategoryDto>(res, {
+        message: 'Pemetaan koleksi untuk kategori berhasil diperbarui.',
+        data: updated,
       });
     }),
 

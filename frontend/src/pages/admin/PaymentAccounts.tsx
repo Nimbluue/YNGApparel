@@ -2,6 +2,7 @@ import { PAYMENT_METHOD, type PaymentAccountDto, type PaymentMethod } from '@yng
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ActiveStatusBadge } from '../../components/admin/AdminFeedbackBanner';
 import CatalogImageField from '../../components/admin/CatalogImageField';
+import { MasterActionButton } from '../../components/admin/MasterActionButton';
 import { useToast } from '../../components/ui/toastContext';
 import {
   createPaymentAccount,
@@ -364,30 +365,13 @@ export default function PaymentAccounts() {
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => startEdit(account)}
-                    className="btn-secondary flex-1 px-3 py-2"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
+                <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-line pt-3">
+                  <MasterActionButton variant="edit" onClick={() => startEdit(account)} />
+                  <MasterActionButton
+                    variant={account.isActive ? 'deactivate' : 'activate'}
+                    loading={busyId === account.id}
                     onClick={() => void handleToggleActive(account)}
-                    disabled={busyId === account.id}
-                    className={`inline-flex min-h-touch flex-1 items-center justify-center rounded-sm border px-3 py-2 font-display text-xs font-semibold transition-colors disabled:opacity-40 ${
-                      account.isActive
-                        ? 'border-status-err text-status-err hover:bg-status-err hover:text-white'
-                        : 'border-status-ok text-status-ok hover:bg-status-ok hover:text-white'
-                    }`}
-                  >
-                    {busyId === account.id
-                      ? 'Proses...'
-                      : account.isActive
-                        ? 'Nonaktifkan'
-                        : 'Aktifkan'}
-                  </button>
+                  />
                 </div>
               </article>
             ))}

@@ -37,6 +37,8 @@ export interface CatalogCategoryRow {
   sort_order: number;
   is_active: boolean;
   active_model_count?: number;
+  collection_ids?: string[];
+  collection_slugs?: string[];
   created_at: Date | string;
   updated_at: Date | string;
 }
@@ -166,6 +168,10 @@ export interface MasterRepository {
   hardDeleteCategory(
     id: string
   ): Promise<{ deleted: CatalogCategoryRow; storagePaths: string[] } | null>;
+  replaceCategoryCollections(
+    categoryId: string,
+    collectionIds: string[]
+  ): Promise<CatalogCategoryRow | null>;
   reorderCategories(items: ReorderCatalogEntitiesDto['items']): Promise<CatalogCategoryRow[]>;
 
   listCollections(includeInactive: boolean): Promise<CatalogCollectionRow[]>;
@@ -307,6 +313,36 @@ const PRINT_SIZE_COLUMNS =
 const PAYMENT_ACCOUNT_COLUMNS =
   'id, method, provider_name, account_number, account_holder, qr_image_path, instructions, is_active, created_at, updated_at';
 
+async function attachCategoryCollectionIds(
+  rows: readonly CatalogCategoryRow[]
+): Promise<CatalogCategoryRow[]> {
+  if (rows.length === 0) {
+    return [];
+  }
+
+  const categoryIds = rows.map((row) => row.id);
+  const relRes = await query<{ category_id: string; collection_id: string }>(
+    `SELECT ccc.category_id, ccc.collection_id
+     FROM catalog_category_collections ccc
+     INNER JOIN catalog_collections col ON col.id = ccc.collection_id
+     WHERE ccc.category_id = ANY($1::uuid[])
+     ORDER BY col.sort_order ASC, col.name ASC`,
+    [categoryIds]
+  );
+
+  const idsByCat = new Map<string, string[]>();
+  for (const rel of relRes.rows) {
+    const list = idsByCat.get(rel.category_id) ?? [];
+    list.push(rel.collection_id);
+    idsByCat.set(rel.category_id, list);
+  }
+
+  return rows.map((row) => ({
+    ...row,
+    collection_ids: idsByCat.get(row.id) ?? [],
+  }));
+}
+
 export const masterModel: MasterRepository = {
   async listCategories(includeInactive: boolean) {
     const whereClause = includeInactive ? '' : 'WHERE c.is_active = TRUE';
@@ -321,7 +357,7 @@ export const masterModel: MasterRepository = {
        GROUP BY c.id
        ORDER BY c.sort_order ASC, c.name ASC`
     );
-    return result.rows;
+    return attachCategoryCollectionIds(result.rows);
   },
 
   async findCategoryById(id: string) {
@@ -337,7 +373,10 @@ export const masterModel: MasterRepository = {
        LIMIT 1`,
       [id]
     );
-    return result.rows[0] ?? null;
+    const row = result.rows[0];
+    if (!row) return null;
+    const [enriched] = await attachCategoryCollectionIds([row]);
+    return enriched ?? null;
   },
 
   async createCategory(input: CreateCatalogCategoryDto) {
@@ -356,7 +395,10 @@ export const masterModel: MasterRepository = {
         input.isActive ?? true,
       ]
     );
-    return result.rows[0];
+    return {
+      ...result.rows[0],
+      collection_ids: [],
+    };
   },
 
   async updateCategory(id: string, patch: UpdateCatalogCategoryDto) {
@@ -433,6 +475,53 @@ export const masterModel: MasterRepository = {
         storagePaths: row.size_chart_image_path ? [row.size_chart_image_path] : [],
       };
     });
+  },
+
+  async replaceCategoryCollections(categoryId: string, collectionIds: string[]) {
+    const uniqueIds = [...new Set(collectionIds)];
+
+    const foundCategory = await withTransaction(async (client) => {
+      const catCheck = await client.query<{ id: string }>(
+        `SELECT id FROM catalog_categories WHERE id = $1 FOR UPDATE`,
+        [categoryId]
+      );
+      if (catCheck.rows.length === 0) {
+        return false;
+      }
+
+      if (uniqueIds.length > 0) {
+        const colCheck = await client.query<{ id: string }>(
+          `SELECT id FROM catalog_collections WHERE id = ANY($1::uuid[])`,
+          [uniqueIds]
+        );
+        const foundSet = new Set(colCheck.rows.map((row) => row.id));
+        const missingIds = uniqueIds.filter((cid) => !foundSet.has(cid));
+        if (missingIds.length > 0) {
+          throw new AppError(`ID koleksi tidak ditemukan: ${missingIds.join(', ')}.`, 400);
+        }
+      }
+
+      await client.query(`DELETE FROM catalog_category_collections WHERE category_id = $1`, [
+        categoryId,
+      ]);
+
+      if (uniqueIds.length > 0) {
+        await client.query(
+          `INSERT INTO catalog_category_collections (category_id, collection_id)
+           SELECT $1, unnest($2::uuid[])
+           ON CONFLICT (category_id, collection_id) DO NOTHING`,
+          [categoryId, uniqueIds]
+        );
+      }
+
+      return true;
+    });
+
+    if (!foundCategory) {
+      return null;
+    }
+
+    return this.findCategoryById(categoryId);
   },
 
   async reorderCategories(items: ReorderCatalogEntitiesDto['items']) {

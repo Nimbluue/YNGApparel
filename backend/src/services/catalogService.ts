@@ -138,6 +138,8 @@ export function createCatalogService(deps: CatalogServiceDeps) {
       sizeChartImageUrl: getPublicCatalogUrl(row.size_chart_image_path),
       sortOrder: toNumber(row.sort_order),
       activeModelCount: toNumber(row.active_model_count ?? 0),
+      collectionIds: row.collection_ids ?? [],
+      collectionSlugs: row.collection_slugs ?? [],
     };
   }
 

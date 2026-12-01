@@ -18,6 +18,7 @@ import {
   modelIdParamSchema,
   reorderCatalogEntitiesBodySchema,
   reorderModelColorVariantsBodySchema,
+  replaceCategoryCollectionsBodySchema,
   replaceModelFabricsBodySchema,
   updateCategoryBodySchema,
   updateCollectionBodySchema,
@@ -131,6 +132,11 @@ export function createAdminRouter(
     '/categories/:id',
     validate({ params: uuidParamSchema, body: updateCategoryBodySchema }),
     masterController.updateCategory
+  );
+  router.put(
+    '/categories/:id/collections',
+    validate({ params: uuidParamSchema, body: replaceCategoryCollectionsBodySchema }),
+    masterController.replaceCategoryCollections
   );
   router.delete(
     '/categories/:id/permanent',

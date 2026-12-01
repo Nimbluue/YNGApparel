@@ -231,6 +231,9 @@ function createInMemoryColorVariantsEnv() {
     async hardDeleteCategory() {
       return null;
     },
+    async replaceCategoryCollections() {
+      return null;
+    },
     async reorderCategories() {
       return [];
     },
