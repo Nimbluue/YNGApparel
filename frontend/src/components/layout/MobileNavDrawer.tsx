@@ -14,6 +14,7 @@ import {
   getCatalogCategories,
   getCatalogCollections,
 } from '../../services/catalogService';
+import { BrandEssentialLogo } from './BrandEssentialLogo';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 export interface MobileNavDrawerProps {
@@ -104,17 +105,8 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
             className="fixed inset-y-0 left-0 z-10 flex w-[88vw] max-w-[360px] flex-col overflow-y-auto border-r border-line bg-white"
           >
             <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
-              <Link
-                to="/"
-                onClick={onClose}
-                className="inline-flex min-h-touch items-baseline gap-2"
-              >
-                <span className="font-display text-lg font-extrabold tracking-[0.18em] text-ink">
-                  YNG
-                </span>
-                <span className="font-display text-[11px] font-light tracking-[0.32em] text-muted">
-                  APPAREL
-                </span>
+              <Link to="/" onClick={onClose} className="inline-flex min-h-touch items-center">
+                <BrandEssentialLogo />
               </Link>
 
               <button

@@ -13,9 +13,9 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { BrandEssentialLogo } from '../components/layout/BrandEssentialLogo';
 import { IconTooltip } from '../components/ui/IconTooltip';
 import { useAuth } from '../context/AuthContext';
-import { BRAND_LOGO_ESSENTIAL_URL } from '../utils/brandAssets';
 
 const ADMIN_NAV_ITEMS: ReadonlyArray<{
   to: string;
@@ -49,13 +49,7 @@ export default function AdminLayout() {
         <header className="sticky top-0 z-30 border-b border-neutral-800 bg-ink text-white">
           <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-2 px-4 py-2.5 sm:gap-3 sm:px-6 lg:px-8 xl:px-12">
             <Link to="/admin" className="flex min-h-touch min-w-0 items-center gap-2.5 sm:gap-3">
-              <span className="inline-flex h-9 w-24 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-white sm:h-10 sm:w-28">
-                <img
-                  src={BRAND_LOGO_ESSENTIAL_URL}
-                  alt="Logo YNG Apparel"
-                  className="h-full w-full scale-[1.35] object-cover object-center"
-                />
-              </span>
+              <BrandEssentialLogo />
               <div className="min-w-0">
                 <p className="truncate font-display text-xs font-semibold tracking-[0.04em] text-white sm:text-sm">
                   Ruang Produksi

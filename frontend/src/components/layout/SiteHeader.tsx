@@ -8,6 +8,7 @@ import { useWishlist } from '../../context/WishlistContext';
 import { cartQueryKeys, getCartItems } from '../../services/cartService';
 import { IconTooltip } from '../ui/IconTooltip';
 import { AccountMenu } from './AccountMenu';
+import { BrandEssentialLogo } from './BrandEssentialLogo';
 import { CartDrawer } from './CartDrawer';
 import { CategoryMenu } from './CategoryMenu';
 import { LanguageSwitcher } from './LanguageSwitcher';
@@ -120,14 +121,9 @@ export function SiteHeader() {
             <Link
               to="/"
               onMouseUp={(event) => event.currentTarget.blur()}
-              className="inline-flex min-h-touch items-baseline gap-2 outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900"
+              className="inline-flex min-h-touch items-center outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900"
             >
-              <span className="font-display text-lg font-extrabold tracking-[0.18em] text-ink">
-                YNG
-              </span>
-              <span className="font-display text-[11px] font-light tracking-[0.32em] text-muted">
-                APPAREL
-              </span>
+              <BrandEssentialLogo />
             </Link>
           </div>
 

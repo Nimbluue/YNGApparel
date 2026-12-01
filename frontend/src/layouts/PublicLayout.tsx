@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { MotionConfig } from 'framer-motion';
 import { MessageCircle } from 'lucide-react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import { BrandEssentialLogo } from '../components/layout/BrandEssentialLogo';
 import { SiteHeader } from '../components/layout/SiteHeader';
 import { IconTooltip } from '../components/ui/IconTooltip';
 import { useLanguage } from '../context/LanguageContext';
@@ -49,16 +50,11 @@ export default function PublicLayout() {
                 <div>
                   <Link
                     to="/"
-                    className="inline-flex items-baseline gap-2 focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+                    className="inline-flex items-center focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
                   >
-                    <span className="font-display text-lg font-extrabold tracking-[0.18em] text-white">
-                      YNG
-                    </span>
-                    <span className="font-display text-[11px] font-light tracking-[0.32em] text-neutral-400">
-                      APPAREL
-                    </span>
+                    <BrandEssentialLogo />
                   </Link>
-                  <p className="mt-2 text-xs text-neutral-400">{t('footer.location')}</p>
+                  <p className="mt-2.5 text-xs text-neutral-400">{t('footer.location')}</p>
                 </div>
 
                 <div className="space-y-3">
