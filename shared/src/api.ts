@@ -1509,3 +1509,8 @@ export interface ToggleWishlistRequestDto {
 export interface MergeWishlistRequestDto {
   modelSlugs: string[];
 }
+
+export interface RegionOptionDto {
+  id: string;
+  name: string;
+}

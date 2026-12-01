@@ -12,6 +12,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { IndonesiaRegionFields } from '../../components/ui/IndonesiaRegionFields';
 import { CardSkeleton, Skeleton } from '../../components/ui/Skeleton';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
 import { useToast } from '../../components/ui/toastContext';
@@ -730,91 +731,25 @@ export default function Checkout() {
                       />
                     </div>
 
-                    <div>
-                      <label
-                        htmlFor="checkout-province"
-                        className="block text-xs font-semibold text-ink"
-                      >
-                        {pick('Provinsi', 'Province')}
-                      </label>
-                      <input
-                        id="checkout-province"
-                        type="text"
-                        required
-                        maxLength={100}
-                        value={shippingForm.provinceName}
-                        onChange={(e) =>
-                          setShippingForm((prev) => ({ ...prev, provinceName: e.target.value }))
-                        }
-                        placeholder="Kepulauan Riau"
-                        className="input-sharp mt-1.5"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="checkout-city"
-                        className="block text-xs font-semibold text-ink"
-                      >
-                        {pick('Kota / Kabupaten', 'City / Regency')}
-                      </label>
-                      <input
-                        id="checkout-city"
-                        type="text"
-                        required
-                        maxLength={100}
-                        value={shippingForm.cityName}
-                        onChange={(e) =>
-                          setShippingForm((prev) => ({ ...prev, cityName: e.target.value }))
-                        }
-                        placeholder="Kota Batam"
-                        className="input-sharp mt-1.5"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="checkout-district"
-                        className="block text-xs font-semibold text-ink"
-                      >
-                        {pick('Kecamatan', 'District')}
-                      </label>
-                      <input
-                        id="checkout-district"
-                        type="text"
-                        required
-                        maxLength={100}
-                        value={shippingForm.districtName}
-                        onChange={(e) =>
-                          setShippingForm((prev) => ({ ...prev, districtName: e.target.value }))
-                        }
-                        placeholder="Batam Kota"
-                        className="input-sharp mt-1.5"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="checkout-postal"
-                        className="block text-xs font-semibold text-ink"
-                      >
-                        {pick('Kode Pos', 'Postal Code')}
-                      </label>
-                      <input
-                        id="checkout-postal"
-                        type="text"
-                        inputMode="numeric"
-                        required
-                        maxLength={5}
-                        value={shippingForm.postalCode}
-                        onChange={(e) =>
+                    <div className="sm:col-span-2">
+                      <IndonesiaRegionFields
+                        idPrefix="checkout"
+                        columns={2}
+                        value={{
+                          provinceName: shippingForm.provinceName,
+                          cityName: shippingForm.cityName,
+                          districtName: shippingForm.districtName,
+                          postalCode: shippingForm.postalCode,
+                        }}
+                        onChange={(region) =>
                           setShippingForm((prev) => ({
                             ...prev,
-                            postalCode: e.target.value.replace(/\D/g, '').slice(0, 5),
+                            provinceName: region.provinceName,
+                            cityName: region.cityName,
+                            districtName: region.districtName,
+                            postalCode: region.postalCode,
                           }))
                         }
-                        placeholder="29444"
-                        className="input-sharp tabular-price mt-1.5"
                       />
                     </div>
 
