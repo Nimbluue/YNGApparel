@@ -3,20 +3,37 @@ import {
   ArrowDown,
   ArrowUp,
   Image as ImageIcon,
+  Loader2,
   Pencil,
   Plus,
   Power,
   Trash2,
+  UploadCloud,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+  type KeyboardEvent,
+} from 'react';
 import {
   createModelColorVariant,
   deleteModelColorVariant,
   reorderModelColorVariants,
+  uploadCatalogImage,
   updateModelColorVariant,
 } from '../../services/adminMasterService';
 import { extractApiError } from '../../utils/apiError';
+import {
+  MAX_BATCH_FILES,
+  formatBatchValidationWarning,
+  parseFilenameToColorVariant,
+  runWithConcurrency,
+  validateImageFilesBatch,
+} from '../../utils/batchUploadHelpers';
 import { Badge } from '../ui/Badge';
 import { IconTooltip } from '../ui/IconTooltip';
 import { useToast } from '../ui/toastContext';
@@ -113,6 +130,23 @@ export default function ModelColorVariantsSection({
   const [busyVariantId, setBusyVariantId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
+  const bulkInputRef = useRef<HTMLInputElement | null>(null);
+  const bulkDragDepthRef = useRef(0);
+  const ownedBlobUrlsRef = useRef<Set<string>>(new Set());
+  const [isBulkDragging, setIsBulkDragging] = useState(false);
+  const [bulkUploading, setBulkUploading] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null);
+
+  useEffect(() => {
+    const blobUrls = ownedBlobUrlsRef.current;
+    return () => {
+      for (const url of blobUrls) {
+        URL.revokeObjectURL(url);
+      }
+      blobUrls.clear();
+    };
+  }, []);
+
   const isCreateMode = modelId === null;
   const activeHexInput = HEX_COLOR_REGEX.test(defaultColorHex.trim())
     ? defaultColorHex.trim().toUpperCase()
@@ -179,6 +213,10 @@ export default function ModelColorVariantsSection({
     }
 
     if (isCreateMode) {
+      // Preview URL dari CatalogImageField bersifat sementara dan di-revoke saat editor ditutup.
+      const safeImageUrl =
+        editor.imageUrl && editor.imageUrl.startsWith('blob:') ? null : editor.imageUrl;
+
       if (editor.mode === 'create') {
         const nextOrder =
           draftVariants.length > 0 ? Math.max(...draftVariants.map((v) => v.sortOrder)) + 1 : 0;
@@ -189,7 +227,7 @@ export default function ModelColorVariantsSection({
             name: trimmedName,
             hexCode: normalizedHex,
             imagePath: editor.imagePath,
-            imageUrl: editor.imageUrl,
+            imageUrl: safeImageUrl,
             sortOrder: nextOrder,
             isActive: true,
           },
@@ -203,7 +241,7 @@ export default function ModelColorVariantsSection({
                   name: trimmedName,
                   hexCode: normalizedHex,
                   imagePath: editor.imagePath,
-                  imageUrl: editor.imageUrl,
+                  imageUrl: safeImageUrl,
                 }
               : item
           )
@@ -277,6 +315,11 @@ export default function ModelColorVariantsSection({
 
   async function handleDeleteVariant(variantId: string) {
     if (isCreateMode) {
+      const removed = draftVariants.find((item) => item.tempId === variantId);
+      if (removed?.imageUrl && ownedBlobUrlsRef.current.has(removed.imageUrl)) {
+        URL.revokeObjectURL(removed.imageUrl);
+        ownedBlobUrlsRef.current.delete(removed.imageUrl);
+      }
       onDraftVariantsChange(draftVariants.filter((item) => item.tempId !== variantId));
       setConfirmDeleteId(null);
       if (editor?.targetId === variantId) setEditor(null);
@@ -330,6 +373,172 @@ export default function ModelColorVariantsSection({
       toast(parsed.message, 'err', { details: parsed.details });
     } finally {
       setBusyVariantId(null);
+    }
+  }
+
+  async function processBulkFiles(rawFiles: FileList | readonly File[] | null) {
+    if (disabled || savingVariant || bulkUploading || !rawFiles || rawFiles.length === 0) {
+      return;
+    }
+
+    const validation = validateImageFilesBatch(Array.from(rawFiles), MAX_BATCH_FILES);
+    const warningMsg = formatBatchValidationWarning(validation);
+    if (warningMsg) {
+      toast(warningMsg, 'warn');
+    }
+
+    if (validation.validFiles.length === 0) {
+      return;
+    }
+
+    const usedLowerNames = new Set(
+      displayedList.map((item) => item.name.trim().toLowerCase()).filter(Boolean)
+    );
+    const startingOrder =
+      displayedList.length > 0 ? Math.max(...displayedList.map((v) => v.sortOrder)) + 1 : 0;
+
+    const prepared = validation.validFiles.map((file, idx) => {
+      const parsed = parseFilenameToColorVariant(file.name, usedLowerNames);
+      return {
+        file,
+        name: parsed.name,
+        hexCode: parsed.hexCode,
+        sortOrder: startingOrder + idx,
+      };
+    });
+
+    setBulkUploading(true);
+    setBulkProgress({ done: 0, total: prepared.length });
+
+    try {
+      const results = await runWithConcurrency(prepared, 3, async (item) => {
+        try {
+          const uploaded = await uploadCatalogImage(item.file, 'model-variants');
+          if (!isCreateMode) {
+            const created = await createModelColorVariant(modelId, {
+              name: item.name,
+              hexCode: item.hexCode,
+              imagePath: uploaded.path,
+              sortOrder: item.sortOrder,
+              isActive: true,
+            });
+            return { ok: true as const, variant: created, draft: null };
+          }
+
+          const previewUrl = URL.createObjectURL(item.file);
+          ownedBlobUrlsRef.current.add(previewUrl);
+          const draft: DraftModelColorVariant = {
+            tempId: crypto.randomUUID(),
+            name: item.name,
+            hexCode: item.hexCode,
+            imagePath: uploaded.path,
+            imageUrl: previewUrl,
+            sortOrder: item.sortOrder,
+            isActive: true,
+          };
+          return { ok: true as const, variant: null, draft };
+        } catch (err: unknown) {
+          const parsed = extractApiError(err, 'Gagal mengunggah gambar varian.');
+          return {
+            ok: false as const,
+            fileName: item.file.name,
+            message: parsed.message,
+          };
+        } finally {
+          setBulkProgress((prev) =>
+            prev ? { ...prev, done: Math.min(prev.total, prev.done + 1) } : prev
+          );
+        }
+      });
+
+      const succeededVariants = results
+        .filter(
+          (r): r is { ok: true; variant: ModelColorVariantDto; draft: null } =>
+            r.ok && r.variant !== null
+        )
+        .map((r) => r.variant);
+      const succeededDrafts = results
+        .filter(
+          (r): r is { ok: true; variant: null; draft: DraftModelColorVariant } =>
+            r.ok && r.draft !== null
+        )
+        .map((r) => r.draft);
+      const failedItems = results.filter(
+        (r): r is { ok: false; fileName: string; message: string } => !r.ok
+      );
+
+      if (!isCreateMode && succeededVariants.length > 0) {
+        onVariantsUpdated([...variants, ...succeededVariants]);
+      } else if (isCreateMode && succeededDrafts.length > 0) {
+        onDraftVariantsChange([...draftVariants, ...succeededDrafts]);
+      }
+
+      const successCount = succeededVariants.length + succeededDrafts.length;
+      if (successCount > 0 && failedItems.length === 0) {
+        toast(`${successCount} varian warna berhasil ditambahkan.`, 'ok');
+      } else if (successCount > 0 && failedItems.length > 0) {
+        toast(
+          `${successCount} varian berhasil ditambahkan, ${failedItems.length} gagal diunggah.`,
+          'warn',
+          { details: failedItems.map((f) => `${f.fileName}: ${f.message}`) }
+        );
+      } else if (failedItems.length > 0) {
+        toast('Gagal mengunggah gambar varian warna.', 'err', {
+          details: failedItems.map((f) => `${f.fileName}: ${f.message}`),
+        });
+      }
+    } finally {
+      setBulkUploading(false);
+      setBulkProgress(null);
+    }
+  }
+
+  function handleBulkInputChange(event: ChangeEvent<HTMLInputElement>) {
+    const files = event.target.files ? Array.from(event.target.files) : [];
+    event.target.value = '';
+    void processBulkFiles(files);
+  }
+
+  function handleBulkDragEnter(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (disabled || savingVariant || bulkUploading) return;
+    bulkDragDepthRef.current += 1;
+    if (!isBulkDragging) {
+      setIsBulkDragging(true);
+    }
+  }
+
+  function handleBulkDragOver(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (disabled || savingVariant || bulkUploading) return;
+    event.dataTransfer.dropEffect = 'copy';
+  }
+
+  function handleBulkDragLeave(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    bulkDragDepthRef.current = Math.max(0, bulkDragDepthRef.current - 1);
+    if (bulkDragDepthRef.current === 0) {
+      setIsBulkDragging(false);
+    }
+  }
+
+  function handleBulkDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    bulkDragDepthRef.current = 0;
+    setIsBulkDragging(false);
+    if (disabled || savingVariant || bulkUploading) return;
+    void processBulkFiles(event.dataTransfer.files);
+  }
+
+  function handleBulkKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (disabled || savingVariant || bulkUploading) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      bulkInputRef.current?.click();
     }
   }
 
@@ -474,13 +683,97 @@ export default function ModelColorVariantsSection({
               <button
                 type="button"
                 onClick={openAddEditor}
-                disabled={disabled || savingVariant}
+                disabled={disabled || savingVariant || bulkUploading}
                 className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
               >
                 <Plus size={14} strokeWidth={1.5} aria-hidden="true" />
                 <span>Tambah Varian Warna</span>
               </button>
             ) : null}
+          </div>
+
+          {/* Dropzone Multi-Gambar Varian Warna */}
+          <div
+            role="button"
+            tabIndex={disabled || savingVariant || bulkUploading ? -1 : 0}
+            aria-label="Seret dan lepas banyak foto varian warna atau klik untuk memilih"
+            aria-disabled={disabled || savingVariant || bulkUploading || undefined}
+            onClick={() => {
+              if (!disabled && !savingVariant && !bulkUploading) {
+                bulkInputRef.current?.click();
+              }
+            }}
+            onKeyDown={handleBulkKeyDown}
+            onDragEnter={handleBulkDragEnter}
+            onDragOver={handleBulkDragOver}
+            onDragLeave={handleBulkDragLeave}
+            onDrop={handleBulkDrop}
+            className={`relative rounded-sm border px-3.5 py-3 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-ink ${
+              disabled || savingVariant || bulkUploading
+                ? 'cursor-not-allowed opacity-70'
+                : 'cursor-pointer'
+            } ${
+              isBulkDragging
+                ? 'border-dashed border-neutral-900 bg-neutral-100/80'
+                : 'border-dashed border-line-strong bg-[#FAFAFA] hover:border-ink'
+            }`}
+          >
+            <input
+              ref={bulkInputRef}
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleBulkInputChange}
+              className="sr-only"
+              disabled={disabled || savingVariant || bulkUploading}
+            />
+
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-line bg-white text-ink">
+                {bulkUploading ? (
+                  <Loader2
+                    size={16}
+                    strokeWidth={1.75}
+                    className="animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <UploadCloud size={16} strokeWidth={1.5} aria-hidden="true" />
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                {bulkUploading && bulkProgress ? (
+                  <div className="space-y-1">
+                    <p className="text-xs font-semibold text-ink">
+                      Mengunggah {bulkProgress.done}/{bulkProgress.total} gambar...
+                    </p>
+                    <div className="h-1 w-full overflow-hidden rounded-sm bg-neutral-200">
+                      <div
+                        className="h-full bg-ink transition-all duration-200"
+                        style={{
+                          width: `${Math.round((bulkProgress.done / bulkProgress.total) * 100)}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                ) : isBulkDragging ? (
+                  <p className="text-xs font-semibold text-neutral-900">
+                    Lepas gambar warna di sini
+                  </p>
+                ) : (
+                  <>
+                    <p className="text-xs font-medium text-ink">
+                      Tambah Banyak Foto Warna Sekaligus
+                    </p>
+                    <p className="text-[11px] text-muted">
+                      Seret hingga 15 foto atau klik untuk pilih · nama warna &amp; hex ditebak
+                      otomatis
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Form Tambah / Edit Varian Inline */}
@@ -618,7 +911,7 @@ export default function ModelColorVariantsSection({
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-2.5">
                       <div className="flex h-11 w-9 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-[#FAFAFA]">
-                        {item.imageUrl && !item.imageUrl.startsWith('blob:') ? (
+                        {item.imageUrl ? (
                           <img
                             src={item.imageUrl}
                             alt={item.name}

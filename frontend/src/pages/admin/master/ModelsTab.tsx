@@ -15,6 +15,7 @@ import {
   ArrowUp,
   ArrowUpDown,
   GripVertical,
+  Images,
   LayoutGrid,
   List,
   Plus,
@@ -33,6 +34,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { ActiveStatusBadge } from '../../../components/admin/AdminFeedbackBanner';
+import BulkCreateModelsModal from '../../../components/admin/BulkCreateModelsModal';
 import CatalogImageField from '../../../components/admin/CatalogImageField';
 import { HardDeleteConfirmModal } from '../../../components/admin/HardDeleteConfirmModal';
 import { MasterActionButton } from '../../../components/admin/MasterActionButton';
@@ -258,6 +260,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
 
   // Slide-over Drawer state
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [slugTouched, setSlugTouched] = useState(false);
   const [form, setForm] = useState<ModelFormState>(INITIAL_FORM);
@@ -979,14 +982,24 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
             ) : null}
           </div>
 
-          <button
-            type="button"
-            onClick={openCreateDrawer}
-            className="btn-primary inline-flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs"
-          >
-            <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
-            <span>Tambah Model</span>
-          </button>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setBulkModalOpen(true)}
+              className="btn-secondary inline-flex shrink-0 items-center gap-2 px-3.5 py-2.5 text-xs"
+            >
+              <Images size={15} strokeWidth={1.5} aria-hidden="true" />
+              <span>Tambah Massal</span>
+            </button>
+            <button
+              type="button"
+              onClick={openCreateDrawer}
+              className="btn-primary inline-flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs"
+            >
+              <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
+              <span>Tambah Model</span>
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-2.5 border-t border-line pt-3.5 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center lg:justify-between">
@@ -1819,6 +1832,29 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
         loading={hardDeleting}
         onClose={() => setConfirmDeleteModel(null)}
         onConfirm={() => void handleConfirmHardDelete()}
+      />
+
+      <BulkCreateModelsModal
+        open={bulkModalOpen}
+        onClose={() => setBulkModalOpen(false)}
+        categories={categories}
+        collections={collections}
+        fabrics={allFabrics}
+        existingSlugs={models.map((item) => item.slug)}
+        defaultCategoryId={
+          categoryFilter !== 'ALL' && categoryFilter !== 'UNCATEGORIZED' ? categoryFilter : ''
+        }
+        defaultCollectionId={collectionFilter !== 'ALL' ? collectionFilter : ''}
+        nextSortOrderStart={
+          Math.max(
+            models.length,
+            models.reduce((max, item) => Math.max(max, item.sortOrder), 0)
+          ) + 1
+        }
+        onModelsCreated={async () => {
+          await loadData();
+          await invalidatePublicCatalog();
+        }}
       />
     </div>
   );
