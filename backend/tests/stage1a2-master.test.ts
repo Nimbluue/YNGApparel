@@ -131,6 +131,9 @@ function createInMemoryMasterRepo() {
     async deactivateCategory() {
       return null;
     },
+    async hardDeleteCategory() {
+      return null;
+    },
     async reorderCategories() {
       return [];
     },
@@ -147,6 +150,9 @@ function createInMemoryMasterRepo() {
       return null;
     },
     async deactivateCollection() {
+      return null;
+    },
+    async hardDeleteCollection() {
       return null;
     },
     async reorderCollections() {
@@ -243,6 +249,9 @@ function createInMemoryMasterRepo() {
       const updated = { ...current, is_active: false, updated_at: now() };
       models.set(id, updated);
       return { ...updated };
+    },
+    async hardDeleteModel() {
+      return null;
     },
 
     async replaceModelFabrics(modelId, fabricIds) {
@@ -359,6 +368,9 @@ function createInMemoryMasterRepo() {
       fabrics.set(id, updated);
       return { ...updated };
     },
+    async hardDeleteFabric() {
+      return null;
+    },
 
     async listFabricColors(fabricId, includeInactive) {
       return [...fabricColors.values()]
@@ -422,6 +434,9 @@ function createInMemoryMasterRepo() {
       fabricColors.set(colorId, updated);
       return { ...updated };
     },
+    async hardDeleteFabricColor() {
+      return null;
+    },
 
     async listSizes(includeInactive) {
       return [...sizes.values()]
@@ -479,6 +494,9 @@ function createInMemoryMasterRepo() {
       const updated = { ...current, is_active: false };
       sizes.set(id, updated);
       return { ...updated };
+    },
+    async hardDeleteSize() {
+      return null;
     },
 
     async listPrintSizes(includeInactive) {
@@ -545,6 +563,9 @@ function createInMemoryMasterRepo() {
       const updated = { ...current, is_active: false };
       printSizes.set(id, updated);
       return { ...updated };
+    },
+    async hardDeletePrintSize() {
+      return null;
     },
 
     async listPaymentAccounts(includeInactive) {

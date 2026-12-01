@@ -19,6 +19,9 @@ export interface IconTooltipProps {
   className?: string;
   tone?: 'light' | 'dark';
   tooltipPosition?: 'bottom' | 'top' | 'left';
+  tooltipAlign?: 'center' | 'right';
+  compact?: boolean;
+  showTooltipWhenDisabled?: boolean;
   hideTooltip?: boolean;
   disabled?: boolean;
 }
@@ -41,6 +44,9 @@ export function IconTooltip({
   className = '',
   tone = 'light',
   tooltipPosition = 'bottom',
+  tooltipAlign = 'center',
+  compact = false,
+  showTooltipWhenDisabled = false,
   hideTooltip = false,
   disabled = false,
 }: IconTooltipProps) {
@@ -49,13 +55,24 @@ export function IconTooltip({
   const hasBadge = typeof badge === 'number' && badge > 0;
   const accessibleLabel = hasBadge ? `${label} (${badge})` : label;
 
+  const hasCustomText = /\btext-/.test(className);
+  const hasCustomHoverBg = /\bhover:bg-/.test(className);
+
   const toneClasses =
     tone === 'dark'
       ? 'border border-white/15 bg-[#0B0B0B] text-white shadow-lg hover:bg-neutral-800 focus-visible:ring-white'
-      : 'text-ink hover:bg-surface focus-visible:ring-neutral-900';
+      : [
+          hasCustomText ? '' : 'text-ink',
+          hasCustomHoverBg ? '' : 'hover:bg-surface',
+          'focus-visible:ring-neutral-900',
+        ]
+          .filter(Boolean)
+          .join(' ');
 
   const triggerClasses = [
-    'relative inline-flex min-h-touch min-w-touch items-center justify-center rounded-sm transition-colors duration-150 focus:outline-none focus-visible:outline-none focus-visible:ring-1 disabled:cursor-not-allowed disabled:opacity-40',
+    'relative inline-flex items-center justify-center rounded-sm transition-colors duration-150 focus:outline-none focus-visible:outline-none focus-visible:ring-1',
+    compact ? '' : 'min-h-touch min-w-touch',
+    disabled ? 'cursor-not-allowed opacity-40' : '',
     toneClasses,
     className || 'h-11 w-11',
   ]
@@ -66,8 +83,16 @@ export function IconTooltip({
     tooltipPosition === 'left'
       ? 'right-full top-1/2 z-50 mr-2 -translate-y-1/2'
       : tooltipPosition === 'top'
-        ? 'bottom-full left-1/2 z-50 mb-1.5 -translate-x-1/2'
-        : 'left-1/2 top-full z-50 mt-1.5 -translate-x-1/2';
+        ? tooltipAlign === 'right'
+          ? 'bottom-full right-0 z-50 mb-1.5'
+          : 'bottom-full left-1/2 z-50 mb-1.5 -translate-x-1/2'
+        : tooltipAlign === 'right'
+          ? 'right-0 top-full z-50 mt-1.5'
+          : 'left-1/2 top-full z-50 mt-1.5 -translate-x-1/2';
+
+  const isMultilineTooltip = label.length > 36;
+  const shouldShowTooltip = visible && !hideTooltip && (!disabled || showTooltipWhenDisabled);
+  const useAriaDisabled = disabled && showTooltipWhenDisabled;
 
   const showHandlers = {
     onMouseEnter: () => setVisible(true),
@@ -121,8 +146,16 @@ export function IconTooltip({
         <motion.button
           ref={buttonRef}
           type="button"
-          disabled={disabled}
-          onClick={onClick}
+          disabled={disabled && !useAriaDisabled}
+          aria-disabled={useAriaDisabled || undefined}
+          onClick={(event) => {
+            if (disabled) {
+              event.preventDefault();
+              event.stopPropagation();
+              return;
+            }
+            onClick?.(event);
+          }}
           aria-label={accessibleLabel}
           aria-expanded={ariaExpanded}
           aria-controls={ariaControls}
@@ -136,7 +169,7 @@ export function IconTooltip({
       )}
 
       <AnimatePresence>
-        {visible && !hideTooltip && !disabled ? (
+        {shouldShowTooltip ? (
           <div className={`pointer-events-none absolute ${tooltipPositionClass}`}>
             <motion.span
               role="tooltip"
@@ -144,7 +177,11 @@ export function IconTooltip({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: tooltipPosition === 'left' ? 0 : 4 }}
               transition={{ duration: 0.15 }}
-              className="block whitespace-nowrap rounded-sm bg-ink px-2 py-1 text-[11px] font-medium tracking-[0.06em] text-white"
+              className={`block rounded-sm bg-ink px-2 py-1 text-[11px] font-medium tracking-[0.04em] text-white shadow-md ${
+                isMultilineTooltip
+                  ? 'w-max max-w-[240px] whitespace-normal text-center leading-snug'
+                  : 'whitespace-nowrap'
+              }`}
             >
               {label}
             </motion.span>

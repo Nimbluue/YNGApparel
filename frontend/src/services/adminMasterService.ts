@@ -17,6 +17,7 @@ import type {
   FabricColorDto,
   FabricDto,
   GarmentModelDto,
+  HardDeleteMasterResultDto,
   ModelColorVariantDto,
   PaymentAccountDto,
   PrintSizeDto,
@@ -98,6 +99,13 @@ export async function deactivateCategory(id: string): Promise<CatalogCategoryDto
   return response.data.data;
 }
 
+export async function hardDeleteCategory(id: string): Promise<HardDeleteMasterResultDto> {
+  const response = await api.delete<ApiSuccessResponse<HardDeleteMasterResultDto>>(
+    `/admin/categories/${encodeURIComponent(id)}/permanent`
+  );
+  return response.data.data;
+}
+
 export async function reorderCategories(
   payload: ReorderCatalogEntitiesDto
 ): Promise<CatalogCategoryDto[]> {
@@ -144,6 +152,13 @@ export async function deactivateCollection(id: string): Promise<CatalogCollectio
   return response.data.data;
 }
 
+export async function hardDeleteCollection(id: string): Promise<HardDeleteMasterResultDto> {
+  const response = await api.delete<ApiSuccessResponse<HardDeleteMasterResultDto>>(
+    `/admin/collections/${encodeURIComponent(id)}/permanent`
+  );
+  return response.data.data;
+}
+
 export async function reorderCollections(
   payload: ReorderCatalogEntitiesDto
 ): Promise<CatalogCollectionDto[]> {
@@ -180,6 +195,13 @@ export async function updateModel(
 
 export async function deactivateModel(id: number): Promise<GarmentModelDto> {
   const response = await api.delete<ApiSuccessResponse<GarmentModelDto>>(`/admin/models/${id}`);
+  return response.data.data;
+}
+
+export async function hardDeleteModel(id: number): Promise<HardDeleteMasterResultDto> {
+  const response = await api.delete<ApiSuccessResponse<HardDeleteMasterResultDto>>(
+    `/admin/models/${id}/permanent`
+  );
   return response.data.data;
 }
 
@@ -273,6 +295,13 @@ export async function deactivateFabric(id: number): Promise<FabricDto> {
   return response.data.data;
 }
 
+export async function hardDeleteFabric(id: number): Promise<HardDeleteMasterResultDto> {
+  const response = await api.delete<ApiSuccessResponse<HardDeleteMasterResultDto>>(
+    `/admin/fabrics/${id}/permanent`
+  );
+  return response.data.data;
+}
+
 export async function listFabricColors(
   fabricId: number,
   includeInactive = false
@@ -317,6 +346,16 @@ export async function deactivateFabricColor(
   return response.data.data;
 }
 
+export async function hardDeleteFabricColor(
+  fabricId: number,
+  colorId: number
+): Promise<HardDeleteMasterResultDto> {
+  const response = await api.delete<ApiSuccessResponse<HardDeleteMasterResultDto>>(
+    `/admin/fabrics/${fabricId}/colors/${colorId}/permanent`
+  );
+  return response.data.data;
+}
+
 // ── Ukuran ─────────────────────────────────────────────────────────────────
 export async function listSizes(includeInactive = false): Promise<SizeDto[]> {
   const response = await api.get<ApiSuccessResponse<SizeDto[]>>('/admin/sizes', {
@@ -337,6 +376,13 @@ export async function updateSize(id: number, payload: UpdateSizeDto): Promise<Si
 
 export async function deactivateSize(id: number): Promise<SizeDto> {
   const response = await api.delete<ApiSuccessResponse<SizeDto>>(`/admin/sizes/${id}`);
+  return response.data.data;
+}
+
+export async function hardDeleteSize(id: number): Promise<HardDeleteMasterResultDto> {
+  const response = await api.delete<ApiSuccessResponse<HardDeleteMasterResultDto>>(
+    `/admin/sizes/${id}/permanent`
+  );
   return response.data.data;
 }
 
@@ -366,6 +412,13 @@ export async function updatePrintSize(
 
 export async function deactivatePrintSize(id: number): Promise<PrintSizeDto> {
   const response = await api.delete<ApiSuccessResponse<PrintSizeDto>>(`/admin/print-sizes/${id}`);
+  return response.data.data;
+}
+
+export async function hardDeletePrintSize(id: number): Promise<HardDeleteMasterResultDto> {
+  const response = await api.delete<ApiSuccessResponse<HardDeleteMasterResultDto>>(
+    `/admin/print-sizes/${id}/permanent`
+  );
   return response.data.data;
 }
 

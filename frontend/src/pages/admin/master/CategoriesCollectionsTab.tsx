@@ -5,10 +5,12 @@ import {
   type CatalogCollectionDto,
   type CollectionStatus,
 } from '@yng/shared';
-import { ArrowDown, ArrowUp, Pencil, Power, Wand2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Wand2 } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ActiveStatusBadge } from '../../../components/admin/AdminFeedbackBanner';
 import CatalogImageField from '../../../components/admin/CatalogImageField';
+import { HardDeleteConfirmModal } from '../../../components/admin/HardDeleteConfirmModal';
+import { MasterActionButton } from '../../../components/admin/MasterActionButton';
 import { Badge } from '../../../components/ui/Badge';
 import { IconTooltip } from '../../../components/ui/IconTooltip';
 import { useToast } from '../../../components/ui/toastContext';
@@ -17,6 +19,8 @@ import {
   createCollection,
   deactivateCategory,
   deactivateCollection,
+  hardDeleteCategory,
+  hardDeleteCollection,
   listCategories,
   listCollections,
   reorderCategories,
@@ -126,6 +130,13 @@ export default function CategoriesCollectionsTab({
   const [submittingCol, setSubmittingCol] = useState(false);
   const [busyColId, setBusyColId] = useState<string | null>(null);
   const [reorderingCols, setReorderingCols] = useState(false);
+
+  const [confirmDeleteCategory, setConfirmDeleteCategory] = useState<CatalogCategoryDto | null>(
+    null
+  );
+  const [confirmDeleteCollection, setConfirmDeleteCollection] =
+    useState<CatalogCollectionDto | null>(null);
+  const [hardDeleting, setHardDeleting] = useState(false);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -407,6 +418,48 @@ export default function CategoriesCollectionsTab({
     }
   }
 
+  async function handleConfirmHardDeleteCategory() {
+    if (!confirmDeleteCategory) return;
+    const target = confirmDeleteCategory;
+    setHardDeleting(true);
+    try {
+      await hardDeleteCategory(target.id);
+      setConfirmDeleteCategory(null);
+      if (editingCatId === target.id) {
+        resetCategoryForm();
+      }
+      await loadAll();
+      await invalidatePublicCatalog();
+      toast(`Kategori "${target.name}" dihapus permanen.`, 'ok');
+    } catch (err: unknown) {
+      const parsed = extractApiError(err, 'Gagal menghapus kategori secara permanen.');
+      toast(parsed.message, 'err', { details: parsed.details });
+    } finally {
+      setHardDeleting(false);
+    }
+  }
+
+  async function handleConfirmHardDeleteCollection() {
+    if (!confirmDeleteCollection) return;
+    const target = confirmDeleteCollection;
+    setHardDeleting(true);
+    try {
+      await hardDeleteCollection(target.id);
+      setConfirmDeleteCollection(null);
+      if (editingColId === target.id) {
+        resetCollectionForm();
+      }
+      await loadAll();
+      await invalidatePublicCatalog();
+      toast(`Koleksi "${target.name}" dihapus permanen.`, 'ok');
+    } catch (err: unknown) {
+      const parsed = extractApiError(err, 'Gagal menghapus koleksi secara permanen.');
+      toast(parsed.message, 'err', { details: parsed.details });
+    } finally {
+      setHardDeleting(false);
+    }
+  }
+
   return (
     <div className="space-y-8">
       {/* Seksi Kategori Pakaian */}
@@ -605,26 +658,24 @@ export default function CategoriesCollectionsTab({
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-end gap-2 border-t border-line pt-3">
-                  <IconTooltip
-                    label={`Edit ${cat.name}`}
-                    onClick={() => startEditCategory(cat)}
-                    className="h-10 w-10 min-h-[40px] border border-line bg-white hover:border-ink"
-                  >
-                    <Pencil size={15} strokeWidth={1.5} aria-hidden="true" />
-                  </IconTooltip>
-                  <IconTooltip
-                    label={cat.isActive ? `Nonaktifkan ${cat.name}` : `Aktifkan ${cat.name}`}
-                    disabled={busyCatId === cat.id}
+                <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-line pt-3">
+                  <MasterActionButton variant="edit" onClick={() => startEditCategory(cat)} />
+                  <MasterActionButton
+                    variant={cat.isActive ? 'deactivate' : 'activate'}
+                    loading={busyCatId === cat.id}
                     onClick={() => void handleToggleCategoryActive(cat)}
-                    className={`h-10 w-10 min-h-[40px] border bg-white ${
-                      cat.isActive
-                        ? 'border-line text-status-err hover:border-status-err hover:bg-red-50'
-                        : 'border-line text-status-ok hover:border-status-ok hover:bg-emerald-50'
-                    }`}
-                  >
-                    <Power size={15} strokeWidth={1.5} aria-hidden="true" />
-                  </IconTooltip>
+                  />
+                  {!cat.isActive ? (
+                    <MasterActionButton
+                      variant="hardDelete"
+                      blockedReason={
+                        cat.canHardDelete === false
+                          ? (cat.hardDeleteBlockedReason ?? 'Kategori tidak dapat dihapus permanen')
+                          : null
+                      }
+                      onClick={() => setConfirmDeleteCategory(cat)}
+                    />
+                  ) : null}
                 </div>
               </article>
             ))}
@@ -822,26 +873,25 @@ export default function CategoriesCollectionsTab({
                     ) : null}
                   </div>
 
-                  <div className="mt-4 flex items-center justify-end gap-2 border-t border-line pt-3">
-                    <IconTooltip
-                      label={`Edit ${col.name}`}
-                      onClick={() => startEditCollection(col)}
-                      className="h-10 w-10 min-h-[40px] border border-line bg-white hover:border-ink"
-                    >
-                      <Pencil size={15} strokeWidth={1.5} aria-hidden="true" />
-                    </IconTooltip>
-                    <IconTooltip
-                      label={col.isActive ? `Nonaktifkan ${col.name}` : `Aktifkan ${col.name}`}
-                      disabled={busyColId === col.id}
+                  <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-line pt-3">
+                    <MasterActionButton variant="edit" onClick={() => startEditCollection(col)} />
+                    <MasterActionButton
+                      variant={col.isActive ? 'deactivate' : 'activate'}
+                      loading={busyColId === col.id}
                       onClick={() => void handleToggleCollectionActive(col)}
-                      className={`h-10 w-10 min-h-[40px] border bg-white ${
-                        col.isActive
-                          ? 'border-line text-status-err hover:border-status-err hover:bg-red-50'
-                          : 'border-line text-status-ok hover:border-status-ok hover:bg-emerald-50'
-                      }`}
-                    >
-                      <Power size={15} strokeWidth={1.5} aria-hidden="true" />
-                    </IconTooltip>
+                    />
+                    {!col.isActive ? (
+                      <MasterActionButton
+                        variant="hardDelete"
+                        blockedReason={
+                          col.canHardDelete === false
+                            ? (col.hardDeleteBlockedReason ??
+                              'Koleksi tidak dapat dihapus permanen')
+                            : null
+                        }
+                        onClick={() => setConfirmDeleteCollection(col)}
+                      />
+                    ) : null}
                   </div>
                 </article>
               );
@@ -849,6 +899,25 @@ export default function CategoriesCollectionsTab({
           </div>
         )}
       </section>
+
+      <HardDeleteConfirmModal
+        open={Boolean(confirmDeleteCategory)}
+        entityLabel="Kategori"
+        itemName={confirmDeleteCategory?.name ?? ''}
+        hasStorageAssets={Boolean(confirmDeleteCategory?.sizeChartImagePath)}
+        loading={hardDeleting}
+        onClose={() => setConfirmDeleteCategory(null)}
+        onConfirm={() => void handleConfirmHardDeleteCategory()}
+      />
+
+      <HardDeleteConfirmModal
+        open={Boolean(confirmDeleteCollection)}
+        entityLabel="Koleksi"
+        itemName={confirmDeleteCollection?.name ?? ''}
+        loading={hardDeleting}
+        onClose={() => setConfirmDeleteCollection(null)}
+        onConfirm={() => void handleConfirmHardDeleteCollection()}
+      />
     </div>
   );
 }

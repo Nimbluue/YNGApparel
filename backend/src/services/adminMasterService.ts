@@ -23,6 +23,7 @@ import {
   type FabricColorDto,
   type FabricDto,
   type GarmentModelDto,
+  type HardDeleteMasterResultDto,
   type ModelColorVariantDto,
   type PaymentAccountDto,
   type PrintSizeDto,
@@ -105,7 +106,57 @@ function toSettingItems(rows: readonly AppSettingRow[]): AppSettingItemDto[] {
   }));
 }
 
+interface HardDeleteMeta {
+  canHardDelete: boolean;
+  hardDeleteBlockedReason: string | null;
+}
+
+function computeOrderBasedHardDeleteMeta(
+  isActive: boolean,
+  orderUsageCount: number
+): HardDeleteMeta {
+  if (isActive) {
+    return {
+      canHardDelete: false,
+      hardDeleteBlockedReason: 'Nonaktifkan item terlebih dahulu sebelum menghapus permanen.',
+    };
+  }
+  if (orderUsageCount > 0) {
+    return {
+      canHardDelete: false,
+      hardDeleteBlockedReason: `Sudah dipakai pada ${orderUsageCount} pesanan — tidak dapat dihapus permanen`,
+    };
+  }
+  return {
+    canHardDelete: true,
+    hardDeleteBlockedReason: null,
+  };
+}
+
+function computeModelCountHardDeleteMeta(
+  isActive: boolean,
+  activeModelCount: number
+): HardDeleteMeta {
+  if (isActive) {
+    return {
+      canHardDelete: false,
+      hardDeleteBlockedReason: 'Nonaktifkan item terlebih dahulu sebelum menghapus permanen.',
+    };
+  }
+  if (activeModelCount > 0) {
+    return {
+      canHardDelete: false,
+      hardDeleteBlockedReason: `Masih dipakai oleh ${activeModelCount} model aktif — tidak dapat dihapus permanen`,
+    };
+  }
+  return {
+    canHardDelete: true,
+    hardDeleteBlockedReason: null,
+  };
+}
+
 function toFabricColorDto(row: FabricColorRow): FabricColorDto {
+  const orderUsageCount = row.order_usage_count ?? 0;
   return {
     id: row.id,
     fabricId: row.fabric_id,
@@ -113,20 +164,26 @@ function toFabricColorDto(row: FabricColorRow): FabricColorDto {
     colorHex: row.color_hex,
     sortOrder: row.sort_order,
     isActive: row.is_active,
+    orderUsageCount,
+    ...computeOrderBasedHardDeleteMeta(row.is_active, orderUsageCount),
   };
 }
 
 function toSizeDto(row: SizeRow): SizeDto {
+  const orderUsageCount = row.order_usage_count ?? 0;
   return {
     id: row.id,
     code: row.code,
     sortOrder: row.sort_order,
     extraCharge: row.extra_charge,
     isActive: row.is_active,
+    orderUsageCount,
+    ...computeOrderBasedHardDeleteMeta(row.is_active, orderUsageCount),
   };
 }
 
 function toPrintSizeDto(row: PrintSizeRow): PrintSizeDto {
+  const orderUsageCount = row.order_usage_count ?? 0;
   return {
     id: row.id,
     code: row.code,
@@ -137,6 +194,8 @@ function toPrintSizeDto(row: PrintSizeRow): PrintSizeDto {
     pricePerSpot: row.price_per_spot,
     sortOrder: row.sort_order,
     isActive: row.is_active,
+    orderUsageCount,
+    ...computeOrderBasedHardDeleteMeta(row.is_active, orderUsageCount),
   };
 }
 
@@ -176,6 +235,7 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
   }
 
   function toCategoryDto(row: CatalogCategoryRow): CatalogCategoryDto {
+    const activeModelCount = row.active_model_count ?? 0;
     return {
       id: row.id,
       name: row.name,
@@ -185,13 +245,15 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
       sizeChartImageUrl: getPublicCatalogUrl(row.size_chart_image_path),
       sortOrder: row.sort_order,
       isActive: row.is_active,
-      activeModelCount: row.active_model_count ?? 0,
+      activeModelCount,
+      ...computeModelCountHardDeleteMeta(row.is_active, activeModelCount),
       createdAt: toIsoString(row.created_at),
       updatedAt: toIsoString(row.updated_at),
     };
   }
 
   function toCollectionDto(row: CatalogCollectionRow): CatalogCollectionDto {
+    const activeModelCount = row.active_model_count ?? 0;
     return {
       id: row.id,
       name: row.name,
@@ -200,7 +262,8 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
       status: row.status,
       sortOrder: row.sort_order,
       isActive: row.is_active,
-      activeModelCount: row.active_model_count ?? 0,
+      activeModelCount,
+      ...computeModelCountHardDeleteMeta(row.is_active, activeModelCount),
       createdAt: toIsoString(row.created_at),
       updatedAt: toIsoString(row.updated_at),
     };
@@ -225,6 +288,7 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
     collectionRow?: CatalogCollectionRow | null,
     colorVariants: readonly ModelColorVariantRow[] = []
   ): GarmentModelDto {
+    const orderUsageCount = row.order_usage_count ?? 0;
     return {
       id: row.id,
       slug: row.slug,
@@ -246,6 +310,8 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
       sortOrder: row.sort_order,
       isActive: row.is_active,
       fabricIds,
+      orderUsageCount,
+      ...computeOrderBasedHardDeleteMeta(row.is_active, orderUsageCount),
       createdAt: toIsoString(row.created_at),
       updatedAt: toIsoString(row.updated_at),
     };
@@ -263,6 +329,7 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
   }
 
   function toFabricDto(row: FabricRow, colors: readonly FabricColorRow[]): FabricDto {
+    const orderUsageCount = row.order_usage_count ?? 0;
     return {
       id: row.id,
       code: row.code,
@@ -279,6 +346,8 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
       sortOrder: row.sort_order,
       isActive: row.is_active,
       colors: colors.map(toFabricColorDto),
+      orderUsageCount,
+      ...computeOrderBasedHardDeleteMeta(row.is_active, orderUsageCount),
       createdAt: toIsoString(row.created_at),
       updatedAt: toIsoString(row.updated_at),
     };
@@ -377,6 +446,15 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
       return toCategoryDto(deactivated);
     },
 
+    async hardDeleteCategory(id: string): Promise<HardDeleteMasterResultDto> {
+      const result = await masterRepo.hardDeleteCategory(id);
+      if (!result) {
+        throw new AppError('Kategori pakaian tidak ditemukan.', 404);
+      }
+      await cleanupReplacedPaths(result.storagePaths);
+      return { id: result.deleted.id, deleted: true };
+    },
+
     async reorderCategories(
       items: ReorderCatalogEntitiesDto['items']
     ): Promise<CatalogCategoryDto[]> {
@@ -417,6 +495,14 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
         throw new AppError('Koleksi tidak ditemukan.', 404);
       }
       return toCollectionDto(deactivated);
+    },
+
+    async hardDeleteCollection(id: string): Promise<HardDeleteMasterResultDto> {
+      const result = await masterRepo.hardDeleteCollection(id);
+      if (!result) {
+        throw new AppError('Koleksi tidak ditemukan.', 404);
+      }
+      return { id: result.deleted.id, deleted: true };
     },
 
     async reorderCollections(
@@ -531,6 +617,15 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
         relations.collectionRow,
         colorVariants
       );
+    },
+
+    async hardDeleteModel(id: number): Promise<HardDeleteMasterResultDto> {
+      const result = await masterRepo.hardDeleteModel(id);
+      if (!result) {
+        throw new AppError('Model pakaian tidak ditemukan.', 404);
+      }
+      await cleanupReplacedPaths(result.storagePaths);
+      return { id: result.deleted.id, deleted: true };
     },
 
     async replaceModelFabrics(modelId: number, fabricIds: number[]): Promise<GarmentModelDto> {
@@ -707,6 +802,15 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
       return toFabricDto(deactivated, colors);
     },
 
+    async hardDeleteFabric(id: number): Promise<HardDeleteMasterResultDto> {
+      const result = await masterRepo.hardDeleteFabric(id);
+      if (!result) {
+        throw new AppError('Bahan pakaian tidak ditemukan.', 404);
+      }
+      await cleanupReplacedPaths(result.storagePaths);
+      return { id: result.deleted.id, deleted: true };
+    },
+
     async listFabricColors(fabricId: number, includeInactive: boolean): Promise<FabricColorDto[]> {
       const fabric = await masterRepo.findFabricById(fabricId);
       if (!fabric) {
@@ -752,6 +856,17 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
       return toFabricColorDto(deactivated);
     },
 
+    async hardDeleteFabricColor(
+      fabricId: number,
+      colorId: number
+    ): Promise<HardDeleteMasterResultDto> {
+      const result = await masterRepo.hardDeleteFabricColor(fabricId, colorId);
+      if (!result) {
+        throw new AppError('Preset warna bahan tidak ditemukan.', 404);
+      }
+      return { id: result.deleted.id, deleted: true };
+    },
+
     // ── Ukuran ────────────────────────────────────────────────────────────
     async listSizes(includeInactive: boolean): Promise<SizeDto[]> {
       const rows = await masterRepo.listSizes(includeInactive);
@@ -780,6 +895,14 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
       return toSizeDto(deactivated);
     },
 
+    async hardDeleteSize(id: number): Promise<HardDeleteMasterResultDto> {
+      const result = await masterRepo.hardDeleteSize(id);
+      if (!result) {
+        throw new AppError('Ukuran tidak ditemukan.', 404);
+      }
+      return { id: result.deleted.id, deleted: true };
+    },
+
     // ── Ukuran Sablon ─────────────────────────────────────────────────────
     async listPrintSizes(includeInactive: boolean): Promise<PrintSizeDto[]> {
       const rows = await masterRepo.listPrintSizes(includeInactive);
@@ -806,6 +929,14 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
         throw new AppError('Ukuran sablon tidak ditemukan.', 404);
       }
       return toPrintSizeDto(deactivated);
+    },
+
+    async hardDeletePrintSize(id: number): Promise<HardDeleteMasterResultDto> {
+      const result = await masterRepo.hardDeletePrintSize(id);
+      if (!result) {
+        throw new AppError('Ukuran sablon tidak ditemukan.', 404);
+      }
+      return { id: result.deleted.id, deleted: true };
     },
 
     // ── Rekening Pembayaran & QRIS ────────────────────────────────────────

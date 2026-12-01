@@ -133,6 +133,11 @@ export function createAdminRouter(
     masterController.updateCategory
   );
   router.delete(
+    '/categories/:id/permanent',
+    validate({ params: uuidParamSchema }),
+    masterController.hardDeleteCategory
+  );
+  router.delete(
     '/categories/:id',
     validate({ params: uuidParamSchema }),
     masterController.deactivateCategory
@@ -165,6 +170,11 @@ export function createAdminRouter(
     masterController.updateCollection
   );
   router.delete(
+    '/collections/:id/permanent',
+    validate({ params: uuidParamSchema }),
+    masterController.hardDeleteCollection
+  );
+  router.delete(
     '/collections/:id',
     validate({ params: uuidParamSchema }),
     masterController.deactivateCollection
@@ -182,6 +192,11 @@ export function createAdminRouter(
     '/models/:id',
     validate({ params: idParamSchema, body: updateModelBodySchema }),
     masterController.updateModel
+  );
+  router.delete(
+    '/models/:id/permanent',
+    validate({ params: idParamSchema }),
+    masterController.hardDeleteModel
   );
   router.delete(
     '/models/:id',
@@ -239,6 +254,11 @@ export function createAdminRouter(
     masterController.updateFabric
   );
   router.delete(
+    '/fabrics/:id/permanent',
+    validate({ params: idParamSchema }),
+    masterController.hardDeleteFabric
+  );
+  router.delete(
     '/fabrics/:id',
     validate({ params: idParamSchema }),
     masterController.deactivateFabric
@@ -259,6 +279,11 @@ export function createAdminRouter(
     masterController.updateFabricColor
   );
   router.delete(
+    '/fabrics/:id/colors/:colorId/permanent',
+    validate({ params: fabricColorParamsSchema }),
+    masterController.hardDeleteFabricColor
+  );
+  router.delete(
     '/fabrics/:id/colors/:colorId',
     validate({ params: fabricColorParamsSchema }),
     masterController.deactivateFabricColor
@@ -271,6 +296,11 @@ export function createAdminRouter(
     '/sizes/:id',
     validate({ params: idParamSchema, body: updateSizeBodySchema }),
     masterController.updateSize
+  );
+  router.delete(
+    '/sizes/:id/permanent',
+    validate({ params: idParamSchema }),
+    masterController.hardDeleteSize
   );
   router.delete('/sizes/:id', validate({ params: idParamSchema }), masterController.deactivateSize);
 
@@ -289,6 +319,11 @@ export function createAdminRouter(
     '/print-sizes/:id',
     validate({ params: idParamSchema, body: updatePrintSizeBodySchema }),
     masterController.updatePrintSize
+  );
+  router.delete(
+    '/print-sizes/:id/permanent',
+    validate({ params: idParamSchema }),
+    masterController.hardDeletePrintSize
   );
   router.delete(
     '/print-sizes/:id',

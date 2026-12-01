@@ -228,6 +228,9 @@ function createInMemoryColorVariantsEnv() {
     async deactivateCategory() {
       return null;
     },
+    async hardDeleteCategory() {
+      return null;
+    },
     async reorderCategories() {
       return [];
     },
@@ -244,6 +247,9 @@ function createInMemoryColorVariantsEnv() {
       return null;
     },
     async deactivateCollection() {
+      return null;
+    },
+    async hardDeleteCollection() {
       return null;
     },
     async reorderCollections() {
@@ -367,6 +373,9 @@ function createInMemoryColorVariantsEnv() {
       models.set(id, updated);
       return { ...updated };
     },
+    async hardDeleteModel() {
+      return null;
+    },
 
     async replaceModelFabrics(modelId, fabricIds) {
       if (!models.has(modelId)) return null;
@@ -476,6 +485,9 @@ function createInMemoryColorVariantsEnv() {
     async deactivateFabric() {
       return null;
     },
+    async hardDeleteFabric() {
+      return null;
+    },
     async listFabricColors() {
       return [];
     },
@@ -489,6 +501,9 @@ function createInMemoryColorVariantsEnv() {
       return null;
     },
     async deactivateFabricColor() {
+      return null;
+    },
+    async hardDeleteFabricColor() {
       return null;
     },
     async listSizes() {
@@ -506,6 +521,9 @@ function createInMemoryColorVariantsEnv() {
     async deactivateSize() {
       return null;
     },
+    async hardDeleteSize() {
+      return null;
+    },
     async listPrintSizes() {
       return [...printSizes.values()];
     },
@@ -519,6 +537,9 @@ function createInMemoryColorVariantsEnv() {
       return null;
     },
     async deactivatePrintSize() {
+      return null;
+    },
+    async hardDeletePrintSize() {
       return null;
     },
     async listPaymentAccounts() {

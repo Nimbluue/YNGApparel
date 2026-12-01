@@ -1,10 +1,13 @@
 import type { PrintSizeDto } from '@yng/shared';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ActiveStatusBadge } from '../../../components/admin/AdminFeedbackBanner';
+import { HardDeleteConfirmModal } from '../../../components/admin/HardDeleteConfirmModal';
+import { MasterActionButton } from '../../../components/admin/MasterActionButton';
 import { useToast } from '../../../components/ui/toastContext';
 import {
   createPrintSize,
   deactivatePrintSize,
+  hardDeletePrintSize,
   listPrintSizes,
   updatePrintSize,
 } from '../../../services/adminMasterService';
@@ -51,6 +54,9 @@ export default function PrintSizesTab({ includeInactive }: PrintSizesTabProps) {
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<PrintSizeFormState>(INITIAL_FORM);
+
+  const [confirmDeletePrintSize, setConfirmDeletePrintSize] = useState<PrintSizeDto | null>(null);
+  const [hardDeleting, setHardDeleting] = useState(false);
 
   const loadPrintSizes = useCallback(async () => {
     setLoading(true);
@@ -156,6 +162,26 @@ export default function PrintSizesTab({ includeInactive }: PrintSizesTabProps) {
       toast(parsed.message, 'err', { details: parsed.details });
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function handleConfirmHardDelete() {
+    if (!confirmDeletePrintSize) return;
+    const target = confirmDeletePrintSize;
+    setHardDeleting(true);
+    try {
+      await hardDeletePrintSize(target.id);
+      setConfirmDeletePrintSize(null);
+      if (editingId === target.id) {
+        resetForm();
+      }
+      await loadPrintSizes();
+      toast(`Ukuran sablon "${target.name}" dihapus permanen.`, 'ok');
+    } catch (err: unknown) {
+      const parsed = extractApiError(err, 'Gagal menghapus ukuran sablon secara permanen.');
+      toast(parsed.message, 'err', { details: parsed.details });
+    } finally {
+      setHardDeleting(false);
     }
   }
 
@@ -346,9 +372,9 @@ export default function PrintSizesTab({ includeInactive }: PrintSizesTabProps) {
                   </p>
                 </div>
 
-                <div className="mt-4 flex gap-2">
-                  <button
-                    type="button"
+                <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-line pt-3">
+                  <MasterActionButton
+                    variant="edit"
                     onClick={() => {
                       setEditingId(ps.id);
                       setForm({
@@ -361,28 +387,39 @@ export default function PrintSizesTab({ includeInactive }: PrintSizesTabProps) {
                         sortOrder: String(ps.sortOrder),
                       });
                     }}
-                    className="btn-secondary flex-1 px-3 py-2"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <MasterActionButton
+                    variant={ps.isActive ? 'deactivate' : 'activate'}
+                    loading={busyId === ps.id}
                     onClick={() => void handleToggleActive(ps)}
-                    disabled={busyId === ps.id}
-                    className={`inline-flex min-h-touch flex-1 items-center justify-center rounded-sm border px-3 py-2 font-display text-xs font-semibold transition-colors disabled:opacity-40 ${
-                      ps.isActive
-                        ? 'border-status-err text-status-err hover:bg-status-err hover:text-white'
-                        : 'border-status-ok text-status-ok hover:bg-status-ok hover:text-white'
-                    }`}
-                  >
-                    {busyId === ps.id ? '...' : ps.isActive ? 'Nonaktifkan' : 'Aktifkan'}
-                  </button>
+                  />
+                  {!ps.isActive ? (
+                    <MasterActionButton
+                      variant="hardDelete"
+                      blockedReason={
+                        ps.canHardDelete === false
+                          ? (ps.hardDeleteBlockedReason ??
+                            'Ukuran sablon tidak dapat dihapus permanen')
+                          : null
+                      }
+                      onClick={() => setConfirmDeletePrintSize(ps)}
+                    />
+                  ) : null}
                 </div>
               </article>
             ))}
           </div>
         )}
       </section>
+
+      <HardDeleteConfirmModal
+        open={Boolean(confirmDeletePrintSize)}
+        entityLabel="Ukuran Sablon"
+        itemName={confirmDeletePrintSize?.name ?? ''}
+        loading={hardDeleting}
+        onClose={() => setConfirmDeletePrintSize(null)}
+        onConfirm={() => void handleConfirmHardDelete()}
+      />
     </div>
   );
 }

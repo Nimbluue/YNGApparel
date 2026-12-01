@@ -1,10 +1,13 @@
 import type { SizeDto } from '@yng/shared';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ActiveStatusBadge } from '../../../components/admin/AdminFeedbackBanner';
+import { HardDeleteConfirmModal } from '../../../components/admin/HardDeleteConfirmModal';
+import { MasterActionButton } from '../../../components/admin/MasterActionButton';
 import { useToast } from '../../../components/ui/toastContext';
 import {
   createSize,
   deactivateSize,
+  hardDeleteSize,
   listSizes,
   updateSize,
 } from '../../../services/adminMasterService';
@@ -33,6 +36,9 @@ export default function SizesTab({ includeInactive }: SizesTabProps) {
   const [code, setCode] = useState('');
   const [extraCharge, setExtraCharge] = useState('0');
   const [sortOrder, setSortOrder] = useState('0');
+
+  const [confirmDeleteSize, setConfirmDeleteSize] = useState<SizeDto | null>(null);
+  const [hardDeleting, setHardDeleting] = useState(false);
 
   const loadSizes = useCallback(async () => {
     setLoading(true);
@@ -123,6 +129,26 @@ export default function SizesTab({ includeInactive }: SizesTabProps) {
       toast(parsed.message, 'err', { details: parsed.details });
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function handleConfirmHardDelete() {
+    if (!confirmDeleteSize) return;
+    const target = confirmDeleteSize;
+    setHardDeleting(true);
+    try {
+      await hardDeleteSize(target.id);
+      setConfirmDeleteSize(null);
+      if (editingId === target.id) {
+        resetForm();
+      }
+      await loadSizes();
+      toast(`Ukuran "${target.code}" dihapus permanen.`, 'ok');
+    } catch (err: unknown) {
+      const parsed = extractApiError(err, 'Gagal menghapus ukuran secara permanen.');
+      toast(parsed.message, 'err', { details: parsed.details });
+    } finally {
+      setHardDeleting(false);
     }
   }
 
@@ -230,37 +256,47 @@ export default function SizesTab({ includeInactive }: SizesTabProps) {
                   </p>
                 </div>
 
-                <div className="mt-4 flex gap-2">
-                  <button
-                    type="button"
+                <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-line pt-3">
+                  <MasterActionButton
+                    variant="edit"
                     onClick={() => {
                       setEditingId(size.id);
                       setCode(size.code);
                       setExtraCharge(String(size.extraCharge));
                       setSortOrder(String(size.sortOrder));
                     }}
-                    className="btn-secondary flex-1 px-3 py-2"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <MasterActionButton
+                    variant={size.isActive ? 'deactivate' : 'activate'}
+                    loading={busyId === size.id}
                     onClick={() => void handleToggleActive(size)}
-                    disabled={busyId === size.id}
-                    className={`inline-flex min-h-touch flex-1 items-center justify-center rounded-sm border px-3 py-2 font-display text-xs font-semibold transition-colors disabled:opacity-40 ${
-                      size.isActive
-                        ? 'border-status-err text-status-err hover:bg-status-err hover:text-white'
-                        : 'border-status-ok text-status-ok hover:bg-status-ok hover:text-white'
-                    }`}
-                  >
-                    {busyId === size.id ? '...' : size.isActive ? 'Nonaktifkan' : 'Aktifkan'}
-                  </button>
+                  />
+                  {!size.isActive ? (
+                    <MasterActionButton
+                      variant="hardDelete"
+                      blockedReason={
+                        size.canHardDelete === false
+                          ? (size.hardDeleteBlockedReason ?? 'Ukuran tidak dapat dihapus permanen')
+                          : null
+                      }
+                      onClick={() => setConfirmDeleteSize(size)}
+                    />
+                  ) : null}
                 </div>
               </article>
             ))}
           </div>
         )}
       </section>
+
+      <HardDeleteConfirmModal
+        open={Boolean(confirmDeleteSize)}
+        entityLabel="Ukuran"
+        itemName={confirmDeleteSize?.code ?? ''}
+        loading={hardDeleting}
+        onClose={() => setConfirmDeleteSize(null)}
+        onConfirm={() => void handleConfirmHardDelete()}
+      />
     </div>
   );
 }

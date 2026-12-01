@@ -2,12 +2,16 @@ import type { FabricColorDto, FabricDto } from '@yng/shared';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ActiveStatusBadge } from '../../../components/admin/AdminFeedbackBanner';
 import CatalogImageField from '../../../components/admin/CatalogImageField';
+import { HardDeleteConfirmModal } from '../../../components/admin/HardDeleteConfirmModal';
+import { MasterActionButton } from '../../../components/admin/MasterActionButton';
 import { useToast } from '../../../components/ui/toastContext';
 import {
   createFabric,
   createFabricColor,
   deactivateFabric,
   deactivateFabricColor,
+  hardDeleteFabric,
+  hardDeleteFabricColor,
   listFabricColors,
   listFabrics,
   updateFabric,
@@ -87,6 +91,10 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
   const [colorForm, setColorForm] = useState<ColorFormState>(INITIAL_COLOR_FORM);
   const [submittingColor, setSubmittingColor] = useState(false);
   const [busyColorId, setBusyColorId] = useState<number | null>(null);
+
+  const [confirmDeleteFabric, setConfirmDeleteFabric] = useState<FabricDto | null>(null);
+  const [confirmDeleteColor, setConfirmDeleteColor] = useState<FabricColorDto | null>(null);
+  const [hardDeleting, setHardDeleting] = useState(false);
 
   const loadFabrics = useCallback(async () => {
     setLoading(true);
@@ -327,6 +335,50 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
       toast(parsed.message, 'err', { details: parsed.details });
     } finally {
       setBusyColorId(null);
+    }
+  }
+
+  async function handleConfirmHardDeleteFabric() {
+    if (!confirmDeleteFabric) return;
+    const target = confirmDeleteFabric;
+    setHardDeleting(true);
+    try {
+      await hardDeleteFabric(target.id);
+      setConfirmDeleteFabric(null);
+      if (editingFabricId === target.id) {
+        resetFabricForm();
+      }
+      if (activeColorFabric?.id === target.id) {
+        setActiveColorFabric(null);
+      }
+      await loadFabrics();
+      toast(`Bahan "${target.name}" dihapus permanen.`, 'ok');
+    } catch (err: unknown) {
+      const parsed = extractApiError(err, 'Gagal menghapus bahan secara permanen.');
+      toast(parsed.message, 'err', { details: parsed.details });
+    } finally {
+      setHardDeleting(false);
+    }
+  }
+
+  async function handleConfirmHardDeleteColor() {
+    if (!confirmDeleteColor || !activeColorFabric) return;
+    const target = confirmDeleteColor;
+    setHardDeleting(true);
+    try {
+      await hardDeleteFabricColor(activeColorFabric.id, target.id);
+      setConfirmDeleteColor(null);
+      if (editingColorId === target.id) {
+        setEditingColorId(null);
+        setColorForm(INITIAL_COLOR_FORM);
+      }
+      await Promise.all([loadColorsForFabric(activeColorFabric.id), loadFabrics()]);
+      toast(`Warna "${target.colorName}" dihapus permanen.`, 'ok');
+    } catch (err: unknown) {
+      const parsed = extractApiError(err, 'Gagal menghapus warna bahan secara permanen.');
+      toast(parsed.message, 'err', { details: parsed.details });
+    } finally {
+      setHardDeleting(false);
     }
   }
 
@@ -639,7 +691,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
 
             <div className="flex gap-2 sm:col-span-2">
               <button type="submit" className="btn-primary w-full" disabled={submittingColor}>
-                {submittingColor ? '...' : editingColorId !== null ? 'Update' : 'Tambah'}
+                {submittingColor ? '...' : editingColorId !== null ? 'Simpan' : 'Tambah'}
               </button>
               {editingColorId !== null ? (
                 <button
@@ -667,12 +719,12 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
               {colors.map((color) => (
                 <div
                   key={color.id}
-                  className="flex flex-col justify-between gap-2 border border-line bg-bone p-3"
+                  className="flex flex-col justify-between gap-2 rounded-sm border border-line bg-bone p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <span
-                        className="h-7 w-7 shrink-0 border border-line-strong"
+                        className="h-7 w-7 shrink-0 rounded-full border border-line-strong"
                         style={{ backgroundColor: color.colorHex }}
                         aria-hidden="true"
                       />
@@ -684,9 +736,9 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
                     <ActiveStatusBadge isActive={color.isActive} />
                   </div>
 
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
+                  <div className="flex items-center justify-end gap-1.5 border-t border-line pt-2.5">
+                    <MasterActionButton
+                      variant="edit"
                       onClick={() => {
                         setEditingColorId(color.id);
                         setColorForm({
@@ -695,26 +747,24 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
                           sortOrder: String(color.sortOrder),
                         });
                       }}
-                      className="btn-secondary flex-1 px-2 py-1.5"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
+                    />
+                    <MasterActionButton
+                      variant={color.isActive ? 'deactivate' : 'activate'}
+                      loading={busyColorId === color.id}
                       onClick={() => void handleToggleColorActive(color)}
-                      disabled={busyColorId === color.id}
-                      className={`inline-flex min-h-touch flex-1 items-center justify-center rounded-sm border px-2 py-1.5 font-display text-xs font-semibold transition-colors ${
-                        color.isActive
-                          ? 'border-status-err text-status-err hover:bg-status-err hover:text-white'
-                          : 'border-status-ok text-status-ok hover:bg-status-ok hover:text-white'
-                      }`}
-                    >
-                      {busyColorId === color.id
-                        ? '...'
-                        : color.isActive
-                          ? 'Nonaktifkan'
-                          : 'Aktifkan'}
-                    </button>
+                    />
+                    {!color.isActive ? (
+                      <MasterActionButton
+                        variant="hardDelete"
+                        blockedReason={
+                          color.canHardDelete === false
+                            ? (color.hardDeleteBlockedReason ??
+                              'Warna bahan tidak dapat dihapus permanen')
+                            : null
+                        }
+                        onClick={() => setConfirmDeleteColor(color)}
+                      />
+                    ) : null}
                   </div>
                 </div>
               ))}
@@ -801,43 +851,56 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
                   )}
                 </div>
 
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => startEditFabric(fabric)}
-                    className="btn-secondary flex-1 px-3 py-2 sm:flex-none"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
+                <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-line pt-3">
+                  <MasterActionButton variant="edit" onClick={() => startEditFabric(fabric)} />
+                  <MasterActionButton
+                    variant="colors"
+                    label={`Kelola preset warna (${fabric.colors.length})`}
                     onClick={() => openColorPanel(fabric)}
-                    className="btn-secondary flex-1 px-3 py-2 sm:flex-none"
-                  >
-                    Kelola Warna ({fabric.colors.length})
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <MasterActionButton
+                    variant={fabric.isActive ? 'deactivate' : 'activate'}
+                    loading={busyFabricId === fabric.id}
                     onClick={() => void handleToggleFabricActive(fabric)}
-                    disabled={busyFabricId === fabric.id}
-                    className={`inline-flex min-h-touch flex-1 items-center justify-center rounded-sm border px-3 py-2 font-display text-xs font-semibold transition-colors disabled:opacity-40 sm:flex-none ${
-                      fabric.isActive
-                        ? 'border-status-err text-status-err hover:bg-status-err hover:text-white'
-                        : 'border-status-ok text-status-ok hover:bg-status-ok hover:text-white'
-                    }`}
-                  >
-                    {busyFabricId === fabric.id
-                      ? 'Proses...'
-                      : fabric.isActive
-                        ? 'Nonaktifkan'
-                        : 'Aktifkan'}
-                  </button>
+                  />
+                  {!fabric.isActive ? (
+                    <MasterActionButton
+                      variant="hardDelete"
+                      blockedReason={
+                        fabric.canHardDelete === false
+                          ? (fabric.hardDeleteBlockedReason ?? 'Bahan tidak dapat dihapus permanen')
+                          : null
+                      }
+                      onClick={() => setConfirmDeleteFabric(fabric)}
+                    />
+                  ) : null}
                 </div>
               </article>
             ))}
           </div>
         )}
       </section>
+
+      <HardDeleteConfirmModal
+        open={Boolean(confirmDeleteFabric)}
+        entityLabel="Bahan"
+        itemName={confirmDeleteFabric?.name ?? ''}
+        hasStorageAssets={Boolean(
+          confirmDeleteFabric?.imagePath || confirmDeleteFabric?.macroImagePath
+        )}
+        loading={hardDeleting}
+        onClose={() => setConfirmDeleteFabric(null)}
+        onConfirm={() => void handleConfirmHardDeleteFabric()}
+      />
+
+      <HardDeleteConfirmModal
+        open={Boolean(confirmDeleteColor)}
+        entityLabel="Warna Bahan"
+        itemName={confirmDeleteColor?.colorName ?? ''}
+        loading={hardDeleting}
+        onClose={() => setConfirmDeleteColor(null)}
+        onConfirm={() => void handleConfirmHardDeleteColor()}
+      />
     </div>
   );
 }

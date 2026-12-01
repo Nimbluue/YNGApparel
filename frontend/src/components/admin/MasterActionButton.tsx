@@ -1,0 +1,92 @@
+import { Layers, Loader2, Palette, Pencil, Power, Trash2 } from 'lucide-react';
+import { IconTooltip } from '../ui/IconTooltip';
+
+export type MasterActionVariant =
+  'edit' | 'fabrics' | 'colors' | 'deactivate' | 'activate' | 'hardDelete';
+
+export interface MasterActionButtonProps {
+  variant: MasterActionVariant;
+  onClick: () => void;
+  label?: string;
+  disabled?: boolean;
+  loading?: boolean;
+  blockedReason?: string | null;
+  badge?: number;
+}
+
+const DEFAULT_LABELS: Readonly<Record<MasterActionVariant, string>> = {
+  edit: 'Edit',
+  fabrics: 'Atur bahan kompatibel',
+  colors: 'Kelola preset warna',
+  deactivate: 'Nonaktifkan',
+  activate: 'Aktifkan kembali',
+  hardDelete: 'Hapus permanen',
+};
+
+/**
+ * Tombol aksi ikon seragam (`h-8 w-8`) untuk seluruh tab Master Data admin.
+ */
+export function MasterActionButton({
+  variant,
+  onClick,
+  label,
+  disabled = false,
+  loading = false,
+  blockedReason,
+  badge,
+}: MasterActionButtonProps) {
+  const isBlocked = variant === 'hardDelete' && Boolean(blockedReason);
+  const isDisabled = disabled || loading || isBlocked;
+  const resolvedLabel = isBlocked
+    ? (blockedReason ?? 'Tidak dapat dihapus permanen')
+    : (label ?? DEFAULT_LABELS[variant]);
+
+  let styleClass =
+    'h-8 w-8 border border-line bg-white text-ink hover:border-ink hover:bg-[#FAFAFA]';
+  if (variant === 'deactivate') {
+    styleClass =
+      'h-8 w-8 border border-line bg-white text-red-600/80 hover:border-red-300 hover:bg-red-50 hover:text-red-700';
+  } else if (variant === 'activate') {
+    styleClass =
+      'h-8 w-8 border border-line bg-white text-emerald-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700';
+  } else if (variant === 'hardDelete') {
+    styleClass = isBlocked
+      ? 'h-8 w-8 border border-line bg-white text-neutral-400 hover:bg-white'
+      : 'h-8 w-8 border border-line bg-white text-red-600 hover:border-red-300 hover:bg-red-50 hover:text-red-700';
+  }
+
+  function renderIcon() {
+    if (loading) {
+      return <Loader2 size={14} strokeWidth={1.75} className="animate-spin" aria-hidden="true" />;
+    }
+    switch (variant) {
+      case 'edit':
+        return <Pencil size={15} strokeWidth={1.5} aria-hidden="true" />;
+      case 'fabrics':
+        return <Layers size={15} strokeWidth={1.5} aria-hidden="true" />;
+      case 'colors':
+        return <Palette size={15} strokeWidth={1.5} aria-hidden="true" />;
+      case 'deactivate':
+      case 'activate':
+        return <Power size={15} strokeWidth={1.5} aria-hidden="true" />;
+      case 'hardDelete':
+        return <Trash2 size={15} strokeWidth={1.5} aria-hidden="true" />;
+    }
+  }
+
+  return (
+    <IconTooltip
+      label={resolvedLabel}
+      onClick={onClick}
+      disabled={isDisabled}
+      showTooltipWhenDisabled={isBlocked}
+      compact
+      tooltipPosition="top"
+      tooltipAlign="right"
+      badge={badge}
+      className={styleClass}
+    >
+      {renderIcon()}
+    </IconTooltip>
+  );
+}

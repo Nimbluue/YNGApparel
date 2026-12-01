@@ -15,12 +15,9 @@ import {
   ArrowUp,
   ArrowUpDown,
   GripVertical,
-  Layers,
   LayoutGrid,
   List,
-  Pencil,
   Plus,
-  Power,
   Wand2,
   X,
 } from 'lucide-react';
@@ -37,6 +34,8 @@ import {
 } from 'react';
 import { ActiveStatusBadge } from '../../../components/admin/AdminFeedbackBanner';
 import CatalogImageField from '../../../components/admin/CatalogImageField';
+import { HardDeleteConfirmModal } from '../../../components/admin/HardDeleteConfirmModal';
+import { MasterActionButton } from '../../../components/admin/MasterActionButton';
 import ModelColorVariantsSection, {
   type DraftModelColorVariant,
 } from '../../../components/admin/ModelColorVariantsSection';
@@ -49,6 +48,7 @@ import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import {
   createModel,
   deactivateModel,
+  hardDeleteModel,
   listCategories,
   listCollections,
   listFabrics,
@@ -268,6 +268,10 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
   const [linkingModel, setLinkingModel] = useState<GarmentModelDto | null>(null);
   const [selectedFabricIds, setSelectedFabricIds] = useState<number[]>([]);
   const [savingFabrics, setSavingFabrics] = useState(false);
+
+  // Modal Konfirmasi Hapus Permanen
+  const [confirmDeleteModel, setConfirmDeleteModel] = useState<GarmentModelDto | null>(null);
+  const [hardDeleting, setHardDeleting] = useState(false);
 
   const [draggingId, setDraggingId] = useState<number | null>(null);
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -877,6 +881,31 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
     }
   }
 
+  async function handleConfirmHardDelete() {
+    if (!confirmDeleteModel) return;
+    const target = confirmDeleteModel;
+    setHardDeleting(true);
+    try {
+      await hardDeleteModel(target.id);
+      setConfirmDeleteModel(null);
+      if (editingId === target.id) {
+        setDrawerOpen(false);
+        setEditingId(null);
+      }
+      if (linkingModel?.id === target.id) {
+        setLinkingModel(null);
+      }
+      await loadData();
+      await invalidatePublicCatalog();
+      toast(`Model "${target.name}" dihapus permanen.`, 'ok');
+    } catch (err: unknown) {
+      const parsed = extractApiError(err, 'Gagal menghapus model secara permanen.');
+      toast(parsed.message, 'err', { details: parsed.details });
+    } finally {
+      setHardDeleting(false);
+    }
+  }
+
   function resetAllFilters() {
     setCategoryFilter('ALL');
     setCollectionFilter('ALL');
@@ -1190,36 +1219,29 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
 
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
-                          <IconTooltip
-                            label={`Edit ${model.name}`}
-                            onClick={() => startEdit(model)}
-                            className="h-9 w-9 min-h-[36px] border border-line bg-white hover:border-ink"
-                          >
-                            <Pencil size={15} strokeWidth={1.5} aria-hidden="true" />
-                          </IconTooltip>
-                          <IconTooltip
-                            label={`Atur Bahan (${model.fabricIds.length})`}
+                          <MasterActionButton variant="edit" onClick={() => startEdit(model)} />
+                          <MasterActionButton
+                            variant="fabrics"
+                            label={`Atur bahan kompatibel (${model.fabricIds.length})`}
                             onClick={() => openLinkFabrics(model)}
-                            className="h-9 w-9 min-h-[36px] border border-line bg-white hover:border-ink"
-                          >
-                            <Layers size={15} strokeWidth={1.5} aria-hidden="true" />
-                          </IconTooltip>
-                          <IconTooltip
-                            label={
-                              model.isActive
-                                ? `Nonaktifkan ${model.name}`
-                                : `Aktifkan ${model.name}`
-                            }
-                            disabled={busyId === model.id}
+                          />
+                          <MasterActionButton
+                            variant={model.isActive ? 'deactivate' : 'activate'}
+                            loading={busyId === model.id}
                             onClick={() => void handleToggleActive(model)}
-                            className={`h-9 w-9 min-h-[36px] border bg-white ${
-                              model.isActive
-                                ? 'border-line text-status-err hover:border-status-err hover:bg-red-50'
-                                : 'border-line text-status-ok hover:border-status-ok hover:bg-emerald-50'
-                            }`}
-                          >
-                            <Power size={15} strokeWidth={1.5} aria-hidden="true" />
-                          </IconTooltip>
+                          />
+                          {!model.isActive ? (
+                            <MasterActionButton
+                              variant="hardDelete"
+                              blockedReason={
+                                model.canHardDelete === false
+                                  ? (model.hardDeleteBlockedReason ??
+                                    'Model tidak dapat dihapus permanen')
+                                  : null
+                              }
+                              onClick={() => setConfirmDeleteModel(model)}
+                            />
+                          ) : null}
                         </div>
                       </td>
                     </tr>
@@ -1377,44 +1399,34 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                         })}
                       </div>
                     ) : (
-                      <p className="mt-1 text-xs text-status-warn">
-                        Belum ada bahan terhubung. Klik &ldquo;Atur Bahan&rdquo;.
-                      </p>
+                      <p className="mt-1 text-xs text-status-warn">Belum ada bahan terhubung.</p>
                     )}
                   </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-3">
-                  <button
-                    type="button"
-                    onClick={() => startEdit(model)}
-                    className="btn-secondary flex-1 px-3 py-2 text-xs sm:flex-none"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
+                <div className="mt-4 flex items-center justify-end gap-1.5 border-t border-line pt-3">
+                  <MasterActionButton variant="edit" onClick={() => startEdit(model)} />
+                  <MasterActionButton
+                    variant="fabrics"
+                    label={`Atur bahan kompatibel (${model.fabricIds.length})`}
                     onClick={() => openLinkFabrics(model)}
-                    className="btn-secondary flex-1 px-3 py-2 text-xs sm:flex-none"
-                  >
-                    Atur Bahan
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <MasterActionButton
+                    variant={model.isActive ? 'deactivate' : 'activate'}
+                    loading={busyId === model.id}
                     onClick={() => void handleToggleActive(model)}
-                    disabled={busyId === model.id}
-                    className={`inline-flex min-h-touch flex-1 items-center justify-center rounded-sm border px-3 py-2 font-display text-xs font-semibold transition-colors disabled:opacity-40 sm:flex-none ${
-                      model.isActive
-                        ? 'border-status-err text-status-err hover:bg-status-err hover:text-white'
-                        : 'border-status-ok text-status-ok hover:bg-status-ok hover:text-white'
-                    }`}
-                  >
-                    {busyId === model.id
-                      ? 'Proses...'
-                      : model.isActive
-                        ? 'Nonaktifkan'
-                        : 'Aktifkan'}
-                  </button>
+                  />
+                  {!model.isActive ? (
+                    <MasterActionButton
+                      variant="hardDelete"
+                      blockedReason={
+                        model.canHardDelete === false
+                          ? (model.hardDeleteBlockedReason ?? 'Model tidak dapat dihapus permanen')
+                          : null
+                      }
+                      onClick={() => setConfirmDeleteModel(model)}
+                    />
+                  ) : null}
                 </div>
               </article>
             );
@@ -1520,17 +1532,12 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
               className="fixed inset-y-0 right-0 z-10 flex w-[94vw] max-w-[580px] flex-col border-l border-line bg-white"
             >
               <header className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5 sm:px-6">
-                <div>
-                  <h2
-                    id="model-drawer-title"
-                    className="font-display text-base font-semibold text-ink"
-                  >
-                    {editingId !== null ? 'Edit Model Pakaian' : 'Tambah Model Pakaian'}
-                  </h2>
-                  <p className="text-xs text-muted">
-                    Harga dasar dalam rupiah penuh tanpa desimal.
-                  </p>
-                </div>
+                <h2
+                  id="model-drawer-title"
+                  className="font-display text-base font-semibold text-ink"
+                >
+                  {editingId !== null ? 'Edit Model Pakaian' : 'Tambah Model Pakaian'}
+                </h2>
 
                 <button
                   type="button"
@@ -1800,6 +1807,19 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
           </div>
         ) : null}
       </AnimatePresence>
+
+      <HardDeleteConfirmModal
+        open={Boolean(confirmDeleteModel)}
+        entityLabel="Model Pakaian"
+        itemName={confirmDeleteModel?.name ?? ''}
+        hasStorageAssets={Boolean(
+          confirmDeleteModel?.imagePath ||
+          confirmDeleteModel?.colorVariants.some((variant) => Boolean(variant.imagePath))
+        )}
+        loading={hardDeleting}
+        onClose={() => setConfirmDeleteModel(null)}
+        onConfirm={() => void handleConfirmHardDelete()}
+      />
     </div>
   );
 }

@@ -82,6 +82,7 @@ export interface GarmentModelRow {
   allow_custom_color?: boolean;
   sort_order: number;
   is_active: boolean;
+  order_usage_count?: number;
   created_at: Date | string;
   updated_at: Date | string;
 }
@@ -99,6 +100,7 @@ export interface FabricRow {
   macro_image_path: string | null;
   sort_order: number;
   is_active: boolean;
+  order_usage_count?: number;
   created_at: Date | string;
   updated_at: Date | string;
 }
@@ -110,6 +112,7 @@ export interface FabricColorRow {
   color_hex: string;
   sort_order: number;
   is_active: boolean;
+  order_usage_count?: number;
 }
 
 export interface SizeRow {
@@ -118,6 +121,7 @@ export interface SizeRow {
   sort_order: number;
   extra_charge: number;
   is_active: boolean;
+  order_usage_count?: number;
 }
 
 export interface PrintSizeRow {
@@ -130,6 +134,7 @@ export interface PrintSizeRow {
   price_per_spot: number;
   sort_order: number;
   is_active: boolean;
+  order_usage_count?: number;
 }
 
 export interface PaymentAccountRow {
@@ -158,6 +163,9 @@ export interface MasterRepository {
   createCategory(input: CreateCatalogCategoryDto): Promise<CatalogCategoryRow>;
   updateCategory(id: string, patch: UpdateCatalogCategoryDto): Promise<CatalogCategoryRow | null>;
   deactivateCategory(id: string): Promise<CatalogCategoryRow | null>;
+  hardDeleteCategory(
+    id: string
+  ): Promise<{ deleted: CatalogCategoryRow; storagePaths: string[] } | null>;
   reorderCategories(items: ReorderCatalogEntitiesDto['items']): Promise<CatalogCategoryRow[]>;
 
   listCollections(includeInactive: boolean): Promise<CatalogCollectionRow[]>;
@@ -168,6 +176,7 @@ export interface MasterRepository {
     patch: UpdateCatalogCollectionDto
   ): Promise<CatalogCollectionRow | null>;
   deactivateCollection(id: string): Promise<CatalogCollectionRow | null>;
+  hardDeleteCollection(id: string): Promise<{ deleted: CatalogCollectionRow } | null>;
   reorderCollections(items: ReorderCatalogEntitiesDto['items']): Promise<CatalogCollectionRow[]>;
 
   listModels(includeInactive: boolean): Promise<{
@@ -182,6 +191,7 @@ export interface MasterRepository {
   createModel(input: CreateGarmentModelDto): Promise<GarmentModelRow>;
   updateModel(id: number, patch: UpdateGarmentModelDto): Promise<GarmentModelRow | null>;
   deactivateModel(id: number): Promise<GarmentModelRow | null>;
+  hardDeleteModel(id: number): Promise<{ deleted: GarmentModelRow; storagePaths: string[] } | null>;
   replaceModelFabrics(modelId: number, fabricIds: number[]): Promise<number[] | null>;
 
   listModelColorVariants(
@@ -215,6 +225,7 @@ export interface MasterRepository {
   createFabric(input: CreateFabricDto): Promise<FabricRow>;
   updateFabric(id: number, patch: UpdateFabricDto): Promise<FabricRow | null>;
   deactivateFabric(id: number): Promise<FabricRow | null>;
+  hardDeleteFabric(id: number): Promise<{ deleted: FabricRow; storagePaths: string[] } | null>;
 
   listFabricColors(fabricId: number, includeInactive: boolean): Promise<FabricColorRow[]>;
   findFabricColorById(fabricId: number, colorId: number): Promise<FabricColorRow | null>;
@@ -225,18 +236,24 @@ export interface MasterRepository {
     patch: UpdateFabricColorDto
   ): Promise<FabricColorRow | null>;
   deactivateFabricColor(fabricId: number, colorId: number): Promise<FabricColorRow | null>;
+  hardDeleteFabricColor(
+    fabricId: number,
+    colorId: number
+  ): Promise<{ deleted: FabricColorRow } | null>;
 
   listSizes(includeInactive: boolean): Promise<SizeRow[]>;
   findSizeById(id: number): Promise<SizeRow | null>;
   createSize(input: CreateSizeDto): Promise<SizeRow>;
   updateSize(id: number, patch: UpdateSizeDto): Promise<SizeRow | null>;
   deactivateSize(id: number): Promise<SizeRow | null>;
+  hardDeleteSize(id: number): Promise<{ deleted: SizeRow } | null>;
 
   listPrintSizes(includeInactive: boolean): Promise<PrintSizeRow[]>;
   findPrintSizeById(id: number): Promise<PrintSizeRow | null>;
   createPrintSize(input: CreatePrintSizeDto): Promise<PrintSizeRow>;
   updatePrintSize(id: number, patch: UpdatePrintSizeDto): Promise<PrintSizeRow | null>;
   deactivatePrintSize(id: number): Promise<PrintSizeRow | null>;
+  hardDeletePrintSize(id: number): Promise<{ deleted: PrintSizeRow } | null>;
 
   listPaymentAccounts(includeInactive: boolean): Promise<PaymentAccountRow[]>;
   findPaymentAccountById(id: number): Promise<PaymentAccountRow | null>;
@@ -379,6 +396,45 @@ export const masterModel: MasterRepository = {
     return this.findCategoryById(id);
   },
 
+  async hardDeleteCategory(id: string) {
+    return withTransaction(async (client) => {
+      const lockRes = await client.query<CatalogCategoryRow>(
+        `SELECT ${CATEGORY_COLUMNS}
+         FROM catalog_categories
+         WHERE id = $1
+         FOR UPDATE`,
+        [id]
+      );
+      const row = lockRes.rows[0];
+      if (!row) {
+        return null;
+      }
+      if (row.is_active) {
+        throw new AppError('Nonaktifkan item terlebih dahulu sebelum menghapus permanen.', 409);
+      }
+
+      const usageRes = await client.query<{ cnt: number }>(
+        `SELECT COUNT(*)::int AS cnt
+         FROM garment_models
+         WHERE category_id = $1 AND is_active = TRUE`,
+        [id]
+      );
+      const activeCount = usageRes.rows[0]?.cnt ?? 0;
+      if (activeCount > 0) {
+        throw new AppError(
+          `Kategori tidak dapat dihapus permanen karena masih dipakai oleh ${activeCount} model aktif. Pindahkan atau nonaktifkan model terkait terlebih dahulu.`,
+          409
+        );
+      }
+
+      await client.query(`DELETE FROM catalog_categories WHERE id = $1`, [id]);
+      return {
+        deleted: row,
+        storagePaths: row.size_chart_image_path ? [row.size_chart_image_path] : [],
+      };
+    });
+  },
+
   async reorderCategories(items: ReorderCatalogEntitiesDto['items']) {
     await withTransaction(async (client) => {
       for (const item of items) {
@@ -479,6 +535,42 @@ export const masterModel: MasterRepository = {
     return this.findCollectionById(id);
   },
 
+  async hardDeleteCollection(id: string) {
+    return withTransaction(async (client) => {
+      const lockRes = await client.query<CatalogCollectionRow>(
+        `SELECT ${COLLECTION_COLUMNS}
+         FROM catalog_collections
+         WHERE id = $1
+         FOR UPDATE`,
+        [id]
+      );
+      const row = lockRes.rows[0];
+      if (!row) {
+        return null;
+      }
+      if (row.is_active) {
+        throw new AppError('Nonaktifkan item terlebih dahulu sebelum menghapus permanen.', 409);
+      }
+
+      const usageRes = await client.query<{ cnt: number }>(
+        `SELECT COUNT(*)::int AS cnt
+         FROM garment_models
+         WHERE collection_id = $1 AND is_active = TRUE`,
+        [id]
+      );
+      const activeCount = usageRes.rows[0]?.cnt ?? 0;
+      if (activeCount > 0) {
+        throw new AppError(
+          `Koleksi tidak dapat dihapus permanen karena masih dipakai oleh ${activeCount} model aktif. Pindahkan atau nonaktifkan model terkait terlebih dahulu.`,
+          409
+        );
+      }
+
+      await client.query(`DELETE FROM catalog_collections WHERE id = $1`, [id]);
+      return { deleted: row };
+    });
+  },
+
   async reorderCollections(items: ReorderCatalogEntitiesDto['items']) {
     await withTransaction(async (client) => {
       for (const item of items) {
@@ -522,7 +614,7 @@ export const masterModel: MasterRepository = {
         ),
       ];
 
-      const [relResult, categoriesRes, collectionsRes, variantsRes] = await Promise.all([
+      const [relResult, categoriesRes, collectionsRes, variantsRes, usageRes] = await Promise.all([
         query<{ model_id: number; fabric_id: number }>(
           `SELECT model_id, fabric_id
            FROM model_fabrics
@@ -549,7 +641,22 @@ export const masterModel: MasterRepository = {
            ORDER BY sort_order ASC, created_at ASC`,
           [modelIds]
         ),
+        query<{ model_id: number; order_usage_count: number }>(
+          `SELECT model_id, COUNT(DISTINCT order_id)::int AS order_usage_count
+           FROM order_items
+           WHERE model_id = ANY($1::bigint[])
+           GROUP BY model_id`,
+          [modelIds]
+        ),
       ]);
+
+      const usageByModel = new Map<number, number>();
+      for (const u of usageRes.rows) {
+        usageByModel.set(u.model_id, Number(u.order_usage_count));
+      }
+      for (const row of modelsResult.rows) {
+        row.order_usage_count = usageByModel.get(row.id) ?? 0;
+      }
 
       for (const rel of relResult.rows) {
         const list = fabricIdsByModel.get(rel.model_id) ?? [];
@@ -718,6 +825,69 @@ export const masterModel: MasterRepository = {
     return result.rows[0] ?? null;
   },
 
+  async hardDeleteModel(id: number) {
+    return withTransaction(async (client) => {
+      const lockRes = await client.query<GarmentModelRow>(
+        `SELECT ${MODEL_COLUMNS}
+         FROM garment_models
+         WHERE id = $1
+         FOR UPDATE`,
+        [id]
+      );
+      const row = lockRes.rows[0];
+      if (!row) {
+        return null;
+      }
+      if (row.is_active) {
+        throw new AppError('Nonaktifkan item terlebih dahulu sebelum menghapus permanen.', 409);
+      }
+
+      const orderUsageRes = await client.query<{ cnt: number }>(
+        `SELECT COUNT(DISTINCT order_id)::int AS cnt
+         FROM order_items
+         WHERE model_id = $1`,
+        [id]
+      );
+      const orderCount = orderUsageRes.rows[0]?.cnt ?? 0;
+      if (orderCount > 0) {
+        throw new AppError(
+          `Model tidak dapat dihapus permanen karena sudah tercatat pada ${orderCount} pesanan. Biarkan berstatus Nonaktif.`,
+          409
+        );
+      }
+
+      const collectiveRes = await client.query<{ cnt: number }>(
+        `SELECT COUNT(*)::int AS cnt
+         FROM collective_links
+         WHERE model_id = $1`,
+        [id]
+      );
+      if ((collectiveRes.rows[0]?.cnt ?? 0) > 0) {
+        throw new AppError(
+          'Model tidak dapat dihapus permanen karena masih digunakan pada tautan kolektif. Biarkan berstatus Nonaktif.',
+          409
+        );
+      }
+
+      const variantImagesRes = await client.query<{ image_path: string }>(
+        `SELECT image_path
+         FROM garment_model_color_variants
+         WHERE model_id = $1 AND image_path IS NOT NULL`,
+        [id]
+      );
+
+      await client.query(`DELETE FROM cart_items WHERE model_id = $1`, [id]);
+      await client.query(`DELETE FROM garment_models WHERE id = $1`, [id]);
+
+      const storagePaths = [
+        row.image_path,
+        ...variantImagesRes.rows.map((v) => v.image_path),
+      ].filter((p): p is string => Boolean(p));
+
+      return { deleted: row, storagePaths };
+    });
+  },
+
   async replaceModelFabrics(modelId: number, fabricIds: number[]) {
     const uniqueFabricIds = [...new Set(fabricIds)];
 
@@ -875,14 +1045,48 @@ export const masterModel: MasterRepository = {
     if (fabricsResult.rows.length > 0) {
       const fabricIds = fabricsResult.rows.map((row) => row.id);
       const colorFilter = includeInactive ? '' : 'AND is_active = TRUE';
-      const colorsResult = await query<FabricColorRow>(
-        `SELECT ${FABRIC_COLOR_COLUMNS}
-         FROM fabric_colors
-         WHERE fabric_id = ANY($1::bigint[]) ${colorFilter}
-         ORDER BY sort_order ASC, id ASC`,
-        [fabricIds]
-      );
+      const [colorsResult, fabricUsageRes] = await Promise.all([
+        query<FabricColorRow>(
+          `SELECT ${FABRIC_COLOR_COLUMNS}
+           FROM fabric_colors
+           WHERE fabric_id = ANY($1::bigint[]) ${colorFilter}
+           ORDER BY sort_order ASC, id ASC`,
+          [fabricIds]
+        ),
+        query<{ fabric_id: number; order_usage_count: number }>(
+          `SELECT fabric_id, COUNT(DISTINCT order_id)::int AS order_usage_count
+           FROM order_items
+           WHERE fabric_id = ANY($1::bigint[])
+           GROUP BY fabric_id`,
+          [fabricIds]
+        ),
+      ]);
+
+      const fabricUsageMap = new Map<number, number>();
+      for (const u of fabricUsageRes.rows) {
+        fabricUsageMap.set(u.fabric_id, Number(u.order_usage_count));
+      }
+      for (const fabric of fabricsResult.rows) {
+        fabric.order_usage_count = fabricUsageMap.get(fabric.id) ?? 0;
+      }
+
+      const colorIds = colorsResult.rows.map((c) => c.id);
+      const colorUsageMap = new Map<number, number>();
+      if (colorIds.length > 0) {
+        const colorUsageRes = await query<{ fabric_color_id: number; order_usage_count: number }>(
+          `SELECT fabric_color_id, COUNT(DISTINCT order_id)::int AS order_usage_count
+           FROM order_items
+           WHERE fabric_color_id = ANY($1::bigint[])
+           GROUP BY fabric_color_id`,
+          [colorIds]
+        );
+        for (const u of colorUsageRes.rows) {
+          colorUsageMap.set(u.fabric_color_id, Number(u.order_usage_count));
+        }
+      }
+
       for (const color of colorsResult.rows) {
+        color.order_usage_count = colorUsageMap.get(color.id) ?? 0;
         const list = colorsByFabric.get(color.fabric_id) ?? [];
         list.push(color);
         colorsByFabric.set(color.fabric_id, list);
@@ -965,6 +1169,62 @@ export const masterModel: MasterRepository = {
     return result.rows[0] ?? null;
   },
 
+  async hardDeleteFabric(id: number) {
+    return withTransaction(async (client) => {
+      const lockRes = await client.query<FabricRow>(
+        `SELECT ${FABRIC_COLUMNS}
+         FROM fabrics
+         WHERE id = $1
+         FOR UPDATE`,
+        [id]
+      );
+      const row = lockRes.rows[0];
+      if (!row) {
+        return null;
+      }
+      if (row.is_active) {
+        throw new AppError('Nonaktifkan item terlebih dahulu sebelum menghapus permanen.', 409);
+      }
+
+      const orderUsageRes = await client.query<{ cnt: number }>(
+        `SELECT COUNT(DISTINCT order_id)::int AS cnt
+         FROM order_items
+         WHERE fabric_id = $1
+            OR fabric_color_id IN (SELECT id FROM fabric_colors WHERE fabric_id = $1)`,
+        [id]
+      );
+      const orderCount = orderUsageRes.rows[0]?.cnt ?? 0;
+      if (orderCount > 0) {
+        throw new AppError(
+          `Bahan tidak dapat dihapus permanen karena sudah tercatat pada ${orderCount} pesanan. Biarkan berstatus Nonaktif.`,
+          409
+        );
+      }
+
+      const collectiveRes = await client.query<{ cnt: number }>(
+        `SELECT COUNT(*)::int AS cnt
+         FROM collective_links
+         WHERE fabric_id = $1
+            OR fabric_color_id IN (SELECT id FROM fabric_colors WHERE fabric_id = $1)`,
+        [id]
+      );
+      if ((collectiveRes.rows[0]?.cnt ?? 0) > 0) {
+        throw new AppError(
+          'Bahan tidak dapat dihapus permanen karena masih digunakan pada tautan kolektif. Biarkan berstatus Nonaktif.',
+          409
+        );
+      }
+
+      await client.query(`DELETE FROM cart_items WHERE fabric_id = $1`, [id]);
+      await client.query(`DELETE FROM fabrics WHERE id = $1`, [id]);
+
+      const storagePaths = [row.image_path, row.macro_image_path].filter((p): p is string =>
+        Boolean(p)
+      );
+      return { deleted: row, storagePaths };
+    });
+  },
+
   async listFabricColors(fabricId: number, includeInactive: boolean) {
     const activeFilter = includeInactive ? '' : 'AND is_active = TRUE';
     const result = await query<FabricColorRow>(
@@ -974,6 +1234,25 @@ export const masterModel: MasterRepository = {
        ORDER BY sort_order ASC, id ASC`,
       [fabricId]
     );
+
+    if (result.rows.length > 0) {
+      const colorIds = result.rows.map((c) => c.id);
+      const usageRes = await query<{ fabric_color_id: number; order_usage_count: number }>(
+        `SELECT fabric_color_id, COUNT(DISTINCT order_id)::int AS order_usage_count
+         FROM order_items
+         WHERE fabric_color_id = ANY($1::bigint[])
+         GROUP BY fabric_color_id`,
+        [colorIds]
+      );
+      const usageMap = new Map<number, number>();
+      for (const u of usageRes.rows) {
+        usageMap.set(u.fabric_color_id, Number(u.order_usage_count));
+      }
+      for (const color of result.rows) {
+        color.order_usage_count = usageMap.get(color.id) ?? 0;
+      }
+    }
+
     return result.rows;
   },
 
@@ -1031,13 +1310,72 @@ export const masterModel: MasterRepository = {
     return result.rows[0] ?? null;
   },
 
+  async hardDeleteFabricColor(fabricId: number, colorId: number) {
+    return withTransaction(async (client) => {
+      const lockRes = await client.query<FabricColorRow>(
+        `SELECT ${FABRIC_COLOR_COLUMNS}
+         FROM fabric_colors
+         WHERE id = $1 AND fabric_id = $2
+         FOR UPDATE`,
+        [colorId, fabricId]
+      );
+      const row = lockRes.rows[0];
+      if (!row) {
+        return null;
+      }
+      if (row.is_active) {
+        throw new AppError('Nonaktifkan item terlebih dahulu sebelum menghapus permanen.', 409);
+      }
+
+      const orderUsageRes = await client.query<{ cnt: number }>(
+        `SELECT COUNT(DISTINCT order_id)::int AS cnt
+         FROM order_items
+         WHERE fabric_color_id = $1`,
+        [colorId]
+      );
+      const orderCount = orderUsageRes.rows[0]?.cnt ?? 0;
+      if (orderCount > 0) {
+        throw new AppError(
+          `Warna bahan tidak dapat dihapus permanen karena sudah tercatat pada ${orderCount} pesanan. Biarkan berstatus Nonaktif.`,
+          409
+        );
+      }
+
+      const collectiveRes = await client.query<{ cnt: number }>(
+        `SELECT COUNT(*)::int AS cnt
+         FROM collective_links
+         WHERE fabric_color_id = $1`,
+        [colorId]
+      );
+      if ((collectiveRes.rows[0]?.cnt ?? 0) > 0) {
+        throw new AppError(
+          'Warna bahan tidak dapat dihapus permanen karena masih digunakan pada tautan kolektif. Biarkan berstatus Nonaktif.',
+          409
+        );
+      }
+
+      await client.query(`DELETE FROM fabric_colors WHERE id = $1 AND fabric_id = $2`, [
+        colorId,
+        fabricId,
+      ]);
+      return { deleted: row };
+    });
+  },
+
   async listSizes(includeInactive: boolean) {
-    const whereClause = includeInactive ? '' : 'WHERE is_active = TRUE';
+    const whereClause = includeInactive ? '' : 'WHERE s.is_active = TRUE';
     const result = await query<SizeRow>(
-      `SELECT ${SIZE_COLUMNS}
-       FROM sizes
+      `SELECT s.id, s.code, s.sort_order, s.extra_charge, s.is_active,
+              COALESCE(u.order_usage_count, 0)::int AS order_usage_count
+       FROM sizes s
+       LEFT JOIN (
+         SELECT ois.size_id, COUNT(DISTINCT oi.order_id)::int AS order_usage_count
+         FROM order_item_sizes ois
+         JOIN order_items oi ON oi.id = ois.order_item_id
+         GROUP BY ois.size_id
+       ) u ON u.size_id = s.id
        ${whereClause}
-       ORDER BY sort_order ASC, id ASC`
+       ORDER BY s.sort_order ASC, s.id ASC`
     );
     return result.rows;
   },
@@ -1092,13 +1430,78 @@ export const masterModel: MasterRepository = {
     return result.rows[0] ?? null;
   },
 
+  async hardDeleteSize(id: number) {
+    return withTransaction(async (client) => {
+      const lockRes = await client.query<SizeRow>(
+        `SELECT ${SIZE_COLUMNS}
+         FROM sizes
+         WHERE id = $1
+         FOR UPDATE`,
+        [id]
+      );
+      const row = lockRes.rows[0];
+      if (!row) {
+        return null;
+      }
+      if (row.is_active) {
+        throw new AppError('Nonaktifkan item terlebih dahulu sebelum menghapus permanen.', 409);
+      }
+
+      const orderUsageRes = await client.query<{ cnt: number }>(
+        `SELECT COUNT(DISTINCT oi.order_id)::int AS cnt
+         FROM order_item_sizes ois
+         JOIN order_items oi ON oi.id = ois.order_item_id
+         WHERE ois.size_id = $1`,
+        [id]
+      );
+      const orderCount = orderUsageRes.rows[0]?.cnt ?? 0;
+      if (orderCount > 0) {
+        throw new AppError(
+          `Ukuran tidak dapat dihapus permanen karena sudah tercatat pada ${orderCount} pesanan. Biarkan berstatus Nonaktif.`,
+          409
+        );
+      }
+
+      const [collectiveEntriesRes, readyVariantsRes] = await Promise.all([
+        client.query<{ cnt: number }>(
+          `SELECT COUNT(*)::int AS cnt FROM collective_entries WHERE size_id = $1`,
+          [id]
+        ),
+        client.query<{ cnt: number }>(
+          `SELECT COUNT(*)::int AS cnt FROM ready_product_variants WHERE size_id = $1`,
+          [id]
+        ),
+      ]);
+      if (
+        (collectiveEntriesRes.rows[0]?.cnt ?? 0) > 0 ||
+        (readyVariantsRes.rows[0]?.cnt ?? 0) > 0
+      ) {
+        throw new AppError(
+          'Ukuran tidak dapat dihapus permanen karena masih digunakan pada entri kolektif atau ready drops. Biarkan berstatus Nonaktif.',
+          409
+        );
+      }
+
+      await client.query(`DELETE FROM sizes WHERE id = $1`, [id]);
+      return { deleted: row };
+    });
+  },
+
   async listPrintSizes(includeInactive: boolean) {
-    const whereClause = includeInactive ? '' : 'WHERE is_active = TRUE';
+    const whereClause = includeInactive ? '' : 'WHERE ps.is_active = TRUE';
     const result = await query<PrintSizeRow>(
-      `SELECT ${PRINT_SIZE_COLUMNS}
-       FROM print_sizes
+      `SELECT ps.id, ps.code, ps.name, ps.dimensions_cm, ps.width_cm, ps.height_cm,
+              ps.price_per_spot, ps.sort_order, ps.is_active,
+              COALESCE(u.order_usage_count, 0)::int AS order_usage_count
+       FROM print_sizes ps
+       LEFT JOIN (
+         SELECT oip.print_size_id, COUNT(DISTINCT oi.order_id)::int AS order_usage_count
+         FROM order_item_prints oip
+         JOIN order_items oi ON oi.id = oip.order_item_id
+         GROUP BY oip.print_size_id
+       ) u ON u.print_size_id = ps.id
        ${whereClause}
-       ORDER BY sort_order ASC, id ASC`
+       ORDER BY ps.sort_order ASC, ps.id ASC`
     );
     return result.rows;
   },
@@ -1165,6 +1568,43 @@ export const masterModel: MasterRepository = {
       [id]
     );
     return result.rows[0] ?? null;
+  },
+
+  async hardDeletePrintSize(id: number) {
+    return withTransaction(async (client) => {
+      const lockRes = await client.query<PrintSizeRow>(
+        `SELECT ${PRINT_SIZE_COLUMNS}
+         FROM print_sizes
+         WHERE id = $1
+         FOR UPDATE`,
+        [id]
+      );
+      const row = lockRes.rows[0];
+      if (!row) {
+        return null;
+      }
+      if (row.is_active) {
+        throw new AppError('Nonaktifkan item terlebih dahulu sebelum menghapus permanen.', 409);
+      }
+
+      const orderUsageRes = await client.query<{ cnt: number }>(
+        `SELECT COUNT(DISTINCT oi.order_id)::int AS cnt
+         FROM order_item_prints oip
+         JOIN order_items oi ON oi.id = oip.order_item_id
+         WHERE oip.print_size_id = $1`,
+        [id]
+      );
+      const orderCount = orderUsageRes.rows[0]?.cnt ?? 0;
+      if (orderCount > 0) {
+        throw new AppError(
+          `Ukuran sablon tidak dapat dihapus permanen karena sudah tercatat pada ${orderCount} pesanan. Biarkan berstatus Nonaktif.`,
+          409
+        );
+      }
+
+      await client.query(`DELETE FROM print_sizes WHERE id = $1`, [id]);
+      return { deleted: row };
+    });
   },
 
   async listPaymentAccounts(includeInactive: boolean) {

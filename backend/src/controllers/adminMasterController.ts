@@ -19,6 +19,7 @@ import {
   type FabricColorDto,
   type FabricDto,
   type GarmentModelDto,
+  type HardDeleteMasterResultDto,
   type ModelColorVariantDto,
   type PaymentAccountDto,
   type PrintSizeDto,
@@ -559,16 +560,19 @@ export interface AdminMasterController {
   createCategory: RequestHandler;
   updateCategory: RequestHandler;
   deactivateCategory: RequestHandler;
+  hardDeleteCategory: RequestHandler;
   reorderCategories: RequestHandler;
   listCollections: RequestHandler;
   createCollection: RequestHandler;
   updateCollection: RequestHandler;
   deactivateCollection: RequestHandler;
+  hardDeleteCollection: RequestHandler;
   reorderCollections: RequestHandler;
   listModels: RequestHandler;
   createModel: RequestHandler;
   updateModel: RequestHandler;
   deactivateModel: RequestHandler;
+  hardDeleteModel: RequestHandler;
   replaceModelFabrics: RequestHandler;
   listModelColorVariants: RequestHandler;
   createModelColorVariant: RequestHandler;
@@ -579,18 +583,22 @@ export interface AdminMasterController {
   createFabric: RequestHandler;
   updateFabric: RequestHandler;
   deactivateFabric: RequestHandler;
+  hardDeleteFabric: RequestHandler;
   listFabricColors: RequestHandler;
   createFabricColor: RequestHandler;
   updateFabricColor: RequestHandler;
   deactivateFabricColor: RequestHandler;
+  hardDeleteFabricColor: RequestHandler;
   listSizes: RequestHandler;
   createSize: RequestHandler;
   updateSize: RequestHandler;
   deactivateSize: RequestHandler;
+  hardDeleteSize: RequestHandler;
   listPrintSizes: RequestHandler;
   createPrintSize: RequestHandler;
   updatePrintSize: RequestHandler;
   deactivatePrintSize: RequestHandler;
+  hardDeletePrintSize: RequestHandler;
   listPaymentAccounts: RequestHandler;
   createPaymentAccount: RequestHandler;
   updatePaymentAccount: RequestHandler;
@@ -670,6 +678,15 @@ export function createAdminMasterController(
       });
     }),
 
+    hardDeleteCategory: asyncHandler(async (req, res) => {
+      const id = String(req.params.id ?? '');
+      const deleted = await service.hardDeleteCategory(id);
+      return sendSuccess<HardDeleteMasterResultDto>(res, {
+        message: 'Kategori pakaian berhasil dihapus permanen.',
+        data: deleted,
+      });
+    }),
+
     reorderCategories: asyncHandler(async (req, res) => {
       const body = req.body as ReorderCatalogEntitiesDto;
       const data = await service.reorderCategories(body.items);
@@ -716,6 +733,15 @@ export function createAdminMasterController(
       });
     }),
 
+    hardDeleteCollection: asyncHandler(async (req, res) => {
+      const id = String(req.params.id ?? '');
+      const deleted = await service.hardDeleteCollection(id);
+      return sendSuccess<HardDeleteMasterResultDto>(res, {
+        message: 'Koleksi berhasil dihapus permanen.',
+        data: deleted,
+      });
+    }),
+
     reorderCollections: asyncHandler(async (req, res) => {
       const body = req.body as ReorderCatalogEntitiesDto;
       const data = await service.reorderCollections(body.items);
@@ -759,6 +785,15 @@ export function createAdminMasterController(
       return sendSuccess<GarmentModelDto>(res, {
         message: 'Model pakaian berhasil dinonaktifkan.',
         data: deactivated,
+      });
+    }),
+
+    hardDeleteModel: asyncHandler(async (req, res) => {
+      const id = Number(req.params.id);
+      const deleted = await service.hardDeleteModel(id);
+      return sendSuccess<HardDeleteMasterResultDto>(res, {
+        message: 'Model pakaian berhasil dihapus permanen.',
+        data: deleted,
       });
     }),
 
@@ -860,6 +895,15 @@ export function createAdminMasterController(
       });
     }),
 
+    hardDeleteFabric: asyncHandler(async (req, res) => {
+      const id = Number(req.params.id);
+      const deleted = await service.hardDeleteFabric(id);
+      return sendSuccess<HardDeleteMasterResultDto>(res, {
+        message: 'Bahan pakaian berhasil dihapus permanen.',
+        data: deleted,
+      });
+    }),
+
     listFabricColors: asyncHandler(async (req, res) => {
       const fabricId = Number(req.params.id);
       const includeInactive = req.query.includeInactive === 'true';
@@ -901,6 +945,16 @@ export function createAdminMasterController(
       });
     }),
 
+    hardDeleteFabricColor: asyncHandler(async (req, res) => {
+      const fabricId = Number(req.params.id);
+      const colorId = Number(req.params.colorId);
+      const deleted = await service.hardDeleteFabricColor(fabricId, colorId);
+      return sendSuccess<HardDeleteMasterResultDto>(res, {
+        message: 'Preset warna bahan berhasil dihapus permanen.',
+        data: deleted,
+      });
+    }),
+
     listSizes: asyncHandler(async (req, res) => {
       const includeInactive = req.query.includeInactive === 'true';
       const data = await service.listSizes(includeInactive);
@@ -938,6 +992,15 @@ export function createAdminMasterController(
       });
     }),
 
+    hardDeleteSize: asyncHandler(async (req, res) => {
+      const id = Number(req.params.id);
+      const deleted = await service.hardDeleteSize(id);
+      return sendSuccess<HardDeleteMasterResultDto>(res, {
+        message: 'Ukuran berhasil dihapus permanen.',
+        data: deleted,
+      });
+    }),
+
     listPrintSizes: asyncHandler(async (req, res) => {
       const includeInactive = req.query.includeInactive === 'true';
       const data = await service.listPrintSizes(includeInactive);
@@ -972,6 +1035,15 @@ export function createAdminMasterController(
       return sendSuccess<PrintSizeDto>(res, {
         message: 'Ukuran sablon berhasil dinonaktifkan.',
         data: deactivated,
+      });
+    }),
+
+    hardDeletePrintSize: asyncHandler(async (req, res) => {
+      const id = Number(req.params.id);
+      const deleted = await service.hardDeletePrintSize(id);
+      return sendSuccess<HardDeleteMasterResultDto>(res, {
+        message: 'Ukuran sablon berhasil dihapus permanen.',
+        data: deleted,
       });
     }),
 

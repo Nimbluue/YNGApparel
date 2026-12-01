@@ -111,6 +111,8 @@ export interface CatalogCategoryDto {
   sortOrder: number;
   isActive: boolean;
   activeModelCount?: number;
+  canHardDelete?: boolean;
+  hardDeleteBlockedReason?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -161,6 +163,8 @@ export interface CatalogCollectionDto {
   sortOrder: number;
   isActive: boolean;
   activeModelCount?: number;
+  canHardDelete?: boolean;
+  hardDeleteBlockedReason?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -205,6 +209,11 @@ export interface CatalogImageUploadDto {
   sizeBytes: number;
 }
 
+export interface HardDeleteMasterResultDto {
+  id: number | string;
+  deleted: true;
+}
+
 export interface FabricColorDto {
   id: number;
   fabricId: number;
@@ -212,6 +221,9 @@ export interface FabricColorDto {
   colorHex: string;
   sortOrder: number;
   isActive: boolean;
+  orderUsageCount?: number;
+  canHardDelete?: boolean;
+  hardDeleteBlockedReason?: string | null;
 }
 
 export interface CreateFabricColorDto {
@@ -244,6 +256,9 @@ export interface FabricDto {
   sortOrder: number;
   isActive: boolean;
   colors: FabricColorDto[];
+  orderUsageCount?: number;
+  canHardDelete?: boolean;
+  hardDeleteBlockedReason?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -327,6 +342,9 @@ export interface GarmentModelDto {
   sortOrder: number;
   isActive: boolean;
   fabricIds: number[];
+  orderUsageCount?: number;
+  canHardDelete?: boolean;
+  hardDeleteBlockedReason?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -378,6 +396,9 @@ export interface SizeDto {
   sortOrder: number;
   extraCharge: Rupiah;
   isActive: boolean;
+  orderUsageCount?: number;
+  canHardDelete?: boolean;
+  hardDeleteBlockedReason?: string | null;
 }
 
 export interface CreateSizeDto {
@@ -404,6 +425,9 @@ export interface PrintSizeDto {
   pricePerSpot: Rupiah;
   sortOrder: number;
   isActive: boolean;
+  orderUsageCount?: number;
+  canHardDelete?: boolean;
+  hardDeleteBlockedReason?: string | null;
 }
 
 export interface CreatePrintSizeDto {

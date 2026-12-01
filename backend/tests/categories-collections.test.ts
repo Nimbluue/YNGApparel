@@ -146,6 +146,9 @@ function createInMemoryCategoryCollectionStore() {
       categories.set(id, updated);
       return { ...updated, active_model_count: countActiveModelsForCategory(id) };
     },
+    async hardDeleteCategory() {
+      return null;
+    },
 
     async reorderCategories(items) {
       for (const item of items) {
@@ -223,6 +226,9 @@ function createInMemoryCategoryCollectionStore() {
       const updated = { ...current, is_active: false, updated_at: now() };
       collections.set(id, updated);
       return { ...updated, active_model_count: countActiveModelsForCollection(id) };
+    },
+    async hardDeleteCollection() {
+      return null;
     },
 
     async reorderCollections(items) {
@@ -319,6 +325,9 @@ function createInMemoryCategoryCollectionStore() {
       models.set(id, updated);
       return { ...updated };
     },
+    async hardDeleteModel() {
+      return null;
+    },
 
     async replaceModelFabrics() {
       return [];
@@ -358,6 +367,9 @@ function createInMemoryCategoryCollectionStore() {
     async deactivateFabric() {
       return null;
     },
+    async hardDeleteFabric() {
+      return null;
+    },
     async listFabricColors() {
       return [];
     },
@@ -371,6 +383,9 @@ function createInMemoryCategoryCollectionStore() {
       return null;
     },
     async deactivateFabricColor() {
+      return null;
+    },
+    async hardDeleteFabricColor() {
       return null;
     },
     async listSizes() {
@@ -388,6 +403,9 @@ function createInMemoryCategoryCollectionStore() {
     async deactivateSize() {
       return null;
     },
+    async hardDeleteSize() {
+      return null;
+    },
     async listPrintSizes() {
       return [];
     },
@@ -401,6 +419,9 @@ function createInMemoryCategoryCollectionStore() {
       return null;
     },
     async deactivatePrintSize() {
+      return null;
+    },
+    async hardDeletePrintSize() {
       return null;
     },
     async listPaymentAccounts() {
