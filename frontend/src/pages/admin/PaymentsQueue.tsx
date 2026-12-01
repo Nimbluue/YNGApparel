@@ -2,6 +2,7 @@ import { PAYMENT_STATUS, type AdminPaymentListItemDto, type PaymentStatus } from
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AdminRefreshButton } from '../../components/admin/AdminRefreshButton';
 import { ImageLightboxModal } from '../../components/admin/ImageLightboxModal';
 import { PaymentBadge, ProductionBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -159,15 +160,11 @@ export default function PaymentsQueue() {
             </p>
           </div>
 
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            loading={paymentsQuery.isFetching}
+          <AdminRefreshButton
+            label="Muat Ulang Antrean Pembayaran"
+            isFetching={paymentsQuery.isFetching}
             onClick={() => void paymentsQuery.refetch()}
-          >
-            Muat Ulang
-          </Button>
+          />
         </div>
 
         <div

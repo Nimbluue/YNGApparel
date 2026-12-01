@@ -8,13 +8,13 @@ import {
 } from '@yng/shared';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { AlertCircle, Plus, RefreshCw } from 'lucide-react';
+import { AlertCircle, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AdminRefreshButton } from '../../components/admin/AdminRefreshButton';
 import { Badge, DesignBadge, PaymentBadge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
-import { IconTooltip } from '../../components/ui/IconTooltip';
 import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
 import { adminOrderQueryKeys, getAdminKanbanBoard } from '../../services/adminOrderService';
@@ -209,18 +209,11 @@ export default function KanbanBoard() {
               </Link>
             </motion.div>
 
-            <IconTooltip
+            <AdminRefreshButton
               label="Muat Ulang Papan Kanban"
+              isFetching={kanbanQuery.isFetching}
               onClick={() => void kanbanQuery.refetch()}
-              className="h-11 w-11 border border-line bg-white hover:border-ink"
-            >
-              <RefreshCw
-                size={17}
-                strokeWidth={1.5}
-                aria-hidden="true"
-                className={kanbanQuery.isFetching ? 'animate-spin' : ''}
-              />
-            </IconTooltip>
+            />
           </div>
         </div>
 

@@ -14,6 +14,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AdminRefreshButton } from '../../components/admin/AdminRefreshButton';
 import { Badge, DesignBadge, PaymentBadge, ProductionBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -112,7 +113,7 @@ export default function AdminOrders() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/admin/orders/new"
               className="inline-flex min-h-touch items-center rounded-sm bg-ink px-4 font-display text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
@@ -123,17 +124,13 @@ export default function AdminOrders() {
               to="/admin/kanban"
               className="inline-flex min-h-touch items-center rounded-sm border border-line-strong bg-white px-4 font-display text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-[#FAFAFA]"
             >
-              Lihat Kanban
+              Lihat Dashboard
             </Link>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              loading={ordersQuery.isFetching}
+            <AdminRefreshButton
+              label="Muat Ulang Daftar Order"
+              isFetching={ordersQuery.isFetching}
               onClick={() => void ordersQuery.refetch()}
-            >
-              Muat Ulang
-            </Button>
+            />
           </div>
         </div>
 

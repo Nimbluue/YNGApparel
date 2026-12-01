@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AdminRefreshButton } from '../../components/admin/AdminRefreshButton';
 import { Badge, ProductionBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -172,15 +173,11 @@ export default function Reports() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              loading={dashboardQuery.isFetching}
+            <AdminRefreshButton
+              label="Muat Ulang Laporan"
+              isFetching={dashboardQuery.isFetching}
               onClick={handleRefreshAll}
-            >
-              Muat Ulang
-            </Button>
+            />
             <Button
               type="button"
               variant="primary"
