@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
+import { PANEL_TRANSITION } from '../../utils/motion';
 
 export interface BreadcrumbSegment {
   label: string;
@@ -18,7 +19,8 @@ interface EditorialBackBarProps {
 }
 
 /**
- * Bilah navigasi kembali pintar (`← Kembali`) bermicro-animation + breadcrumb editorial tajam.
+ * Bilah navigasi kembali pintar (`← Kembali`) harmonis di atas kanvas Warm Parchment (#F3F0EA)
+ * dengan aksen hover Velvet Crimson halus dan breadcrumb editorial tajam.
  */
 export function EditorialBackBar({
   fallbackTo,
@@ -51,36 +53,35 @@ export function EditorialBackBar({
       className={`flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-line pb-3 ${className}`}
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <motion.button
+        <button
           type="button"
           onClick={handleBack}
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
           onMouseUp={(event) => event.currentTarget.blur()}
-          whileTap={{ scale: 0.97 }}
-          className="relative inline-flex min-h-touch shrink-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-ink outline-none focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+          className="relative inline-flex min-h-touch shrink-0 items-center gap-1.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted outline-none transition-colors duration-[180ms] hover:text-ink active:scale-[0.985] focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
         >
-          <motion.span
+          <ArrowLeft
+            size={15}
+            strokeWidth={1.5}
             aria-hidden="true"
-            animate={{ x: hovered ? -4 : 0 }}
-            transition={{ type: 'spring', stiffness: 460, damping: 28 }}
-            className="inline-flex items-center"
-          >
-            <ArrowLeft size={15} strokeWidth={1.5} />
-          </motion.span>
+            className={`transition-transform duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              hovered ? '-translate-x-1 text-crimson' : ''
+            }`}
+          />
           <span>{t('nav.back')}</span>
           <motion.span
             aria-hidden="true"
             initial={false}
             animate={{ scaleX: hovered ? 1 : 0 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="pointer-events-none absolute bottom-1.5 left-0 h-px w-full origin-left bg-ink"
+            transition={PANEL_TRANSITION}
+            className="pointer-events-none absolute bottom-1.5 left-0 h-[1.5px] w-full origin-left bg-crimson"
           />
-        </motion.button>
+        </button>
 
         {breadcrumbs.length > 0 ? (
           <>
-            <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-line" />
+            <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-line-strong" />
 
             {/* Breadcrumb lengkap (sm ke atas) */}
             <nav
@@ -96,7 +97,7 @@ export function EditorialBackBar({
                       className="flex min-w-0 items-center gap-1.5"
                     >
                       {index > 0 ? (
-                        <span aria-hidden="true" className="shrink-0 text-neutral-400">
+                        <span aria-hidden="true" className="shrink-0 text-line-strong">
                           /
                         </span>
                       ) : null}
@@ -104,7 +105,7 @@ export function EditorialBackBar({
                         <Link
                           to={segment.to}
                           onMouseUp={(event) => event.currentTarget.blur()}
-                          className="shrink-0 truncate text-muted transition-colors hover:text-ink hover:underline underline-offset-4 focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+                          className="shrink-0 truncate text-ink-muted underline-offset-4 transition-colors duration-[180ms] hover:text-crimson hover:underline focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
                         >
                           {segment.label}
                         </Link>
@@ -124,8 +125,8 @@ export function EditorialBackBar({
 
             {/* Konteks ringkas mobile (360px safe) */}
             {mobileLabel ? (
-              <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-muted sm:hidden">
-                <span aria-hidden="true" className="shrink-0 text-neutral-400">
+              <span className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-ink-muted sm:hidden">
+                <span aria-hidden="true" className="shrink-0 text-line-strong">
                   /
                 </span>
                 <span className="truncate font-medium text-ink">{mobileLabel}</span>

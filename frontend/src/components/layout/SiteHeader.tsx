@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
 import { Heart, Menu, Search, ShoppingBag } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { cartQueryKeys, getCartItems } from '../../services/cartService';
+import { TAB_SPRING } from '../../utils/motion';
 import { IconTooltip } from '../ui/IconTooltip';
 import { AccountMenu } from './AccountMenu';
 import { BrandEssentialLogo } from './BrandEssentialLogo';
@@ -15,26 +17,31 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { MobileNavDrawer } from './MobileNavDrawer';
 import { SearchOverlay } from './SearchOverlay';
 
-function DesktopNavLink({ to, label, end = false }: { to: string; label: string; end?: boolean }) {
+function DesktopNavLink({ to, label, isActive }: { to: string; label: string; isActive: boolean }) {
   return (
-    <NavLink
+    <Link
       to={to}
-      end={end}
       onMouseUp={(event) => event.currentTarget.blur()}
-      className={({ isActive }) =>
-        `relative inline-flex min-h-touch items-center text-[12px] font-medium uppercase tracking-[0.14em] text-ink outline-none after:absolute after:bottom-2 after:left-0 after:h-px after:w-full after:origin-left after:bg-ink after:transition-transform after:duration-300 hover:after:scale-x-100 focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900 ${
-          isActive ? 'after:scale-x-100' : 'after:scale-x-0'
-        }`
-      }
+      aria-current={isActive ? 'page' : undefined}
+      className={`relative inline-flex h-16 items-center font-display text-[12px] font-medium uppercase tracking-[0.14em] outline-none transition-colors duration-[180ms] focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white ${
+        isActive ? 'text-white' : 'text-neutral-300 hover:text-white'
+      }`}
     >
-      {label}
-    </NavLink>
+      <span>{label}</span>
+      {isActive ? (
+        <motion.span
+          layoutId="public-nav-indicator"
+          transition={TAB_SPRING}
+          className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] bg-crimson"
+        />
+      ) : null}
+    </Link>
   );
 }
 
 /**
- * Header publik 1 baris putih editorial (64px), shortcut Ctrl+K / ⌘K Command Palette,
- * badge Wishlist & Keranjang, serta Mobile Drawer.
+ * Header publik Deep Obsidian 1 baris (64px), indikator aktif Velvet Crimson (`layoutId="public-nav-indicator"`),
+ * shortcut Ctrl+K / ⌘K Command Palette, badge Wishlist & Keranjang, serta Mobile Drawer.
  */
 export function SiteHeader() {
   const { isGuest, loading: authLoading } = useAuth();
@@ -83,6 +90,10 @@ export function SiteHeader() {
 
   const cartBadgeCount = !isGuest ? (cartQuery.data?.summary.totalItems ?? 0) : 0;
   const isOnCartPage = location.pathname === '/keranjang' || location.pathname === '/cart';
+  const isHomeActive = location.pathname === '/';
+  const isCustomLabActive = location.pathname.startsWith('/custom-lab');
+  const isTrackActive =
+    location.pathname.startsWith('/track') || location.pathname.startsWith('/lacak');
 
   function openSearch() {
     searchReturnRef.current =
@@ -115,60 +126,73 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-line bg-white">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-obsidian/95 text-white backdrop-blur-md">
         <div className="mx-auto grid h-16 max-w-[1400px] grid-cols-[1fr_auto_1fr] items-center px-4 sm:px-6 lg:px-8 xl:px-12">
           <div className="flex items-center justify-start">
             <Link
               to="/"
               onMouseUp={(event) => event.currentTarget.blur()}
-              className="inline-flex min-h-touch items-center outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900"
+              className="inline-flex min-h-touch items-center rounded-sm outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
             >
-              <BrandEssentialLogo />
+              <BrandEssentialLogo tone="dark" />
             </Link>
           </div>
 
           <nav aria-label={t('nav.primaryAria')} className="hidden items-center gap-8 lg:flex">
-            <DesktopNavLink to="/" label={t('nav.home')} end />
-            <DesktopNavLink to="/custom-lab" label={t('nav.customLab')} />
+            <DesktopNavLink to="/" label={t('nav.home')} isActive={isHomeActive} />
+            <DesktopNavLink
+              to="/custom-lab"
+              label={t('nav.customLab')}
+              isActive={isCustomLabActive}
+            />
             <CategoryMenu />
-            <DesktopNavLink to="/track" label={t('nav.track')} />
+            <DesktopNavLink to="/track" label={t('nav.track')} isActive={isTrackActive} />
           </nav>
 
           <div className="flex items-center justify-end gap-0.5 sm:gap-1">
             <div className="hidden items-center gap-1 lg:flex">
-              <LanguageSwitcher variant="compact" />
-              <IconTooltip label={t('tooltip.search')} onClick={openSearch}>
+              <LanguageSwitcher variant="compact" tone="dark" />
+              <IconTooltip label={t('tooltip.search')} tone="headerDark" onClick={openSearch}>
                 <Search size={20} strokeWidth={1.5} aria-hidden="true" />
               </IconTooltip>
-              <IconTooltip label={t('tooltip.wishlist')} to="/wishlist" badge={wishlistCount}>
+              <IconTooltip
+                label={t('tooltip.wishlist')}
+                tone="headerDark"
+                to="/wishlist"
+                badge={wishlistCount}
+              >
                 <Heart size={20} strokeWidth={1.5} aria-hidden="true" />
               </IconTooltip>
               <IconTooltip
                 label={t('tooltip.cart')}
+                tone="headerDark"
                 badge={cartBadgeCount}
+                badgeVariant="crimson"
                 onClick={openCart}
                 className={
                   isOnCartPage
-                    ? 'h-11 w-11 bg-surface text-ink after:absolute after:bottom-2 after:left-2.5 after:right-2.5 after:h-px after:bg-ink'
+                    ? 'h-11 w-11 bg-white/10 text-white after:absolute after:bottom-0 after:left-2 after:right-2 after:h-[2px] after:bg-crimson'
                     : undefined
                 }
               >
                 <ShoppingBag size={20} strokeWidth={1.5} aria-hidden="true" />
               </IconTooltip>
-              <AccountMenu />
+              <AccountMenu tone="dark" />
             </div>
 
             <div className="flex items-center gap-0.5 lg:hidden">
-              <IconTooltip label={t('tooltip.search')} onClick={openSearch}>
+              <IconTooltip label={t('tooltip.search')} tone="headerDark" onClick={openSearch}>
                 <Search size={20} strokeWidth={1.5} aria-hidden="true" />
               </IconTooltip>
               <IconTooltip
                 label={t('tooltip.cart')}
+                tone="headerDark"
                 badge={cartBadgeCount}
+                badgeVariant="crimson"
                 onClick={openCart}
                 className={
                   isOnCartPage
-                    ? 'h-11 w-11 bg-surface text-ink after:absolute after:bottom-2 after:left-2.5 after:right-2.5 after:h-px after:bg-ink'
+                    ? 'h-11 w-11 bg-white/10 text-white after:absolute after:bottom-0 after:left-2 after:right-2 after:h-[2px] after:bg-crimson'
                     : undefined
                 }
               >
@@ -176,6 +200,7 @@ export function SiteHeader() {
               </IconTooltip>
               <IconTooltip
                 label={t('nav.menu')}
+                tone="headerDark"
                 buttonRef={mobileMenuBtnRef}
                 ariaExpanded={mobileOpen}
                 onClick={openMobileMenu}

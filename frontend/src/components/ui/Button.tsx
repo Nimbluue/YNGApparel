@@ -1,10 +1,10 @@
 /**
- * Tombol utama bergaya editorial monokrom dengan sudut pill proporsional dan target sentuh >= 44px.
+ * Tombol utama bergaya Obsidian Atelier dengan target sentuh >= 44px dan tekanan taktil 180ms.
  */
 import { type ButtonHTMLAttributes, type ReactNode } from 'react';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
+  variant?: 'primary' | 'crimson' | 'secondary' | 'ghost' | 'danger';
   size?: 'sm' | 'md';
   loading?: boolean;
   children: ReactNode;
@@ -12,13 +12,15 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<NonNullable<ButtonProps['variant']>, string> = {
   primary:
-    'inline-flex min-h-touch items-center justify-center rounded-sm border border-ink bg-ink px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex min-h-touch items-center justify-center rounded-sm border border-ink bg-ink px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.12em] text-white transition-all duration-[180ms] hover:bg-obsidian-elevated active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100',
+  crimson:
+    'inline-flex min-h-touch items-center justify-center rounded-sm border border-crimson bg-crimson px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.12em] text-white transition-all duration-[180ms] hover:border-crimson-hover hover:bg-crimson-hover active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100',
   secondary:
-    'inline-flex min-h-touch items-center justify-center rounded-sm border border-line-strong bg-white px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:border-ink hover:bg-[#FAFAFA] disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex min-h-touch items-center justify-center rounded-sm border border-line-strong bg-surface px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-all duration-[180ms] hover:border-ink hover:bg-parchment active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100',
   ghost:
-    'inline-flex min-h-touch items-center justify-center rounded-sm border border-transparent px-4 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:bg-[#FAFAFA] disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex min-h-touch items-center justify-center rounded-sm border border-transparent px-4 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-all duration-[180ms] hover:bg-parchment active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100',
   danger:
-    'inline-flex min-h-touch items-center justify-center rounded-sm border border-status-err bg-status-err px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40',
+    'inline-flex min-h-touch items-center justify-center rounded-sm border border-status-err bg-status-err px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.12em] text-white transition-all duration-[180ms] hover:opacity-90 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100',
 };
 
 const SIZE_CLASSES: Record<NonNullable<ButtonProps['size']>, string> = {

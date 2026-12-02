@@ -6,12 +6,17 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { PANEL_TRANSITION } from '../../utils/motion';
 import { IconTooltip } from '../ui/IconTooltip';
+
+export interface AccountMenuProps {
+  tone?: 'light' | 'dark';
+}
 
 /**
  * Menu dropdown akun pengguna pada sisi kanan navbar desktop.
  */
-export function AccountMenu() {
+export function AccountMenu({ tone = 'dark' }: AccountMenuProps) {
   const { user, isGuest, logout } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -55,6 +60,7 @@ export function AccountMenu() {
     <div ref={containerRef} className="relative">
       <IconTooltip
         label={t('tooltip.account')}
+        tone={tone === 'dark' ? 'headerDark' : 'light'}
         ariaExpanded={open}
         ariaControls={panelId}
         ariaHaspopup="menu"
@@ -72,8 +78,8 @@ export function AccountMenu() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
-            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute right-0 top-full z-40 mt-2 w-60 rounded-none border border-line bg-white py-2 shadow-none"
+            transition={PANEL_TRANSITION}
+            className="absolute right-0 top-full z-40 mt-2 w-60 rounded-sm border border-line bg-surface py-2 text-ink shadow-[0_20px_48px_-12px_rgba(17,17,16,0.28)]"
           >
             {isGuest ? (
               <div className="flex flex-col">
@@ -81,7 +87,7 @@ export function AccountMenu() {
                   to="/login"
                   role="menuitem"
                   onClick={() => setOpen(false)}
-                  className="flex min-h-touch items-center px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-surface"
+                  className="flex min-h-touch items-center px-4 py-2.5 text-sm font-medium text-ink transition-colors duration-[180ms] hover:bg-parchment"
                 >
                   {t('account.login')}
                 </Link>
@@ -89,7 +95,7 @@ export function AccountMenu() {
                   to="/register"
                   role="menuitem"
                   onClick={() => setOpen(false)}
-                  className="flex min-h-touch items-center px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-surface"
+                  className="flex min-h-touch items-center px-4 py-2.5 text-sm font-medium text-ink transition-colors duration-[180ms] hover:bg-parchment"
                 >
                   {t('account.register')}
                 </Link>
@@ -97,7 +103,7 @@ export function AccountMenu() {
             ) : (
               <div className="flex flex-col">
                 <div className="border-b border-line px-4 py-2.5">
-                  <p className="truncate text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+                  <p className="truncate font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
                     {t('account.hello', { name: firstName })}
                   </p>
                 </div>
@@ -105,7 +111,7 @@ export function AccountMenu() {
                   to="/akun"
                   role="menuitem"
                   onClick={() => setOpen(false)}
-                  className="flex min-h-touch items-center gap-2.5 px-4 py-2.5 text-sm text-ink transition-colors hover:bg-surface"
+                  className="flex min-h-touch items-center gap-2.5 px-4 py-2.5 text-sm text-ink transition-colors duration-[180ms] hover:bg-parchment"
                 >
                   <User size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>{t('account.myAccount')}</span>
@@ -114,7 +120,7 @@ export function AccountMenu() {
                   to="/pesanan"
                   role="menuitem"
                   onClick={() => setOpen(false)}
-                  className="flex min-h-touch items-center gap-2.5 px-4 py-2.5 text-sm text-ink transition-colors hover:bg-surface"
+                  className="flex min-h-touch items-center gap-2.5 px-4 py-2.5 text-sm text-ink transition-colors duration-[180ms] hover:bg-parchment"
                 >
                   <Package size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>{t('account.myOrders')}</span>
@@ -123,7 +129,7 @@ export function AccountMenu() {
                   to="/akun?tab=wishlist"
                   role="menuitem"
                   onClick={() => setOpen(false)}
-                  className="flex min-h-touch items-center gap-2.5 px-4 py-2.5 text-sm text-ink transition-colors hover:bg-surface"
+                  className="flex min-h-touch items-center gap-2.5 px-4 py-2.5 text-sm text-ink transition-colors duration-[180ms] hover:bg-parchment"
                 >
                   <Heart size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>{t('tooltip.wishlist')}</span>
@@ -133,7 +139,7 @@ export function AccountMenu() {
                     to="/admin/kanban"
                     role="menuitem"
                     onClick={() => setOpen(false)}
-                    className="flex min-h-touch items-center gap-2.5 px-4 py-2.5 text-sm text-ink transition-colors hover:bg-surface"
+                    className="flex min-h-touch items-center gap-2.5 px-4 py-2.5 text-sm text-ink transition-colors duration-[180ms] hover:bg-parchment"
                   >
                     <Shield size={16} strokeWidth={1.5} aria-hidden="true" />
                     <span>{t('account.adminStudio')}</span>
@@ -145,7 +151,7 @@ export function AccountMenu() {
                   role="menuitem"
                   disabled={loggingOut}
                   onClick={() => void handleLogout()}
-                  className="flex min-h-touch w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-ink transition-colors hover:bg-surface disabled:opacity-40"
+                  className="flex min-h-touch w-full items-center gap-2.5 px-4 py-2.5 text-left text-sm text-ink transition-colors duration-[180ms] hover:bg-crimson-soft hover:text-crimson disabled:opacity-40"
                 >
                   <LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>{loggingOut ? t('account.loggingOut') : t('account.logout')}</span>

@@ -27,6 +27,7 @@ import {
 } from '../services/catalogService';
 import { extractApiError } from '../utils/apiError';
 import { formatRupiah } from '../utils/formatRupiah';
+import { ACCORDION_TRANSITION, DRAWER_TRANSITION, PANEL_TRANSITION } from '../utils/motion';
 
 type PricePreset = 'all' | 'under_100k' | '100k_to_200k' | 'over_200k';
 type CatalogSortKey = 'featured' | 'price_asc' | 'price_desc' | 'name_asc';
@@ -107,24 +108,24 @@ function CatalogModelCard({ model }: { model: PublicGarmentModelDto }) {
       />
 
       <Link to={targetHref} className="flex flex-1 flex-col">
-        <div className="aspect-[3/4] w-full overflow-hidden rounded-sm border border-line bg-surface">
+        <div className="aspect-[3/4] w-full overflow-hidden rounded-sm border border-line bg-stone">
           {previewImageUrl ? (
             <img
               src={previewImageUrl}
               alt={activeVariant ? `${model.name} — ${activeVariant.name}` : model.name}
-              className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+              className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-4 text-center">
               <span className="font-display text-sm font-semibold text-ink">{model.name}</span>
-              <span className="text-[11px] text-muted">{t('catalog.comingSoon')}</span>
+              <span className="text-[11px] text-ink-muted">{t('catalog.comingSoon')}</span>
             </div>
           )}
         </div>
 
         <div className="mt-3 space-y-1">
           {model.collection ? (
-            <div className="flex items-center justify-between gap-2 text-[10px] font-medium uppercase tracking-[0.14em] text-muted">
+            <div className="flex items-center justify-between gap-2 text-[10px] font-medium uppercase tracking-[0.14em] text-ink-muted">
               <span className="truncate">{model.collection.name}</span>
               {model.collection.status === COLLECTION_STATUS.SOLD_OUT ? (
                 <span className="shrink-0 font-mono text-ink">{t('catalog.soldOut')}</span>
@@ -132,16 +133,16 @@ function CatalogModelCard({ model }: { model: PublicGarmentModelDto }) {
             </div>
           ) : null}
           <div className="flex items-start justify-between gap-2">
-            <h2 className="line-clamp-2 font-display text-sm font-semibold text-ink group-hover:underline sm:text-base">
+            <h2 className="line-clamp-2 font-display text-sm font-semibold text-ink transition-colors duration-[180ms] group-hover:text-crimson sm:text-base">
               {model.name}
             </h2>
-            <span className="shrink-0 pt-0.5 font-mono text-[10px] uppercase tracking-wider text-muted tabular-nums">
+            <span className="shrink-0 pt-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted tabular-nums">
               {model.fabricIds.length === 1
                 ? t('catalog.fabricSingle', { count: 1 })
                 : t('catalog.fabricsCount', { count: model.fabricIds.length })}
             </span>
           </div>
-          <p className="tabular-price text-xs font-medium text-ink sm:text-sm">
+          <p className="tabular-price text-xs font-semibold text-ink sm:text-sm">
             {t('catalog.startingFrom', { price: formatRupiah(model.basePrice) })}
           </p>
         </div>
@@ -473,7 +474,7 @@ export default function Catalog() {
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder={t('catalog.searchPlaceholder')}
-              className="min-h-touch w-full rounded-sm border border-line bg-white py-2 pl-9 pr-3 text-xs text-ink placeholder:text-neutral-400 focus:border-ink focus:outline-none"
+              className="min-h-touch w-full rounded-sm border border-line bg-surface py-2 pl-9 pr-3 text-xs text-ink placeholder:text-ink-muted/65 focus:border-ink focus:outline-none"
             />
           </div>
         </div>
@@ -485,47 +486,64 @@ export default function Catalog() {
               type="button"
               onClick={() => toggleFilterSection('categories')}
               aria-expanded={openSections.categories}
-              className="flex w-full items-center justify-between py-1 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:text-ink/80"
+              className="flex w-full items-center justify-between py-1 text-left font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-colors duration-[180ms] hover:text-crimson"
             >
               <span>{t('catalog.categoriesLabel')}</span>
               <ChevronDown
                 size={14}
                 strokeWidth={1.5}
                 aria-hidden="true"
-                className={`shrink-0 text-muted transition-transform duration-200 ${
+                className={`shrink-0 text-ink-muted transition-transform duration-200 ${
                   openSections.categories ? 'rotate-180' : ''
                 }`}
               />
             </button>
-            {openSections.categories ? (
-              <fieldset className="mt-2 space-y-0.5">
-                <legend className="sr-only">{t('catalog.categoriesLabel')}</legend>
-                {categories.map((category) => {
-                  const checked = selectedCategorySlugs.includes(category.slug);
-                  return (
-                    <label
-                      key={category.id}
-                      className="flex min-h-[32px] cursor-pointer items-center justify-between gap-2 py-0.5 text-xs text-ink"
-                    >
-                      <span className="flex min-w-0 items-center gap-2.5">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() =>
-                            toggleSlugParam('kategori', selectedCategorySlugs, category.slug)
-                          }
-                          className="h-4 w-4 shrink-0 rounded-none border-line accent-ink"
-                        />
-                        <span className="truncate">{category.name}</span>
-                      </span>
-                      <span className="shrink-0 font-mono text-[10px] text-muted tabular-nums">
-                        {category.activeModelCount}
-                      </span>
-                    </label>
-                  );
-                })}
-              </fieldset>
-            ) : null}
+            <AnimatePresence initial={false}>
+              {openSections.categories ? (
+                <motion.div
+                  key="filter-categories"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={ACCORDION_TRANSITION}
+                  className="overflow-hidden"
+                >
+                  <fieldset className="mt-2 space-y-0.5">
+                    <legend className="sr-only">{t('catalog.categoriesLabel')}</legend>
+                    {categories.map((category) => {
+                      const checked = selectedCategorySlugs.includes(category.slug);
+                      return (
+                        <label
+                          key={category.id}
+                          className="flex min-h-[32px] cursor-pointer items-center justify-between gap-2 py-0.5 text-xs text-ink"
+                        >
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() =>
+                                toggleSlugParam('kategori', selectedCategorySlugs, category.slug)
+                              }
+                              className="h-4 w-4 shrink-0 rounded-sm border-line-strong accent-crimson"
+                            />
+                            <span className={`truncate ${checked ? 'font-semibold text-ink' : ''}`}>
+                              {category.name}
+                            </span>
+                          </span>
+                          <span
+                            className={`shrink-0 font-mono text-[10px] tabular-nums ${
+                              checked ? 'font-semibold text-crimson' : 'text-ink-muted'
+                            }`}
+                          >
+                            {category.activeModelCount}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </fieldset>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
           </div>
         ) : null}
 
@@ -536,70 +554,94 @@ export default function Catalog() {
               type="button"
               onClick={() => toggleFilterSection('collections')}
               aria-expanded={openSections.collections}
-              className="flex w-full items-center justify-between py-1 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:text-ink/80"
+              className="flex w-full items-center justify-between py-1 text-left font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-colors duration-[180ms] hover:text-crimson"
             >
               <span>{t('catalog.collectionsLabel')}</span>
               <ChevronDown
                 size={14}
                 strokeWidth={1.5}
                 aria-hidden="true"
-                className={`shrink-0 text-muted transition-transform duration-200 ${
+                className={`shrink-0 text-ink-muted transition-transform duration-200 ${
                   openSections.collections ? 'rotate-180' : ''
                 }`}
               />
             </button>
-            {openSections.collections ? (
-              <div className="mt-2 space-y-1.5">
-                <fieldset className="space-y-0.5">
-                  <legend className="sr-only">{t('catalog.collectionsLabel')}</legend>
-                  {collectionsToRender.map((collection) => {
-                    const checked = selectedCollectionSlugs.includes(collection.slug);
-                    const isSoldOut = collection.status === COLLECTION_STATUS.SOLD_OUT;
-                    const count =
-                      collectionModelsCountMap.get(collection.slug) ?? collection.activeModelCount;
-                    return (
-                      <label
-                        key={collection.id}
-                        className="flex min-h-[32px] cursor-pointer items-center justify-between gap-2 py-0.5 text-xs text-ink"
-                      >
-                        <span className="flex min-w-0 items-center gap-2.5">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() =>
-                              toggleSlugParam('koleksi', selectedCollectionSlugs, collection.slug)
-                            }
-                            className="h-4 w-4 shrink-0 rounded-none border-line accent-ink"
-                          />
-                          <span className="truncate">{collection.name}</span>
-                          {isSoldOut ? (
-                            <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
-                              {t('catalog.soldOut')}
+            <AnimatePresence initial={false}>
+              {openSections.collections ? (
+                <motion.div
+                  key="filter-collections"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={ACCORDION_TRANSITION}
+                  className="overflow-hidden"
+                >
+                  <div className="mt-2 space-y-1.5">
+                    <fieldset className="space-y-0.5">
+                      <legend className="sr-only">{t('catalog.collectionsLabel')}</legend>
+                      {collectionsToRender.map((collection) => {
+                        const checked = selectedCollectionSlugs.includes(collection.slug);
+                        const isSoldOut = collection.status === COLLECTION_STATUS.SOLD_OUT;
+                        const count =
+                          collectionModelsCountMap.get(collection.slug) ??
+                          collection.activeModelCount;
+                        return (
+                          <label
+                            key={collection.id}
+                            className="flex min-h-[32px] cursor-pointer items-center justify-between gap-2 py-0.5 text-xs text-ink"
+                          >
+                            <span className="flex min-w-0 items-center gap-2.5">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() =>
+                                  toggleSlugParam(
+                                    'koleksi',
+                                    selectedCollectionSlugs,
+                                    collection.slug
+                                  )
+                                }
+                                className="h-4 w-4 shrink-0 rounded-sm border-line-strong accent-crimson"
+                              />
+                              <span
+                                className={`truncate ${checked ? 'font-semibold text-ink' : ''}`}
+                              >
+                                {collection.name}
+                              </span>
+                              {isSoldOut ? (
+                                <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.12em] text-ink-muted">
+                                  {t('catalog.soldOut')}
+                                </span>
+                              ) : null}
                             </span>
-                          ) : null}
-                        </span>
-                        <span className="shrink-0 font-mono text-[10px] text-muted tabular-nums">
-                          {count}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </fieldset>
-                {visibleCollections.length > FILTER_COLLAPSE_LIMIT ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllCollections((prev) => !prev)}
-                    className="pt-0.5 text-[11px] font-medium text-ink underline-offset-4 hover:underline"
-                  >
-                    {showAllCollections
-                      ? t('catalog.showLessItems')
-                      : t('catalog.showAllItems', {
-                          count: visibleCollections.length - FILTER_COLLAPSE_LIMIT,
-                        })}
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
+                            <span
+                              className={`shrink-0 font-mono text-[10px] tabular-nums ${
+                                checked ? 'font-semibold text-crimson' : 'text-ink-muted'
+                              }`}
+                            >
+                              {count}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </fieldset>
+                    {visibleCollections.length > FILTER_COLLAPSE_LIMIT ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllCollections((prev) => !prev)}
+                        className="pt-0.5 text-[11px] font-medium text-ink underline-offset-4 hover:text-crimson hover:underline"
+                      >
+                        {showAllCollections
+                          ? t('catalog.showLessItems')
+                          : t('catalog.showAllItems', {
+                              count: visibleCollections.length - FILTER_COLLAPSE_LIMIT,
+                            })}
+                      </button>
+                    ) : null}
+                  </div>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
           </div>
         ) : null}
 
@@ -610,62 +652,81 @@ export default function Catalog() {
               type="button"
               onClick={() => toggleFilterSection('fabrics')}
               aria-expanded={openSections.fabrics}
-              className="flex w-full items-center justify-between py-1 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:text-ink/80"
+              className="flex w-full items-center justify-between py-1 text-left font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-colors duration-[180ms] hover:text-crimson"
             >
               <span>{t('catalog.fabricsLabel')}</span>
               <ChevronDown
                 size={14}
                 strokeWidth={1.5}
                 aria-hidden="true"
-                className={`shrink-0 text-muted transition-transform duration-200 ${
+                className={`shrink-0 text-ink-muted transition-transform duration-200 ${
                   openSections.fabrics ? 'rotate-180' : ''
                 }`}
               />
             </button>
-            {openSections.fabrics ? (
-              <div className="mt-2 space-y-1.5">
-                <fieldset className="space-y-0.5">
-                  <legend className="sr-only">{t('catalog.fabricsLabel')}</legend>
-                  {fabricsToRender.map((fabric) => {
-                    const checked = selectedFabricIds.includes(fabric.id);
-                    return (
-                      <label
-                        key={fabric.id}
-                        className="flex min-h-[32px] cursor-pointer items-center justify-between gap-2 py-0.5 text-xs text-ink"
+            <AnimatePresence initial={false}>
+              {openSections.fabrics ? (
+                <motion.div
+                  key="filter-fabrics"
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={ACCORDION_TRANSITION}
+                  className="overflow-hidden"
+                >
+                  <div className="mt-2 space-y-1.5">
+                    <fieldset className="space-y-0.5">
+                      <legend className="sr-only">{t('catalog.fabricsLabel')}</legend>
+                      {fabricsToRender.map((fabric) => {
+                        const checked = selectedFabricIds.includes(fabric.id);
+                        return (
+                          <label
+                            key={fabric.id}
+                            className="flex min-h-[32px] cursor-pointer items-center justify-between gap-2 py-0.5 text-xs text-ink"
+                          >
+                            <span className="flex min-w-0 items-center gap-2.5">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleFabricId(fabric.id)}
+                                className="h-4 w-4 shrink-0 rounded-sm border-line-strong accent-crimson"
+                              />
+                              <span
+                                className={`truncate ${checked ? 'font-semibold text-ink' : ''}`}
+                              >
+                                {fabric.name}
+                              </span>
+                            </span>
+                            {fabric.gsmWeight ? (
+                              <span
+                                className={`shrink-0 font-mono text-[10px] tabular-nums ${
+                                  checked ? 'font-semibold text-crimson' : 'text-ink-muted'
+                                }`}
+                              >
+                                {fabric.gsmWeight}G
+                              </span>
+                            ) : null}
+                          </label>
+                        );
+                      })}
+                    </fieldset>
+                    {fabrics.length > FILTER_COLLAPSE_LIMIT ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllFabrics((prev) => !prev)}
+                        className="pt-0.5 text-[11px] font-medium text-ink underline-offset-4 hover:text-crimson hover:underline"
                       >
-                        <span className="flex min-w-0 items-center gap-2.5">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => toggleFabricId(fabric.id)}
-                            className="h-4 w-4 shrink-0 rounded-none border-line accent-ink"
-                          />
-                          <span className="truncate">{fabric.name}</span>
-                        </span>
-                        {fabric.gsmWeight ? (
-                          <span className="shrink-0 font-mono text-[10px] text-muted tabular-nums">
-                            {fabric.gsmWeight}G
-                          </span>
-                        ) : null}
-                      </label>
-                    );
-                  })}
-                </fieldset>
-                {fabrics.length > FILTER_COLLAPSE_LIMIT ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllFabrics((prev) => !prev)}
-                    className="pt-0.5 text-[11px] font-medium text-ink underline-offset-4 hover:underline"
-                  >
-                    {showAllFabrics
-                      ? t('catalog.showLessItems')
-                      : t('catalog.showAllItems', {
-                          count: fabrics.length - FILTER_COLLAPSE_LIMIT,
-                        })}
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
+                        {showAllFabrics
+                          ? t('catalog.showLessItems')
+                          : t('catalog.showAllItems', {
+                              count: fabrics.length - FILTER_COLLAPSE_LIMIT,
+                            })}
+                      </button>
+                    ) : null}
+                  </div>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
           </div>
         ) : null}
 
@@ -675,81 +736,92 @@ export default function Catalog() {
             type="button"
             onClick={() => toggleFilterSection('price')}
             aria-expanded={openSections.price}
-            className="flex w-full items-center justify-between py-1 text-left text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:text-ink/80"
+            className="flex w-full items-center justify-between py-1 text-left font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-colors duration-[180ms] hover:text-crimson"
           >
             <span>{t('catalog.priceRangeLabel')}</span>
             <ChevronDown
               size={14}
               strokeWidth={1.5}
               aria-hidden="true"
-              className={`shrink-0 text-muted transition-transform duration-200 ${
+              className={`shrink-0 text-ink-muted transition-transform duration-200 ${
                 openSections.price ? 'rotate-180' : ''
               }`}
             />
           </button>
 
-          {openSections.price ? (
-            <fieldset className="mt-2 space-y-2">
-              <legend className="sr-only">{t('catalog.priceRangeLabel')}</legend>
-              <div className="grid grid-cols-1 gap-1.5">
-                {(
-                  [
-                    { key: 'all' as const, label: t('catalog.priceAll') },
-                    { key: 'under_100k' as const, label: t('catalog.priceUnder100k') },
-                    { key: '100k_to_200k' as const, label: t('catalog.price100kTo200k') },
-                    { key: 'over_200k' as const, label: t('catalog.priceOver200k') },
-                  ] satisfies Array<{ key: PricePreset; label: string }>
-                ).map((preset) => {
-                  const active =
-                    pricePreset === preset.key &&
-                    parsedMinPrice === null &&
-                    parsedMaxPrice === null;
-                  return (
-                    <button
-                      key={preset.key}
-                      type="button"
-                      onClick={() => selectPricePreset(preset.key)}
-                      aria-pressed={active}
-                      className={`flex min-h-[34px] items-center rounded-sm border px-3 py-1 text-left text-xs transition-colors ${
-                        active
-                          ? 'border-ink bg-ink font-medium text-white'
-                          : 'border-line bg-white text-ink hover:border-ink hover:bg-surface'
-                      }`}
-                    >
-                      {preset.label}
-                    </button>
-                  );
-                })}
-              </div>
+          <AnimatePresence initial={false}>
+            {openSections.price ? (
+              <motion.div
+                key="filter-price"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={ACCORDION_TRANSITION}
+                className="overflow-hidden"
+              >
+                <fieldset className="mt-2 space-y-2">
+                  <legend className="sr-only">{t('catalog.priceRangeLabel')}</legend>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {(
+                      [
+                        { key: 'all' as const, label: t('catalog.priceAll') },
+                        { key: 'under_100k' as const, label: t('catalog.priceUnder100k') },
+                        { key: '100k_to_200k' as const, label: t('catalog.price100kTo200k') },
+                        { key: 'over_200k' as const, label: t('catalog.priceOver200k') },
+                      ] satisfies Array<{ key: PricePreset; label: string }>
+                    ).map((preset) => {
+                      const active =
+                        pricePreset === preset.key &&
+                        parsedMinPrice === null &&
+                        parsedMaxPrice === null;
+                      return (
+                        <button
+                          key={preset.key}
+                          type="button"
+                          onClick={() => selectPricePreset(preset.key)}
+                          aria-pressed={active}
+                          className={`flex min-h-[34px] items-center rounded-sm border px-3 py-1 text-left text-xs transition-colors duration-[180ms] ${
+                            active
+                              ? 'border-ink bg-ink font-medium text-white'
+                              : 'border-line bg-surface text-ink hover:border-ink hover:bg-parchment'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      );
+                    })}
+                  </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-0.5">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={minPriceInput}
-                  onChange={(event) => {
-                    setPricePreset('all');
-                    setMinPriceInput(event.target.value.replace(/\D/g, ''));
-                  }}
-                  placeholder={t('catalog.minPricePlaceholder')}
-                  aria-label={t('catalog.minPricePlaceholder')}
-                  className="min-h-touch w-full rounded-sm border border-line bg-white px-2.5 py-1.5 font-mono text-xs text-ink tabular-nums placeholder:font-sans placeholder:text-neutral-400 focus:border-ink focus:outline-none"
-                />
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={maxPriceInput}
-                  onChange={(event) => {
-                    setPricePreset('all');
-                    setMaxPriceInput(event.target.value.replace(/\D/g, ''));
-                  }}
-                  placeholder={t('catalog.maxPricePlaceholder')}
-                  aria-label={t('catalog.maxPricePlaceholder')}
-                  className="min-h-touch w-full rounded-sm border border-line bg-white px-2.5 py-1.5 font-mono text-xs text-ink tabular-nums placeholder:font-sans placeholder:text-neutral-400 focus:border-ink focus:outline-none"
-                />
-              </div>
-            </fieldset>
-          ) : null}
+                  <div className="grid grid-cols-2 gap-2 pt-0.5">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={minPriceInput}
+                      onChange={(event) => {
+                        setPricePreset('all');
+                        setMinPriceInput(event.target.value.replace(/\D/g, ''));
+                      }}
+                      placeholder={t('catalog.minPricePlaceholder')}
+                      aria-label={t('catalog.minPricePlaceholder')}
+                      className="min-h-touch w-full rounded-sm border border-line bg-surface px-2.5 py-1.5 font-mono text-xs text-ink tabular-nums placeholder:font-sans placeholder:text-ink-muted/65 focus:border-ink focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={maxPriceInput}
+                      onChange={(event) => {
+                        setPricePreset('all');
+                        setMaxPriceInput(event.target.value.replace(/\D/g, ''));
+                      }}
+                      placeholder={t('catalog.maxPricePlaceholder')}
+                      aria-label={t('catalog.maxPricePlaceholder')}
+                      className="min-h-touch w-full rounded-sm border border-line bg-surface px-2.5 py-1.5 font-mono text-xs text-ink tabular-nums placeholder:font-sans placeholder:text-ink-muted/65 focus:border-ink focus:outline-none"
+                    />
+                  </div>
+                </fieldset>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </div>
 
         {hasActiveFilters ? (
@@ -757,7 +829,7 @@ export default function Catalog() {
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-sm border border-line bg-white px-3 text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:border-ink hover:bg-surface"
+              className="inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-sm border border-line bg-surface px-3 text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-all duration-[180ms] hover:border-ink hover:bg-parchment active:scale-[0.985]"
             >
               <RotateCcw size={14} strokeWidth={1.5} aria-hidden="true" />
               <span>{t('catalog.resetFilters')}</span>
@@ -789,14 +861,15 @@ export default function Catalog() {
     <div className="w-full space-y-4 pb-10">
       <EditorialBackBar fallbackTo="/" breadcrumbs={catalogBreadcrumbs} />
 
-      <header className="border-b border-line pb-3.5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-          {t('catalog.eyebrow')}
-        </p>
+      <header className="border-b border-line pb-4">
+        <p className="eyebrow">{t('catalog.eyebrow')}</p>
         <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
           {t('catalog.title')}
         </h1>
-        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-muted">{t('catalog.subtitle')}</p>
+        <div aria-hidden="true" className="mt-2.5 h-[2px] w-8 bg-crimson" />
+        <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-ink-muted">
+          {t('catalog.subtitle')}
+        </p>
       </header>
 
       {modelsQuery.error ? (
@@ -812,14 +885,14 @@ export default function Catalog() {
           {/* Sidebar Desktop */}
           <aside
             aria-label={t('catalog.filtersTitle')}
-            className="hidden lg:sticky lg:top-24 lg:block lg:w-64 lg:shrink-0 lg:self-start"
+            className="hidden rounded-sm border border-line bg-surface p-5 lg:sticky lg:top-24 lg:block lg:w-64 lg:shrink-0 lg:self-start"
           >
             <div className="mb-4 flex items-center justify-between border-b border-line pb-3">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-ink">
+              <h2 className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-ink">
                 {t('catalog.filtersTitle')}
               </h2>
               {activeFilterCount > 0 ? (
-                <span className="font-mono text-[11px] text-muted tabular-nums">
+                <span className="font-mono text-[11px] font-semibold text-crimson tabular-nums">
                   ({activeFilterCount})
                 </span>
               ) : null}
@@ -834,18 +907,18 @@ export default function Catalog() {
                 <button
                   type="button"
                   onClick={() => setMobileFilterOpen(true)}
-                  className="inline-flex min-h-touch items-center gap-2 rounded-sm border border-line bg-white px-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:border-ink lg:hidden"
+                  className="inline-flex min-h-touch items-center gap-2 rounded-sm border border-line bg-surface px-3.5 font-display text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors duration-[180ms] hover:border-ink lg:hidden"
                 >
                   <SlidersHorizontal size={15} strokeWidth={1.5} aria-hidden="true" />
                   <span>{t('catalog.openFilters')}</span>
                   {activeFilterCount > 0 ? (
-                    <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-sm bg-ink px-1 font-mono text-[10px] text-white tabular-nums">
+                    <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-sm bg-crimson px-1 font-mono text-[10px] text-white tabular-nums">
                       {activeFilterCount}
                     </span>
                   ) : null}
                 </button>
 
-                <p className="font-mono text-xs text-muted tabular-nums">
+                <p className="font-mono text-xs text-ink-muted tabular-nums">
                   {t('catalog.resultsCount', { count: filteredAndSortedModels.length })}
                 </p>
               </div>
@@ -853,7 +926,7 @@ export default function Catalog() {
               <div className="flex items-center gap-2">
                 <label
                   htmlFor="catalog-sort"
-                  className="text-xs font-medium uppercase tracking-[0.12em] text-muted"
+                  className="text-xs font-medium uppercase tracking-[0.12em] text-ink-muted"
                 >
                   {t('catalog.sortLabel')}
                 </label>
@@ -861,7 +934,7 @@ export default function Catalog() {
                   id="catalog-sort"
                   value={sortBy}
                   onChange={(event) => setSortBy(event.target.value as CatalogSortKey)}
-                  className="min-h-touch rounded-sm border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink focus:border-ink focus:outline-none"
+                  className="min-h-touch rounded-sm border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink focus:border-ink focus:outline-none"
                 >
                   <option value="featured">{t('catalog.sortFeatured')}</option>
                   <option value="price_asc">{t('catalog.sortPriceAsc')}</option>
@@ -913,9 +986,9 @@ export default function Catalog() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
+              transition={PANEL_TRANSITION}
               onClick={() => setMobileFilterOpen(false)}
-              className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+              className="fixed inset-0 bg-obsidian/55 backdrop-blur-xs"
             />
 
             <motion.aside
@@ -925,11 +998,11 @@ export default function Catalog() {
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
-              transition={{ type: 'spring', stiffness: 380, damping: 38 }}
-              className="fixed inset-y-0 left-0 z-10 flex w-[88vw] max-w-[360px] flex-col border-r border-line bg-white"
+              transition={DRAWER_TRANSITION}
+              className="fixed inset-y-0 left-0 z-10 flex w-[88vw] max-w-[360px] flex-col border-r border-line bg-surface"
             >
               <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
-                <span className="text-xs font-semibold uppercase tracking-[0.16em] text-ink">
+                <span className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-ink">
                   {t('catalog.filtersTitle')}
                 </span>
                 <button
@@ -937,7 +1010,7 @@ export default function Catalog() {
                   type="button"
                   onClick={() => setMobileFilterOpen(false)}
                   aria-label={t('catalog.closeFilters')}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink transition-colors hover:bg-surface"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink transition-colors duration-[180ms] hover:bg-parchment"
                 >
                   <X size={20} strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -945,7 +1018,7 @@ export default function Catalog() {
 
               <div className="flex-1 overflow-y-auto p-4">{renderFilterControls('mobile')}</div>
 
-              <div className="flex shrink-0 items-center gap-2 border-t border-line p-4">
+              <div className="flex shrink-0 items-center gap-2 border-t border-line bg-parchment p-4">
                 {hasActiveFilters ? (
                   <button
                     type="button"
@@ -958,7 +1031,7 @@ export default function Catalog() {
                 <button
                   type="button"
                   onClick={() => setMobileFilterOpen(false)}
-                  className="btn-primary flex-1 rounded-sm px-3 text-xs"
+                  className="btn-crimson flex-1 rounded-sm px-3 text-xs"
                 >
                   {t('catalog.applyFilters', { count: filteredAndSortedModels.length })}
                 </button>

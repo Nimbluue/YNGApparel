@@ -55,7 +55,7 @@ export function ColorPicker({
   const canUseCustomColor = allowCustomColor ?? colorMode === MODEL_COLOR_MODE.FABRIC_PRESET;
 
   const customColorForm = isCustomColor ? (
-    <div className="space-y-4 rounded-sm border border-line bg-[#FAFAFA] p-4">
+    <div className="space-y-4 rounded-sm border border-line bg-parchment p-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="custom-color-name" className="block text-xs font-semibold text-ink">
@@ -74,7 +74,7 @@ export function ColorPicker({
             className="input-sharp mt-1.5"
           />
           {customColorName.trim().length === 0 ? (
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-xs text-ink-muted">
               {pick(
                 'Wajib diisi agar warna dapat dikonfirmasi.',
                 'Required so the color can be confirmed.'
@@ -90,7 +90,7 @@ export function ColorPicker({
           <div className="mt-1.5 flex items-center gap-2">
             <span
               aria-hidden="true"
-              className="h-10 w-10 shrink-0 rounded-sm border border-line-strong bg-white"
+              className="h-10 w-10 shrink-0 rounded-sm border border-line-strong bg-surface"
               style={HEX_COLOR_REGEX.test(trimmedHex) ? { backgroundColor: trimmedHex } : undefined}
             />
             <input
@@ -116,7 +116,7 @@ export function ColorPicker({
         </div>
       </div>
 
-      <p className="rounded-sm border border-line bg-white px-3.5 py-2.5 text-xs leading-relaxed text-muted">
+      <p className="rounded-sm border border-line bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-ink-muted">
         {pick(
           'Ketersediaan stok bahan untuk warna custom akan dikonfirmasi oleh admin melalui WhatsApp sebelum pesanan masuk proses cetak.',
           'Fabric stock availability for custom colors will be confirmed by admin via WhatsApp before printing starts.'
@@ -133,23 +133,23 @@ export function ColorPicker({
     if (!isCustomColor) {
       return (
         <div className="space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-[#FAFAFA] px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-parchment px-4 py-3">
             <h2
               id="step-color-heading"
-              className="font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted"
+              className="font-display text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted"
             >
               {pick('Warna', 'Color')}
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               {fixedHex ? (
                 <span
-                  className="h-4 w-4 shrink-0 rounded-full border border-neutral-300"
+                  className="h-4 w-4 shrink-0 rounded-full border border-black/15"
                   style={{ backgroundColor: fixedHex }}
                   aria-hidden="true"
                 />
               ) : null}
               <span className="font-display text-sm font-semibold text-ink">{fixedColorName}</span>
-              <span className="rounded-sm border border-line bg-white px-2 py-0.5 text-[11px] font-medium text-muted">
+              <span className="rounded-sm border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-ink-muted">
                 {t('lab.colorDefaultBadge')}
               </span>
             </div>
@@ -159,7 +159,7 @@ export function ColorPicker({
             <button
               type="button"
               onClick={onSelectCustomColor}
-              className="inline-flex min-h-[36px] items-center text-xs font-medium text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
+              className="inline-flex min-h-[36px] items-center text-xs font-medium text-ink-muted underline decoration-line-strong underline-offset-4 transition-colors duration-[180ms] hover:text-crimson hover:decoration-crimson"
             >
               {t('lab.colorRequestCustom')}
             </button>
@@ -174,7 +174,7 @@ export function ColorPicker({
           <button
             type="button"
             onClick={onClearCustomColor}
-            className="inline-flex min-h-[36px] items-center rounded-sm border border-line bg-white px-3 text-xs font-semibold text-ink transition-colors hover:border-ink"
+            className="inline-flex min-h-[36px] items-center rounded-sm border border-line bg-surface px-3 text-xs font-semibold text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment"
           >
             {t('lab.colorUseDefault')} ({fixedColorName})
           </button>
@@ -197,14 +197,16 @@ export function ColorPicker({
                 type="button"
                 onClick={() => onSelectVariant?.(variant.id)}
                 aria-pressed={isSelected}
-                className={`inline-flex min-h-touch max-w-full items-center gap-2.5 rounded-sm border px-3.5 py-2 text-left transition-colors ${
+                className={`inline-flex min-h-touch max-w-full items-center gap-2.5 rounded-sm border px-3.5 py-2 text-left transition-colors duration-[180ms] ${
                   isSelected
                     ? 'border-ink bg-ink text-white'
-                    : 'border-line-strong bg-white text-ink hover:border-ink hover:bg-[#FAFAFA]'
+                    : 'border-line-strong bg-surface text-ink hover:border-ink hover:bg-parchment'
                 }`}
               >
                 <span
-                  className="h-5 w-5 shrink-0 rounded-full border border-neutral-300"
+                  className={`h-5 w-5 shrink-0 rounded-full border ${
+                    isSelected ? 'border-white/35' : 'border-black/15'
+                  }`}
                   style={{ backgroundColor: variant.hexCode }}
                   aria-hidden="true"
                 />
@@ -218,10 +220,10 @@ export function ColorPicker({
               type="button"
               onClick={onSelectCustomColor}
               aria-pressed={isCustomColor}
-              className={`inline-flex min-h-touch max-w-full items-center gap-2 rounded-sm border px-4 py-2 text-left text-xs font-semibold transition-colors sm:text-sm ${
+              className={`inline-flex min-h-touch max-w-full items-center gap-2 rounded-sm border px-4 py-2 text-left text-xs font-semibold transition-colors duration-[180ms] sm:text-sm ${
                 isCustomColor
                   ? 'border-ink bg-ink text-white'
-                  : 'border-line-strong bg-[#FAFAFA] text-ink hover:border-ink'
+                  : 'border-line-strong bg-parchment text-ink hover:border-ink'
               }`}
             >
               <span
@@ -239,7 +241,7 @@ export function ColorPicker({
         </div>
 
         {variants.length === 0 && !isCustomColor ? (
-          <p className="rounded-sm border border-dashed border-line-strong bg-[#FAFAFA] p-4 text-xs text-muted">
+          <p className="rounded-sm border border-dashed border-line-strong bg-parchment p-4 text-xs text-ink-muted">
             {t('lab.colorVariantsEmpty')}
           </p>
         ) : null}
@@ -252,7 +254,7 @@ export function ColorPicker({
   // ── Mode 3: Warna Master Bahan (FABRIC_PRESET) ────────────────────────────
   if (disabled) {
     return (
-      <div className="rounded-sm border border-dashed border-line-strong bg-[#FAFAFA] p-4 text-sm text-muted">
+      <div className="rounded-sm border border-dashed border-line-strong bg-parchment p-4 text-sm text-ink-muted">
         {pick(
           'Pilih bahan terlebih dahulu untuk menampilkan preset warna yang tersedia.',
           'Select a fabric first to view available preset colors.'
@@ -272,21 +274,23 @@ export function ColorPicker({
               type="button"
               onClick={() => onSelectPresetColor(color.id)}
               aria-pressed={isSelected}
-              className={`inline-flex min-h-touch max-w-full flex-wrap items-center gap-2 rounded-sm border px-3.5 py-2 text-left transition-colors sm:rounded-sm ${
+              className={`inline-flex min-h-touch max-w-full flex-wrap items-center gap-2 rounded-sm border px-3.5 py-2 text-left transition-colors duration-[180ms] ${
                 isSelected
                   ? 'border-ink bg-ink text-white'
-                  : 'border-line-strong bg-white text-ink hover:border-ink hover:bg-[#FAFAFA]'
+                  : 'border-line-strong bg-surface text-ink hover:border-ink hover:bg-parchment'
               }`}
             >
               <span
-                className="h-5 w-5 shrink-0 rounded-full border border-neutral-300"
+                className={`h-5 w-5 shrink-0 rounded-full border ${
+                  isSelected ? 'border-white/35' : 'border-black/15'
+                }`}
                 style={{ backgroundColor: color.colorHex }}
                 aria-hidden="true"
               />
               <span className="text-xs font-semibold sm:text-sm">{color.colorName}</span>
               <span
                 className={`font-mono text-[11px] ${
-                  isSelected ? 'text-neutral-300' : 'text-muted'
+                  isSelected ? 'text-neutral-300' : 'text-ink-muted'
                 }`}
               >
                 {color.colorHex}
@@ -299,10 +303,10 @@ export function ColorPicker({
           type="button"
           onClick={onSelectCustomColor}
           aria-pressed={isCustomColor}
-          className={`inline-flex min-h-touch max-w-full items-center gap-2 rounded-sm border px-4 py-2 text-left text-xs font-semibold transition-colors sm:rounded-sm sm:text-sm ${
+          className={`inline-flex min-h-touch max-w-full items-center gap-2 rounded-sm border px-4 py-2 text-left text-xs font-semibold transition-colors duration-[180ms] sm:text-sm ${
             isCustomColor
               ? 'border-ink bg-ink text-white'
-              : 'border-line-strong bg-[#FAFAFA] text-ink hover:border-ink'
+              : 'border-line-strong bg-parchment text-ink hover:border-ink'
           }`}
         >
           <span
@@ -316,7 +320,7 @@ export function ColorPicker({
       </div>
 
       {colors.length === 0 && !isCustomColor ? (
-        <p className="text-xs text-muted">
+        <p className="text-xs text-ink-muted">
           {pick(
             'Belum ada preset warna pada bahan ini. Anda dapat memilih opsi warna custom di atas.',
             'No preset colors available for this fabric yet. You can choose the custom color option above.'

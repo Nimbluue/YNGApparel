@@ -60,7 +60,7 @@ export function EditorialCarousel({
             onClick={() => emblaApi?.scrollPrev()}
             disabled={!canPrev}
             aria-label={prevLabel}
-            className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm border border-line bg-white text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-30 focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900"
+            className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm border border-line bg-surface text-ink transition-all duration-[180ms] hover:border-ink hover:bg-parchment active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-30 disabled:active:scale-100 focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
           >
             <ChevronLeft size={18} strokeWidth={1.5} aria-hidden="true" />
           </button>
@@ -69,7 +69,7 @@ export function EditorialCarousel({
             onClick={() => emblaApi?.scrollNext()}
             disabled={!canNext}
             aria-label={nextLabel}
-            className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm border border-line bg-white text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-30 focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900"
+            className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm border border-line bg-surface text-ink transition-all duration-[180ms] hover:border-ink hover:bg-parchment active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-30 disabled:active:scale-100 focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
           >
             <ChevronRight size={18} strokeWidth={1.5} aria-hidden="true" />
           </button>

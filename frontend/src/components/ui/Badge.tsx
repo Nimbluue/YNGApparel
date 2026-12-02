@@ -18,7 +18,7 @@ import {
   getLocalizedProductionStatusLabel,
 } from '../../utils/localizedLabels';
 
-type BadgeVariant = 'neutral' | 'ok' | 'warn' | 'err' | 'info';
+type BadgeVariant = 'neutral' | 'ok' | 'warn' | 'err' | 'info' | 'crimson';
 
 interface BadgeProps {
   variant?: BadgeVariant;
@@ -28,11 +28,12 @@ interface BadgeProps {
 }
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
-  neutral: 'border-line bg-surface text-ink',
+  neutral: 'border-line bg-parchment text-ink',
   ok: 'border-emerald-200 bg-emerald-50 text-status-ok',
   warn: 'border-amber-200 bg-amber-50 text-status-warn',
   err: 'border-red-200 bg-red-50 text-status-err',
   info: 'border-ink bg-ink text-white',
+  crimson: 'border-crimson/25 bg-crimson-soft text-crimson',
 };
 
 const DOT_CLASSES: Record<BadgeVariant, string> = {
@@ -41,6 +42,7 @@ const DOT_CLASSES: Record<BadgeVariant, string> = {
   warn: 'bg-status-warn',
   err: 'bg-status-err',
   info: 'bg-white',
+  crimson: 'bg-crimson',
 };
 
 export function Badge({ variant = 'neutral', children, className = '', dot = false }: BadgeProps) {

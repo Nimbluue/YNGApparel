@@ -88,7 +88,7 @@ export function PrintSpotPicker({
                   <button
                     type="button"
                     onClick={() => onRemoveSpot(spot.key)}
-                    className="inline-flex min-h-touch items-center rounded-sm border border-line px-3.5 text-xs font-semibold text-status-err transition-colors hover:border-status-err hover:bg-red-50"
+                    className="inline-flex min-h-touch items-center rounded-sm border border-line px-3.5 text-xs font-semibold text-crimson transition-colors duration-[180ms] hover:border-crimson hover:bg-crimson-soft"
                   >
                     {pick('Hapus', 'Remove')}
                   </button>
@@ -169,13 +169,13 @@ export function PrintSpotPicker({
                             : {}),
                         });
                       }}
-                      className="h-4 w-4 accent-ink"
+                      className="h-4 w-4 accent-crimson"
                     />
                     <span>{pick('Bantu desainkan (Gratis)', 'Request free design help')}</span>
                   </label>
 
                   {!spot.needsDesignHelp ? (
-                    <div className="rounded-sm border border-dashed border-line-strong bg-[#FAFAFA] p-3">
+                    <div className="rounded-sm border border-dashed border-line-strong bg-parchment p-3">
                       <input
                         ref={(el) => {
                           fileInputRefs.current[spot.key] = el;
@@ -254,12 +254,12 @@ export function PrintSpotPicker({
                 </div>
 
                 {!spot.needsDesignHelp && spot.fileRef && spot.fileName ? (
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-[#FAFAFA] px-3.5 py-2.5 text-xs">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-parchment px-3.5 py-2.5 text-xs">
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium text-ink">
                         {pick('File:', 'File:')} {spot.fileName}
                       </p>
-                      <p className="mt-0.5 font-mono text-[11px] text-muted">
+                      <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
                         {spot.width && spot.height
                           ? `${spot.width}×${spot.height} px · ${pick('Terverifikasi', 'Verified')}`
                           : pick('Siap cetak · Terverifikasi', 'Print ready · Verified')}
@@ -274,7 +274,7 @@ export function PrintSpotPicker({
                 {feedback ? (
                   <p
                     role="status"
-                    className="mt-3 rounded-sm border border-line bg-[#FAFAFA] px-3.5 py-2.5 text-xs leading-relaxed text-ink"
+                    className="mt-3 rounded-sm border border-line bg-parchment px-3.5 py-2.5 text-xs leading-relaxed text-ink"
                   >
                     {feedback}
                   </p>

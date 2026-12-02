@@ -50,6 +50,7 @@ import { extractApiError } from '../../utils/apiError';
 import { formatRupiah } from '../../utils/formatRupiah';
 import { getLocalizedPrintPositionLabel } from '../../utils/localizedLabels';
 import { findMatchingColorVariant } from '../../utils/modelColors';
+import { IMAGE_CROSSFADE_TRANSITION } from '../../utils/motion';
 import { estimateCustomLabPricing, resolveActivePaymentScheme } from '../../utils/pricing';
 import { rememberViewedModel } from '../../utils/recentlyViewed';
 import { openWaLink } from '../../utils/whatsapp';
@@ -1366,7 +1367,7 @@ export default function CustomLab() {
       <div className="grid gap-8 lg:grid-cols-2 lg:items-start xl:gap-12">
         {/* Kolom Kiri PDP: Galeri Model Aktif & Thumbnail Strip (sticky di desktop) */}
         <div className="min-w-0 space-y-4 lg:sticky lg:top-24">
-          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-sm border border-line bg-[#FAFAFA]">
+          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-sm border border-line bg-stone">
             {activeMainImageUrl ? (
               <AnimatePresence mode="wait" initial={false}>
                 <motion.img
@@ -1380,7 +1381,7 @@ export default function CustomLab() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.2, ease: 'easeOut' }}
+                  transition={IMAGE_CROSSFADE_TRANSITION}
                   className="h-full w-full object-cover object-center"
                 />
               </AnimatePresence>
@@ -1389,14 +1390,14 @@ export default function CustomLab() {
                 <span className="font-display text-lg font-semibold text-ink">
                   {selectedModel?.name ?? pick('Model Pakaian', 'Garment Model')}
                 </span>
-                <span className="text-xs text-muted">
+                <span className="text-xs text-ink-muted">
                   {pick('Foto katalog segera hadir', 'Catalog photo coming soon')}
                 </span>
               </div>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-muted">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-ink-muted">
             <span>
               <span className="tabular-price font-medium text-ink">
                 {formattedIndex} / {formattedTotal}
@@ -1407,7 +1408,7 @@ export default function CustomLab() {
               <span className="inline-flex items-center gap-1.5 font-medium text-ink">
                 {activeColorHex ? (
                   <span
-                    className="inline-block h-3 w-3 shrink-0 rounded-full border border-neutral-300"
+                    className="inline-block h-3 w-3 shrink-0 rounded-full border border-black/15"
                     style={{ backgroundColor: activeColorHex }}
                     aria-hidden="true"
                   />
@@ -1419,12 +1420,14 @@ export default function CustomLab() {
 
           <div className="space-y-2.5 pt-1">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-ink">{pick('Model', 'Model')}</p>
+              <p className="font-display text-xs font-semibold text-ink">
+                {pick('Model', 'Model')}
+              </p>
               {models.length > 1 ? (
                 <button
                   type="button"
                   onClick={() => setCatalogModalOpen(true)}
-                  className="inline-flex min-h-touch items-center rounded-sm px-3 text-xs font-medium text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink"
+                  className="inline-flex min-h-touch items-center rounded-sm px-3 text-xs font-medium text-ink underline decoration-line-strong underline-offset-4 transition-colors duration-[180ms] hover:text-crimson hover:decoration-crimson"
                 >
                   {pick('Lihat Semua Model', 'Browse All Models')}
                 </button>
@@ -1447,7 +1450,7 @@ export default function CustomLab() {
                     className="group w-20 shrink-0 text-left sm:w-24"
                   >
                     <div
-                      className={`aspect-[4/5] w-full overflow-hidden rounded-sm border bg-[#FAFAFA] transition-colors ${
+                      className={`aspect-[4/5] w-full overflow-hidden rounded-sm border bg-stone transition-colors duration-[180ms] ${
                         isSelected
                           ? 'border-ink ring-1 ring-ink'
                           : 'border-line group-hover:border-line-strong'
@@ -1460,14 +1463,14 @@ export default function CustomLab() {
                           className="h-full w-full object-cover object-center"
                         />
                       ) : (
-                        <div className="flex h-full w-full items-center justify-center px-1.5 text-center text-[11px] font-medium text-muted">
+                        <div className="flex h-full w-full items-center justify-center px-1.5 text-center text-[11px] font-medium text-ink-muted">
                           {model.name}
                         </div>
                       )}
                     </div>
                     <p
                       className={`mt-1.5 truncate text-xs ${
-                        isSelected ? 'font-semibold text-ink' : 'font-medium text-muted'
+                        isSelected ? 'font-semibold text-ink' : 'font-medium text-ink-muted'
                       }`}
                     >
                       {model.name}
@@ -1479,418 +1482,434 @@ export default function CustomLab() {
           </div>
         </div>
 
-        {/* Kolom Kanan PDP: Info Produk, Konfigurator Bahan/Warna/Ukuran/Sablon, & Ringkasan */}
-        <div className="min-w-0 space-y-7">
-          <header className="border-b border-line pb-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="eyebrow">Custom Lab · {config.storeName}</p>
-              <div className="flex items-center gap-2">
-                {selectedModel ? (
-                  <WishlistHeartButton
-                    modelSlug={selectedModel.slug}
-                    modelName={selectedModel.name}
-                    modelHint={selectedModel}
-                    variant="inline"
-                    size="sm"
-                    showLabel
-                  />
-                ) : null}
-                <button
-                  type="button"
-                  onClick={handleReset}
-                  className="inline-flex min-h-touch items-center rounded-sm border border-line bg-white px-4 text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-[#FAFAFA]"
-                >
-                  {pick('Reset', 'Reset')}
-                </button>
-              </div>
-            </div>
-
-            <h1 className="mt-2 font-display text-2xl font-semibold text-ink sm:text-3xl lg:text-4xl">
-              {selectedModel?.name ?? pick('Rancang Pakaian Custom', 'Design Custom Apparel')}
-            </h1>
-
-            <div className="mt-3 flex flex-wrap items-center gap-3">
-              <p className="text-base font-semibold text-ink">
-                {pick('Mulai', 'From')}{' '}
-                <span className="tabular-price">{formatRupiah(selectedModel?.basePrice ?? 0)}</span>{' '}
-                <span className="text-xs font-normal text-muted">/ pcs</span>
-              </p>
-              <span className="rounded-sm border border-line bg-[#FAFAFA] px-3 py-1 text-xs font-medium text-muted">
-                {pick('Estimasi', 'Lead time')} {config.productionEstimateText}
-              </span>
-            </div>
-
-            {selectedModel?.description ? (
-              <p className="mt-3 text-sm leading-relaxed text-muted">{selectedModel.description}</p>
-            ) : null}
-          </header>
-
-          {/* Bahan Pakaian */}
-          <section
-            ref={fabricSectionRef}
-            className={`space-y-3 border-b border-line pb-6 transition-colors duration-300 ${
-              highlightedSection === 'fabric'
-                ? '-mx-3 rounded-sm bg-neutral-100/80 px-3 pt-3 ring-1 ring-ink'
-                : ''
-            }`}
-            aria-labelledby="step-fabric-heading"
-          >
-            {modelDetailQuery.isLoading ? (
-              <>
-                <h2
-                  id="step-fabric-heading"
-                  className="font-display text-base font-semibold text-ink"
-                >
-                  {pick('Bahan', 'Fabric')}
-                </h2>
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  <CardSkeleton />
-                  <CardSkeleton />
-                </div>
-              </>
-            ) : modelDetailQuery.error ? (
-              <>
-                <h2
-                  id="step-fabric-heading"
-                  className="font-display text-base font-semibold text-ink"
-                >
-                  {pick('Bahan', 'Fabric')}
-                </h2>
-                <ErrorState
-                  eyebrow={t('common.errorEyebrow')}
-                  retryLabel={t('common.retry')}
-                  title={pick('Gagal memuat bahan model', 'Failed to load model fabrics')}
-                  message={
-                    extractApiError(
-                      modelDetailQuery.error,
-                      pick('Tidak dapat mengambil daftar bahan.', 'Could not fetch fabric list.')
-                    ).message
-                  }
-                  retry={() => void modelDetailQuery.refetch()}
-                />
-              </>
-            ) : availableFabrics.length === 0 ? (
-              <>
-                <h2
-                  id="step-fabric-heading"
-                  className="font-display text-base font-semibold text-ink"
-                >
-                  {pick('Bahan', 'Fabric')}
-                </h2>
-                <p className="rounded-sm border border-dashed border-line-strong bg-[#FAFAFA] p-4 text-sm text-muted">
-                  {pick(
-                    'Belum ada bahan aktif yang terhubung dengan model ini.',
-                    'No active fabrics are linked to this model yet.'
-                  )}
-                </p>
-              </>
-            ) : singleCompatibleFabric ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-[#FAFAFA] px-4 py-3">
-                <h2
-                  id="step-fabric-heading"
-                  className="font-display text-xs font-semibold uppercase tracking-[0.14em] text-muted"
-                >
-                  {pick('Bahan', 'Fabric')}
-                </h2>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-display text-sm font-semibold text-ink">
-                    {singleCompatibleFabric.name}
-                  </span>
-                  {singleCompatibleFabric.gsmWeight ? (
-                    <span className="rounded-sm border border-line bg-white px-2 py-0.5 font-mono text-[11px] text-muted tabular-nums">
-                      {singleCompatibleFabric.gsmWeight} GSM
-                    </span>
+        {/* Kolom Kanan PDP: Panel Konfigurasi (#FFFFFF) + PriceSummary Deep Obsidian */}
+        <div className="min-w-0 space-y-6">
+          <div className="space-y-7 rounded-sm border border-line bg-surface p-5 sm:p-7">
+            <header className="border-b border-line pb-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="eyebrow">Custom Lab · {config.storeName}</p>
+                <div className="flex items-center gap-2">
+                  {selectedModel ? (
+                    <WishlistHeartButton
+                      modelSlug={selectedModel.slug}
+                      modelName={selectedModel.name}
+                      modelHint={selectedModel}
+                      variant="inline"
+                      size="sm"
+                      showLabel
+                    />
                   ) : null}
-                  {singleCompatibleFabric.additionalPrice > 0 ? (
-                    <span className="tabular-price text-xs font-medium text-muted">
-                      +{formatRupiah(singleCompatibleFabric.additionalPrice)} / pcs
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            ) : (
-              <>
-                <h2
-                  id="step-fabric-heading"
-                  className="font-display text-base font-semibold text-ink"
-                >
-                  {pick('Bahan', 'Fabric')}
-                </h2>
-                <div className="grid gap-2.5 sm:grid-cols-2">
-                  {availableFabrics.map((fabric) => {
-                    const isSelected = selectedFabric?.id === fabric.id;
-                    return (
-                      <button
-                        key={fabric.id}
-                        type="button"
-                        onClick={() => handleSelectFabric(fabric.id)}
-                        aria-pressed={isSelected}
-                        className={`flex flex-col justify-between rounded-sm border p-3.5 text-left transition-colors ${
-                          isSelected
-                            ? 'border-ink bg-ink text-white'
-                            : 'border-line bg-white text-ink hover:border-line-strong hover:bg-[#FAFAFA]'
-                        }`}
-                      >
-                        <div className="space-y-1">
-                          <div className="flex items-start justify-between gap-2">
-                            <p className="font-display text-sm font-semibold">{fabric.name}</p>
-                            {fabric.gsmWeight ? (
-                              <span
-                                className={`shrink-0 rounded-sm px-2 py-0.5 font-mono text-[11px] ${
-                                  isSelected
-                                    ? 'bg-neutral-800 text-neutral-200'
-                                    : 'bg-[#FAFAFA] text-muted'
-                                }`}
-                              >
-                                {fabric.gsmWeight} GSM
-                              </span>
-                            ) : null}
-                          </div>
-                          {fabric.description ? (
-                            <p
-                              className={`line-clamp-2 text-xs leading-relaxed ${
-                                isSelected ? 'text-neutral-300' : 'text-muted'
-                              }`}
-                            >
-                              {fabric.description}
-                            </p>
-                          ) : null}
-                        </div>
-
-                        <p
-                          className={`mt-2.5 text-xs font-semibold ${
-                            isSelected ? 'text-white' : 'text-ink'
-                          }`}
-                        >
-                          {fabric.additionalPrice > 0 ? (
-                            <>
-                              <span className="tabular-price">
-                                +{formatRupiah(fabric.additionalPrice)}
-                              </span>{' '}
-                              / pcs
-                            </>
-                          ) : (
-                            pick('Termasuk harga dasar', 'Included in base price')
-                          )}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </section>
-
-          {/* Warna */}
-          <section
-            ref={colorSectionRef}
-            className={`space-y-3 border-b border-line pb-6 transition-colors duration-300 ${
-              highlightedSection === 'color'
-                ? '-mx-3 rounded-sm bg-neutral-100/80 px-3 pt-3 ring-1 ring-ink'
-                : ''
-            }`}
-            aria-labelledby="step-color-heading"
-          >
-            {!(activeColorMode === MODEL_COLOR_MODE.FIXED && !draft.isCustomColor) ? (
-              <h2 id="step-color-heading" className="font-display text-base font-semibold text-ink">
-                {pick('Warna', 'Color')}
-              </h2>
-            ) : null}
-
-            <ColorPicker
-              colorMode={activeColorMode}
-              colors={selectedFabric?.colors ?? []}
-              selectedColorId={draft.fabricColorId}
-              variants={activeColorVariants}
-              selectedVariantId={selectedVariant?.id ?? null}
-              defaultColorName={activeModel?.defaultColorName ?? null}
-              defaultColorHex={activeModel?.defaultColorHex ?? null}
-              allowCustomColor={
-                activeColorMode === MODEL_COLOR_MODE.FABRIC_PRESET
-                  ? true
-                  : (activeModel?.allowCustomColor ?? false)
-              }
-              isCustomColor={draft.isCustomColor}
-              customColorName={draft.customColorName}
-              customColorHex={draft.customColorHex}
-              disabled={activeColorMode === MODEL_COLOR_MODE.FABRIC_PRESET && !selectedFabric}
-              onSelectPresetColor={(colorId) => {
-                setDraft((prev) => ({
-                  ...prev,
-                  isCustomColor: false,
-                  fabricColorId: colorId,
-                  customColorName: '',
-                  customColorHex: '',
-                }));
-              }}
-              onSelectVariant={(variantId) => {
-                setDraft((prev) => ({
-                  ...prev,
-                  isCustomColor: false,
-                  fabricColorId: null,
-                  selectedColorVariantId: variantId,
-                  customColorName: '',
-                  customColorHex: '',
-                }));
-              }}
-              onSelectCustomColor={() => {
-                setDraft((prev) => ({
-                  ...prev,
-                  isCustomColor: true,
-                  fabricColorId: null,
-                }));
-              }}
-              onClearCustomColor={() => {
-                setDraft((prev) => ({
-                  ...prev,
-                  isCustomColor: false,
-                  customColorName: '',
-                  customColorHex: '',
-                }));
-              }}
-              onChangeCustomColorName={(value) => {
-                setDraft((prev) => ({ ...prev, customColorName: value }));
-              }}
-              onChangeCustomColorHex={(value) => {
-                setDraft((prev) => ({ ...prev, customColorHex: value }));
-              }}
-            />
-          </section>
-
-          {/* Matriks Ukuran */}
-          <section
-            ref={sizeSectionRef}
-            className={`space-y-3 border-b border-line pb-6 transition-colors duration-300 ${
-              highlightedSection === 'size'
-                ? '-mx-3 rounded-sm bg-neutral-100/80 px-3 pt-3 ring-1 ring-ink'
-                : ''
-            }`}
-            aria-labelledby="step-size-heading"
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div className="flex items-center gap-3">
-                <h2
-                  id="step-size-heading"
-                  className="font-display text-base font-semibold text-ink"
-                >
-                  {pick('Ukuran', 'Size')}
-                </h2>
-                {sizeChartImageUrl ? (
                   <button
                     type="button"
-                    onClick={() => setSizeGuideOpen(true)}
-                    className="inline-flex items-center gap-1.5 border border-line bg-white px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-ink transition-colors hover:border-ink hover:bg-[#FAFAFA] focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+                    onClick={handleReset}
+                    className="inline-flex min-h-touch items-center rounded-sm border border-line bg-surface px-4 text-xs font-semibold text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment active:scale-[0.985]"
                   >
-                    <Ruler size={13} strokeWidth={1.5} aria-hidden="true" />
-                    <span>{t('lab.sizeGuide')}</span>
+                    {pick('Reset', 'Reset')}
                   </button>
-                ) : null}
+                </div>
               </div>
-              <p className="text-xs text-muted">
-                {pick(
-                  <>
-                    Min.{' '}
-                    <span className="tabular-price font-medium text-ink">
-                      {config.dpMinQty} pcs
-                    </span>{' '}
-                    untuk opsi DP{' '}
-                    <span className="tabular-price font-medium text-ink">{config.dpPercent}%</span>
-                  </>,
-                  <>
-                    Min.{' '}
-                    <span className="tabular-price font-medium text-ink">
-                      {config.dpMinQty} pcs
-                    </span>{' '}
-                    for{' '}
-                    <span className="tabular-price font-medium text-ink">{config.dpPercent}%</span>{' '}
-                    deposit
-                  </>
-                )}
-              </p>
-            </div>
 
-            <SizeMatrix
-              sizes={sizes}
-              quantities={draft.quantities}
-              onChangeQuantity={(sizeId, nextQty) => {
-                setDraft((prev) => {
-                  const nextQuantities = { ...prev.quantities };
-                  if (nextQty <= 0) {
-                    delete nextQuantities[sizeId];
-                  } else {
-                    nextQuantities[sizeId] = nextQty;
-                  }
-                  return { ...prev, quantities: nextQuantities };
-                });
-              }}
-            />
-          </section>
+              <h1 className="mt-2 font-display text-2xl font-semibold text-ink sm:text-3xl lg:text-4xl">
+                {selectedModel?.name ?? pick('Rancang Pakaian Custom', 'Design Custom Apparel')}
+              </h1>
 
-          {/* Desain Sablon */}
-          <section
-            ref={printSectionRef}
-            className={`space-y-3 border-b border-line pb-6 transition-colors duration-300 ${
-              highlightedSection === 'print'
-                ? '-mx-3 rounded-sm bg-neutral-100/80 px-3 pt-3 ring-1 ring-ink'
-                : ''
-            }`}
-            aria-labelledby="step-print-heading"
-          >
-            <h2 id="step-print-heading" className="font-display text-base font-semibold text-ink">
-              {pick('Desain Sablon', 'Print Design')}
-            </h2>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <p className="text-base font-semibold text-ink">
+                  {pick('Mulai', 'From')}{' '}
+                  <span className="tabular-price">
+                    {formatRupiah(selectedModel?.basePrice ?? 0)}
+                  </span>{' '}
+                  <span className="text-xs font-normal text-ink-muted">/ pcs</span>
+                </p>
+                <span className="rounded-sm border border-line bg-parchment px-3 py-1 font-mono text-xs font-medium text-ink-muted">
+                  {pick('Estimasi', 'Lead time')} {config.productionEstimateText}
+                </span>
+              </div>
 
-            <PrintSpotPicker
-              spots={draft.prints}
-              printSizes={printSizes}
-              isGuest={isGuest}
-              maxDesignFileMb={config.maxDesignFileMb}
-              uploadingSpotKey={uploadingSpotKey}
-              onAddSpot={handleAddSpot}
-              onUpdateSpot={handleUpdateSpot}
-              onRemoveSpot={handleRemoveSpot}
-              onRequestLoginForUpload={handleRequestLoginForUpload}
-              onSelectDesignFile={handleSelectDesignFile}
-              uploadFeedbackBySpotKey={uploadFeedbackBySpotKey}
-            />
-          </section>
+              {selectedModel?.description ? (
+                <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+                  {selectedModel.description}
+                </p>
+              ) : null}
+            </header>
 
-          {/* Catatan Produksi (Collapsible) */}
-          <section className="space-y-3" aria-labelledby="step-notes-heading">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="step-notes-heading" className="font-display text-base font-semibold text-ink">
-                {pick('Catatan', 'Notes')}
-              </h2>
-              <button
-                type="button"
-                aria-expanded={notesExpanded}
-                aria-controls="custom-lab-notes-panel"
-                onClick={() => setNotesExpanded((prev) => !prev)}
-                className="inline-flex min-h-[36px] items-center rounded-sm border border-line bg-white px-3 text-xs font-medium text-ink transition-colors hover:border-ink hover:bg-[#FAFAFA]"
-              >
-                {notesExpanded ? t('notes.hideProductionNote') : t('notes.addProductionNote')}
-              </button>
-            </div>
+            {/* Bahan Pakaian */}
+            <section
+              ref={fabricSectionRef}
+              className={`space-y-3 border-b border-line pb-6 transition-colors duration-300 ${
+                highlightedSection === 'fabric'
+                  ? '-mx-3 rounded-sm bg-crimson-soft/70 px-3 pt-3 ring-1 ring-crimson'
+                  : ''
+              }`}
+              aria-labelledby="step-fabric-heading"
+            >
+              {modelDetailQuery.isLoading ? (
+                <>
+                  <h2
+                    id="step-fabric-heading"
+                    className="font-display text-base font-semibold text-ink"
+                  >
+                    {pick('Bahan', 'Fabric')}
+                  </h2>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    <CardSkeleton />
+                    <CardSkeleton />
+                  </div>
+                </>
+              ) : modelDetailQuery.error ? (
+                <>
+                  <h2
+                    id="step-fabric-heading"
+                    className="font-display text-base font-semibold text-ink"
+                  >
+                    {pick('Bahan', 'Fabric')}
+                  </h2>
+                  <ErrorState
+                    eyebrow={t('common.errorEyebrow')}
+                    retryLabel={t('common.retry')}
+                    title={pick('Gagal memuat bahan model', 'Failed to load model fabrics')}
+                    message={
+                      extractApiError(
+                        modelDetailQuery.error,
+                        pick('Tidak dapat mengambil daftar bahan.', 'Could not fetch fabric list.')
+                      ).message
+                    }
+                    retry={() => void modelDetailQuery.refetch()}
+                  />
+                </>
+              ) : availableFabrics.length === 0 ? (
+                <>
+                  <h2
+                    id="step-fabric-heading"
+                    className="font-display text-base font-semibold text-ink"
+                  >
+                    {pick('Bahan', 'Fabric')}
+                  </h2>
+                  <p className="rounded-sm border border-dashed border-line-strong bg-parchment p-4 text-sm text-ink-muted">
+                    {pick(
+                      'Belum ada bahan aktif yang terhubung dengan model ini.',
+                      'No active fabrics are linked to this model yet.'
+                    )}
+                  </p>
+                </>
+              ) : singleCompatibleFabric ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-parchment px-4 py-3">
+                  <h2
+                    id="step-fabric-heading"
+                    className="font-display text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted"
+                  >
+                    {pick('Bahan', 'Fabric')}
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-sm font-semibold text-ink">
+                      {singleCompatibleFabric.name}
+                    </span>
+                    {singleCompatibleFabric.gsmWeight ? (
+                      <span className="rounded-sm border border-line bg-surface px-2 py-0.5 font-mono text-[11px] text-ink-muted tabular-nums">
+                        {singleCompatibleFabric.gsmWeight} GSM
+                      </span>
+                    ) : null}
+                    {singleCompatibleFabric.additionalPrice > 0 ? (
+                      <span className="tabular-price text-xs font-medium text-ink-muted">
+                        +{formatRupiah(singleCompatibleFabric.additionalPrice)} / pcs
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <h2
+                    id="step-fabric-heading"
+                    className="font-display text-base font-semibold text-ink"
+                  >
+                    {pick('Bahan', 'Fabric')}
+                  </h2>
+                  <div className="grid gap-2.5 sm:grid-cols-2">
+                    {availableFabrics.map((fabric) => {
+                      const isSelected = selectedFabric?.id === fabric.id;
+                      return (
+                        <button
+                          key={fabric.id}
+                          type="button"
+                          onClick={() => handleSelectFabric(fabric.id)}
+                          aria-pressed={isSelected}
+                          className={`flex flex-col justify-between rounded-sm border p-3.5 text-left transition-colors duration-[180ms] ${
+                            isSelected
+                              ? 'border-ink bg-ink text-white'
+                              : 'border-line bg-surface text-ink hover:border-ink hover:bg-parchment'
+                          }`}
+                        >
+                          <div className="space-y-1">
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="font-display text-sm font-semibold">{fabric.name}</p>
+                              {fabric.gsmWeight ? (
+                                <span
+                                  className={`shrink-0 rounded-sm px-2 py-0.5 font-mono text-[11px] tabular-nums ${
+                                    isSelected
+                                      ? 'bg-white/15 text-neutral-200'
+                                      : 'bg-parchment text-ink-muted'
+                                  }`}
+                                >
+                                  {fabric.gsmWeight} GSM
+                                </span>
+                              ) : null}
+                            </div>
+                            {fabric.description ? (
+                              <p
+                                className={`line-clamp-2 text-xs leading-relaxed ${
+                                  isSelected ? 'text-neutral-300' : 'text-ink-muted'
+                                }`}
+                              >
+                                {fabric.description}
+                              </p>
+                            ) : null}
+                          </div>
 
-            {notesExpanded ? (
-              <div id="custom-lab-notes-panel" className="space-y-1.5">
-                <textarea
-                  id="custom-lab-production-notes"
-                  rows={3}
-                  maxLength={500}
-                  value={draft.productionNotes}
-                  onChange={(event) => {
-                    setDraft((prev) => ({ ...prev, productionNotes: event.target.value }));
-                  }}
-                  placeholder={t('notes.productionPlaceholder')}
-                  className="input-sharp min-h-[84px] resize-y py-2.5"
-                />
-                <p className="text-right font-mono text-[11px] text-muted tabular-nums">
-                  {draft.productionNotes.length}/500
+                          <p
+                            className={`mt-2.5 text-xs font-semibold ${
+                              isSelected ? 'text-white' : 'text-ink'
+                            }`}
+                          >
+                            {fabric.additionalPrice > 0 ? (
+                              <>
+                                <span className="tabular-price">
+                                  +{formatRupiah(fabric.additionalPrice)}
+                                </span>{' '}
+                                / pcs
+                              </>
+                            ) : (
+                              pick('Termasuk harga dasar', 'Included in base price')
+                            )}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </section>
+
+            {/* Warna */}
+            <section
+              ref={colorSectionRef}
+              className={`space-y-3 border-b border-line pb-6 transition-colors duration-300 ${
+                highlightedSection === 'color'
+                  ? '-mx-3 rounded-sm bg-crimson-soft/70 px-3 pt-3 ring-1 ring-crimson'
+                  : ''
+              }`}
+              aria-labelledby="step-color-heading"
+            >
+              {!(activeColorMode === MODEL_COLOR_MODE.FIXED && !draft.isCustomColor) ? (
+                <h2
+                  id="step-color-heading"
+                  className="font-display text-base font-semibold text-ink"
+                >
+                  {pick('Warna', 'Color')}
+                </h2>
+              ) : null}
+
+              <ColorPicker
+                colorMode={activeColorMode}
+                colors={selectedFabric?.colors ?? []}
+                selectedColorId={draft.fabricColorId}
+                variants={activeColorVariants}
+                selectedVariantId={selectedVariant?.id ?? null}
+                defaultColorName={activeModel?.defaultColorName ?? null}
+                defaultColorHex={activeModel?.defaultColorHex ?? null}
+                allowCustomColor={
+                  activeColorMode === MODEL_COLOR_MODE.FABRIC_PRESET
+                    ? true
+                    : (activeModel?.allowCustomColor ?? false)
+                }
+                isCustomColor={draft.isCustomColor}
+                customColorName={draft.customColorName}
+                customColorHex={draft.customColorHex}
+                disabled={activeColorMode === MODEL_COLOR_MODE.FABRIC_PRESET && !selectedFabric}
+                onSelectPresetColor={(colorId) => {
+                  setDraft((prev) => ({
+                    ...prev,
+                    isCustomColor: false,
+                    fabricColorId: colorId,
+                    customColorName: '',
+                    customColorHex: '',
+                  }));
+                }}
+                onSelectVariant={(variantId) => {
+                  setDraft((prev) => ({
+                    ...prev,
+                    isCustomColor: false,
+                    fabricColorId: null,
+                    selectedColorVariantId: variantId,
+                    customColorName: '',
+                    customColorHex: '',
+                  }));
+                }}
+                onSelectCustomColor={() => {
+                  setDraft((prev) => ({
+                    ...prev,
+                    isCustomColor: true,
+                    fabricColorId: null,
+                  }));
+                }}
+                onClearCustomColor={() => {
+                  setDraft((prev) => ({
+                    ...prev,
+                    isCustomColor: false,
+                    customColorName: '',
+                    customColorHex: '',
+                  }));
+                }}
+                onChangeCustomColorName={(value) => {
+                  setDraft((prev) => ({ ...prev, customColorName: value }));
+                }}
+                onChangeCustomColorHex={(value) => {
+                  setDraft((prev) => ({ ...prev, customColorHex: value }));
+                }}
+              />
+            </section>
+
+            {/* Matriks Ukuran */}
+            <section
+              ref={sizeSectionRef}
+              className={`space-y-3 border-b border-line pb-6 transition-colors duration-300 ${
+                highlightedSection === 'size'
+                  ? '-mx-3 rounded-sm bg-crimson-soft/70 px-3 pt-3 ring-1 ring-crimson'
+                  : ''
+              }`}
+              aria-labelledby="step-size-heading"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <h2
+                    id="step-size-heading"
+                    className="font-display text-base font-semibold text-ink"
+                  >
+                    {pick('Ukuran', 'Size')}
+                  </h2>
+                  {sizeChartImageUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => setSizeGuideOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+                    >
+                      <Ruler size={13} strokeWidth={1.5} aria-hidden="true" />
+                      <span>{t('lab.sizeGuide')}</span>
+                    </button>
+                  ) : null}
+                </div>
+                <p className="text-xs text-ink-muted">
+                  {pick(
+                    <>
+                      Min.{' '}
+                      <span className="tabular-price font-medium text-ink">
+                        {config.dpMinQty} pcs
+                      </span>{' '}
+                      untuk opsi DP{' '}
+                      <span className="tabular-price font-medium text-ink">
+                        {config.dpPercent}%
+                      </span>
+                    </>,
+                    <>
+                      Min.{' '}
+                      <span className="tabular-price font-medium text-ink">
+                        {config.dpMinQty} pcs
+                      </span>{' '}
+                      for{' '}
+                      <span className="tabular-price font-medium text-ink">
+                        {config.dpPercent}%
+                      </span>{' '}
+                      deposit
+                    </>
+                  )}
                 </p>
               </div>
-            ) : null}
-          </section>
+
+              <SizeMatrix
+                sizes={sizes}
+                quantities={draft.quantities}
+                onChangeQuantity={(sizeId, nextQty) => {
+                  setDraft((prev) => {
+                    const nextQuantities = { ...prev.quantities };
+                    if (nextQty <= 0) {
+                      delete nextQuantities[sizeId];
+                    } else {
+                      nextQuantities[sizeId] = nextQty;
+                    }
+                    return { ...prev, quantities: nextQuantities };
+                  });
+                }}
+              />
+            </section>
+
+            {/* Desain Sablon */}
+            <section
+              ref={printSectionRef}
+              className={`space-y-3 border-b border-line pb-6 transition-colors duration-300 ${
+                highlightedSection === 'print'
+                  ? '-mx-3 rounded-sm bg-crimson-soft/70 px-3 pt-3 ring-1 ring-crimson'
+                  : ''
+              }`}
+              aria-labelledby="step-print-heading"
+            >
+              <h2 id="step-print-heading" className="font-display text-base font-semibold text-ink">
+                {pick('Desain Sablon', 'Print Design')}
+              </h2>
+
+              <PrintSpotPicker
+                spots={draft.prints}
+                printSizes={printSizes}
+                isGuest={isGuest}
+                maxDesignFileMb={config.maxDesignFileMb}
+                uploadingSpotKey={uploadingSpotKey}
+                onAddSpot={handleAddSpot}
+                onUpdateSpot={handleUpdateSpot}
+                onRemoveSpot={handleRemoveSpot}
+                onRequestLoginForUpload={handleRequestLoginForUpload}
+                onSelectDesignFile={handleSelectDesignFile}
+                uploadFeedbackBySpotKey={uploadFeedbackBySpotKey}
+              />
+            </section>
+
+            {/* Catatan Produksi (Collapsible) */}
+            <section className="space-y-3" aria-labelledby="step-notes-heading">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2
+                  id="step-notes-heading"
+                  className="font-display text-base font-semibold text-ink"
+                >
+                  {pick('Catatan', 'Notes')}
+                </h2>
+                <button
+                  type="button"
+                  aria-expanded={notesExpanded}
+                  aria-controls="custom-lab-notes-panel"
+                  onClick={() => setNotesExpanded((prev) => !prev)}
+                  className="inline-flex min-h-[36px] items-center rounded-sm border border-line bg-surface px-3 text-xs font-medium text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment"
+                >
+                  {notesExpanded ? t('notes.hideProductionNote') : t('notes.addProductionNote')}
+                </button>
+              </div>
+
+              {notesExpanded ? (
+                <div id="custom-lab-notes-panel" className="space-y-1.5">
+                  <textarea
+                    id="custom-lab-production-notes"
+                    rows={3}
+                    maxLength={500}
+                    value={draft.productionNotes}
+                    onChange={(event) => {
+                      setDraft((prev) => ({ ...prev, productionNotes: event.target.value }));
+                    }}
+                    placeholder={t('notes.productionPlaceholder')}
+                    className="input-sharp min-h-[84px] resize-y py-2.5"
+                  />
+                  <p className="text-right font-mono text-[11px] text-ink-muted tabular-nums">
+                    {draft.productionNotes.length}/500
+                  </p>
+                </div>
+              ) : null}
+            </section>
+          </div>
 
           <PriceSummary
             layout="inline"
@@ -1940,13 +1959,13 @@ export default function CustomLab() {
                 type="button"
                 onClick={() => handleSelectModel(model.id)}
                 aria-pressed={isSelected}
-                className={`flex flex-col overflow-hidden rounded-sm border text-left transition-colors ${
+                className={`flex flex-col overflow-hidden rounded-sm border text-left transition-colors duration-[180ms] ${
                   isSelected
                     ? 'border-ink bg-ink text-white'
-                    : 'border-line bg-white text-ink hover:border-line-strong hover:bg-[#FAFAFA]'
+                    : 'border-line bg-surface text-ink hover:border-ink hover:bg-parchment'
                 }`}
               >
-                <div className="aspect-[4/5] w-full overflow-hidden bg-[#FAFAFA]">
+                <div className="aspect-[4/5] w-full overflow-hidden bg-stone">
                   {model.imageUrl ? (
                     <img
                       src={model.imageUrl}
@@ -1954,7 +1973,7 @@ export default function CustomLab() {
                       className="h-full w-full object-cover object-center"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center px-3 text-center text-xs font-medium text-muted">
+                    <div className="flex h-full w-full items-center justify-center px-3 text-center text-xs font-medium text-ink-muted">
                       {model.name}
                     </div>
                   )}
@@ -1963,7 +1982,7 @@ export default function CustomLab() {
                   <p className="font-display text-sm font-semibold">{model.name}</p>
                   <p
                     className={`tabular-price text-xs font-semibold ${
-                      isSelected ? 'text-neutral-200' : 'text-muted'
+                      isSelected ? 'text-neutral-300' : 'text-ink-muted'
                     }`}
                   >
                     {pick('Mulai', 'From')} {formatRupiah(model.basePrice)}
@@ -1983,7 +2002,7 @@ export default function CustomLab() {
       >
         {sizeChartImageUrl ? (
           <div className="flex flex-col items-center gap-4">
-            <div className="w-full overflow-hidden rounded-sm border border-line bg-[#FAFAFA]">
+            <div className="w-full overflow-hidden rounded-sm border border-line bg-stone">
               <img
                 src={sizeChartImageUrl}
                 alt={t('lab.sizeGuideTitle', { category: activeCategory?.name ?? '' })}

@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "createdAt": "2026-12-02T14:03:02.570Z",
+        "reason": "user confirmed: prompt locked 100% font Space Grotesk, Plus Jakarta Sans, JetBrains Mono"
+      },
+      {
+        "rule": "overused-font",
+        "value": "space grotesk",
+        "createdAt": "2026-12-02T14:03:02.693Z",
+        "reason": "user confirmed: prompt locked 100% font Space Grotesk, Plus Jakarta Sans, JetBrains Mono"
+      }
+    ]
+  }
+}

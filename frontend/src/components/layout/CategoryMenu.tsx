@@ -11,6 +11,7 @@ import {
   getCatalogCategories,
   getCatalogCollections,
 } from '../../services/catalogService';
+import { PANEL_TRANSITION, TAB_SPRING } from '../../utils/motion';
 
 /**
  * Mega-dropdown desktop 2 kolom "Kategori" (Kategori jenis pakaian + Koleksi / Series dinamis).
@@ -116,8 +117,8 @@ export function CategoryMenu() {
           cancelCloseTimer();
           setOpen((prev) => !prev);
         }}
-        className={`relative inline-flex min-h-touch items-center gap-1.5 text-[12px] font-medium uppercase tracking-[0.14em] text-ink outline-none after:absolute after:bottom-2 after:left-0 after:h-px after:w-full after:origin-left after:bg-ink after:transition-transform after:duration-300 hover:after:scale-x-100 focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900 ${
-          isCategoryRouteActive ? 'after:scale-x-100' : 'after:scale-x-0'
+        className={`relative inline-flex h-16 items-center gap-1.5 font-display text-[12px] font-medium uppercase tracking-[0.14em] outline-none transition-colors duration-[180ms] focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white ${
+          isCategoryRouteActive || open ? 'text-white' : 'text-neutral-300 hover:text-white'
         }`}
       >
         <span>{t('nav.categories')}</span>
@@ -127,6 +128,13 @@ export function CategoryMenu() {
           aria-hidden="true"
           className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
         />
+        {isCategoryRouteActive ? (
+          <motion.span
+            layoutId="public-nav-indicator"
+            transition={TAB_SPRING}
+            className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] bg-crimson"
+          />
+        ) : null}
       </button>
 
       <AnimatePresence>
@@ -136,20 +144,20 @@ export function CategoryMenu() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
-            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute left-0 top-full z-40 mt-2 w-[480px] rounded-none border border-line bg-white shadow-none"
+            transition={PANEL_TRANSITION}
+            className="absolute left-0 top-full z-40 mt-2 w-[480px] rounded-sm border border-line bg-surface text-ink shadow-[0_20px_48px_-12px_rgba(17,17,16,0.28)]"
           >
             {isLoadingMenu ? (
               <div className="grid grid-cols-2 gap-6 p-5" aria-busy="true">
                 <div className="space-y-2.5">
-                  <div className="h-3 w-20 animate-pulse rounded-sm bg-surface" />
-                  <div className="h-4 w-32 animate-pulse rounded-sm bg-surface" />
-                  <div className="h-4 w-28 animate-pulse rounded-sm bg-surface" />
+                  <div className="h-3 w-20 animate-pulse rounded-sm bg-stone" />
+                  <div className="h-4 w-32 animate-pulse rounded-sm bg-stone" />
+                  <div className="h-4 w-28 animate-pulse rounded-sm bg-stone" />
                 </div>
                 <div className="space-y-2.5">
-                  <div className="h-3 w-24 animate-pulse rounded-sm bg-surface" />
-                  <div className="h-4 w-36 animate-pulse rounded-sm bg-surface" />
-                  <div className="h-4 w-32 animate-pulse rounded-sm bg-surface" />
+                  <div className="h-3 w-24 animate-pulse rounded-sm bg-stone" />
+                  <div className="h-4 w-36 animate-pulse rounded-sm bg-stone" />
+                  <div className="h-4 w-32 animate-pulse rounded-sm bg-stone" />
                 </div>
               </div>
             ) : (
@@ -157,7 +165,7 @@ export function CategoryMenu() {
                 <div className="grid grid-cols-2 divide-x divide-line">
                   {/* Kolom Kiri: Kategori Pakaian */}
                   <div className="py-3">
-                    <p className="px-4 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+                    <p className="px-4 pb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
                       {t('nav.categoriesHeading')}
                     </p>
                     <ul className="space-y-0.5">
@@ -171,12 +179,12 @@ export function CategoryMenu() {
                               onFocus={() => setHoveredCategoryId(category.id)}
                               onClick={() => setOpen(false)}
                               onMouseUp={(event) => event.currentTarget.blur()}
-                              className={`flex min-h-[38px] items-center justify-between gap-2 px-4 py-1.5 text-sm text-ink outline-none transition-colors hover:bg-surface focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900 ${
-                                isHovered ? 'bg-surface' : ''
+                              className={`flex min-h-[38px] items-center justify-between gap-2 px-4 py-1.5 text-sm text-ink outline-none transition-colors duration-[180ms] hover:bg-parchment focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink ${
+                                isHovered ? 'bg-parchment font-semibold' : ''
                               }`}
                             >
                               <span className="truncate font-medium">{category.name}</span>
-                              <span className="font-mono text-[11px] text-muted tabular-nums">
+                              <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                                 {category.activeModelCount}
                               </span>
                             </Link>
@@ -188,7 +196,7 @@ export function CategoryMenu() {
 
                   {/* Kolom Kanan: Koleksi / Series */}
                   <div className="py-3">
-                    <p className="px-4 pb-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+                    <p className="px-4 pb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
                       {hoveredCategory
                         ? t('nav.collectionsForCategory', { category: hoveredCategory.name })
                         : t('nav.collectionsHeading')}
@@ -205,22 +213,22 @@ export function CategoryMenu() {
                               to={targetUrl}
                               onClick={() => setOpen(false)}
                               onMouseUp={(event) => event.currentTarget.blur()}
-                              className="flex min-h-[38px] items-center justify-between gap-2 px-4 py-1.5 text-sm text-ink outline-none transition-colors hover:bg-surface focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900"
+                              className="flex min-h-[38px] items-center justify-between gap-2 px-4 py-1.5 text-sm text-ink outline-none transition-colors duration-[180ms] hover:bg-parchment focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
                             >
                               <span
                                 className={`truncate font-medium ${
-                                  isSoldOut ? 'text-muted' : 'text-ink'
+                                  isSoldOut ? 'text-ink-muted' : 'text-ink'
                                 }`}
                               >
                                 {collection.name}
                               </span>
                               <span className="flex shrink-0 items-center gap-2">
                                 {isSoldOut ? (
-                                  <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
+                                  <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink-muted">
                                     {t('nav.soldOut')}
                                   </span>
                                 ) : null}
-                                <span className="font-mono text-[11px] text-muted tabular-nums">
+                                <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                                   {collection.activeModelCount}
                                 </span>
                               </span>
@@ -237,10 +245,15 @@ export function CategoryMenu() {
                     to="/katalog"
                     onClick={() => setOpen(false)}
                     onMouseUp={(event) => event.currentTarget.blur()}
-                    className="flex min-h-touch items-center justify-between px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-ink outline-none transition-colors hover:bg-surface focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900"
+                    className="group flex min-h-touch items-center justify-between px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-ink outline-none transition-colors duration-[180ms] hover:bg-parchment hover:text-crimson focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
                   >
                     <span>{t('nav.allCollections')}</span>
-                    <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
+                    <ArrowRight
+                      size={14}
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                      className="transition-transform duration-[180ms] group-hover:translate-x-1"
+                    />
                   </Link>
                 </div>
               </div>

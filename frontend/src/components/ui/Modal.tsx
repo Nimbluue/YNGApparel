@@ -62,14 +62,14 @@ export function Modal({
       aria-describedby={description ? 'modal-desc' : undefined}
     >
       <div
-        className="absolute inset-0 bg-ink/50 backdrop-blur-[1px]"
+        className="absolute inset-0 bg-obsidian/60 backdrop-blur-[2px]"
         onClick={onClose}
         aria-hidden="true"
       />
 
       <div
         ref={dialogRef}
-        className={`relative w-full rounded-t-sm border border-line bg-white shadow-lg sm:rounded-sm ${SIZE_CLASSES[size]} max-h-[90vh] overflow-y-auto`}
+        className={`relative w-full rounded-t-sm border border-line bg-surface shadow-2xl sm:rounded-sm ${SIZE_CLASSES[size]} max-h-[90vh] overflow-y-auto`}
       >
         {(title || description) && (
           <div className="flex items-start justify-between border-b border-line p-5">
@@ -89,7 +89,7 @@ export function Modal({
               type="button"
               onClick={onClose}
               aria-label="Tutup dialog"
-              className="ml-4 inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-sm border border-line text-muted transition-colors hover:border-ink hover:bg-surface hover:text-ink"
+              className="ml-4 inline-flex min-h-touch min-w-touch shrink-0 items-center justify-center rounded-sm border border-line text-muted transition-colors duration-[180ms] hover:border-ink hover:bg-parchment hover:text-ink active:scale-[0.985]"
             >
               ✕
             </button>
@@ -98,7 +98,7 @@ export function Modal({
 
         <div className="p-5">{children}</div>
 
-        {footer && <div className="border-t border-line bg-surface p-5">{footer}</div>}
+        {footer && <div className="border-t border-line bg-parchment p-5">{footer}</div>}
       </div>
     </div>
   );

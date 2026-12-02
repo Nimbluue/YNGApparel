@@ -80,25 +80,27 @@ export function PriceSummary({
 
   const summaryBody = (
     <div className="space-y-5">
-      <div className="border-b border-line pb-4">
-        <p className="eyebrow">{pick('Ringkasan Harga', 'Price Summary')}</p>
-        <h2 className="mt-1 font-display text-lg font-semibold text-ink">
+      <div className="border-b border-white/10 pb-4">
+        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-400">
+          {pick('Ringkasan Harga', 'Price Summary')}
+        </p>
+        <h2 className="mt-1 font-display text-lg font-semibold text-[#F5F3EF]">
           {modelName ?? pick('Belum pilih model', 'No model selected')}
         </h2>
       </div>
 
       <dl className="space-y-2.5 text-sm">
         <div className="flex items-start justify-between gap-3">
-          <dt className="text-muted">{pick('Bahan', 'Fabric')}</dt>
-          <dd className="text-right font-medium text-ink">{fabricName ?? '—'}</dd>
+          <dt className="text-neutral-400">{pick('Bahan', 'Fabric')}</dt>
+          <dd className="text-right font-medium text-[#F5F3EF]">{fabricName ?? '—'}</dd>
         </div>
         <div className="flex items-start justify-between gap-3">
-          <dt className="text-muted">{pick('Warna', 'Color')}</dt>
-          <dd className="text-right font-medium text-ink">{colorSummary ?? '—'}</dd>
+          <dt className="text-neutral-400">{pick('Warna', 'Color')}</dt>
+          <dd className="text-right font-medium text-[#F5F3EF]">{colorSummary ?? '—'}</dd>
         </div>
         <div className="flex items-start justify-between gap-3">
-          <dt className="text-muted">{pick('Desain Sablon', 'Print Design')}</dt>
-          <dd className="text-right font-medium text-ink">
+          <dt className="text-neutral-400">{pick('Desain Sablon', 'Print Design')}</dt>
+          <dd className="text-right font-medium text-[#F5F3EF]">
             {printSpotsCount > 0 ? (
               <>
                 <span className="tabular-price">{printSpotsCount}</span> {pick('desain', 'prints')}
@@ -110,45 +112,47 @@ export function PriceSummary({
         </div>
       </dl>
 
-      <div className="space-y-2 rounded-sm border border-line bg-[#FAFAFA] p-4 text-xs">
+      <div className="space-y-2 rounded-sm border border-white/10 bg-obsidian-elevated p-4 text-xs">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-muted">{pick('Harga dasar model', 'Model base price')}</span>
-          <span className="tabular-price font-medium text-ink">{formatRupiah(basePrice)}</span>
+          <span className="text-neutral-400">{pick('Harga dasar model', 'Model base price')}</span>
+          <span className="tabular-price font-medium text-[#F5F3EF]">
+            {formatRupiah(basePrice)}
+          </span>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-muted">{pick('Tambahan bahan', 'Fabric surcharge')}</span>
-          <span className="tabular-price font-medium text-ink">
+          <span className="text-neutral-400">{pick('Tambahan bahan', 'Fabric surcharge')}</span>
+          <span className="tabular-price font-medium text-[#F5F3EF]">
             {formatRupiah(fabricAdditionalPrice)}
           </span>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-muted">{pick('Total sablon / pcs', 'Print total / pc')}</span>
-          <span className="tabular-price font-medium text-ink">
+          <span className="text-neutral-400">{pick('Total sablon / pcs', 'Print total / pc')}</span>
+          <span className="tabular-price font-medium text-[#F5F3EF]">
             {formatRupiah(printSpotsTotal)}
           </span>
         </div>
 
         {sizeRows.length > 0 ? (
-          <div className="mt-2 space-y-1.5 border-t border-line pt-2.5">
+          <div className="mt-2 space-y-1.5 border-t border-white/10 pt-2.5">
             {sizeRows.map((row) => (
               <div key={row.sizeId} className="flex items-center justify-between gap-2">
-                <span className="text-ink">
+                <span className="text-neutral-200">
                   <span className="font-mono">{row.sizeCode}</span> ×{' '}
                   <span className="tabular-price">{row.qty}</span> pcs{' '}
                   {row.extraCharge > 0 ? (
-                    <span className="text-muted">
+                    <span className="text-neutral-400">
                       (<span className="tabular-price">+{formatRupiah(row.extraCharge)}</span>)
                     </span>
                   ) : null}
                 </span>
-                <span className="tabular-price font-semibold text-ink">
+                <span className="tabular-price font-semibold text-[#F5F3EF]">
                   {formatRupiah(row.lineTotal)}
                 </span>
               </div>
             ))}
           </div>
         ) : (
-          <p className="border-t border-line pt-2.5 text-muted">
+          <p className="border-t border-white/10 pt-2.5 text-neutral-400">
             {pick(
               'Isi jumlah ukuran untuk melihat rincian per ukuran.',
               'Enter size quantities to view per-size breakdown.'
@@ -160,12 +164,12 @@ export function PriceSummary({
       {/* Dynamic DP Gatekeeper */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold text-ink">
+          <span className="font-display text-xs font-semibold text-[#F5F3EF]">
             {pick('Skema Pembayaran', 'Payment Scheme')}
           </span>
-          <span className="text-xs text-muted">
+          <span className="text-xs text-neutral-400">
             {pick('Min. DP', 'Min. Deposit')}{' '}
-            <span className="tabular-price font-medium text-ink">{activeDpMinQty} pcs</span>
+            <span className="tabular-price font-medium text-white">{activeDpMinQty} pcs</span>
           </span>
         </div>
 
@@ -174,16 +178,16 @@ export function PriceSummary({
             type="button"
             onClick={() => onChangePaymentScheme(PAYMENT_SCHEME.FULL)}
             aria-pressed={effectiveScheme === PAYMENT_SCHEME.FULL}
-            className={`flex min-h-touch flex-col items-start justify-center rounded-sm border px-3 py-2.5 text-left transition-colors ${
+            className={`flex min-h-touch flex-col items-start justify-center rounded-sm border px-3 py-2.5 text-left transition-colors duration-[180ms] ${
               effectiveScheme === PAYMENT_SCHEME.FULL
-                ? 'border-ink bg-ink text-white'
-                : 'border-line bg-white text-ink hover:border-ink'
+                ? 'border-white bg-white text-ink'
+                : 'border-white/15 bg-obsidian-elevated text-neutral-200 hover:border-white/40 hover:text-white'
             }`}
           >
             <span className="text-xs font-semibold">{fullLabel}</span>
             <span
               className={`tabular-price text-[11px] ${
-                effectiveScheme === PAYMENT_SCHEME.FULL ? 'text-neutral-300' : 'text-muted'
+                effectiveScheme === PAYMENT_SCHEME.FULL ? 'text-ink-muted' : 'text-neutral-400'
               }`}
             >
               {formatRupiah(activeSubtotal)}
@@ -195,16 +199,16 @@ export function PriceSummary({
             disabled={!activeDpEligible}
             onClick={() => onChangePaymentScheme(PAYMENT_SCHEME.DP)}
             aria-pressed={effectiveScheme === PAYMENT_SCHEME.DP}
-            className={`flex min-h-touch flex-col items-start justify-center rounded-sm border px-3 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+            className={`flex min-h-touch flex-col items-start justify-center rounded-sm border px-3 py-2.5 text-left transition-colors duration-[180ms] disabled:cursor-not-allowed disabled:opacity-45 ${
               effectiveScheme === PAYMENT_SCHEME.DP
-                ? 'border-ink bg-ink text-white'
-                : 'border-line bg-white text-ink hover:border-ink'
+                ? 'border-white bg-white text-ink'
+                : 'border-white/15 bg-obsidian-elevated text-neutral-200 hover:border-white/40 hover:text-white'
             }`}
           >
             <span className="text-xs font-semibold">{dpLabel}</span>
             <span
               className={`tabular-price text-[11px] ${
-                effectiveScheme === PAYMENT_SCHEME.DP ? 'text-neutral-300' : 'text-muted'
+                effectiveScheme === PAYMENT_SCHEME.DP ? 'text-ink-muted' : 'text-neutral-400'
               }`}
             >
               {formatRupiah(activeDpAmount)}
@@ -213,48 +217,55 @@ export function PriceSummary({
         </div>
 
         {!activeDpEligible ? (
-          <p className="rounded-sm border border-line bg-[#FAFAFA] px-3 py-2 text-xs text-muted">
+          <p className="rounded-sm border border-white/10 bg-obsidian-elevated px-3 py-2 text-xs text-neutral-300">
             {pick(
               <>
                 Skema {dpLabel} terkunci. Tambah{' '}
-                <strong className="tabular-price text-ink">{missingForDp} pcs</strong> lagi (total
+                <strong className="tabular-price text-white">{missingForDp} pcs</strong> lagi (total
                 minimal <span className="tabular-price">{activeDpMinQty} pcs</span>) untuk membuka
                 opsi DP.
               </>,
               <>
                 {dpLabel} is locked. Add{' '}
-                <strong className="tabular-price text-ink">{missingForDp} more pcs</strong> (minimum{' '}
-                <span className="tabular-price">{activeDpMinQty} pcs</span>) to unlock deposit.
+                <strong className="tabular-price text-white">{missingForDp} more pcs</strong>{' '}
+                (minimum <span className="tabular-price">{activeDpMinQty} pcs</span>) to unlock
+                deposit.
               </>
             )}
           </p>
         ) : effectiveScheme === PAYMENT_SCHEME.DP ? (
-          <p className="rounded-sm border border-line bg-[#FAFAFA] px-3 py-2 text-xs text-ink">
+          <p className="rounded-sm border border-white/10 bg-obsidian-elevated px-3 py-2 text-xs text-neutral-200">
             {pick(
               <>
-                Bayar awal <strong className="tabular-price">{formatRupiah(activeDpAmount)}</strong>
+                Bayar awal{' '}
+                <strong className="tabular-price text-white">{formatRupiah(activeDpAmount)}</strong>
                 , sisa pelunasan{' '}
-                <strong className="tabular-price">{formatRupiah(activeSettlementAmount)}</strong> (+
-                ongkir bila kirim) setelah QC.
+                <strong className="tabular-price text-white">
+                  {formatRupiah(activeSettlementAmount)}
+                </strong>{' '}
+                (+ ongkir bila kirim) setelah QC.
               </>,
               <>
                 Initial payment{' '}
-                <strong className="tabular-price">{formatRupiah(activeDpAmount)}</strong>, balance{' '}
-                <strong className="tabular-price">{formatRupiah(activeSettlementAmount)}</strong> (+
-                shipping if delivered) after QC.
+                <strong className="tabular-price text-white">{formatRupiah(activeDpAmount)}</strong>
+                , balance{' '}
+                <strong className="tabular-price text-white">
+                  {formatRupiah(activeSettlementAmount)}
+                </strong>{' '}
+                (+ shipping if delivered) after QC.
               </>
             )}
           </p>
         ) : (
-          <p className="text-xs text-muted">
+          <p className="text-xs text-neutral-400">
             {pick(
               <>
                 Opsi {dpLabel} sudah terbuka untuk jumlah{' '}
-                <span className="tabular-price font-medium text-ink">{activeTotalQty} pcs</span>.
+                <span className="tabular-price font-medium text-white">{activeTotalQty} pcs</span>.
               </>,
               <>
                 {dpLabel} option is unlocked for{' '}
-                <span className="tabular-price font-medium text-ink">{activeTotalQty} pcs</span>.
+                <span className="tabular-price font-medium text-white">{activeTotalQty} pcs</span>.
               </>
             )}
           </p>
@@ -264,12 +275,12 @@ export function PriceSummary({
       {quoteError ? (
         <p
           role="alert"
-          className="rounded-sm border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-status-err"
+          className="rounded-sm border border-crimson/50 bg-crimson/20 px-3.5 py-2.5 text-xs text-[#FCA5A5]"
         >
           {quoteError}
         </p>
       ) : !isReadyForServerQuote ? (
-        <p className="rounded-sm border border-line bg-[#FAFAFA] px-3.5 py-2.5 text-xs text-muted">
+        <p className="rounded-sm border border-white/10 bg-obsidian-elevated px-3.5 py-2.5 text-xs text-neutral-300">
           {pick(
             'Lengkapi bahan, warna, ukuran, dan desain untuk melihat total akhir.',
             'Complete fabric, color, sizes, and print options to see final total.'
@@ -277,14 +288,14 @@ export function PriceSummary({
         </p>
       ) : null}
 
-      <div className="space-y-1.5 border-t border-line pt-4">
+      <div className="space-y-2 border-t border-white/10 pt-4">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-sm text-muted">
+          <span className="text-sm text-neutral-300">
             {pick('Total', 'Total')} (
-            <span className="tabular-price text-ink">{activeTotalQty} pcs</span>)
+            <span className="tabular-price text-white">{activeTotalQty} pcs</span>)
           </span>
           <span
-            className={`tabular-price text-xl font-bold text-ink transition-opacity ${
+            className={`tabular-price text-2xl font-bold tracking-tight text-white transition-opacity sm:text-[26px] ${
               isQuotePending ? 'opacity-65' : ''
             }`}
           >
@@ -292,15 +303,15 @@ export function PriceSummary({
           </span>
         </div>
         <div className="flex items-baseline justify-between gap-2 text-xs">
-          <span className="text-muted">
+          <span className="text-neutral-400">
             {pick('Tagihan awal', 'Initial bill')} ({effectiveScheme === 'DP' ? dpLabel : fullLabel}
             )
           </span>
-          <span className="tabular-price font-semibold text-ink">
+          <span className="tabular-price font-semibold text-[#F5F3EF]">
             {formatRupiah(initialPayAmount)}
           </span>
         </div>
-        <p className="text-[11px] text-muted">
+        <p className="text-[11px] text-neutral-400">
           {pick(
             'Belum termasuk ongkos kirim (diinput setelah QC) · Estimasi:',
             'Shipping fee excluded (added after QC) · Lead time:'
@@ -314,7 +325,7 @@ export function PriceSummary({
           type="button"
           onClick={onAddToCart}
           disabled={isSubmittingCart}
-          className="btn-primary w-full"
+          className="btn-crimson w-full"
         >
           {isSubmittingCart
             ? pick('Menyimpan...', 'Saving...')
@@ -324,7 +335,11 @@ export function PriceSummary({
                 : pick('Tambah ke Keranjang', 'Add to Cart')))}
         </button>
 
-        <button type="button" onClick={onAskWhatsApp} className="btn-secondary w-full">
+        <button
+          type="button"
+          onClick={onAskWhatsApp}
+          className="inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-white/25 bg-transparent px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-white transition-all duration-[180ms] hover:border-white/50 hover:bg-white/10 active:scale-[0.985]"
+        >
           {pick('Tanya via WhatsApp', 'Ask via WhatsApp')}
         </button>
       </div>
@@ -339,14 +354,14 @@ export function PriceSummary({
             'Ringkasan harga dan skema pembayaran',
             'Price summary and payment scheme'
           )}
-          className="rounded-sm border border-line bg-[#FAFAFA] p-5 sm:p-6"
+          className="rounded-sm border border-white/10 bg-ink p-5 text-white sm:p-6"
         >
           {summaryBody}
         </section>
       ) : (
         /* Desktop sticky sidebar */
         <aside className="hidden lg:block">
-          <div className="sticky top-24 rounded-sm border border-line bg-white p-6 shadow-sm">
+          <div className="sticky top-24 rounded-sm border border-white/10 bg-ink p-6 text-white">
             {summaryBody}
           </div>
         </aside>
@@ -355,17 +370,17 @@ export function PriceSummary({
       {/* Mobile expandable bottom drawer */}
       {mobileExpanded ? (
         <div
-          className="fixed inset-0 z-40 flex items-end bg-ink/40 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-40 flex items-end bg-obsidian/60 backdrop-blur-[2px] lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label={pick('Rincian harga Custom Lab', 'Custom Lab price breakdown')}
         >
-          <div className="max-h-[85vh] w-full overflow-y-auto rounded-t-sm border-t border-line bg-white p-5 pb-28">
+          <div className="max-h-[85vh] w-full overflow-y-auto rounded-t-sm border-t border-white/10 bg-ink p-5 pb-28 text-white">
             <div className="mb-3 flex justify-end">
               <button
                 type="button"
                 onClick={() => setMobileExpanded(false)}
-                className="inline-flex min-h-touch items-center rounded-sm border border-line px-4 text-xs font-semibold text-ink"
+                className="inline-flex min-h-touch items-center rounded-sm border border-white/25 px-4 text-xs font-semibold text-white transition-colors duration-[180ms] hover:bg-white/10"
               >
                 {pick('Tutup Rincian', 'Close Breakdown')}
               </button>
@@ -376,14 +391,14 @@ export function PriceSummary({
       ) : null}
 
       {/* Mobile bottom sticky bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white/95 px-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink/95 px-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 text-white backdrop-blur-md lg:hidden">
         <div className="mx-auto flex max-w-xl items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <p className="tabular-price truncate text-sm font-bold text-ink">
+            <p className="tabular-price truncate text-sm font-bold text-white">
               {formatRupiah(activeSubtotal)}
             </p>
-            <p className="truncate text-xs text-muted">
-              <span className="tabular-price font-medium text-ink">{activeTotalQty} pcs</span> ·{' '}
+            <p className="truncate text-xs text-neutral-400">
+              <span className="tabular-price font-medium text-white">{activeTotalQty} pcs</span> ·{' '}
               {activeDpEligible ? (
                 pick(`${dpLabel} tersedia`, `${dpLabel} unlocked`)
               ) : (
@@ -399,7 +414,7 @@ export function PriceSummary({
             <button
               type="button"
               onClick={() => setMobileExpanded((prev) => !prev)}
-              className="inline-flex min-h-touch items-center rounded-sm border border-line-strong bg-white px-3.5 text-xs font-semibold text-ink"
+              className="inline-flex min-h-touch items-center rounded-sm border border-white/25 bg-transparent px-3.5 text-xs font-semibold text-white transition-colors duration-[180ms] hover:bg-white/10"
             >
               {mobileExpanded ? pick('Tutup', 'Close') : pick('Rincian', 'Details')}
             </button>
@@ -407,7 +422,7 @@ export function PriceSummary({
               type="button"
               onClick={onAddToCart}
               disabled={isSubmittingCart}
-              className="inline-flex min-h-touch items-center rounded-sm bg-ink px-4 text-xs font-semibold text-white disabled:opacity-45"
+              className="inline-flex min-h-touch items-center rounded-sm bg-crimson px-4 text-xs font-semibold text-white transition-all duration-[180ms] hover:bg-crimson-hover active:scale-[0.985] disabled:opacity-45"
             >
               {isSubmittingCart
                 ? pick('Menyimpan...', 'Saving...')

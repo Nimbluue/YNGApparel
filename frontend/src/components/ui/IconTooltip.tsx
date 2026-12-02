@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useState, type MouseEventHandler, type ReactNode, type Ref } from 'react';
 import { Link } from 'react-router-dom';
+import { PANEL_TRANSITION } from '../../utils/motion';
 
 const MotionLink = motion.create(Link);
 
@@ -12,12 +13,13 @@ export interface IconTooltipProps {
   href?: string;
   state?: unknown;
   badge?: number;
+  badgeVariant?: 'default' | 'crimson';
   ariaExpanded?: boolean;
   ariaControls?: string;
   ariaHaspopup?: boolean | 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog';
   buttonRef?: Ref<HTMLButtonElement>;
   className?: string;
-  tone?: 'light' | 'dark';
+  tone?: 'light' | 'dark' | 'headerDark';
   tooltipPosition?: 'bottom' | 'top' | 'left';
   tooltipAlign?: 'center' | 'right';
   compact?: boolean;
@@ -27,7 +29,7 @@ export interface IconTooltipProps {
 }
 
 /**
- * Pembungkus tombol/tautan ikon dengan tactile hover/tap dan tooltip ringkas.
+ * Pembungkus tombol/tautan ikon dengan tactile hover/tap presisi dan tooltip ringkas.
  */
 export function IconTooltip({
   label,
@@ -37,6 +39,7 @@ export function IconTooltip({
   href,
   state,
   badge,
+  badgeVariant = 'default',
   ariaExpanded,
   ariaControls,
   ariaHaspopup,
@@ -59,18 +62,26 @@ export function IconTooltip({
   const hasCustomHoverBg = /\bhover:bg-/.test(className);
 
   const toneClasses =
-    tone === 'dark'
-      ? 'border border-white/15 bg-[#0B0B0B] text-white shadow-lg hover:bg-neutral-800 focus-visible:ring-white'
-      : [
-          hasCustomText ? '' : 'text-ink',
-          hasCustomHoverBg ? '' : 'hover:bg-surface',
-          'focus-visible:ring-neutral-900',
+    tone === 'headerDark'
+      ? [
+          hasCustomText ? '' : 'text-neutral-300 hover:text-white',
+          hasCustomHoverBg ? '' : 'hover:bg-white/10',
+          'focus-visible:ring-white',
         ]
           .filter(Boolean)
-          .join(' ');
+          .join(' ')
+      : tone === 'dark'
+        ? 'border border-white/15 bg-obsidian text-white shadow-lg hover:bg-obsidian-elevated focus-visible:ring-white'
+        : [
+            hasCustomText ? '' : 'text-ink',
+            hasCustomHoverBg ? '' : 'hover:bg-parchment',
+            'focus-visible:ring-ink',
+          ]
+            .filter(Boolean)
+            .join(' ');
 
   const triggerClasses = [
-    'relative inline-flex items-center justify-center rounded-sm transition-colors duration-150 focus:outline-none focus-visible:outline-none focus-visible:ring-1',
+    'relative inline-flex items-center justify-center rounded-sm transition-colors duration-[180ms] focus:outline-none focus-visible:outline-none focus-visible:ring-1',
     compact ? '' : 'min-h-touch min-w-touch',
     disabled ? 'cursor-not-allowed opacity-40' : '',
     toneClasses,
@@ -78,6 +89,15 @@ export function IconTooltip({
   ]
     .filter(Boolean)
     .join(' ');
+
+  const badgeToneClasses =
+    badgeVariant === 'crimson'
+      ? tone === 'headerDark' || tone === 'dark'
+        ? 'bg-crimson text-white ring-2 ring-obsidian'
+        : 'bg-crimson text-white ring-2 ring-surface'
+      : tone === 'headerDark'
+        ? 'bg-white text-obsidian ring-2 ring-obsidian'
+        : 'bg-ink text-white ring-2 ring-surface';
 
   const tooltipPositionClass =
     tooltipPosition === 'left'
@@ -107,7 +127,7 @@ export function IconTooltip({
       {hasBadge ? (
         <span
           aria-hidden="true"
-          className="absolute right-0.5 top-0.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-sm bg-ink px-1 font-mono text-[10px] font-semibold leading-none text-white tabular-nums ring-2 ring-white"
+          className={`absolute right-0.5 top-0.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-sm px-1 font-mono text-[10px] font-semibold leading-none tabular-nums ${badgeToneClasses}`}
         >
           {badge > 99 ? '99+' : badge}
         </span>
@@ -124,8 +144,8 @@ export function IconTooltip({
           rel="noopener noreferrer"
           onClick={onClick}
           aria-label={accessibleLabel}
-          whileHover={{ scale: 1.06 }}
-          whileTap={{ scale: 0.94 }}
+          whileTap={{ scale: 0.96 }}
+          transition={PANEL_TRANSITION}
           className={triggerClasses}
         >
           {inner}
@@ -136,8 +156,8 @@ export function IconTooltip({
           state={state}
           onClick={onClick}
           aria-label={accessibleLabel}
-          whileHover={{ scale: 1.06 }}
-          whileTap={{ scale: 0.94 }}
+          whileTap={{ scale: 0.96 }}
+          transition={PANEL_TRANSITION}
           className={triggerClasses}
         >
           {inner}
@@ -160,8 +180,8 @@ export function IconTooltip({
           aria-expanded={ariaExpanded}
           aria-controls={ariaControls}
           aria-haspopup={ariaHaspopup}
-          whileHover={disabled ? undefined : { scale: 1.06 }}
-          whileTap={disabled ? undefined : { scale: 0.94 }}
+          whileTap={disabled ? undefined : { scale: 0.96 }}
+          transition={PANEL_TRANSITION}
           className={triggerClasses}
         >
           {inner}
@@ -176,8 +196,8 @@ export function IconTooltip({
               initial={{ opacity: 0, y: tooltipPosition === 'left' ? 0 : 4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: tooltipPosition === 'left' ? 0 : 4 }}
-              transition={{ duration: 0.15 }}
-              className={`block rounded-sm bg-ink px-2 py-1 text-[11px] font-medium tracking-[0.04em] text-white shadow-md ${
+              transition={PANEL_TRANSITION}
+              className={`block rounded-sm border border-white/10 bg-obsidian px-2 py-1 text-[11px] font-medium tracking-[0.04em] text-white shadow-md ${
                 isMultilineTooltip
                   ? 'w-max max-w-[240px] whitespace-normal text-center leading-snug'
                   : 'whitespace-nowrap'

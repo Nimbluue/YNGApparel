@@ -1,21 +1,23 @@
-@import '@fontsource-variable/archivo/wdth.css';
-@import '@fontsource/instrument-serif/latin-400.css';
-@import '@fontsource/instrument-serif/latin-400-italic.css';
-@import '@fontsource/ibm-plex-mono/latin-400.css';
-@import '@fontsource/ibm-plex-mono/latin-500.css';
-@import '@fontsource/ibm-plex-mono/latin-600.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
   color-scheme: light;
-  --yng-ink: #111111;
-  --yng-bg: #ffffff;
-  --yng-surface: #f5f5f5;
-  --yng-muted: #666666;
-  --yng-line: #e5e5e5;
-  --yng-line-strong: #d4d4d4;
+  --yng-obsidian: #111110;
+  --yng-obsidian-elevated: #1b1a18;
+  --yng-ink: #141413;
+  --yng-ink-muted: #5c5852;
+  --yng-parchment: #f3f0ea;
+  --yng-surface: #ffffff;
+  --yng-stone: #e6e2d9;
+  --yng-line: #ddd8ce;
+  --yng-line-strong: #c7c0b3;
+  --yng-crimson: #991b26;
+  --yng-crimson-hover: #7f151e;
+  --yng-crimson-soft: #fbf2f3;
+  --yng-bg: var(--yng-parchment);
+  --yng-muted: var(--yng-ink-muted);
   --yng-ok: #15803d;
   --yng-warn: #b45309;
   --yng-error: #b91c1c;
@@ -25,9 +27,9 @@
   html {
     min-width: 320px;
     overflow-x: clip;
-    background-color: var(--yng-bg);
+    background-color: var(--yng-parchment);
     color: var(--yng-ink);
-    font-family: 'Archivo Variable', system-ui, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
     font-size: 16px;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -38,7 +40,7 @@
     min-height: 100vh;
     margin: 0;
     overflow-x: clip;
-    background-color: var(--yng-bg);
+    background-color: var(--yng-parchment);
     color: var(--yng-ink);
   }
 
@@ -50,8 +52,8 @@
   }
 
   ::selection {
-    background: var(--yng-ink);
-    color: var(--yng-bg);
+    background: var(--yng-obsidian);
+    color: var(--yng-parchment);
   }
 
   button:focus:not(:focus-visible),
@@ -110,14 +112,14 @@
   h2,
   h3,
   h4 {
-    font-family: 'Archivo Variable', system-ui, sans-serif;
-    letter-spacing: -0.015em;
-    line-height: 1.22;
+    font-family: 'Space Grotesk', system-ui, sans-serif;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
   }
 
   h1 {
-    letter-spacing: -0.02em;
-    line-height: 1.14;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
   }
 
   input:-webkit-autofill,
@@ -129,33 +131,37 @@
   select:-webkit-autofill,
   select:-webkit-autofill:hover,
   select:-webkit-autofill:focus {
-    -webkit-text-fill-color: #111111;
-    caret-color: #111111;
-    -webkit-box-shadow: 0 0 0 1000px #fafafa inset;
-    box-shadow: 0 0 0 1000px #fafafa inset;
+    -webkit-text-fill-color: #141413;
+    caret-color: #141413;
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+    box-shadow: 0 0 0 1000px #ffffff inset;
     transition: background-color 5000s ease-in-out 0s;
   }
 }
 
 @layer components {
   .btn-primary {
-    @apply inline-flex min-h-touch items-center justify-center rounded-sm border border-ink bg-ink px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-touch items-center justify-center rounded-sm border border-ink bg-ink px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-white transition-all duration-[180ms] hover:bg-obsidian-elevated active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-crimson {
+    @apply inline-flex min-h-touch items-center justify-center rounded-sm border border-crimson bg-crimson px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-white transition-all duration-[180ms] hover:border-crimson-hover hover:bg-crimson-hover active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .btn-secondary {
-    @apply inline-flex min-h-touch items-center justify-center rounded-sm border border-line-strong bg-white px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:border-ink hover:bg-[#FAFAFA] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-touch items-center justify-center rounded-sm border border-line-strong bg-surface px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-ink transition-all duration-[180ms] hover:border-ink hover:bg-parchment active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .input-sharp {
-    @apply min-h-touch w-full rounded-sm border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-ink transition-colors placeholder:text-neutral-400 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink disabled:bg-surface disabled:text-muted;
+    @apply min-h-touch w-full rounded-sm border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink transition-colors placeholder:text-ink-muted/70 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink disabled:bg-parchment disabled:text-ink-muted;
   }
 
   .card-sharp {
-    @apply rounded-sm border border-line bg-white;
+    @apply rounded-sm border border-line bg-surface;
   }
 
   .card-soft {
-    @apply rounded-sm border border-line bg-[#FAFAFA];
+    @apply rounded-sm border border-line bg-parchment;
   }
 
   .tabular-price {
@@ -163,21 +169,15 @@
   }
 
   .eyebrow {
-    @apply font-sans text-xs font-medium tracking-[0.02em] text-muted;
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-muted;
   }
 
   .care-label {
-    @apply rounded-sm bg-ink px-5 py-4 text-white;
+    @apply rounded-sm bg-obsidian px-5 py-4 text-white;
   }
 }
 
 @layer utilities {
-  .font-editorial {
-    font-family: 'Instrument Serif', Georgia, serif;
-    font-weight: 400;
-    letter-spacing: -0.02em;
-  }
-
   .text-balance {
     text-wrap: balance;
   }
