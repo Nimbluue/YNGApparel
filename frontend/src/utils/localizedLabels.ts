@@ -1,6 +1,7 @@
 import {
   DESIGN_STATUS,
   FULFILLMENT_TYPE,
+  PAYMENT_METHOD,
   PAYMENT_SCHEME,
   PAYMENT_STAGE,
   PAYMENT_STATUS,
@@ -15,6 +16,7 @@ import {
   getProductionStatusLabel,
   type DesignStatus,
   type FulfillmentType,
+  type PaymentMethod,
   type PaymentScheme,
   type PaymentStage,
   type PaymentStatus,
@@ -211,4 +213,81 @@ export function formatLocalizedShippingCostLabel(
     return locale === 'en' ? 'Pending QC' : 'Menunggu QC';
   }
   return formatRupiah(0);
+}
+
+/**
+ * Menerjemahkan instruksi pembayaran bawaan ke EN saat locale === 'en' tanpa mengubah instruksi custom.
+ */
+export function localizePaymentInstructions(
+  raw: string | null | undefined,
+  method: PaymentMethod,
+  locale: Locale = 'id'
+): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) {
+    if (locale !== 'en') return null;
+    return method === PAYMENT_METHOD.QRIS
+      ? 'Scan the QRIS code, pay the exact amount, then upload your payment proof.'
+      : 'Transfer the exact amount, then upload your payment proof.';
+  }
+  if (locale !== 'en') return trimmed;
+
+  const lower = trimmed.toLowerCase();
+  if (lower.includes('scan qris') && lower.includes('upload bukti')) {
+    return 'Scan the QRIS code, pay the exact amount, then upload your payment proof.';
+  }
+  if (lower.includes('transfer sesuai nominal') && lower.includes('upload bukti')) {
+    return 'Transfer the exact amount, then upload your payment proof.';
+  }
+  return trimmed;
+}
+
+/**
+ * Memetakan catatan riwayat status standar backend ke Bahasa Inggris ketika locale === 'en'.
+ */
+export function localizeOrderHistoryNote(
+  raw: string | null | undefined,
+  locale: Locale = 'id'
+): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  if (locale !== 'en') return trimmed;
+
+  if (trimmed === 'Pesanan dibuat dari keranjang website.') {
+    return 'Order placed from website cart.';
+  }
+
+  const manualMatch = /^Order manual \((.+?)\) dibuat oleh admin(.*)$/i.exec(trimmed);
+  if (manualMatch) {
+    const source = manualMatch[1];
+    const suffix = manualMatch[2]?.toLowerCase() ?? '';
+    return suffix.includes('pembayaran awal diterima')
+      ? `Manual order (${source}) created by admin with initial payment received.`
+      : `Manual order (${source}) created by admin.`;
+  }
+
+  const instantCancelMatch = /^Dibatalkan langsung oleh pelanggan:\s*(.+)$/i.exec(trimmed);
+  if (instantCancelMatch) {
+    return `Cancelled directly by customer: ${instantCancelMatch[1]}`;
+  }
+
+  const requestCancelMatch = /^Pengajuan pembatalan oleh pelanggan:\s*(.+)$/i.exec(trimmed);
+  if (requestCancelMatch) {
+    return `Cancellation requested by customer: ${requestCancelMatch[1]}`;
+  }
+
+  const rejectedCancelMatch = /^Pengajuan pembatalan ditolak oleh admin:\s*(.+)$/i.exec(trimmed);
+  if (rejectedCancelMatch) {
+    return `Cancellation request rejected by admin: ${rejectedCancelMatch[1]}`;
+  }
+
+  if (/^Pesanan dibatalkan otomatis/i.test(trimmed)) {
+    return 'Order automatically cancelled after payment deadline expired.';
+  }
+
+  if (/^Pesanan selesai otomatis/i.test(trimmed)) {
+    return 'Order automatically completed after delivery.';
+  }
+
+  return trimmed;
 }

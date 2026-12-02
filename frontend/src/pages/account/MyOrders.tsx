@@ -134,12 +134,12 @@ export default function MyOrders() {
             return (
               <article
                 key={order.transactionUuid}
-                className="rounded-sm border border-line bg-white p-5 transition-colors hover:border-line-strong sm:p-6"
+                className="rounded-sm border border-line bg-surface p-5 transition-colors hover:border-line-strong sm:p-6"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-sm border border-line bg-[#FAFAFA] px-2.5 py-1 font-mono text-sm font-semibold text-ink">
+                      <span className="rounded-sm border border-line bg-parchment px-2.5 py-1 font-mono text-sm font-semibold text-ink tabular-nums">
                         {order.orderCode}
                       </span>
                       <ProductionBadge
@@ -208,7 +208,11 @@ export default function MyOrders() {
 
                   <Link
                     to={`/pesanan/${order.transactionUuid}`}
-                    className="btn-primary w-full sm:w-auto"
+                    className={
+                      needsInitialUpload
+                        ? 'btn-crimson w-full sm:w-auto'
+                        : 'btn-primary w-full sm:w-auto'
+                    }
                   >
                     {needsInitialUpload
                       ? pick('Bayar & Unggah Bukti', 'Pay & Upload Proof')

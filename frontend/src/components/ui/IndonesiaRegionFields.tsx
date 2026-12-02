@@ -177,7 +177,7 @@ function RegionCombobox({
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder={searchPlaceholder}
                 aria-label={searchPlaceholder}
-                className="w-full rounded-sm border border-line bg-surface py-1.5 pl-8 pr-2.5 text-xs text-ink placeholder:text-neutral-400 focus:border-ink focus:bg-white focus:outline-none"
+                className="w-full rounded-sm border border-line bg-parchment py-1.5 pl-8 pr-2.5 text-xs text-ink placeholder:text-ink-muted/65 focus:border-ink focus:bg-surface focus:outline-none"
               />
             </div>
           </div>
@@ -202,8 +202,8 @@ function RegionCombobox({
                         onSelect(option);
                         setOpen(false);
                       }}
-                      className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-surface ${
-                        isSelected ? 'bg-surface font-medium text-ink' : 'text-ink'
+                      className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors hover:bg-parchment ${
+                        isSelected ? 'bg-parchment font-medium text-ink' : 'text-ink'
                       }`}
                     >
                       <span className="truncate">{option.name}</span>
@@ -321,7 +321,7 @@ export function IndonesiaRegionFields({
       </div>
 
       {hasRegionApiError ? (
-        <p className="rounded-sm border border-line bg-surface px-3 py-2 text-xs leading-relaxed text-muted">
+        <p className="rounded-sm border border-line bg-parchment px-3 py-2 text-xs leading-relaxed text-ink-muted">
           {t('region.fallbackNotice')}
         </p>
       ) : null}

@@ -18,6 +18,7 @@ import {
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah } from '../../utils/formatRupiah';
 import { resolveModelColorImageUrl } from '../../utils/modelColors';
+import { DRAWER_TRANSITION, PANEL_TRANSITION, STUDIO_EASE } from '../../utils/motion';
 import { EditorialButton } from '../ui/EditorialButton';
 import { IconTooltip } from '../ui/IconTooltip';
 import { useToast } from '../ui/toastContext';
@@ -202,9 +203,9 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={PANEL_TRANSITION}
             onClick={onClose}
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-obsidian/60 backdrop-blur-[2px]"
           />
 
           <motion.aside
@@ -214,19 +215,19 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 380, damping: 38 }}
-            className="fixed inset-y-0 right-0 z-10 flex w-full max-w-[420px] flex-col border-l border-neutral-200 bg-white md:inset-y-3 md:right-3 md:h-[calc(100vh-1.5rem)] md:rounded-sm md:border md:border-neutral-200 md:shadow-2xl"
+            transition={DRAWER_TRANSITION}
+            className="fixed inset-y-0 right-0 z-10 flex w-full max-w-[420px] flex-col border-l border-line bg-surface md:inset-y-3 md:right-3 md:h-[calc(100vh-1.5rem)] md:rounded-sm md:border md:border-line md:shadow-2xl"
           >
             <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-5">
               <div className="flex items-center gap-2.5">
                 <h2 className="font-display text-xs font-bold uppercase tracking-[0.18em] text-ink">
                   {t('cart.title')}
                 </h2>
-                <span className="rounded-sm border border-line bg-surface px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-ink tabular-nums">
+                <span className="rounded-sm border border-line bg-parchment px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-ink tabular-nums">
                   {t('cart.pcsUpper', { count: selectedQty })}
                 </span>
                 {!isGuest && summary ? (
-                  <span className="font-mono text-[11px] text-muted tabular-nums">
+                  <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                     {t('cart.capacity', { count: summary.totalItems, max: summary.maxItems })}
                   </span>
                 ) : null}
@@ -241,7 +242,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                       onClose();
                       navigate('/keranjang');
                     }}
-                    className="h-11 w-11 text-ink hover:bg-surface"
+                    className="h-11 w-11 text-ink hover:bg-parchment"
                   >
                     <Maximize2 size={18} strokeWidth={1.5} aria-hidden="true" />
                   </IconTooltip>
@@ -252,7 +253,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                   type="button"
                   onClick={onClose}
                   aria-label={t('cart.close')}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink transition-colors hover:bg-surface focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink transition-colors duration-[180ms] hover:bg-parchment focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
                 >
                   <X size={20} strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -260,18 +261,18 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
             </div>
 
             {!isGuest && items.length > 0 ? (
-              <div className="flex shrink-0 items-center justify-between border-b border-line bg-white px-5 py-2.5 text-xs">
+              <div className="flex shrink-0 items-center justify-between border-b border-line bg-surface px-5 py-2.5 text-xs">
                 <label className="inline-flex min-h-[32px] cursor-pointer items-center gap-2.5 font-medium text-ink">
                   <input
                     type="checkbox"
                     checked={allAvailableChecked}
                     disabled={availableUuids.length === 0}
                     onChange={handleToggleAll}
-                    className="h-4 w-4 shrink-0 cursor-pointer accent-ink disabled:cursor-not-allowed disabled:opacity-40"
+                    className="h-4 w-4 shrink-0 cursor-pointer accent-crimson disabled:cursor-not-allowed disabled:opacity-40"
                   />
                   <span>{t('cart.selectAll')}</span>
                 </label>
-                <span className="font-mono text-[11px] text-muted tabular-nums">
+                <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                   {t('cart.selectedCount', {
                     selected: selectedUuids.length,
                     total: availableUuids.length,
@@ -281,7 +282,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
             ) : null}
 
             {!isGuest ? (
-              <div className="shrink-0 border-b border-line bg-[#FAFAFA] px-5 py-3">
+              <div className="shrink-0 border-b border-line bg-parchment px-5 py-3">
                 <div className="flex items-center justify-between gap-2 text-[11px]">
                   <span className="font-medium text-ink">
                     {missingForDp > 0
@@ -293,7 +294,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                   </span>
                 </div>
                 <div
-                  className="mt-2 h-1 w-full overflow-hidden bg-neutral-200"
+                  className="mt-2 h-1 w-full overflow-hidden bg-stone"
                   role="progressbar"
                   aria-label={t('cart.dpTargetLabel', { percent: dpPercent })}
                   aria-valuenow={Math.min(selectedQty, dpMinQty)}
@@ -301,10 +302,10 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                   aria-valuemax={dpMinQty}
                 >
                   <motion.div
-                    className="h-full bg-ink"
+                    className={`h-full ${missingForDp === 0 ? 'bg-status-ok' : 'bg-crimson'}`}
                     initial={false}
                     animate={{ width: `${dpProgressPct}%` }}
-                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.3, ease: STUDIO_EASE }}
                   />
                 </div>
               </div>
@@ -315,11 +316,11 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                 <div className="space-y-4" aria-busy="true">
                   {[0, 1, 2].map((idx) => (
                     <div key={idx} className="flex gap-3 border-b border-line pb-4">
-                      <div className="aspect-[3/4] w-20 shrink-0 animate-pulse bg-surface" />
+                      <div className="aspect-[3/4] w-20 shrink-0 animate-pulse bg-stone" />
                       <div className="flex-1 space-y-2 py-1">
-                        <div className="h-4 w-3/4 animate-pulse rounded-sm bg-surface" />
-                        <div className="h-3 w-1/2 animate-pulse rounded-sm bg-surface" />
-                        <div className="h-4 w-1/3 animate-pulse rounded-sm bg-surface" />
+                        <div className="h-4 w-3/4 animate-pulse rounded-sm bg-stone" />
+                        <div className="h-3 w-1/2 animate-pulse rounded-sm bg-stone" />
+                        <div className="h-4 w-1/3 animate-pulse rounded-sm bg-stone" />
                       </div>
                     </div>
                   ))}
@@ -340,7 +341,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
               ) : isGuest || items.length === 0 ? (
                 <div className="space-y-8">
                   <div className="border-b border-line pb-6 pt-2 text-center">
-                    <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center border border-line bg-surface">
+                    <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-sm border border-line bg-parchment">
                       <ShoppingBag
                         size={20}
                         strokeWidth={1.5}
@@ -351,11 +352,16 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                     <h3 className="font-display text-base font-semibold text-ink">
                       {t('cart.emptyTitle')}
                     </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                    <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                       {isGuest ? t('cart.guestBody') : t('cart.emptyBody')}
                     </p>
                     <div className="mt-5 flex flex-col gap-2.5">
-                      <EditorialButton to="/custom-lab" fullWidth onClick={onClose}>
+                      <EditorialButton
+                        to="/custom-lab"
+                        variant="crimson"
+                        fullWidth
+                        onClick={onClose}
+                      >
                         {t('cart.startCustomLab')}
                       </EditorialButton>
                       {isGuest ? (
@@ -374,7 +380,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
 
                   {recommendedModels.length > 0 ? (
                     <div>
-                      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+                      <p className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
                         {t('cart.recommendations')}
                       </p>
                       <div className="grid grid-cols-2 gap-4">
@@ -385,23 +391,23 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                             onClick={onClose}
                             className="group block"
                           >
-                            <div className="aspect-[3/4] w-full overflow-hidden border border-line bg-surface">
+                            <div className="aspect-[3/4] w-full overflow-hidden rounded-sm border border-line bg-stone">
                               {model.imageUrl ? (
                                 <img
                                   src={model.imageUrl}
                                   alt={model.name}
-                                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                                  className="h-full w-full object-cover transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
                                 />
                               ) : (
-                                <div className="flex h-full w-full items-center justify-center font-display text-xl font-bold uppercase tracking-[0.14em] text-muted">
+                                <div className="flex h-full w-full items-center justify-center font-display text-xl font-bold uppercase tracking-[0.14em] text-ink-muted">
                                   {model.name.slice(0, 2)}
                                 </div>
                               )}
                             </div>
-                            <p className="mt-2 truncate text-xs font-medium text-ink group-hover:underline">
+                            <p className="mt-2 truncate text-xs font-medium text-ink transition-colors duration-[180ms] group-hover:text-crimson">
                               {model.name}
                             </p>
-                            <p className="mt-0.5 font-mono text-[11px] text-muted tabular-nums">
+                            <p className="mt-0.5 font-mono text-[11px] text-ink-muted tabular-nums">
                               {t('search.startingFrom', { price: formatRupiah(model.basePrice) })}
                             </p>
                           </Link>
@@ -436,13 +442,13 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                           disabled={!item.isAvailable}
                           onChange={() => toggleItem(item.cartItemUuid)}
                           aria-label={t('cart.selectItemAria', { name: modelName })}
-                          className="mt-1.5 h-4 w-4 shrink-0 cursor-pointer accent-ink disabled:cursor-not-allowed disabled:opacity-40"
+                          className="mt-1.5 h-4 w-4 shrink-0 cursor-pointer accent-crimson disabled:cursor-not-allowed disabled:opacity-40"
                         />
 
                         <Link
                           to={`/custom-lab?edit=${encodeURIComponent(item.cartItemUuid)}`}
                           onClick={onClose}
-                          className="aspect-[3/4] w-[72px] shrink-0 overflow-hidden border border-line bg-surface"
+                          className="aspect-[3/4] w-[72px] shrink-0 overflow-hidden rounded-sm border border-line bg-stone"
                         >
                           {thumbnailUrl ? (
                             <img
@@ -451,7 +457,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                               className="h-full w-full object-cover"
                             />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center font-display text-sm font-bold uppercase tracking-[0.12em] text-muted">
+                            <div className="flex h-full w-full items-center justify-center font-display text-sm font-bold uppercase tracking-[0.12em] text-ink-muted">
                               {modelName.slice(0, 2)}
                             </div>
                           )}
@@ -463,18 +469,18 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                               <Link
                                 to={`/custom-lab?edit=${encodeURIComponent(item.cartItemUuid)}`}
                                 onClick={onClose}
-                                className="block truncate text-sm font-medium text-ink hover:underline"
+                                className="block truncate font-display text-sm font-semibold text-ink hover:text-crimson"
                               >
                                 {modelName}
                               </Link>
 
                               {/* Spec-sheet metadata ala studio */}
-                              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-muted">
+                              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-ink-muted">
                                 {colorName ? (
                                   <span className="inline-flex items-center gap-1.5 text-ink">
                                     <span
                                       aria-hidden="true"
-                                      className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-neutral-300"
+                                      className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-black/15"
                                       style={{ backgroundColor: colorHex }}
                                     />
                                     <span className="truncate">{colorName}</span>
@@ -483,8 +489,8 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                                 {fabricName ? <span>· {fabricName}</span> : null}
                               </div>
 
-                              <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted tabular-nums">
-                                <span className="rounded-sm border border-line bg-[#FAFAFA] px-1.5 py-0.5 text-ink">
+                              <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink-muted tabular-nums">
+                                <span className="rounded-sm border border-line bg-parchment px-1.5 py-0.5 text-ink">
                                   {t('cart.pcsUpper', { count: item.itemQty })}
                                 </span>
                                 <span>
@@ -495,7 +501,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                               </div>
 
                               {!item.isAvailable ? (
-                                <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.08em] text-status-err">
+                                <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.08em] text-crimson">
                                   {t('cart.unavailable')}
                                 </p>
                               ) : null}
@@ -509,7 +515,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                                   deleteMutation.mutate(item.cartItemUuid);
                                 }
                               }}
-                              className="h-9 w-9 min-h-[36px] min-w-[36px] shrink-0 text-muted hover:text-status-err"
+                              className="h-9 w-9 min-h-[36px] min-w-[36px] shrink-0 text-ink-muted hover:text-crimson"
                             >
                               {isDeleting ? (
                                 <Loader2
@@ -536,20 +542,22 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
             </div>
 
             {!isGuest && items.length > 0 && summary ? (
-              <div className="shrink-0 border-t border-line bg-white px-5 py-4">
-                <div className="mb-1 flex items-center justify-between text-xs text-muted">
+              <div className="shrink-0 border-t border-white/10 bg-ink px-5 py-4 text-white">
+                <div className="mb-1 flex items-center justify-between text-xs text-neutral-400">
                   <span>{t('cart.totalQty')}</span>
-                  <span className="font-mono tabular-nums text-ink">
+                  <span className="font-mono tabular-nums text-neutral-200">
                     {t('cart.pcs', { count: selectedQty })}
                   </span>
                 </div>
                 <div className="mb-2 flex items-baseline justify-between">
-                  <span className="text-sm font-medium text-ink">{t('cart.subtotal')}</span>
-                  <span className="font-mono text-base font-semibold text-ink tabular-nums">
+                  <span className="font-display text-sm font-medium text-[#F5F3EF]">
+                    {t('cart.subtotal')}
+                  </span>
+                  <span className="font-mono text-lg font-bold text-white tabular-nums">
                     {formatRupiah(selectedSubtotal)}
                   </span>
                 </div>
-                <p className="mb-4 text-[11px] text-muted">
+                <p className="mb-4 text-[11px] text-neutral-400">
                   {availableUuids.length === 0
                     ? t('cart.noAvailable')
                     : selectedUuids.length === 0
@@ -558,6 +566,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                 </p>
 
                 <EditorialButton
+                  variant="crimson"
                   fullWidth
                   disabled={selectedUuids.length === 0}
                   onClick={handleCheckout}
@@ -569,7 +578,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                   <Link
                     to="/keranjang"
                     onClick={onClose}
-                    className="mt-2.5 inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-line bg-white px-4 text-xs font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:border-ink hover:bg-surface"
+                    className="mt-2.5 inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-white/25 bg-transparent px-4 font-display text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors duration-[180ms] hover:border-white/50 hover:bg-white/10"
                   >
                     {t('cart.viewFull')}
                   </Link>

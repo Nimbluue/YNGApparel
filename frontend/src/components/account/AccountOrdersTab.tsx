@@ -69,7 +69,7 @@ export function AccountOrdersTab() {
 
         <Link
           to="/pesanan"
-          className="inline-flex min-h-touch items-center gap-1.5 rounded-sm border border-line bg-white px-4 text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:border-ink hover:bg-surface"
+          className="inline-flex min-h-touch items-center gap-1.5 rounded-sm border border-line bg-surface px-4 text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:border-ink hover:bg-parchment"
         >
           <span>{t('account.viewAllOrders')}</span>
           <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
@@ -95,7 +95,7 @@ export function AccountOrdersTab() {
             >
               <div className="min-w-0 space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-sm border border-line bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-ink">
+                  <span className="rounded-sm border border-line bg-parchment px-2 py-0.5 font-mono text-xs font-semibold text-ink tabular-nums">
                     {order.orderCode}
                   </span>
                   <ProductionBadge
@@ -138,7 +138,7 @@ export function AccountOrdersTab() {
 
                 <Link
                   to={`/pesanan/${order.transactionUuid}`}
-                  className="inline-flex min-h-touch items-center justify-center rounded-sm border border-ink bg-ink px-4 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-neutral-800"
+                  className="inline-flex min-h-touch items-center justify-center rounded-sm border border-ink bg-ink px-4 text-xs font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-obsidian-elevated"
                 >
                   {t('account.openDetail')}
                 </Link>

@@ -5,6 +5,7 @@ import {
   type CreateOrderRequestDto,
   type FulfillmentType,
   type PaymentScheme,
+  type PublicGarmentModelDto,
   type UserAddressDto,
 } from '@yng/shared';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -22,7 +23,11 @@ import { useCartStore } from '../../lib/store';
 import { listAddresses } from '../../services/accountService';
 import { ApiClientError } from '../../services/api';
 import { cartQueryKeys, getCartItems } from '../../services/cartService';
-import { catalogQueryKeys, getCatalogConfig } from '../../services/catalogService';
+import {
+  catalogQueryKeys,
+  getCatalogConfig,
+  getCatalogModels,
+} from '../../services/catalogService';
 import {
   clearCheckoutSelection,
   createOrder,
@@ -37,6 +42,7 @@ import {
   getLocalizedPaymentSchemeLabel,
   getLocalizedPrintPositionLabel,
 } from '../../utils/localizedLabels';
+import { resolveModelColorImageUrl } from '../../utils/modelColors';
 import { formatWhatsApp, normalizeWhatsApp } from '../../utils/phone';
 import { buildRecentTrackSummary, saveRecentTrack } from '../../utils/recentTracks';
 
@@ -105,6 +111,20 @@ export default function Checkout() {
     queryKey: catalogQueryKeys.config,
     queryFn: getCatalogConfig,
   });
+
+  const modelsQuery = useQuery({
+    queryKey: catalogQueryKeys.models,
+    queryFn: getCatalogModels,
+    retry: false,
+  });
+
+  const modelById = useMemo(() => {
+    const map = new Map<number, PublicGarmentModelDto>();
+    for (const model of modelsQuery.data ?? []) {
+      map.set(model.id, model);
+    }
+    return map;
+  }, [modelsQuery.data]);
 
   const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType>(FULFILLMENT_TYPE.SHIP);
   const [addressMode, setAddressMode] = useState<'saved' | 'new'>('saved');
@@ -551,10 +571,10 @@ export default function Checkout() {
               <button
                 type="button"
                 onClick={() => setFulfillmentType(FULFILLMENT_TYPE.SHIP)}
-                className={`flex min-h-touch w-full flex-col items-start rounded-sm border p-4 text-left transition-colors ${
+                className={`flex min-h-touch w-full flex-col items-start rounded-sm border p-4 text-left transition-colors duration-[180ms] ${
                   fulfillmentType === FULFILLMENT_TYPE.SHIP
                     ? 'border-ink bg-ink text-white'
-                    : 'border-line bg-[#FAFAFA] text-ink hover:border-ink'
+                    : 'border-line bg-parchment text-ink hover:border-ink'
                 }`}
               >
                 <span className="font-display text-sm font-semibold">
@@ -562,7 +582,9 @@ export default function Checkout() {
                 </span>
                 <span
                   className={`mt-1 text-xs ${
-                    fulfillmentType === FULFILLMENT_TYPE.SHIP ? 'text-neutral-300' : 'text-muted'
+                    fulfillmentType === FULFILLMENT_TYPE.SHIP
+                      ? 'text-neutral-300'
+                      : 'text-ink-muted'
                   }`}
                 >
                   {pick(
@@ -575,10 +597,10 @@ export default function Checkout() {
               <button
                 type="button"
                 onClick={() => setFulfillmentType(FULFILLMENT_TYPE.PICKUP)}
-                className={`flex min-h-touch w-full flex-col items-start rounded-sm border p-4 text-left transition-colors ${
+                className={`flex min-h-touch w-full flex-col items-start rounded-sm border p-4 text-left transition-colors duration-[180ms] ${
                   fulfillmentType === FULFILLMENT_TYPE.PICKUP
                     ? 'border-ink bg-ink text-white'
-                    : 'border-line bg-[#FAFAFA] text-ink hover:border-ink'
+                    : 'border-line bg-parchment text-ink hover:border-ink'
                 }`}
               >
                 <span className="font-display text-sm font-semibold">
@@ -586,7 +608,9 @@ export default function Checkout() {
                 </span>
                 <span
                   className={`mt-1 text-xs ${
-                    fulfillmentType === FULFILLMENT_TYPE.PICKUP ? 'text-neutral-300' : 'text-muted'
+                    fulfillmentType === FULFILLMENT_TYPE.PICKUP
+                      ? 'text-neutral-300'
+                      : 'text-ink-muted'
                   }`}
                 >
                   {pick(
@@ -604,10 +628,10 @@ export default function Checkout() {
                     <button
                       type="button"
                       onClick={() => setAddressMode('saved')}
-                      className={`inline-flex min-h-touch items-center rounded-sm border px-4 text-xs font-semibold transition-colors ${
+                      className={`inline-flex min-h-touch items-center rounded-sm border px-4 text-xs font-semibold transition-colors duration-[180ms] ${
                         addressMode === 'saved'
                           ? 'border-ink bg-ink text-white'
-                          : 'border-line bg-white text-ink hover:border-ink'
+                          : 'border-line bg-surface text-ink hover:border-ink'
                       }`}
                     >
                       {pick('Pilih Alamat Tersimpan', 'Saved Addresses')} ({addresses.length})
@@ -615,10 +639,10 @@ export default function Checkout() {
                     <button
                       type="button"
                       onClick={() => setAddressMode('new')}
-                      className={`inline-flex min-h-touch items-center rounded-sm border px-4 text-xs font-semibold transition-colors ${
+                      className={`inline-flex min-h-touch items-center rounded-sm border px-4 text-xs font-semibold transition-colors duration-[180ms] ${
                         addressMode === 'new'
                           ? 'border-ink bg-ink text-white'
-                          : 'border-line bg-white text-ink hover:border-ink'
+                          : 'border-line bg-surface text-ink hover:border-ink'
                       }`}
                     >
                       {pick('+ Pakai Alamat Baru', '+ Use New Address')}
@@ -635,10 +659,10 @@ export default function Checkout() {
                           key={addr.addressUuid}
                           type="button"
                           onClick={() => setSelectedAddressUuid(addr.addressUuid)}
-                          className={`w-full rounded-sm border p-4 text-left transition-colors ${
+                          className={`w-full rounded-sm border p-4 text-left transition-colors duration-[180ms] ${
                             active
-                              ? 'border-ink bg-[#FAFAFA] ring-1 ring-ink'
-                              : 'border-line bg-white hover:border-ink'
+                              ? 'border-ink bg-parchment ring-1 ring-ink'
+                              : 'border-line bg-surface hover:border-ink'
                           }`}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -647,17 +671,17 @@ export default function Checkout() {
                                 {addr.label}
                               </span>
                               {addr.isDefault ? (
-                                <Badge variant="info">{pick('Utama', 'Default')}</Badge>
+                                <Badge variant="ok">{pick('Utama', 'Default')}</Badge>
                               ) : null}
                             </div>
-                            <span className="tabular-price text-xs text-muted">
+                            <span className="tabular-price text-xs text-ink-muted">
                               {formatWhatsApp(addr.recipientWhatsapp)}
                             </span>
                           </div>
                           <p className="mt-1.5 text-sm font-medium text-ink">
                             {addr.recipientName}
                           </p>
-                          <p className="mt-1 text-xs leading-relaxed text-muted">
+                          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
                             {addr.fullAddress}, {addr.districtName}, {addr.cityName},{' '}
                             {addr.provinceName}{' '}
                             <span className="tabular-price">{addr.postalCode}</span>
@@ -781,7 +805,7 @@ export default function Checkout() {
               </div>
             ) : (
               <div className="mt-5 space-y-4">
-                <div className="rounded-sm border border-line bg-[#FAFAFA] p-4 text-xs leading-relaxed text-muted">
+                <div className="rounded-sm border border-line bg-parchment p-4 text-xs leading-relaxed text-ink-muted">
                   <p className="font-semibold text-ink">
                     {pick('Pengambilan Langsung di Studio Batam', 'Direct Pickup at Batam Studio')}
                   </p>
@@ -842,7 +866,7 @@ export default function Checkout() {
           </section>
 
           {/* Skema Pembayaran */}
-          <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
+          <section className="rounded-sm border border-line bg-surface p-5 sm:p-6">
             <div className="border-b border-line pb-4">
               <p className="eyebrow">{pick('Pembayaran', 'Payment')}</p>
               <h2 className="mt-1 font-display text-lg font-semibold text-ink">
@@ -855,10 +879,10 @@ export default function Checkout() {
               <button
                 type="button"
                 onClick={() => setPaymentScheme(PAYMENT_SCHEME.FULL)}
-                className={`flex min-h-touch w-full flex-col justify-between rounded-sm border p-4 text-left transition-colors ${
+                className={`flex min-h-touch w-full flex-col justify-between rounded-sm border p-4 text-left transition-colors duration-[180ms] ${
                   paymentScheme === PAYMENT_SCHEME.FULL
                     ? 'border-ink bg-ink text-white'
-                    : 'border-line bg-[#FAFAFA] text-ink hover:border-ink'
+                    : 'border-line bg-parchment text-ink hover:border-ink'
                 }`}
               >
                 <div className="w-full">
@@ -872,7 +896,7 @@ export default function Checkout() {
                   </div>
                   <p
                     className={`mt-1.5 text-xs ${
-                      paymentScheme === PAYMENT_SCHEME.FULL ? 'text-neutral-300' : 'text-muted'
+                      paymentScheme === PAYMENT_SCHEME.FULL ? 'text-neutral-300' : 'text-ink-muted'
                     }`}
                   >
                     {pick(
@@ -891,12 +915,12 @@ export default function Checkout() {
                     setPaymentScheme(PAYMENT_SCHEME.DP);
                   }
                 }}
-                className={`flex min-h-touch w-full flex-col justify-between rounded-sm border p-4 text-left transition-colors ${
+                className={`flex min-h-touch w-full flex-col justify-between rounded-sm border p-4 text-left transition-colors duration-[180ms] ${
                   !checkoutSummary.dpEligible
-                    ? 'cursor-not-allowed border-line bg-[#FAFAFA]/70 opacity-60'
+                    ? 'cursor-not-allowed border-line bg-parchment/70 opacity-60'
                     : paymentScheme === PAYMENT_SCHEME.DP
                       ? 'border-ink bg-ink text-white'
-                      : 'border-line bg-[#FAFAFA] text-ink hover:border-ink'
+                      : 'border-line bg-parchment text-ink hover:border-ink'
                 }`}
               >
                 <div className="w-full">
@@ -915,7 +939,7 @@ export default function Checkout() {
                   {checkoutSummary.dpEligible ? (
                     <p
                       className={`mt-1.5 text-xs ${
-                        paymentScheme === PAYMENT_SCHEME.DP ? 'text-neutral-300' : 'text-muted'
+                        paymentScheme === PAYMENT_SCHEME.DP ? 'text-neutral-300' : 'text-ink-muted'
                       }`}
                     >
                       {pick('Sisa pelunasan', 'Remaining balance')}{' '}
@@ -925,7 +949,7 @@ export default function Checkout() {
                       {pick('dibayar setelah pressing & QC.', 'paid after pressing & QC.')}
                     </p>
                   ) : (
-                    <p className="mt-1.5 text-xs text-muted">
+                    <p className="mt-1.5 text-xs text-ink-muted">
                       {pick(
                         <>
                           Minimal{' '}
@@ -958,7 +982,7 @@ export default function Checkout() {
           </section>
 
           {/* Rincian Item Terpilih */}
-          <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
+          <section className="rounded-sm border border-line bg-surface p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
               <div>
                 <p className="eyebrow">{pick('Rincian Item', 'Items')}</p>
@@ -967,7 +991,7 @@ export default function Checkout() {
                   {selectedItems.length})
                 </h2>
               </div>
-              <span className="tabular-price text-xs font-semibold text-muted">
+              <span className="tabular-price font-mono text-xs font-semibold text-ink-muted">
                 {checkoutSummary.totalQty} pcs
               </span>
             </div>
@@ -982,48 +1006,66 @@ export default function Checkout() {
                     ? pick('Warna Custom', 'Custom Color')
                     : pick('Preset warna', 'Preset color'));
                 const colorHex = pricing?.colorHex ?? item.config.colorHex;
+                const catalogModel = modelById.get(item.modelId);
+                const thumbnailUrl = resolveModelColorImageUrl(catalogModel, colorName);
 
                 return (
                   <article
                     key={item.cartItemUuid}
-                    className="rounded-sm border border-line bg-[#FAFAFA] p-4"
+                    className="rounded-sm border border-line bg-parchment/75 p-4"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-display text-sm font-semibold text-ink sm:text-base">
-                            {pricing?.modelName ?? `Item #${idx + 1}`}
-                          </h3>
-                          {item.config.isCustomColor ? (
-                            <Badge variant="warn">
-                              {pick('Warna Custom · WA', 'Custom Color · WA')}
-                            </Badge>
-                          ) : null}
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex min-w-0 flex-1 items-start gap-3">
+                        <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-sm border border-line bg-stone">
+                          {thumbnailUrl ? (
+                            <img
+                              src={thumbnailUrl}
+                              alt={pricing?.modelName ?? `Item #${idx + 1}`}
+                              className="h-full w-full object-cover object-center"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center font-display text-xs font-bold uppercase tracking-wider text-ink-muted">
+                              {(pricing?.modelName ?? `#${idx + 1}`).slice(0, 2)}
+                            </div>
+                          )}
                         </div>
-                        <p className="mt-1 text-xs text-muted">
-                          {pick('Bahan:', 'Fabric:')}{' '}
-                          <span className="font-medium text-ink">
-                            {pricing?.fabricName ?? `#${item.fabricId}`}
-                          </span>{' '}
-                          · {pick('Warna:', 'Color:')}{' '}
-                          <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-                            {colorHex ? (
-                              <span
-                                className="inline-block h-2.5 w-2.5 rounded-full border border-neutral-300"
-                                style={{ backgroundColor: colorHex }}
-                                aria-hidden="true"
-                              />
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-display text-sm font-semibold text-ink sm:text-base">
+                              {pricing?.modelName ?? `Item #${idx + 1}`}
+                            </h3>
+                            {item.config.isCustomColor ? (
+                              <Badge variant="warn">
+                                {pick('Warna Custom · WA', 'Custom Color · WA')}
+                              </Badge>
                             ) : null}
-                            <span>{colorName}</span>
-                          </span>
-                        </p>
+                          </div>
+                          <p className="mt-1 text-xs text-ink-muted">
+                            {pick('Bahan:', 'Fabric:')}{' '}
+                            <span className="font-medium text-ink">
+                              {pricing?.fabricName ?? `#${item.fabricId}`}
+                            </span>{' '}
+                            · {pick('Warna:', 'Color:')}{' '}
+                            <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                              {colorHex ? (
+                                <span
+                                  className="inline-block h-2.5 w-2.5 rounded-full border border-black/15"
+                                  style={{ backgroundColor: colorHex }}
+                                  aria-hidden="true"
+                                />
+                              ) : null}
+                              <span>{colorName}</span>
+                            </span>
+                          </p>
+                        </div>
                       </div>
 
                       <div className="text-right">
                         <p className="tabular-price text-sm font-bold text-ink sm:text-base">
                           {item.isAvailable ? formatRupiah(item.lineSubtotal) : '—'}
                         </p>
-                        <p className="tabular-price text-xs text-muted">{item.itemQty} pcs</p>
+                        <p className="tabular-price text-xs text-ink-muted">{item.itemQty} pcs</p>
                       </div>
                     </div>
 
@@ -1032,10 +1074,10 @@ export default function Checkout() {
                         {pricing.sizes.map((s) => (
                           <span
                             key={s.sizeId}
-                            className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-white px-2.5 py-1 text-xs"
+                            className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 py-1 text-xs"
                           >
                             <span className="font-mono font-semibold text-ink">{s.sizeCode}</span>
-                            <span className="tabular-price text-muted">× {s.qty}</span>
+                            <span className="tabular-price text-ink-muted">× {s.qty}</span>
                             <span className="tabular-price text-ink">
                               ({formatRupiah(s.unitPrice)})
                             </span>
@@ -1051,7 +1093,7 @@ export default function Checkout() {
                           return (
                             <li
                               key={`${item.cartItemUuid}-print-${spotIdx}`}
-                              className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted"
+                              className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted"
                             >
                               <span>
                                 {pick('Sablon', 'Print')}{' '}
@@ -1072,13 +1114,13 @@ export default function Checkout() {
                         })}
                       </ul>
                     ) : (
-                      <p className="mt-2 text-xs text-muted">
+                      <p className="mt-2 text-xs text-ink-muted">
                         {pick('Polos (tanpa sablon)', 'Plain (no prints)')}
                       </p>
                     )}
 
                     {item.config.productionNotes ? (
-                      <p className="mt-2 rounded-sm border border-line bg-white px-3 py-2 text-xs text-muted">
+                      <p className="mt-2 rounded-sm border border-line bg-surface px-3 py-2 text-xs text-ink-muted">
                         <span className="font-semibold text-ink">
                           {pick('Catatan: ', 'Notes: ')}
                         </span>
@@ -1092,46 +1134,51 @@ export default function Checkout() {
           </section>
         </div>
 
-        {/* Kolom Kanan: Ringkasan Tagihan Sticky */}
+        {/* Kolom Kanan: Ringkasan Pesanan Kontras Deep Obsidian */}
         <aside className="w-full min-w-0 lg:sticky lg:top-24 lg:col-span-5">
-          <div className="w-full space-y-5 rounded-sm border border-line bg-white p-5 sm:p-6">
-            <div className="border-b border-line pb-4">
-              <h2 className="font-display text-lg font-semibold text-ink">
-                {pick('Ringkasan Tagihan', 'Order Summary')}
+          <div className="w-full space-y-5 rounded-sm border border-white/10 bg-ink p-5 text-white sm:p-6">
+            <div className="border-b border-white/10 pb-4">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-400">
+                {pick('Ringkasan Tagihan', 'Receipt Summary')}
+              </p>
+              <h2 className="mt-1 font-display text-lg font-semibold text-[#F5F3EF]">
+                {pick('Ringkasan Pesanan', 'Order Summary')}
               </h2>
             </div>
 
             <dl className="space-y-2.5 text-sm">
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted">{pick('Item tercentang', 'Selected items')}</dt>
-                <dd className="tabular-price font-semibold text-ink">
+                <dt className="text-neutral-400">{pick('Item tercentang', 'Selected items')}</dt>
+                <dd className="tabular-price font-semibold text-[#F5F3EF]">
                   {selectedItems.length} {pick('item', 'items')} · {checkoutSummary.totalQty} pcs
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted">{pick('Metode terima', 'Fulfillment')}</dt>
-                <dd className="font-medium text-ink">
+                <dt className="text-neutral-400">{pick('Metode terima', 'Fulfillment')}</dt>
+                <dd className="font-medium text-[#F5F3EF]">
                   {fulfillmentType === FULFILLMENT_TYPE.SHIP
                     ? pick('Kirim ke Alamat', 'Ship to Address')
                     : pick('Ambil di Workshop', 'Workshop Pickup')}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted">{pick('Subtotal produksi', 'Production subtotal')}</dt>
-                <dd className="tabular-price font-semibold text-ink">
+                <dt className="text-neutral-400">
+                  {pick('Subtotal produksi', 'Production subtotal')}
+                </dt>
+                <dd className="tabular-price font-semibold text-[#F5F3EF]">
                   {formatRupiah(checkoutSummary.subtotalAmount)}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted">{pick('Ongkos kirim', 'Shipping fee')}</dt>
-                <dd className="text-xs font-medium text-muted">
+                <dt className="text-neutral-400">{pick('Ongkos kirim', 'Shipping fee')}</dt>
+                <dd className="text-xs font-medium text-neutral-300">
                   {fulfillmentType === FULFILLMENT_TYPE.PICKUP
                     ? pick('Rp 0 (Ambil di tempat)', 'Rp 0 (Workshop pickup)')
                     : pick('Diinput admin setelah QC', 'Added by admin after QC')}
                 </dd>
               </div>
-              <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
-                <dt className="font-semibold text-ink">
+              <div className="flex items-baseline justify-between gap-2 border-t border-white/10 pt-3">
+                <dt className="font-display font-semibold text-[#F5F3EF]">
                   {pick('Tagihan awal', 'Initial bill')} (
                   {paymentScheme === PAYMENT_SCHEME.DP && checkoutSummary.dpEligible
                     ? getLocalizedPaymentSchemeLabel(
@@ -1142,21 +1189,21 @@ export default function Checkout() {
                     : getLocalizedPaymentSchemeLabel(PAYMENT_SCHEME.FULL, null, locale)}
                   )
                 </dt>
-                <dd className="tabular-price text-xl font-bold text-ink">
+                <dd className="tabular-price text-2xl font-bold tracking-tight text-white">
                   {formatRupiah(checkoutSummary.payableNow)}
                 </dd>
               </div>
               {paymentScheme === PAYMENT_SCHEME.DP && checkoutSummary.dpEligible ? (
-                <div className="flex items-center justify-between gap-2 text-xs text-muted">
+                <div className="flex items-center justify-between gap-2 text-xs text-neutral-400">
                   <dt>{pick('Sisa pelunasan setelah QC', 'Remaining balance after QC')}</dt>
-                  <dd className="tabular-price font-semibold text-ink">
+                  <dd className="tabular-price font-semibold text-neutral-200">
                     {formatRupiah(checkoutSummary.settlementAmount)}
                   </dd>
                 </div>
               ) : null}
             </dl>
 
-            <div className="rounded-sm border border-line bg-[#FAFAFA] p-4 text-xs leading-relaxed text-muted">
+            <div className="rounded-sm border border-white/10 bg-obsidian-elevated p-4 text-xs leading-relaxed text-neutral-300">
               <p>
                 {pick(
                   'Rekening bank/QRIS dan unggah bukti pembayaran tersedia pada halaman detail pesanan.',
@@ -1166,7 +1213,7 @@ export default function Checkout() {
               {configQuery.data?.productionEstimateText ? (
                 <p className="mt-2">
                   {pick('Estimasi produksi:', 'Production lead time:')}{' '}
-                  <strong className="text-ink">{configQuery.data.productionEstimateText}</strong>
+                  <strong className="text-white">{configQuery.data.productionEstimateText}</strong>
                 </p>
               ) : null}
             </div>
@@ -1174,11 +1221,11 @@ export default function Checkout() {
             <button
               type="submit"
               disabled={createOrderMutation.isPending || checkoutSummary.hasUnavailable}
-              className="btn-primary w-full"
+              className="btn-crimson w-full"
             >
               {createOrderMutation.isPending
                 ? pick('Memproses Pesanan...', 'Placing Order...')
-                : pick('Buat Pesanan Sekarang', 'Place Order Now')}
+                : pick('Buat Pesanan', 'Place Order')}
             </button>
           </div>
         </aside>

@@ -252,7 +252,7 @@ export function OrderCancellationSection({
           <button
             type="button"
             onClick={openCancelModal}
-            className="inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-sm border border-line-strong bg-white px-4 font-display text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:border-status-err hover:bg-red-50/60 hover:text-status-err focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="inline-flex min-h-touch w-full items-center justify-center gap-2 rounded-sm border border-line-strong bg-surface px-4 font-display text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors duration-[180ms] hover:border-crimson hover:bg-crimson-soft hover:text-crimson focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
             <XCircle size={15} strokeWidth={1.5} aria-hidden="true" />
             <span>{isInstant ? t('cancel.instantBtn') : t('cancel.requestBtn')}</span>
@@ -287,10 +287,10 @@ export function OrderCancellationSection({
                       setSelectedPreset(preset.key);
                       if (formError) setFormError(null);
                     }}
-                    className={`min-h-touch rounded-sm border px-3 py-2 text-left text-xs font-medium transition-colors ${
+                    className={`min-h-touch rounded-sm border px-3 py-2 text-left text-xs font-medium transition-colors duration-[180ms] ${
                       active
                         ? 'border-ink bg-ink text-white'
-                        : 'border-line bg-[#FAFAFA] text-ink hover:border-line-strong'
+                        : 'border-line bg-parchment text-ink hover:border-line-strong'
                     }`}
                   >
                     {preset.label}
@@ -323,7 +323,7 @@ export function OrderCancellationSection({
           </div>
 
           {!isInstant ? (
-            <div className="space-y-3 rounded-sm border border-line bg-[#FAFAFA] p-4">
+            <div className="space-y-3 rounded-sm border border-line bg-parchment p-4">
               <div>
                 <p className="text-xs font-semibold text-ink">
                   {t('cancel.refundSectionTitle')}

@@ -342,20 +342,20 @@ export default function Account() {
 
       {/* Header Identitas & Tab Navigasi Horizontal Mobile (< lg) */}
       <div className="space-y-4 lg:hidden">
-        <div className="flex items-center justify-between gap-3 rounded-sm border border-line bg-white p-4">
+        <div className="flex items-center justify-between gap-3 rounded-sm border border-white/10 bg-ink p-4 text-white">
           <div className="flex min-w-0 items-center gap-3">
             <div
               aria-hidden="true"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm bg-[#111111] font-display text-sm font-medium tracking-wider text-white"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm border border-white/15 bg-[#242320] font-display text-sm font-medium tracking-wider text-white"
             >
               {initials}
             </div>
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-semibold text-ink">
+              <p className="truncate font-display text-sm font-semibold text-white">
                 {user?.fullName ?? '-'}
               </p>
-              <p className="truncate text-xs text-muted">{user?.email ?? '-'}</p>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted tabular-nums">
+              <p className="truncate text-xs text-neutral-300">{user?.email ?? '-'}</p>
+              <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-neutral-400 tabular-nums">
                 {t('account.ordersCountLabel', { count: ordersTotal })} ·{' '}
                 {t('account.addressesCountLabel', { count: addresses.length })}
               </p>
@@ -367,7 +367,7 @@ export default function Account() {
             compact
             tooltipAlign="right"
             onClick={() => void handleLogout()}
-            className="h-9 w-9 shrink-0 rounded-sm border border-line text-ink hover:border-ink"
+            className="h-9 w-9 shrink-0 rounded-sm border border-white/15 text-neutral-300 hover:border-crimson/60 hover:bg-crimson/15 hover:text-white"
           >
             <LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
           </IconTooltip>
@@ -393,12 +393,15 @@ export default function Account() {
                 <Icon size={15} strokeWidth={1.5} aria-hidden="true" />
                 <span>{item.label}</span>
                 {typeof item.badge === 'number' && item.badge > 0 ? (
-                  <span className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-sm bg-ink px-1 font-mono text-[10px] font-semibold text-white tabular-nums">
+                  <span className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-sm bg-crimson px-1 font-mono text-[10px] font-semibold text-white tabular-nums">
                     {item.badge}
                   </span>
                 ) : null}
                 {isCurrent ? (
-                  <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-ink" />
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-crimson"
+                  />
                 ) : null}
               </button>
             );
@@ -408,37 +411,34 @@ export default function Account() {
 
       {/* Tata Letak 2 Kolom Desktop */}
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[260px_1fr]">
-        {/* Sidebar Kiri Sticky (Desktop) */}
-        <aside className="hidden lg:sticky lg:top-24 lg:block lg:space-y-4">
-          <div className="rounded-sm border border-line bg-white p-5">
-            <div className="flex items-center gap-3.5">
-              <div
-                aria-hidden="true"
-                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm bg-[#111111] font-display text-sm font-medium tracking-wider text-white"
-              >
-                {initials}
+        {/* Sidebar Kiri Sticky (Desktop — Deep Obsidian Panel) */}
+        <aside className="hidden lg:sticky lg:top-24 lg:block">
+          <div className="overflow-hidden rounded-sm border border-white/10 bg-ink text-white">
+            <div className="border-b border-white/10 p-5">
+              <div className="flex items-center gap-3.5">
+                <div
+                  aria-hidden="true"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm border border-white/15 bg-[#242320] font-display text-sm font-medium tracking-wider text-white"
+                >
+                  {initials}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate font-display text-sm font-semibold text-white">
+                    {user?.fullName ?? '-'}
+                  </p>
+                  <p className="truncate text-xs text-neutral-300">{user?.email ?? '-'}</p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="truncate font-display text-sm font-semibold text-ink">
-                  {user?.fullName ?? '-'}
-                </p>
-                <p className="truncate text-xs text-muted">{user?.email ?? '-'}</p>
+
+              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-white/10 pt-3 font-mono text-[10px] uppercase tracking-wider text-neutral-400 tabular-nums">
+                <span>{t('account.ordersCountLabel', { count: ordersTotal })}</span>
+                <span className="text-right">
+                  {t('account.addressesCountLabel', { count: addresses.length })}
+                </span>
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-3 font-mono text-[10px] uppercase tracking-wider text-muted tabular-nums">
-              <span>{t('account.ordersCountLabel', { count: ordersTotal })}</span>
-              <span className="text-right">
-                {t('account.addressesCountLabel', { count: addresses.length })}
-              </span>
-            </div>
-          </div>
-
-          <nav
-            aria-label={t('account.navAriaLabel')}
-            className="overflow-hidden rounded-sm border border-line bg-white"
-          >
-            <div className="divide-y divide-line">
+            <nav aria-label={t('account.navAriaLabel')} className="divide-y divide-white/10">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const isCurrent = activeTab === item.key;
@@ -448,21 +448,24 @@ export default function Account() {
                     type="button"
                     onClick={() => handleSelectTab(item.key)}
                     aria-current={isCurrent ? 'page' : undefined}
-                    className={`relative flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-[0.12em] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ink ${
+                    className={`relative flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-[0.12em] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/40 ${
                       isCurrent
-                        ? 'bg-surface text-ink'
-                        : 'bg-white text-muted hover:bg-[#FAFAFA] hover:text-ink'
+                        ? 'bg-[#1E1D1B] text-white'
+                        : 'bg-ink text-neutral-300 hover:bg-[#1A1917] hover:text-white'
                     }`}
                   >
                     {isCurrent ? (
-                      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-ink" />
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-y-0 left-0 w-[3px] bg-crimson"
+                      />
                     ) : null}
                     <span className="flex min-w-0 items-center gap-3">
                       <Icon size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
                       <span className="truncate">{item.label}</span>
                     </span>
                     {typeof item.badge === 'number' && item.badge > 0 ? (
-                      <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-sm bg-ink px-1.5 font-mono text-[10px] font-semibold text-white tabular-nums">
+                      <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-sm bg-crimson px-1.5 font-mono text-[10px] font-semibold text-white tabular-nums">
                         {item.badge}
                       </span>
                     ) : null}
@@ -473,13 +476,13 @@ export default function Account() {
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-[0.12em] text-muted transition-colors hover:bg-red-50/60 hover:text-status-err focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ink"
+                className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-[0.12em] text-neutral-400 transition-colors hover:bg-crimson/15 hover:text-[#FCA5A5] focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/40"
               >
                 <LogOut size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
                 <span>{t('account.logout')}</span>
               </button>
-            </div>
-          </nav>
+            </nav>
+          </div>
         </aside>
 
         {/* Konten Kanan Aktif */}
@@ -528,7 +531,7 @@ export default function Account() {
                           type="email"
                           value={user?.email ?? ''}
                           disabled
-                          className="input-sharp bg-surface pr-10 text-muted"
+                          className="input-sharp bg-parchment pr-10 text-ink-muted"
                         />
                         <Lock
                           size={15}
@@ -601,7 +604,7 @@ export default function Account() {
                       <h2 className="font-display text-lg font-semibold text-ink">
                         {t('account.addressBookTitle')}
                       </h2>
-                      <span className="rounded-sm border border-line bg-surface px-2 py-0.5 font-mono text-[11px] font-semibold text-ink tabular-nums">
+                      <span className="rounded-sm border border-line bg-parchment px-2 py-0.5 font-mono text-[11px] font-semibold text-ink tabular-nums">
                         {addresses.length}/{MAX_SAVED_ADDRESSES}
                       </span>
                     </div>
@@ -619,7 +622,7 @@ export default function Account() {
                     tooltipPosition="top"
                     tooltipAlign="right"
                     onClick={openCreateAddressDrawer}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-sm border border-ink bg-ink px-4 text-xs font-semibold uppercase tracking-[0.1em] text-white hover:bg-neutral-800"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-sm border border-ink bg-ink px-4 text-xs font-semibold uppercase tracking-[0.1em] text-white transition-colors hover:bg-obsidian-elevated"
                   >
                     <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
                     <span>{t('account.addAddress')}</span>
@@ -680,7 +683,9 @@ export default function Account() {
                           <article
                             key={addr.addressUuid}
                             className={`flex min-w-0 flex-col justify-between rounded-sm border p-4 transition-colors ${
-                              addr.isDefault ? 'border-ink bg-white' : 'border-line bg-[#FAFAFA]'
+                              addr.isDefault
+                                ? 'border-ink bg-surface'
+                                : 'border-line bg-parchment/70'
                             }`}
                           >
                             <div className="min-w-0 space-y-2 break-words">
@@ -689,7 +694,7 @@ export default function Account() {
                                   {addr.label}
                                 </h3>
                                 {addr.isDefault ? (
-                                  <span className="shrink-0 rounded-sm border border-ink bg-ink px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-white">
+                                  <span className="shrink-0 rounded-sm border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-status-ok">
                                     {t('account.defaultBadge')}
                                   </span>
                                 ) : null}
@@ -746,7 +751,7 @@ export default function Account() {
                                 tooltipAlign="right"
                                 disabled={isBusy}
                                 onClick={() => setDeleteTarget(addr)}
-                                className="h-8 w-8 rounded-sm border border-line bg-white text-status-err hover:border-status-err hover:bg-red-50"
+                                className="h-8 w-8 rounded-sm border border-line bg-surface text-crimson hover:border-crimson hover:bg-crimson-soft"
                               >
                                 <Trash2 size={14} strokeWidth={1.5} aria-hidden="true" />
                               </IconTooltip>
@@ -807,7 +812,7 @@ export default function Account() {
               type="button"
               onClick={() => void handleConfirmDeleteAddress()}
               disabled={Boolean(busyAddressUuid)}
-              className="inline-flex min-h-touch items-center justify-center rounded-sm border border-status-err bg-status-err px-4 py-2 font-display text-xs font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-40"
+              className="btn-crimson px-4 py-2 text-xs"
             >
               {busyAddressUuid ? t('account.deleting') : t('account.deleteConfirm')}
             </button>
@@ -815,7 +820,7 @@ export default function Account() {
         }
       >
         {deleteTarget ? (
-          <div className="rounded-sm border border-line bg-surface p-3 text-xs leading-relaxed text-neutral-700">
+          <div className="rounded-sm border border-line bg-parchment p-3 text-xs leading-relaxed text-neutral-700">
             <p className="font-semibold text-ink">{deleteTarget.recipientName}</p>
             <p className="mt-0.5">{deleteTarget.fullAddress}</p>
             <p className="mt-0.5 text-muted">

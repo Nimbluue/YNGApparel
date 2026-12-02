@@ -30,16 +30,16 @@ export default function Wishlist() {
         <div className="space-y-1.5">
           <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
             {t('wishlist.title')}{' '}
-            <span className="tabular-price font-mono text-lg font-normal text-muted">
+            <span className="tabular-price font-mono text-lg font-normal text-ink-muted">
               ({count})
             </span>
           </h1>
-          <p className="text-sm text-muted">{t('wishlist.subtitle')}</p>
+          <p className="text-sm text-ink-muted">{t('wishlist.subtitle')}</p>
         </div>
 
         <Link
           to="/katalog"
-          className="inline-flex min-h-touch items-center rounded-sm border border-line bg-white px-4 text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:border-ink hover:bg-surface"
+          className="inline-flex min-h-touch items-center rounded-sm border border-line bg-surface px-4 text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment"
         >
           {t('wishlist.browseCatalog')}
         </Link>
@@ -47,11 +47,11 @@ export default function Wishlist() {
 
       {isGuest && count > 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-line bg-surface px-4 py-3 text-xs text-ink">
-          <p className="leading-relaxed text-muted">{t('wishlist.guestNotice')}</p>
+          <p className="leading-relaxed text-ink-muted">{t('wishlist.guestNotice')}</p>
           <Link
             to="/login"
             state={{ from: '/wishlist' }}
-            className="inline-flex min-h-touch items-center rounded-sm border border-ink bg-ink px-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-neutral-800"
+            className="inline-flex min-h-touch items-center rounded-sm border border-ink bg-ink px-4 text-[11px] font-semibold uppercase tracking-[0.12em] text-white transition-colors duration-[180ms] hover:bg-obsidian-elevated"
           >
             {t('wishlist.loginToSync')}
           </Link>
@@ -80,7 +80,7 @@ export default function Wishlist() {
           {items.map((item) => (
             <article
               key={item.slug}
-              className="group relative flex flex-col border border-line bg-white transition-colors hover:border-ink"
+              className="group relative flex flex-col rounded-sm border border-line bg-surface transition-colors duration-[180ms] hover:border-ink"
             >
               <WishlistHeartButton
                 modelSlug={item.slug}
@@ -92,16 +92,16 @@ export default function Wishlist() {
 
               <Link
                 to={`/custom-lab?model=${encodeURIComponent(item.slug)}`}
-                className="block aspect-[3/4] w-full overflow-hidden bg-surface"
+                className="block aspect-[3/4] w-full overflow-hidden bg-stone"
               >
                 {item.imageUrl ? (
                   <img
                     src={item.imageUrl}
                     alt={item.name}
-                    className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                    className="h-full w-full object-cover object-center transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center px-4 text-center text-xs font-medium text-muted">
+                  <div className="flex h-full w-full items-center justify-center px-4 text-center text-xs font-medium text-ink-muted">
                     {item.name}
                   </div>
                 )}
@@ -111,23 +111,23 @@ export default function Wishlist() {
                 <div className="space-y-1">
                   <Link
                     to={`/custom-lab?model=${encodeURIComponent(item.slug)}`}
-                    className="block font-display text-sm font-semibold text-ink hover:underline sm:text-base"
+                    className="block font-display text-sm font-semibold text-ink transition-colors duration-[180ms] group-hover:text-crimson sm:text-base"
                   >
                     {item.name}
                   </Link>
                   {item.fabrics.length > 0 ? (
-                    <p className="line-clamp-1 font-mono text-[11px] text-muted">
+                    <p className="line-clamp-1 font-mono text-[11px] text-ink-muted">
                       {t('wishlist.fabricsAvailable', { count: item.fabrics.length })}
                     </p>
                   ) : null}
-                  <p className="tabular-price text-xs font-medium text-ink sm:text-sm">
+                  <p className="tabular-price text-xs font-semibold text-ink sm:text-sm">
                     {t('wishlist.startingFrom', { price: formatRupiah(item.basePrice) })}
                   </p>
                 </div>
 
                 <Link
                   to={`/custom-lab?model=${encodeURIComponent(item.slug)}`}
-                  className="inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-ink bg-ink px-3 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-neutral-800 sm:text-xs"
+                  className="inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-ink bg-ink px-3 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-white transition-colors duration-[180ms] hover:bg-obsidian-elevated sm:text-xs"
                 >
                   {t('wishlist.customizeInLab')}
                 </Link>

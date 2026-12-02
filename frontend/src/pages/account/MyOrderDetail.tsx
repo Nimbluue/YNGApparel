@@ -1,25 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   FULFILLMENT_TYPE,
-  PAYMENT_METHOD,
-  PAYMENT_STATUS,
   PRODUCTION_STATUS,
   type CustomerCancelOrderRequestDto,
   type FulfillmentType,
-  type OrderPaymentDto,
-  type PaymentMethod,
   type ProductionStatus,
+  type PublicGarmentModelDto,
 } from '@yng/shared';
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { Clock, Copy } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { OrderCancellationSection } from '../../components/order/OrderCancellationSection';
-import { Badge, DesignBadge, PaymentBadge, ProductionBadge } from '../../components/ui/Badge';
+import {
+  OrderPaymentActionCard,
+  type SubmitPaymentProofInput,
+} from '../../components/order/OrderPaymentActionCard';
+import { OrderProgressStepper } from '../../components/order/OrderProgressStepper';
+import { Badge, DesignBadge, ProductionBadge } from '../../components/ui/Badge';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { CardSkeleton, Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/ui/toastContext';
 import { useLanguage, type Locale } from '../../context/LanguageContext';
-import { catalogQueryKeys, getCatalogConfig } from '../../services/catalogService';
+import {
+  catalogQueryKeys,
+  getCatalogConfig,
+  getCatalogModels,
+} from '../../services/catalogService';
 import {
   cancelMyOrder,
   getMyOrderDetail,
@@ -34,15 +41,13 @@ import {
   formatLocalizedWibDateTime,
   getLocalizedFulfillmentLabel,
   getLocalizedPaymentSchemeLabel,
-  getLocalizedPaymentStageLabel,
   getLocalizedPrintPositionLabel,
   getLocalizedProductionStatusLabel,
+  localizeOrderHistoryNote,
 } from '../../utils/localizedLabels';
+import { resolveModelColorImageUrl } from '../../utils/modelColors';
 import { formatWhatsApp } from '../../utils/phone';
 import { buildWaLink } from '../../utils/whatsapp';
-
-const PROOF_ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const PROOF_MAX_BYTES = 5 * 1024 * 1024;
 
 function resolveProductionStageLabel(
   rawStatus: string,
@@ -65,9 +70,9 @@ export default function MyOrderDetail() {
   const location = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const justCreated = Boolean((location.state as { justCreated?: boolean } | null)?.justCreated);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   const orderQuery = useQuery({
     queryKey: orderQueryKeys.detail(uuid),
@@ -80,76 +85,21 @@ export default function MyOrderDetail() {
     queryFn: getCatalogConfig,
   });
 
+  const modelsQuery = useQuery({
+    queryKey: catalogQueryKeys.models,
+    queryFn: getCatalogModels,
+    retry: false,
+  });
+
   const order = orderQuery.data ?? null;
 
-  const unverifiedPayments = useMemo<OrderPaymentDto[]>(() => {
-    if (!order || order.productionStatus === PRODUCTION_STATUS.CANCELLED) {
-      return [];
+  const modelByName = useMemo(() => {
+    const map = new Map<string, PublicGarmentModelDto>();
+    for (const model of modelsQuery.data ?? []) {
+      map.set(model.name.trim().toLowerCase(), model);
     }
-    return order.payments.filter((payment) => payment.status !== PAYMENT_STATUS.VERIFIED);
-  }, [order]);
-
-  const [selectedPaymentUuid, setSelectedPaymentUuid] = useState<string>('');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(PAYMENT_METHOD.BANK_TRANSFER);
-  const [selectedAccountId, setSelectedAccountId] = useState<number | null>(null);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-
-  // Sinkronkan tagihan terpilih ke tagihan terbuka pertama
-  useEffect(() => {
-    if (unverifiedPayments.length === 0) {
-      setSelectedPaymentUuid('');
-      return;
-    }
-    const stillValid = unverifiedPayments.some((p) => p.paymentUuid === selectedPaymentUuid);
-    if (!stillValid) {
-      const target = unverifiedPayments[0]!;
-      setSelectedPaymentUuid(target.paymentUuid);
-      if (target.paymentMethod) {
-        setPaymentMethod(target.paymentMethod);
-      }
-    }
-  }, [selectedPaymentUuid, unverifiedPayments]);
-
-  const matchingAccounts = useMemo(() => {
-    if (!order) return [];
-    return order.paymentAccounts.filter((acc) => acc.method === paymentMethod);
-  }, [order, paymentMethod]);
-
-  // Set default metode bayar sesuai rekening yang tersedia saat order baru dimuat
-  useEffect(() => {
-    if (!order) return;
-    const hasBank = order.paymentAccounts.some(
-      (acc) => acc.method === PAYMENT_METHOD.BANK_TRANSFER
-    );
-    const hasQris = order.paymentAccounts.some((acc) => acc.method === PAYMENT_METHOD.QRIS);
-    if (!hasBank && hasQris) {
-      setPaymentMethod(PAYMENT_METHOD.QRIS);
-    }
-  }, [order]);
-
-  // Sinkronkan rekening tujuan ketika metode bayar berubah
-  useEffect(() => {
-    if (matchingAccounts.length === 0) {
-      setSelectedAccountId(null);
-      return;
-    }
-    const exists =
-      selectedAccountId !== null && matchingAccounts.some((acc) => acc.id === selectedAccountId);
-    if (!exists) {
-      setSelectedAccountId(matchingAccounts[0]!.id);
-    }
-  }, [matchingAccounts, selectedAccountId]);
-
-  // Bersihkan object URL pratinjau agar tidak bocor memori
-  useEffect(() => {
-    return () => {
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
-      }
-    };
-  }, [previewUrl]);
+    return map;
+  }, [modelsQuery.data]);
 
   const uploadMutation = useMutation({
     mutationFn: uploadPaymentProof,
@@ -158,12 +108,7 @@ export default function MyOrderDetail() {
         queryClient.invalidateQueries({ queryKey: orderQueryKeys.detail(uuid) }),
         queryClient.invalidateQueries({ queryKey: orderQueryKeys.all }),
       ]);
-      setSelectedFile(null);
-      setPreviewUrl(null);
       setUploadError(null);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
       toast(
         pick(
           'Bukti pembayaran berhasil diunggah. Menunggu verifikasi admin.',
@@ -219,66 +164,15 @@ export default function MyOrderDetail() {
     }
   }
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+  function handleSubmitProof(payload: SubmitPaymentProofInput) {
+    if (!order) return;
     setUploadError(null);
-    const file = event.target.files?.[0] ?? null;
-    if (!file) {
-      setSelectedFile(null);
-      setPreviewUrl(null);
-      return;
-    }
-    if (!PROOF_ALLOWED_TYPES.has(file.type)) {
-      setUploadError(
-        pick(
-          'Format file harus berupa JPG, PNG, atau WebP.',
-          'File format must be JPG, PNG, or WebP.'
-        )
-      );
-      event.target.value = '';
-      return;
-    }
-    if (file.size > PROOF_MAX_BYTES) {
-      setUploadError(pick('Ukuran file maksimal 5 MB.', 'Maximum file size is 5 MB.'));
-      event.target.value = '';
-      return;
-    }
-    setSelectedFile(file);
-    setPreviewUrl(URL.createObjectURL(file));
-  }
-
-  function handleClearFile() {
-    setSelectedFile(null);
-    setPreviewUrl(null);
-    setUploadError(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  }
-
-  function handleSubmitProof(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setUploadError(null);
-    if (!order || !selectedPaymentUuid) {
-      setUploadError(
-        pick('Pilih tahap tagihan pembayaran terlebih dahulu.', 'Select a payment stage first.')
-      );
-      return;
-    }
-    if (!selectedFile) {
-      setUploadError(
-        pick(
-          'Pilih gambar bukti transfer/QRIS sebelum mengunggah.',
-          'Select a transfer/QRIS proof image before uploading.'
-        )
-      );
-      return;
-    }
     uploadMutation.mutate({
       transactionUuid: order.transactionUuid,
-      paymentUuid: selectedPaymentUuid,
-      paymentMethod,
-      paymentAccountId: selectedAccountId,
-      file: selectedFile,
+      paymentUuid: payload.paymentUuid,
+      paymentMethod: payload.paymentMethod,
+      paymentAccountId: payload.paymentAccountId,
+      file: payload.file,
     });
   }
 
@@ -289,7 +183,8 @@ export default function MyOrderDetail() {
           <Skeleton className="h-3 w-40" />
           <Skeleton className="h-9 w-72" />
         </div>
-        <div className="grid w-full grid-cols-1 items-start gap-8 lg:grid-cols-12">
+        <Skeleton className="h-28 w-full rounded-sm" />
+        <div className="grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-12">
           <div className="w-full min-w-0 space-y-4 lg:col-span-7">
             <CardSkeleton />
             <CardSkeleton />
@@ -337,11 +232,6 @@ export default function MyOrderDetail() {
   );
   const waInquiryHref = adminWhatsapp ? buildWaLink(adminWhatsapp, waInquiryText) : null;
 
-  const bankAccounts = order.paymentAccounts.filter(
-    (acc) => acc.method === PAYMENT_METHOD.BANK_TRANSFER
-  );
-  const qrisAccounts = order.paymentAccounts.filter((acc) => acc.method === PAYMENT_METHOD.QRIS);
-
   return (
     <div className="w-full space-y-6 pb-10">
       <EditorialBackBar
@@ -374,12 +264,11 @@ export default function MyOrderDetail() {
           {pick(
             <>
               Pesanan <strong className="font-mono">{order.orderCode}</strong> berhasil dibuat.
-              Silakan lakukan pembayaran ke rekening/QRIS di bawah ini dan unggah bukti pembayaran
-              Anda.
+              Silakan selesaikan pembayaran melalui tab di bawah dan unggah bukti pembayaran Anda.
             </>,
             <>
               Order <strong className="font-mono">{order.orderCode}</strong> created successfully.
-              Please complete payment using the bank/QRIS details below and upload your proof.
+              Please complete payment using the tabs below and upload your proof.
             </>
           )}
         </div>
@@ -399,12 +288,24 @@ export default function MyOrderDetail() {
                 onClick={() =>
                   void copyToClipboard(order.orderCode, pick('Kode pesanan', 'Order code'))
                 }
-                className="inline-flex min-h-touch items-center rounded-sm border border-line bg-[#FAFAFA] px-3.5 text-xs font-semibold text-ink transition-colors hover:border-ink"
+                className="inline-flex min-h-touch items-center gap-1.5 rounded-sm border border-line bg-surface px-3.5 text-xs font-semibold text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment"
               >
-                {pick('Salin Kode', 'Copy Code')}
+                <Copy size={13} strokeWidth={1.5} aria-hidden="true" />
+                <span>{t('order.copyCode')}</span>
               </button>
+
+              {order.paymentDueAt && order.productionStatus === PRODUCTION_STATUS.NEW_ORDER ? (
+                <span className="tabular-price inline-flex min-h-[32px] items-center gap-1.5 rounded-sm border border-amber-300 bg-amber-50 px-3 py-1 font-mono text-xs font-semibold text-status-warn">
+                  <Clock size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <span>
+                    {t('order.paymentDueBadge', {
+                      date: formatLocalizedWibDateTime(order.paymentDueAt, locale),
+                    })}
+                  </span>
+                </span>
+              ) : null}
             </div>
-            <p className="tabular-price text-xs text-muted">
+            <p className="tabular-price text-xs text-ink-muted">
               {pick('Dibuat', 'Created')} {formatLocalizedWibDateTime(order.createdAt, locale)} ·{' '}
               {getLocalizedFulfillmentLabel(order.fulfillmentType, locale)} ·{' '}
               {getLocalizedPaymentSchemeLabel(order.paymentScheme, order.dpPercentSnapshot, locale)}
@@ -422,400 +323,42 @@ export default function MyOrderDetail() {
         </div>
       </header>
 
-      {order.productionStatus === PRODUCTION_STATUS.CANCELLED ? (
-        <div
-          role="alert"
-          className="rounded-sm border border-red-200 bg-red-50 px-4 py-3.5 text-xs leading-relaxed text-status-err sm:text-sm"
-        >
-          <p className="font-semibold">{pick('Pesanan Dibatalkan', 'Order Cancelled')}</p>
-          {order.cancelledReason ? (
-            <p className="mt-1">
-              {pick('Alasan:', 'Reason:')} {order.cancelledReason}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
+      {/* Stepper Progres 5-Tahap */}
+      <OrderProgressStepper
+        productionStatus={order.productionStatus}
+        fulfillmentType={order.fulfillmentType}
+        payments={order.payments}
+        cancelledReason={order.cancelledReason}
+        estimatedFinishDate={order.estimatedFinishDate}
+      />
 
-      <div className="grid w-full grid-cols-1 items-start gap-8 lg:grid-cols-12">
-        {/* Kolom Kiri: Pembayaran, Upload Bukti, & Rincian Item */}
+      <div className="grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        {/* Kolom Kiri: Kartu Aksi Pembayaran Terpadu & Spesifikasi Item */}
         <div className="w-full min-w-0 space-y-6 lg:col-span-7">
-          {/* Status & Daftar Tahap Pembayaran */}
-          <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
-              <div>
-                <p className="eyebrow">{pick('Pembayaran Bertahap', 'Staged Payments')}</p>
-                <h2 className="mt-1 font-display text-lg font-semibold text-ink">
-                  {pick('Tagihan & Status Verifikasi', 'Invoices & Verification Status')}
-                </h2>
-              </div>
-              {order.paymentDueAt && order.productionStatus === PRODUCTION_STATUS.NEW_ORDER ? (
-                <span className="tabular-price text-xs font-medium text-status-warn">
-                  {pick('Batas bayar:', 'Payment due:')}{' '}
-                  {formatLocalizedWibDateTime(order.paymentDueAt, locale)}
-                </span>
-              ) : null}
-            </div>
+          <OrderPaymentActionCard
+            payments={order.payments}
+            paymentAccounts={order.paymentAccounts}
+            productionStatus={order.productionStatus}
+            dpPercentSnapshot={order.dpPercentSnapshot}
+            shippingCost={order.shippingCost}
+            isUploading={uploadMutation.isPending}
+            uploadError={uploadError}
+            onClearUploadError={() => setUploadError(null)}
+            onCopy={(text, label) => void copyToClipboard(text, label)}
+            onSubmitProof={handleSubmitProof}
+          />
 
-            <div className="mt-4 space-y-3">
-              {order.payments.map((payment) => {
-                const stageLabel = getLocalizedPaymentStageLabel(
-                  payment.paymentStage,
-                  order.dpPercentSnapshot,
-                  order.shippingCost,
-                  locale
-                );
-                return (
-                  <div
-                    key={payment.paymentUuid}
-                    className="rounded-sm border border-line bg-[#FAFAFA] p-4"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-display text-sm font-semibold text-ink">
-                            {stageLabel}
-                          </span>
-                          <PaymentBadge
-                            status={payment.status}
-                            proofImagePath={payment.hasProof ? 'uploaded' : null}
-                            locale={locale}
-                          />
-                        </div>
-                        {payment.proofUploadedAt ? (
-                          <p className="tabular-price text-xs text-muted">
-                            {pick('Bukti diunggah:', 'Proof uploaded:')}{' '}
-                            {formatLocalizedWibDateTime(payment.proofUploadedAt, locale)}
-                          </p>
-                        ) : null}
-                        {payment.verifiedAt ? (
-                          <p className="tabular-price text-xs text-status-ok">
-                            {pick('Terverifikasi:', 'Verified:')}{' '}
-                            {formatLocalizedWibDateTime(payment.verifiedAt, locale)}
-                          </p>
-                        ) : null}
-                      </div>
-
-                      <p className="tabular-price text-base font-bold text-ink">
-                        {formatRupiah(payment.amount)}
-                      </p>
-                    </div>
-
-                    {payment.status === PAYMENT_STATUS.REJECTED && payment.rejectionReason ? (
-                      <div className="mt-3 rounded-sm border border-red-200 bg-red-50 px-3 py-2 text-xs text-status-err">
-                        <strong>{pick('Alasan Penolakan:', 'Rejection Reason:')}</strong>{' '}
-                        {payment.rejectionReason}.{' '}
-                        {pick(
-                          'Silakan unggah ulang bukti pembayaran yang benar di form bawah.',
-                          'Please re-upload the correct payment proof below.'
-                        )}
-                      </div>
-                    ) : null}
-
-                    {payment.proofImageUrl ? (
-                      <div className="mt-3 flex flex-wrap items-center gap-3">
-                        <a
-                          href={payment.proofImageUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group relative inline-block overflow-hidden rounded-sm border border-line bg-white"
-                        >
-                          <img
-                            src={payment.proofImageUrl}
-                            alt={`${pick('Bukti', 'Proof')} ${stageLabel}`}
-                            className="h-20 w-20 object-cover transition-transform group-hover:scale-105"
-                          />
-                        </a>
-                        <a
-                          href={payment.proofImageUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs font-semibold text-ink underline"
-                        >
-                          {pick('Lihat bukti pembayaran', 'View payment proof')}
-                        </a>
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Rekening Bank & QRIS Aktif */}
-            <div className="mt-6 space-y-3 border-t border-line pt-5">
-              <p className="text-xs font-semibold text-ink">
-                {pick(
-                  'Rekening Transfer & QRIS Resmi YNG Apparel',
-                  'Official YNG Apparel Bank & QRIS'
-                )}
-              </p>
-
-              {order.paymentAccounts.length === 0 ? (
-                <p className="rounded-sm border border-line bg-[#FAFAFA] p-4 text-xs text-muted">
-                  {pick(
-                    'Belum ada rekening atau QRIS aktif terdaftar. Hubungi admin via WhatsApp untuk konfirmasi tujuan transfer.',
-                    'No active bank or QRIS account listed yet. Contact admin via WhatsApp for transfer details.'
-                  )}
-                </p>
-              ) : (
-                <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2">
-                  {bankAccounts.map((acc) => (
-                    <div
-                      key={acc.id}
-                      className="flex flex-col justify-between gap-3 rounded-sm border border-line bg-[#FAFAFA] p-4"
-                    >
-                      <div className="space-y-1">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                          {pick('Transfer Bank', 'Bank Transfer')} · {acc.providerName}
-                        </span>
-                        <p className="tabular-price text-base font-bold text-ink">
-                          {acc.accountNumber ?? '—'}
-                        </p>
-                        <p className="text-xs text-muted">
-                          {pick('a.n.', 'Acc. Name:')} {acc.accountHolder}
-                        </p>
-                        {acc.instructions ? (
-                          <p className="pt-1 text-xs leading-relaxed text-muted">
-                            {acc.instructions}
-                          </p>
-                        ) : null}
-                      </div>
-
-                      {acc.accountNumber ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            void copyToClipboard(
-                              acc.accountNumber ?? '',
-                              pick(
-                                `No. rekening ${acc.providerName}`,
-                                `${acc.providerName} account`
-                              )
-                            )
-                          }
-                          className="btn-secondary w-full px-3 text-xs"
-                        >
-                          {pick('Salin No. Rekening', 'Copy Account Number')}
-                        </button>
-                      ) : null}
-                    </div>
-                  ))}
-
-                  {qrisAccounts.map((acc) => (
-                    <div
-                      key={acc.id}
-                      className="flex flex-col justify-between gap-3 rounded-sm border border-line bg-[#FAFAFA] p-4"
-                    >
-                      <div className="space-y-1">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                          QRIS · {acc.providerName}
-                        </span>
-                        <p className="text-xs font-medium text-ink">
-                          {pick('a.n.', 'Acc. Name:')} {acc.accountHolder}
-                        </p>
-                        {acc.instructions ? (
-                          <p className="text-xs leading-relaxed text-muted">{acc.instructions}</p>
-                        ) : null}
-                      </div>
-
-                      {acc.qrImageUrl ? (
-                        <a
-                          href={acc.qrImageUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex flex-col items-center rounded-sm border border-line bg-white p-3 transition-colors hover:border-ink"
-                        >
-                          <img
-                            src={acc.qrImageUrl}
-                            alt={`QRIS ${acc.providerName}`}
-                            className="h-36 w-36 object-contain"
-                          />
-                          <span className="mt-2 text-xs font-semibold text-ink underline">
-                            {pick('Perbesar QRIS', 'Enlarge QRIS')}
-                          </span>
-                        </a>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Form Unggah Bukti Pembayaran */}
-            {unverifiedPayments.length > 0 ? (
-              <form
-                onSubmit={handleSubmitProof}
-                className="mt-6 space-y-4 border-t border-line pt-5"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-ink">
-                    {pick('Unggah Bukti Pembayaran', 'Upload Payment Proof')}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted">
-                    {pick(
-                      'Format JPG, PNG, atau WebP maksimal 5 MB. Unggahan baru menggantikan bukti yang sebelumnya belum diverifikasi.',
-                      'JPG, PNG, or WebP format up to 5 MB. New upload replaces any previously unverified proof.'
-                    )}
-                  </p>
-                </div>
-
-                {uploadError ? (
-                  <div
-                    role="alert"
-                    className="rounded-sm border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-status-err"
-                  >
-                    {uploadError}
-                  </div>
-                ) : null}
-
-                {unverifiedPayments.length > 1 ? (
-                  <div>
-                    <label
-                      htmlFor="proof-payment-stage"
-                      className="block text-xs font-semibold text-ink"
-                    >
-                      {pick('Pilih Tahap Tagihan', 'Select Payment Stage')}
-                    </label>
-                    <select
-                      id="proof-payment-stage"
-                      value={selectedPaymentUuid}
-                      onChange={(e) => setSelectedPaymentUuid(e.target.value)}
-                      className="input-sharp mt-1.5"
-                    >
-                      {unverifiedPayments.map((p) => (
-                        <option key={p.paymentUuid} value={p.paymentUuid}>
-                          {getLocalizedPaymentStageLabel(
-                            p.paymentStage,
-                            order.dpPercentSnapshot,
-                            order.shippingCost,
-                            locale
-                          )}{' '}
-                          — {formatRupiah(p.amount)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ) : null}
-
-                <div className="grid w-full grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod(PAYMENT_METHOD.BANK_TRANSFER)}
-                    className={`min-h-touch w-full rounded-sm border px-3 text-xs font-semibold transition-colors ${
-                      paymentMethod === PAYMENT_METHOD.BANK_TRANSFER
-                        ? 'border-ink bg-ink text-white'
-                        : 'border-line bg-[#FAFAFA] text-ink hover:border-ink'
-                    }`}
-                  >
-                    {pick('Transfer Bank', 'Bank Transfer')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod(PAYMENT_METHOD.QRIS)}
-                    className={`min-h-touch w-full rounded-sm border px-3 text-xs font-semibold transition-colors ${
-                      paymentMethod === PAYMENT_METHOD.QRIS
-                        ? 'border-ink bg-ink text-white'
-                        : 'border-line bg-[#FAFAFA] text-ink hover:border-ink'
-                    }`}
-                  >
-                    QRIS
-                  </button>
-                </div>
-
-                {matchingAccounts.length > 0 ? (
-                  <div>
-                    <label
-                      htmlFor="proof-payment-account"
-                      className="block text-xs font-semibold text-ink"
-                    >
-                      {pick('Rekening / QRIS Tujuan', 'Destination Account / QRIS')}
-                    </label>
-                    <select
-                      id="proof-payment-account"
-                      value={selectedAccountId ?? ''}
-                      onChange={(e) => {
-                        const val = e.target.value ? Number(e.target.value) : null;
-                        setSelectedAccountId(val);
-                      }}
-                      className="input-sharp mt-1.5"
-                    >
-                      {matchingAccounts.map((acc) => (
-                        <option key={acc.id} value={acc.id}>
-                          {acc.providerName}
-                          {acc.accountNumber ? ` · ${acc.accountNumber}` : ''} ({acc.accountHolder})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ) : null}
-
-                <div>
-                  <label
-                    htmlFor="proof-image-file"
-                    className="block text-xs font-semibold text-ink"
-                  >
-                    {pick('Foto / Tangkapan Layar Bukti Transfer', 'Payment Transfer Screenshot')}
-                  </label>
-                  <input
-                    ref={fileInputRef}
-                    id="proof-image-file"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={handleFileChange}
-                    className="mt-1.5 block min-h-touch w-full rounded-sm border border-line bg-[#FAFAFA] px-3 py-2 text-xs text-ink file:mr-3 file:min-h-[32px] file:rounded-sm file:border file:border-line file:bg-white file:px-3.5 file:text-xs file:font-semibold file:text-ink hover:file:border-ink"
-                  />
-                </div>
-
-                {previewUrl && selectedFile ? (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-line bg-[#FAFAFA] p-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <img
-                        src={previewUrl}
-                        alt={pick('Pratinjau bukti pembayaran', 'Payment proof preview')}
-                        className="h-16 w-16 shrink-0 rounded-sm border border-line bg-white object-cover"
-                      />
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-ink">
-                          {selectedFile.name}
-                        </p>
-                        <p className="tabular-price text-[11px] text-muted">
-                          {Math.max(1, Math.round(selectedFile.size / 1024))} KB
-                        </p>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleClearFile}
-                      className="btn-secondary px-3 py-1.5 text-xs"
-                    >
-                      {pick('Ganti File', 'Change File')}
-                    </button>
-                  </div>
-                ) : null}
-
-                <button
-                  type="submit"
-                  disabled={uploadMutation.isPending || !selectedFile}
-                  className="btn-primary w-full"
-                >
-                  {uploadMutation.isPending
-                    ? pick('Mengunggah Bukti...', 'Uploading Proof...')
-                    : pick('Kirim Bukti Pembayaran', 'Submit Payment Proof')}
-                </button>
-              </form>
-            ) : null}
-          </section>
-
-          {/* Rincian Snapshot Item */}
-          <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
+          {/* Spesifikasi Item */}
+          <section className="rounded-sm border border-line bg-surface p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
               <div>
                 <p className="eyebrow">{pick('Spesifikasi Terkunci', 'Locked Specifications')}</p>
                 <h2 className="mt-1 font-display text-lg font-semibold text-ink">
-                  {pick('Rincian Item & Sablon', 'Items & Print Breakdown')} ({order.items.length})
+                  {pick('Spesifikasi Item & Sablon', 'Item Specifications & Prints')} (
+                  {order.items.length})
                 </h2>
               </div>
-              <span className="tabular-price text-xs font-semibold text-muted">
+              <span className="tabular-price font-mono text-xs font-semibold text-ink-muted">
                 {order.totalQty} pcs
               </span>
             </div>
@@ -828,135 +371,187 @@ export default function MyOrderDetail() {
             ) : null}
 
             <div className="mt-4 space-y-4">
-              {order.items.map((item, idx) => (
-                <article
-                  key={`${order.transactionUuid}-item-${idx}`}
-                  className="rounded-sm border border-line bg-[#FAFAFA] p-4"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-display text-base font-semibold text-ink">
-                          {item.modelName}
-                        </h3>
-                        {item.isCustomColor ? (
-                          <Badge variant="warn">{pick('Warna Custom', 'Custom Color')}</Badge>
-                        ) : null}
-                      </div>
-                      <p className="mt-1 text-xs text-muted">
-                        {pick('Bahan:', 'Fabric:')}{' '}
-                        <span className="font-medium text-ink">{item.fabricName}</span> ·{' '}
-                        {pick('Warna:', 'Color:')}{' '}
-                        <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-                          {item.colorHex ? (
-                            <span
-                              className="inline-block h-2.5 w-2.5 rounded-full border border-neutral-300"
-                              style={{ backgroundColor: item.colorHex }}
-                              aria-hidden="true"
+              {order.items.map((item, idx) => {
+                const matchedModel = modelByName.get(item.modelName.trim().toLowerCase());
+                const thumbUrl = resolveModelColorImageUrl(matchedModel, item.colorName);
+
+                return (
+                  <article
+                    key={`${order.transactionUuid}-item-${idx}`}
+                    className="rounded-sm border border-line bg-parchment/75 p-4"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex min-w-0 flex-1 items-start gap-3">
+                        <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-sm border border-line bg-stone sm:w-16">
+                          {thumbUrl ? (
+                            <img
+                              src={thumbUrl}
+                              alt={item.modelName}
+                              className="h-full w-full object-cover object-center"
                             />
-                          ) : null}
-                          <span>{item.colorName}</span>
-                        </span>
-                      </p>
-                    </div>
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center font-display text-xs font-bold uppercase tracking-wider text-ink-muted">
+                              {item.modelName.slice(0, 2)}
+                            </div>
+                          )}
+                        </div>
 
-                    <div className="text-right">
-                      <p className="tabular-price text-base font-bold text-ink">
-                        {formatRupiah(item.lineSubtotal)}
-                      </p>
-                      <p className="tabular-price text-xs text-muted">{item.itemQty} pcs</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {item.sizes.map((s) => (
-                      <span
-                        key={s.sizeCode}
-                        className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-white px-2.5 py-1 text-xs"
-                      >
-                        <span className="font-mono font-semibold text-ink">{s.sizeCode}</span>
-                        <span className="tabular-price text-muted">× {s.qty}</span>
-                        {s.lockedExtraCharge > 0 ? (
-                          <span className="tabular-price text-[11px] text-muted">
-                            (+{formatRupiah(s.lockedExtraCharge)})
-                          </span>
-                        ) : null}
-                      </span>
-                    ))}
-                  </div>
-
-                  {item.prints.length > 0 ? (
-                    <ul className="mt-3 space-y-1.5">
-                      {item.prints.map((print, pIdx) => (
-                        <li
-                          key={`${order.transactionUuid}-item-${idx}-print-${pIdx}`}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-white px-3 py-2 text-xs"
-                        >
-                          <span>
-                            <strong className="text-ink">
-                              {getLocalizedPrintPositionLabel(print.printPosition, locale)}
-                            </strong>{' '}
-                            <span className="text-muted">
-                              ({print.printSizeCode} ·{' '}
-                              <span className="tabular-price">
-                                +{formatRupiah(print.lockedSpotPrice)}
-                              </span>
-                              /pcs)
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-display text-base font-semibold text-ink">
+                              {item.modelName}
+                            </h3>
+                            {item.isCustomColor ? (
+                              <Badge variant="warn">{pick('Warna Custom', 'Custom Color')}</Badge>
+                            ) : null}
+                          </div>
+                          <p className="mt-1 text-xs text-ink-muted">
+                            {pick('Bahan:', 'Fabric:')}{' '}
+                            <span className="font-medium text-ink">{item.fabricName}</span> ·{' '}
+                            {pick('Warna:', 'Color:')}{' '}
+                            <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                              {item.colorHex ? (
+                                <span
+                                  className="inline-block h-2.5 w-2.5 rounded-full border border-black/15"
+                                  style={{ backgroundColor: item.colorHex }}
+                                  aria-hidden="true"
+                                />
+                              ) : null}
+                              <span>{item.colorName}</span>
                             </span>
-                          </span>
-                          <span className="truncate font-mono text-[11px] text-ink">
-                            {print.hasDesignFile
-                              ? (print.designFileName ??
-                                pick('File desain terpasang', 'Design file attached'))
-                              : pick('Bantuan Desain Gratis', 'Free Design Help')}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-2.5 text-xs text-muted">
-                      {pick('Polos (tanpa sablon)', 'Plain (no prints)')}
-                    </p>
-                  )}
+                          </p>
+                        </div>
+                      </div>
 
-                  {item.productionNotes ? (
-                    <p className="mt-2.5 rounded-sm border border-line bg-white px-3 py-2 text-xs text-muted">
-                      <span className="font-semibold text-ink">
-                        {pick('Catatan Produksi: ', 'Production Notes: ')}
-                      </span>
-                      {item.productionNotes}
-                    </p>
-                  ) : null}
-                </article>
-              ))}
+                      <div className="text-right">
+                        <p className="tabular-price text-base font-bold text-ink">
+                          {formatRupiah(item.lineSubtotal)}
+                        </p>
+                        <p className="tabular-price text-xs text-ink-muted">{item.itemQty} pcs</p>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {item.sizes.map((s) => (
+                        <span
+                          key={s.sizeCode}
+                          className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 py-1 text-xs"
+                        >
+                          <span className="font-mono font-semibold text-ink">{s.sizeCode}</span>
+                          <span className="tabular-price text-ink-muted">× {s.qty}</span>
+                          {s.lockedExtraCharge > 0 ? (
+                            <span className="tabular-price text-[11px] text-ink-muted">
+                              (+{formatRupiah(s.lockedExtraCharge)})
+                            </span>
+                          ) : null}
+                        </span>
+                      ))}
+                    </div>
+
+                    {item.prints.length > 0 ? (
+                      <ul className="mt-3 space-y-1.5">
+                        {item.prints.map((print, pIdx) => (
+                          <li
+                            key={`${order.transactionUuid}-item-${idx}-print-${pIdx}`}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-surface px-3 py-2 text-xs"
+                          >
+                            <span>
+                              <strong className="text-ink">
+                                {getLocalizedPrintPositionLabel(print.printPosition, locale)}
+                              </strong>{' '}
+                              <span className="text-ink-muted">
+                                ({print.printSizeCode} ·{' '}
+                                <span className="tabular-price">
+                                  +{formatRupiah(print.lockedSpotPrice)}
+                                </span>
+                                /pcs)
+                              </span>
+                            </span>
+                            <span className="truncate font-mono text-[11px] text-ink">
+                              {print.hasDesignFile
+                                ? (print.designFileName ??
+                                  pick('File desain terpasang', 'Design file attached'))
+                                : pick('Bantuan Desain Gratis', 'Free Design Help')}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="mt-2.5 text-xs text-ink-muted">
+                        {pick('Polos (tanpa sablon)', 'Plain (no prints)')}
+                      </p>
+                    )}
+
+                    {item.productionNotes ? (
+                      <p className="mt-2.5 rounded-sm border border-line bg-surface px-3 py-2 text-xs text-ink-muted">
+                        <span className="font-semibold text-ink">
+                          {pick('Catatan Produksi: ', 'Production Notes: ')}
+                        </span>
+                        {item.productionNotes}
+                      </p>
+                    ) : null}
+                  </article>
+                );
+              })}
             </div>
           </section>
+
+          {/* Foto QC (bila tersedia) */}
+          {order.qcPhotos.length > 0 ? (
+            <section className="rounded-sm border border-line bg-surface p-5 sm:p-6">
+              <div className="border-b border-line pb-4">
+                <p className="eyebrow">Quality Control</p>
+                <h2 className="mt-1 font-display text-lg font-semibold text-ink">
+                  {pick('Foto Hasil Produksi', 'Production QC Photos')} ({order.qcPhotos.length})
+                </h2>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {order.qcPhotos.map((photo, idx) => (
+                  <a
+                    key={`${photo.createdAt}-${idx}`}
+                    href={photo.photoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group overflow-hidden rounded-sm border border-line bg-stone"
+                  >
+                    <img
+                      src={photo.photoUrl}
+                      alt={pick(`Foto QC #${idx + 1}`, `QC Photo #${idx + 1}`)}
+                      className="aspect-square w-full object-cover transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
+                    />
+                  </a>
+                ))}
+              </div>
+            </section>
+          ) : null}
         </div>
 
-        {/* Kolom Kanan: Ringkasan Harga, Pengiriman & Tracking Resi, Foto QC, & Riwayat */}
+        {/* Kolom Kanan: Ringkasan Tagihan Obsidian, Tujuan & Pelacakan, Riwayat, & Pembatalan */}
         <aside className="w-full min-w-0 space-y-6 lg:col-span-5">
-          {/* Ringkasan Snapshot Harga */}
-          <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
-            <div className="border-b border-line pb-4">
-              <p className="eyebrow">{pick('Ringkasan Harga', 'Price Summary')}</p>
-              <h2 className="mt-1 font-display text-lg font-semibold text-ink">
-                {pick('Rincian Tagihan Pesanan', 'Order Invoice Breakdown')}
+          {/* Kartu Ringkasan Tagihan Kontras Deep Obsidian */}
+          <section className="rounded-sm border border-white/10 bg-ink p-5 text-white sm:p-6">
+            <div className="border-b border-white/10 pb-4">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-400">
+                {t('order.summary.eyebrow')}
+              </p>
+              <h2 className="mt-1 font-display text-lg font-semibold text-[#F5F3EF]">
+                {t('order.summary.title')}
               </h2>
             </div>
 
             <dl className="mt-4 space-y-2.5 text-sm">
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted">
-                  {pick('Subtotal item', 'Items subtotal')} ({order.totalQty} pcs)
+                <dt className="text-neutral-400">
+                  {t('order.summary.subtotal', { count: order.totalQty })}
                 </dt>
-                <dd className="tabular-price font-semibold text-ink">
+                <dd className="tabular-price font-semibold text-[#F5F3EF]">
                   {formatRupiah(order.subtotalAmount)}
                 </dd>
               </div>
               {order.discountAmount > 0 ? (
-                <div className="flex items-center justify-between gap-2 text-status-ok">
+                <div className="flex items-center justify-between gap-2 text-emerald-400">
                   <dt>
-                    {pick('Diskon', 'Discount')}
+                    {t('order.summary.discount')}
                     {order.discountNote ? ` (${order.discountNote})` : ''}
                   </dt>
                   <dd className="tabular-price font-semibold">
@@ -965,20 +560,24 @@ export default function MyOrderDetail() {
                 </div>
               ) : null}
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-muted">{pick('Ongkos kirim', 'Shipping fee')}</dt>
-                <dd className="tabular-price font-semibold text-ink">
+                <dt className="text-neutral-400">{t('order.summary.shipping')}</dt>
+                <dd className="tabular-price font-semibold text-[#F5F3EF]">
                   {formatLocalizedShippingCostLabel(order, locale)}
                 </dd>
               </div>
-              <div className="flex items-center justify-between gap-2 border-t border-line pt-2.5">
-                <dt className="font-semibold text-ink">Grand Total</dt>
-                <dd className="tabular-price text-lg font-bold text-ink">
+
+              <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+                <dt className="font-display font-semibold text-[#F5F3EF]">
+                  {t('order.summary.grandTotal')}
+                </dt>
+                <dd className="tabular-price text-lg font-bold text-white">
                   {formatRupiah(order.grandTotal)}
                 </dd>
               </div>
+
               <div className="flex items-center justify-between gap-2 text-xs">
-                <dt className="text-muted">
-                  {pick('Kewajiban awal', 'Initial requirement')} (
+                <dt className="text-neutral-400">
+                  {t('order.summary.initialRequired')} (
                   {getLocalizedPaymentSchemeLabel(
                     order.paymentScheme,
                     order.dpPercentSnapshot,
@@ -986,32 +585,36 @@ export default function MyOrderDetail() {
                   )}
                   )
                 </dt>
-                <dd className="tabular-price font-semibold text-ink">
+                <dd className="tabular-price font-semibold text-neutral-200">
                   {formatRupiah(order.dpRequiredAmount)}
                 </dd>
               </div>
-              <div className="flex items-center justify-between gap-2 border-t border-line pt-2.5">
-                <dt className="font-semibold text-ink">
-                  {pick('Sisa Tagihan', 'Remaining Balance')}
+
+              <div className="flex items-baseline justify-between gap-2 border-t border-white/10 pt-3">
+                <dt className="font-display font-semibold text-neutral-200">
+                  {t('order.summary.remainingBalance')}
                 </dt>
-                <dd className="tabular-price text-lg font-bold text-ink">
+                <dd
+                  className={`tabular-price text-2xl font-bold tracking-tight ${
+                    order.remainingBalance === 0 ? 'text-emerald-400' : 'text-white'
+                  }`}
+                >
                   {formatRupiah(order.remainingBalance)}
                 </dd>
               </div>
             </dl>
 
             {order.estimatedFinishDate ? (
-              <p className="mt-4 rounded-sm border border-line bg-[#FAFAFA] px-3.5 py-2.5 text-xs text-muted">
-                {pick('Estimasi selesai produksi:', 'Estimated completion:')}{' '}
-                <strong className="tabular-price text-ink">
-                  {formatLocalizedWibDate(order.estimatedFinishDate, locale)}
-                </strong>
+              <p className="mt-4 rounded-sm border border-white/10 bg-obsidian-elevated px-3.5 py-2.5 text-xs text-neutral-300">
+                {t('order.summary.estimatedFinish', {
+                  date: formatLocalizedWibDate(order.estimatedFinishDate, locale),
+                })}
               </p>
             ) : null}
           </section>
 
-          {/* Pengiriman & Pelacakan Resi */}
-          <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
+          {/* Tujuan & Pelacakan Kurir */}
+          <section className="rounded-sm border border-line bg-surface p-5 sm:p-6">
             <div className="border-b border-line pb-4">
               <p className="eyebrow">
                 {order.fulfillmentType === FULFILLMENT_TYPE.SHIP
@@ -1028,23 +631,23 @@ export default function MyOrderDetail() {
             <div className="mt-4 space-y-3 text-sm">
               <div>
                 <p className="font-semibold text-ink">{order.customerName}</p>
-                <p className="tabular-price text-xs text-muted">
+                <p className="tabular-price text-xs text-ink-muted">
                   {formatWhatsApp(order.customerWhatsapp)}
                 </p>
               </div>
 
               {order.fulfillmentType === FULFILLMENT_TYPE.SHIP ? (
                 <>
-                  <p className="text-xs leading-relaxed text-muted">
+                  <p className="text-xs leading-relaxed text-ink-muted">
                     {order.fullAddress}, {order.districtName}, {order.cityName},{' '}
                     {order.provinceName} <span className="tabular-price">{order.postalCode}</span>
                   </p>
 
                   {order.shippingCourier || order.trackingReceiptNumber ? (
-                    <div className="space-y-3 rounded-sm border border-line bg-[#FAFAFA] p-4">
+                    <div className="space-y-3 rounded-sm border border-line bg-parchment p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <p className="text-xs text-muted">
+                          <p className="text-xs text-ink-muted">
                             {pick('Kurir & Layanan', 'Courier & Service')}
                           </p>
                           <p className="text-sm font-semibold text-ink">
@@ -1055,7 +658,7 @@ export default function MyOrderDetail() {
                           </p>
                         </div>
                         {order.shippedAt ? (
-                          <span className="tabular-price text-xs text-muted">
+                          <span className="tabular-price text-xs text-ink-muted">
                             {pick('Dikirim', 'Shipped')}{' '}
                             {formatLocalizedWibDate(order.shippedAt, locale)}
                           </span>
@@ -1063,9 +666,9 @@ export default function MyOrderDetail() {
                       </div>
 
                       {order.trackingReceiptNumber ? (
-                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-white px-3 py-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-surface px-3 py-2">
                           <div className="min-w-0">
-                            <p className="text-[11px] text-muted">
+                            <p className="text-[11px] text-ink-muted">
                               {pick('Nomor Resi', 'Tracking Number')}
                             </p>
                             <p className="truncate font-mono text-sm font-bold text-ink">
@@ -1100,7 +703,7 @@ export default function MyOrderDetail() {
                           )}
                         </a>
                       ) : order.trackingReceiptNumber ? (
-                        <p className="text-xs text-muted">
+                        <p className="text-xs text-ink-muted">
                           {pick(
                             'Kurir ini tidak memiliki tautan lacak web statis. Gunakan nomor resi di atas pada aplikasi kurir terkait.',
                             'This courier has no static web tracking link. Use the tracking number above in the courier app.'
@@ -1109,7 +712,7 @@ export default function MyOrderDetail() {
                       ) : null}
                     </div>
                   ) : (
-                    <p className="rounded-sm border border-line bg-[#FAFAFA] p-3.5 text-xs text-muted">
+                    <p className="rounded-sm border border-line bg-parchment p-3.5 text-xs text-ink-muted">
                       {pick(
                         'Nomor resi dan kurir akan muncul setelah paket dikirim.',
                         'Courier and tracking number will appear once shipped.'
@@ -1118,7 +721,7 @@ export default function MyOrderDetail() {
                   )}
                 </>
               ) : (
-                <div className="rounded-sm border border-line bg-[#FAFAFA] p-3.5 text-xs text-muted">
+                <div className="rounded-sm border border-line bg-parchment p-3.5 text-xs text-ink-muted">
                   <p>
                     {pick(
                       'Ambil langsung di workshop YNG Apparel, Batam.',
@@ -1136,38 +739,9 @@ export default function MyOrderDetail() {
             </div>
           </section>
 
-          {/* Foto QC (bila tersedia) */}
-          {order.qcPhotos.length > 0 ? (
-            <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
-              <div className="border-b border-line pb-4">
-                <p className="eyebrow">Quality Control</p>
-                <h2 className="mt-1 font-display text-lg font-semibold text-ink">
-                  {pick('Foto Hasil Produksi', 'Production QC Photos')} ({order.qcPhotos.length})
-                </h2>
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                {order.qcPhotos.map((photo, idx) => (
-                  <a
-                    key={`${photo.createdAt}-${idx}`}
-                    href={photo.photoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="group overflow-hidden rounded-sm border border-line bg-[#FAFAFA]"
-                  >
-                    <img
-                      src={photo.photoUrl}
-                      alt={pick(`Foto QC #${idx + 1}`, `QC Photo #${idx + 1}`)}
-                      className="aspect-square w-full object-cover transition-transform group-hover:scale-105"
-                    />
-                  </a>
-                ))}
-              </div>
-            </section>
-          ) : null}
-
           {/* Riwayat Status */}
           {order.statusHistory.length > 0 ? (
-            <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
+            <section className="rounded-sm border border-line bg-surface p-5 sm:p-6">
               <div className="border-b border-line pb-4">
                 <p className="eyebrow">{pick('Linimasa', 'Timeline')}</p>
                 <h2 className="mt-1 font-display text-lg font-semibold text-ink">
@@ -1176,22 +750,31 @@ export default function MyOrderDetail() {
               </div>
 
               <ol className="mt-4 space-y-3">
-                {order.statusHistory.map((entry, idx) => (
-                  <li
-                    key={`${entry.createdAt}-${idx}`}
-                    className="rounded-sm border border-line bg-[#FAFAFA] px-3.5 py-3 text-xs"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-ink">
-                        {resolveProductionStageLabel(entry.toStatus, order.fulfillmentType, locale)}
-                      </span>
-                      <span className="tabular-price text-[11px] text-muted">
-                        {formatLocalizedWibDateTime(entry.createdAt, locale)}
-                      </span>
-                    </div>
-                    {entry.notes ? <p className="mt-1 text-muted">{entry.notes}</p> : null}
-                  </li>
-                ))}
+                {order.statusHistory.map((entry, idx) => {
+                  const localizedNote = localizeOrderHistoryNote(entry.notes, locale);
+                  return (
+                    <li
+                      key={`${entry.createdAt}-${idx}`}
+                      className="rounded-sm border border-line bg-parchment/75 px-3.5 py-3 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-ink">
+                          {resolveProductionStageLabel(
+                            entry.toStatus,
+                            order.fulfillmentType,
+                            locale
+                          )}
+                        </span>
+                        <span className="tabular-price font-mono text-[11px] text-ink-muted">
+                          {formatLocalizedWibDateTime(entry.createdAt, locale)}
+                        </span>
+                      </div>
+                      {localizedNote ? (
+                        <p className="mt-1 text-ink-muted">{localizedNote}</p>
+                      ) : null}
+                    </li>
+                  );
+                })}
               </ol>
             </section>
           ) : null}

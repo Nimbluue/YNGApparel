@@ -324,9 +324,9 @@ export default function Cart() {
 
         <div className="flex flex-wrap items-center gap-2.5">
           {summary ? (
-            <span className="inline-flex min-h-touch items-center rounded-sm border border-line bg-[#FAFAFA] px-4 text-xs font-medium text-ink">
+            <span className="inline-flex min-h-touch items-center rounded-sm border border-line bg-surface px-4 text-xs font-medium text-ink">
               {pick('Kapasitas:', 'Capacity:')}{' '}
-              <span className="tabular-price ml-1.5 font-semibold">
+              <span className="tabular-price ml-1.5 font-mono font-semibold">
                 {summary.totalItems}/{summary.maxItems}
               </span>
             </span>
@@ -375,7 +375,7 @@ export default function Cart() {
           <div className="grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-12">
             {/* Daftar Item Keranjang */}
             <div className="w-full min-w-0 space-y-4 lg:col-span-8">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-[#FAFAFA] px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-surface px-4 py-3">
                 <p className="text-xs font-medium text-ink">
                   {pick('Dipilih:', 'Selected:')}{' '}
                   <span className="tabular-price font-semibold">
@@ -391,7 +391,7 @@ export default function Cart() {
                     type="button"
                     disabled={availableItemUuids.length === 0}
                     onClick={() => checkAll(availableItemUuids)}
-                    className="inline-flex min-h-touch items-center rounded-sm border border-line bg-white px-3.5 text-xs font-semibold text-ink transition-colors hover:border-ink disabled:opacity-40"
+                    className="inline-flex min-h-touch items-center rounded-sm border border-line bg-surface px-3.5 text-xs font-semibold text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment disabled:opacity-40"
                   >
                     {pick('Pilih Semua', 'Select All')}
                   </button>
@@ -399,7 +399,7 @@ export default function Cart() {
                     type="button"
                     disabled={checkedItems.size === 0}
                     onClick={() => uncheckAll()}
-                    className="inline-flex min-h-touch items-center rounded-sm border border-line bg-white px-3.5 text-xs font-semibold text-muted transition-colors hover:border-ink hover:text-ink disabled:opacity-40"
+                    className="inline-flex min-h-touch items-center rounded-sm border border-line bg-surface px-3.5 text-xs font-semibold text-ink-muted transition-colors duration-[180ms] hover:border-ink hover:bg-parchment hover:text-ink disabled:opacity-40"
                   >
                     {pick('Kosongkan Pilihan', 'Clear Selection')}
                   </button>
@@ -422,13 +422,13 @@ export default function Cart() {
                 return (
                   <article
                     key={item.cartItemUuid}
-                    className={`rounded-sm border bg-white p-4 sm:p-5 ${
-                      item.isAvailable ? 'border-line' : 'border-red-200 bg-red-50/30'
+                    className={`rounded-sm border bg-surface p-4 sm:p-5 ${
+                      item.isAvailable ? 'border-line' : 'border-crimson/30 bg-crimson-soft/40'
                     }`}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3.5">
                       <div className="flex min-w-0 flex-1 items-start gap-3">
-                        <label className="inline-flex min-h-touch min-w-touch shrink-0 cursor-pointer items-center justify-center rounded-sm border border-line bg-[#FAFAFA]">
+                        <label className="inline-flex min-h-touch min-w-touch shrink-0 cursor-pointer items-center justify-center rounded-sm border border-line bg-parchment">
                           <input
                             type="checkbox"
                             disabled={!item.isAvailable}
@@ -438,12 +438,12 @@ export default function Cart() {
                               `Pilih item ${pricing?.modelName ?? `#${idx + 1}`}`,
                               `Select item ${pricing?.modelName ?? `#${idx + 1}`}`
                             )}
-                            className="h-4 w-4 accent-ink"
+                            className="h-4 w-4 accent-crimson"
                           />
                         </label>
 
                         {thumbnailUrl ? (
-                          <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-sm border border-line bg-[#FAFAFA] sm:w-16">
+                          <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-sm border border-line bg-stone sm:w-16">
                             <img
                               src={thumbnailUrl}
                               alt={
@@ -471,7 +471,7 @@ export default function Cart() {
                             ) : null}
                           </div>
 
-                          <p className="mt-1 text-xs text-muted">
+                          <p className="mt-1 text-xs text-ink-muted">
                             {pick('Bahan:', 'Fabric:')}{' '}
                             <span className="font-medium text-ink">
                               {pricing?.fabricName ?? `#${item.fabricId}`}
@@ -480,7 +480,7 @@ export default function Cart() {
                             <span className="inline-flex items-center gap-1.5 font-medium text-ink">
                               {colorHex ? (
                                 <span
-                                  className="inline-block h-2.5 w-2.5 rounded-full border border-neutral-300"
+                                  className="inline-block h-2.5 w-2.5 rounded-full border border-black/15"
                                   style={{ backgroundColor: colorHex }}
                                   aria-hidden="true"
                                 />
@@ -495,7 +495,7 @@ export default function Cart() {
                         <p className="tabular-price text-base font-bold text-ink sm:text-lg">
                           {item.isAvailable ? formatRupiah(item.lineSubtotal) : '—'}
                         </p>
-                        <p className="text-xs text-muted">
+                        <p className="text-xs text-ink-muted">
                           <span className="tabular-price font-medium text-ink">
                             {item.itemQty} pcs
                           </span>
@@ -504,7 +504,7 @@ export default function Cart() {
                     </div>
 
                     {!item.isAvailable && item.warnings.length > 0 ? (
-                      <div className="mt-3 rounded-sm border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-status-err">
+                      <div className="mt-3 rounded-sm border border-crimson/30 bg-crimson-soft px-3.5 py-2.5 text-xs text-crimson">
                         {item.warnings.map((warning) => (
                           <p key={warning}>{warning}</p>
                         ))}
@@ -521,12 +521,12 @@ export default function Cart() {
                           ? pricing.sizes.map((s) => (
                               <span
                                 key={s.sizeId}
-                                className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-[#FAFAFA] px-3 py-1.5 text-xs"
+                                className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-parchment px-3 py-1.5 text-xs"
                               >
                                 <span className="font-mono font-semibold text-ink">
                                   {s.sizeCode}
                                 </span>
-                                <span className="tabular-price text-muted">× {s.qty}</span>
+                                <span className="tabular-price text-ink-muted">× {s.qty}</span>
                                 <span className="tabular-price text-ink">
                                   ({formatRupiah(s.unitPrice)})
                                 </span>
@@ -535,12 +535,12 @@ export default function Cart() {
                           : item.config.sizes.map((s) => (
                               <span
                                 key={s.sizeId}
-                                className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-[#FAFAFA] px-3 py-1.5 text-xs"
+                                className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-parchment px-3 py-1.5 text-xs"
                               >
                                 <span className="font-mono font-semibold text-ink">
                                   {sizeCodeMap.get(s.sizeId) ?? `#${s.sizeId}`}
                                 </span>
-                                <span className="tabular-price text-muted">× {s.qty}</span>
+                                <span className="tabular-price text-ink-muted">× {s.qty}</span>
                               </span>
                             ))}
                       </div>
@@ -552,7 +552,7 @@ export default function Cart() {
                         {pick('Desain Sablon', 'Print Design')} ({item.config.prints.length})
                       </p>
                       {item.config.prints.length === 0 ? (
-                        <p className="text-xs text-muted">
+                        <p className="text-xs text-ink-muted">
                           {pick('Polos (tanpa sablon)', 'Plain (no prints)')}
                         </p>
                       ) : (
@@ -562,14 +562,14 @@ export default function Cart() {
                             return (
                               <li
                                 key={`${item.cartItemUuid}-spot-${spotIdx}`}
-                                className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-[#FAFAFA] px-3 py-2 text-xs"
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-parchment px-3 py-2 text-xs"
                               >
                                 <div className="min-w-0">
                                   <span className="font-medium text-ink">
                                     {getLocalizedPrintPositionLabel(spot.printPosition, locale)}
                                   </span>
                                   {matchedPrint ? (
-                                    <span className="text-muted">
+                                    <span className="text-ink-muted">
                                       {' '}
                                       · {matchedPrint.printSizeName} (
                                       <span className="tabular-price">
@@ -600,7 +600,7 @@ export default function Cart() {
                     </div>
 
                     {item.config.productionNotes ? (
-                      <div className="mt-3 rounded-sm border border-line bg-[#FAFAFA] px-3.5 py-2.5 text-xs text-muted">
+                      <div className="mt-3 rounded-sm border border-line bg-parchment px-3.5 py-2.5 text-xs text-ink-muted">
                         <span className="font-semibold text-ink">
                           {pick('Catatan: ', 'Notes: ')}
                         </span>
@@ -614,21 +614,21 @@ export default function Cart() {
                         <button
                           type="button"
                           onClick={() => openQuickEdit(item)}
-                          className="inline-flex min-h-touch items-center rounded-sm border border-line bg-white px-4 text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-[#FAFAFA]"
+                          className="inline-flex min-h-touch items-center rounded-sm border border-line bg-surface px-4 text-xs font-semibold text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment"
                         >
                           {pick('Ubah Qty / Catatan', 'Edit Qty / Notes')}
                         </button>
                       ) : null}
                       <Link
                         to={`/custom-lab?edit=${encodeURIComponent(item.cartItemUuid)}`}
-                        className="inline-flex min-h-touch items-center rounded-sm border border-line bg-white px-4 text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-[#FAFAFA]"
+                        className="inline-flex min-h-touch items-center rounded-sm border border-line bg-surface px-4 text-xs font-semibold text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment"
                       >
                         {pick('Edit di Custom Lab', 'Edit in Custom Lab')}
                       </Link>
                       <button
                         type="button"
                         onClick={() => setDeleteTarget(item)}
-                        className="inline-flex min-h-touch items-center rounded-sm border border-line bg-white px-4 text-xs font-semibold text-status-err transition-colors hover:border-status-err hover:bg-red-50"
+                        className="inline-flex min-h-touch items-center rounded-sm border border-line bg-surface px-4 text-xs font-semibold text-crimson transition-colors duration-[180ms] hover:border-crimson hover:bg-crimson-soft"
                       >
                         {pick('Hapus', 'Remove')}
                       </button>
@@ -638,91 +638,102 @@ export default function Cart() {
               })}
             </div>
 
-            {/* Ringkasan Keranjang & Gatekeeper DP */}
+            {/* Ringkasan Keranjang & Gatekeeper DP (Deep Obsidian) */}
             <aside className="w-full min-w-0 lg:sticky lg:top-24 lg:col-span-4">
-              <div className="w-full space-y-5 rounded-sm border border-line bg-white p-5 sm:p-6">
-                <div className="border-b border-line pb-4">
-                  <h2 className="font-display text-lg font-semibold text-ink">
+              <div className="w-full space-y-5 rounded-sm border border-white/10 bg-ink p-5 text-white sm:p-6">
+                <div className="border-b border-white/10 pb-4">
+                  <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-400">
+                    {pick('Ringkasan Tagihan', 'Receipt Summary')}
+                  </p>
+                  <h2 className="mt-1 font-display text-lg font-semibold text-[#F5F3EF]">
                     {pick('Ringkasan Pesanan', 'Order Summary')}
                   </h2>
                 </div>
 
                 <dl className="space-y-2.5 text-sm">
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-muted">{pick('Item dipilih', 'Selected items')}</dt>
-                    <dd className="tabular-price font-semibold text-ink">
+                    <dt className="text-neutral-400">{pick('Item dipilih', 'Selected items')}</dt>
+                    <dd className="tabular-price font-semibold text-[#F5F3EF]">
                       {checkedSummary.selectedCount} {pick('item', 'items')}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-muted">{pick('Total kuantitas', 'Total quantity')}</dt>
-                    <dd className="tabular-price font-semibold text-ink">
+                    <dt className="text-neutral-400">
+                      {pick('Total kuantitas', 'Total quantity')}
+                    </dt>
+                    <dd className="tabular-price font-semibold text-[#F5F3EF]">
                       {checkedSummary.totalQty} pcs
                     </dd>
                   </div>
-                  <div className="flex items-center justify-between gap-2 border-t border-line pt-2.5">
-                    <dt className="font-medium text-ink">
+                  <div className="flex items-baseline justify-between gap-2 border-t border-white/10 pt-3">
+                    <dt className="font-display font-medium text-neutral-200">
                       {pick('Subtotal item dipilih', 'Selected subtotal')}
                     </dt>
-                    <dd className="tabular-price text-lg font-bold text-ink">
+                    <dd className="tabular-price text-2xl font-bold tracking-tight text-white">
                       {formatRupiah(checkedSummary.subtotalAmount)}
                     </dd>
                   </div>
                 </dl>
 
                 {/* Status Gatekeeper DP Dinamis */}
-                <div className="space-y-2.5 rounded-sm border border-line bg-[#FAFAFA] p-4 text-xs">
+                <div className="space-y-2.5 rounded-sm border border-white/10 bg-obsidian-elevated p-4 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-ink">
+                    <span className="font-semibold text-[#F5F3EF]">
                       {pick('Kelayakan Pembayaran DP', 'Deposit Eligibility')}
                     </span>
-                    <Badge variant={checkedSummary.dpEligible ? 'ok' : 'neutral'}>
+                    <span
+                      className={`inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] ${
+                        checkedSummary.dpEligible
+                          ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+                          : 'border-white/15 bg-white/5 text-neutral-300'
+                      }`}
+                    >
                       {checkedSummary.dpEligible
                         ? `${getLocalizedPaymentSchemeLabel(PAYMENT_SCHEME.DP, checkedSummary.dpPercent, locale)} ${pick('Terbuka', 'Unlocked')}`
                         : pick('Hanya Lunas', 'Full Pay Only')}
-                    </Badge>
+                    </span>
                   </div>
 
                   {checkedSummary.dpEligible ? (
-                    <div className="space-y-1 text-ink">
+                    <div className="space-y-1 text-neutral-200">
                       <p>
                         {pick('Estimasi DP', 'Estimated deposit')} ({checkedSummary.dpPercent}%):{' '}
-                        <strong className="tabular-price">
+                        <strong className="tabular-price text-white">
                           {formatRupiah(checkedSummary.dpAmount)}
                         </strong>
                       </p>
-                      <p className="text-muted">
+                      <p className="text-neutral-400">
                         {pick('Sisa pelunasan setelah QC:', 'Remaining balance after QC:')}{' '}
-                        <span className="tabular-price font-medium text-ink">
+                        <span className="tabular-price font-medium text-white">
                           {formatRupiah(checkedSummary.settlementAmount)}
                         </span>{' '}
                         {pick('(+ ongkir bila kirim)', '(+ shipping if delivered)')}
                       </p>
                     </div>
                   ) : (
-                    <p className="leading-relaxed text-muted">
+                    <p className="leading-relaxed text-neutral-300">
                       {pick(
                         <>
                           Minimal{' '}
-                          <strong className="tabular-price text-ink">
+                          <strong className="tabular-price text-white">
                             {checkedSummary.dpMinQty} pcs
                           </strong>{' '}
                           total pada item tercentang untuk membuka opsi DP{' '}
                           <span className="tabular-price">{checkedSummary.dpPercent}%</span> (kurang{' '}
-                          <strong className="tabular-price text-ink">
+                          <strong className="tabular-price text-white">
                             {checkedSummary.missingForDp} pcs
                           </strong>
                           ).
                         </>,
                         <>
                           Minimum{' '}
-                          <strong className="tabular-price text-ink">
+                          <strong className="tabular-price text-white">
                             {checkedSummary.dpMinQty} pcs
                           </strong>{' '}
                           selected to unlock{' '}
                           <span className="tabular-price">{checkedSummary.dpPercent}%</span> deposit
                           (add{' '}
-                          <strong className="tabular-price text-ink">
+                          <strong className="tabular-price text-white">
                             {checkedSummary.missingForDp} pcs
                           </strong>
                           ).
@@ -737,12 +748,13 @@ export default function Cart() {
                     type="button"
                     disabled={!canCheckout}
                     onClick={handleProceedToCheckout}
-                    className="btn-primary w-full"
+                    className="btn-crimson w-full"
                   >
-                    {pick('Checkout Pesanan', 'Checkout Order')} ({checkedSummary.selectedCount})
+                    {pick('Lanjut ke Checkout', 'Proceed to Checkout')} (
+                    {checkedSummary.selectedCount})
                   </button>
                   {!canCheckout ? (
-                    <p className="text-center text-xs text-muted">
+                    <p className="text-center text-xs text-neutral-400">
                       {hasUnavailableItems
                         ? pick(
                             'Perbarui atau hapus item yang tidak tersedia sebelum checkout.',
@@ -754,7 +766,10 @@ export default function Cart() {
                           )}
                     </p>
                   ) : null}
-                  <Link to="/custom-lab" className="btn-secondary w-full">
+                  <Link
+                    to="/custom-lab"
+                    className="inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-white/25 bg-transparent px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-white transition-all duration-[180ms] hover:border-white/50 hover:bg-white/10"
+                  >
                     {pick('Tambah Konfigurasi Lain', 'Add Another Configuration')}
                   </Link>
                 </div>
@@ -783,7 +798,7 @@ export default function Cart() {
                   return (
                     <label
                       key={size.id}
-                      className="flex flex-col gap-1 rounded-sm border border-line bg-[#FAFAFA] p-2.5 text-xs"
+                      className="flex flex-col gap-1 rounded-sm border border-line bg-parchment p-2.5 text-xs"
                     >
                       <span className="font-mono font-semibold text-ink">{size.code}</span>
                       <input
@@ -799,7 +814,7 @@ export default function Cart() {
                             [size.id]: Number.isFinite(parsed) && parsed > 0 ? parsed : 0,
                           }));
                         }}
-                        className="input-sharp tabular-price no-spinner bg-white"
+                        className="input-sharp tabular-price no-spinner bg-surface"
                       />
                     </label>
                   );

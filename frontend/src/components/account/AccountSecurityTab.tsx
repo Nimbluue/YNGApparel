@@ -66,7 +66,7 @@ function PasswordInputWithToggle({
           onClick={() => setVisible((prev) => !prev)}
           disabled={disabled}
           aria-label={visible ? hideLabel : showLabel}
-          className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm text-muted transition-colors hover:bg-surface hover:text-ink disabled:opacity-40"
+          className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm text-muted transition-colors hover:bg-parchment hover:text-ink disabled:opacity-40"
         >
           {visible ? (
             <EyeOff size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -313,9 +313,9 @@ export function AccountSecurityTab() {
         </form>
       </section>
 
-      <section className="rounded-sm border border-red-200 bg-white p-5 sm:p-6">
+      <section className="rounded-sm border border-crimson/30 bg-surface p-5 sm:p-6">
         <div className="border-b border-line pb-4">
-          <h2 className="font-display text-lg font-semibold text-status-err">
+          <h2 className="font-display text-lg font-semibold text-crimson">
             {t('account.deactivateTitle')}
           </h2>
         </div>
@@ -346,14 +346,14 @@ export function AccountSecurityTab() {
                   setDeactivateFeedback(null);
                   setShowDeactivateConfirm(true);
                 }}
-                className="inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-status-err px-5 py-2.5 font-display text-xs font-semibold text-status-err transition-colors hover:bg-status-err hover:text-white sm:w-auto"
+                className="inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-crimson px-5 py-2.5 font-display text-xs font-semibold text-crimson transition-colors hover:bg-crimson hover:text-white sm:w-auto"
               >
                 {t('account.deactivateButton')}
               </button>
             ) : (
               <form
                 onSubmit={(event) => void handleDeactivateSubmit(event)}
-                className="space-y-4 rounded-sm border border-red-200 bg-red-50/40 p-4"
+                className="space-y-4 rounded-sm border border-crimson/30 bg-crimson-soft/50 p-4"
                 noValidate
               >
                 <label className="flex min-h-touch cursor-pointer items-start gap-2.5 text-sm text-ink">
@@ -361,7 +361,7 @@ export function AccountSecurityTab() {
                     type="checkbox"
                     checked={deactivateAgreed}
                     onChange={(event) => setDeactivateAgreed(event.target.checked)}
-                    className="mt-1 h-4 w-4 shrink-0 accent-ink"
+                    className="mt-1 h-4 w-4 shrink-0 accent-crimson"
                     disabled={deactivating}
                   />
                   <span>{t('account.deactivateAgree')}</span>
@@ -385,7 +385,7 @@ export function AccountSecurityTab() {
                   <button
                     type="submit"
                     disabled={deactivating}
-                    className="inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-status-err bg-status-err px-5 py-2.5 font-display text-xs font-semibold text-white disabled:opacity-40 sm:w-auto"
+                    className="btn-crimson w-full px-5 py-2.5 text-xs sm:w-auto"
                   >
                     {deactivating ? t('account.processing') : t('account.deactivateConfirmButton')}
                   </button>

@@ -38,7 +38,7 @@ export function AccountWishlistTab() {
 
         <Link
           to="/katalog"
-          className="inline-flex min-h-touch items-center rounded-sm border border-line bg-white px-4 text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:border-ink hover:bg-surface"
+          className="inline-flex min-h-touch items-center rounded-sm border border-line bg-surface px-4 text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:border-ink hover:bg-parchment"
         >
           {t('wishlist.browseCatalog')}
         </Link>
@@ -59,7 +59,7 @@ export function AccountWishlistTab() {
           {items.map((item) => (
             <article
               key={item.slug}
-              className="group relative flex flex-col border border-line bg-white transition-colors hover:border-ink"
+              className="group relative flex flex-col rounded-sm border border-line bg-surface transition-colors hover:border-ink"
             >
               <WishlistHeartButton
                 modelSlug={item.slug}
@@ -71,13 +71,13 @@ export function AccountWishlistTab() {
 
               <Link
                 to={`/custom-lab?model=${encodeURIComponent(item.slug)}`}
-                className="block aspect-[3/4] w-full overflow-hidden bg-surface"
+                className="block aspect-[3/4] w-full overflow-hidden bg-stone"
               >
                 {item.imageUrl ? (
                   <img
                     src={item.imageUrl}
                     alt={item.name}
-                    className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                    className="h-full w-full object-cover object-center transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center px-4 text-center text-xs font-medium text-muted">
@@ -90,7 +90,7 @@ export function AccountWishlistTab() {
                 <div className="space-y-1">
                   <Link
                     to={`/custom-lab?model=${encodeURIComponent(item.slug)}`}
-                    className="block font-display text-sm font-semibold text-ink hover:underline sm:text-base"
+                    className="block font-display text-sm font-semibold text-ink transition-colors group-hover:text-crimson sm:text-base"
                   >
                     {item.name}
                   </Link>
@@ -106,7 +106,7 @@ export function AccountWishlistTab() {
 
                 <Link
                   to={`/custom-lab?model=${encodeURIComponent(item.slug)}`}
-                  className="inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-ink bg-ink px-3 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-neutral-800 sm:text-xs"
+                  className="inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-ink bg-ink px-3 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-white transition-colors hover:bg-obsidian-elevated sm:text-xs"
                 >
                   {t('wishlist.customizeInLab')}
                 </Link>

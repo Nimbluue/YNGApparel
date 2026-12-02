@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { DRAWER_TRANSITION, PANEL_TRANSITION } from '../../utils/motion';
 import { formatWhatsApp } from '../../utils/phone';
 import { AdminFeedbackBanner } from '../admin/AdminFeedbackBanner';
 import { IndonesiaRegionFields } from '../ui/IndonesiaRegionFields';
@@ -151,11 +152,11 @@ export function AccountAddressDrawer({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={PANEL_TRANSITION}
             onClick={() => {
               if (!saving) onClose();
             }}
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-obsidian/60 backdrop-blur-[2px]"
           />
 
           <motion.aside
@@ -165,8 +166,8 @@ export function AccountAddressDrawer({
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 380, damping: 38 }}
-            className="fixed inset-y-0 right-0 z-10 flex w-[94vw] max-w-[520px] flex-col border-l border-line bg-white"
+            transition={DRAWER_TRANSITION}
+            className="fixed inset-y-0 right-0 z-10 flex w-[94vw] max-w-[520px] flex-col border-l border-line bg-surface"
           >
             <header className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5 sm:px-6">
               <h2
@@ -181,7 +182,7 @@ export function AccountAddressDrawer({
                 onClick={onClose}
                 disabled={saving}
                 aria-label={t('account.closeDrawer')}
-                className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm text-ink transition-colors hover:bg-surface disabled:opacity-40"
+                className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm text-ink transition-colors hover:bg-parchment disabled:opacity-40"
               >
                 <X size={20} strokeWidth={1.5} aria-hidden="true" />
               </button>
@@ -318,14 +319,14 @@ export function AccountAddressDrawer({
                     onChange={(event) =>
                       setForm((prev) => ({ ...prev, isDefault: event.target.checked }))
                     }
-                    className="h-4 w-4 accent-ink"
+                    className="h-4 w-4 accent-crimson"
                     disabled={saving}
                   />
                   <span>{t('account.setAsDefault')}</span>
                 </label>
               </div>
 
-              <footer className="flex shrink-0 items-center justify-end gap-3 border-t border-line bg-white px-5 py-4 sm:px-6">
+              <footer className="flex shrink-0 items-center justify-end gap-3 border-t border-line bg-parchment px-5 py-4 sm:px-6">
                 <button
                   type="button"
                   onClick={onClose}

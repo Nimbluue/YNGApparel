@@ -153,7 +153,7 @@ export default function TrackLookup() {
 
       <div className="grid w-full grid-cols-1 items-start gap-8 lg:grid-cols-12">
         <div className="w-full min-w-0 space-y-6 lg:col-span-7">
-          <section className="w-full min-w-0 rounded-sm border border-neutral-200 bg-white p-5 sm:p-7">
+          <section className="w-full min-w-0 rounded-sm border border-line bg-surface p-5 sm:p-7">
             <div className="border-b border-line pb-4">
               <p className="eyebrow">{pick('Cari Pesanan Anda', 'Find Your Order')}</p>
               <h2 className="mt-1 font-display text-lg font-semibold text-ink">
@@ -170,7 +170,7 @@ export default function TrackLookup() {
                 className={`mt-4 rounded-sm border px-4 py-3 text-xs leading-relaxed sm:text-sm ${
                   isRateLimited
                     ? 'border-amber-200 bg-amber-50 text-status-warn'
-                    : 'border-red-200 bg-red-50 text-status-err'
+                    : 'border-crimson/30 bg-crimson-soft text-crimson'
                 }`}
               >
                 {formError}
@@ -223,7 +223,12 @@ export default function TrackLookup() {
                 />
               </div>
 
-              <EditorialButton type="submit" fullWidth loading={lookupMutation.isPending}>
+              <EditorialButton
+                type="submit"
+                variant="crimson"
+                fullWidth
+                loading={lookupMutation.isPending}
+              >
                 {lookupMutation.isPending
                   ? pick('Mencari Pesanan...', 'Searching Order...')
                   : pick('Lacak Pesanan Sekarang', 'Track Order Now')}
@@ -235,7 +240,7 @@ export default function TrackLookup() {
           {recentTracks.length > 0 ? (
             <section
               aria-labelledby="recent-tracks-heading"
-              className="w-full min-w-0 space-y-3 rounded-sm border border-neutral-200 bg-[#FAFAFA] p-5"
+              className="w-full min-w-0 space-y-3 rounded-sm border border-line bg-surface p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="min-w-0">
@@ -246,7 +251,7 @@ export default function TrackLookup() {
                     <Clock size={14} strokeWidth={1.5} aria-hidden="true" />
                     <span>{t('track.recentTitle')}</span>
                   </h2>
-                  <p className="mt-0.5 text-xs text-muted">{t('track.recentSubtitle')}</p>
+                  <p className="mt-0.5 text-xs text-ink-muted">{t('track.recentSubtitle')}</p>
                 </div>
 
                 <button
@@ -255,34 +260,34 @@ export default function TrackLookup() {
                     clearRecentTracks();
                     setRecentTracks([]);
                   }}
-                  className="inline-flex min-h-[36px] items-center rounded-sm px-2 text-xs font-semibold text-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
+                  className="inline-flex min-h-[36px] items-center rounded-sm px-2 text-xs font-semibold text-ink-muted underline-offset-4 transition-colors hover:text-crimson hover:underline"
                 >
                   {t('track.clearAll')}
                 </button>
               </div>
 
-              <ul className="divide-y divide-neutral-200 rounded-sm border border-neutral-200 bg-white">
+              <ul className="divide-y divide-line rounded-sm border border-line bg-surface">
                 {recentTracks.map((entry) => (
                   <li
                     key={entry.orderCode}
-                    className="flex items-center justify-between gap-2 transition-colors hover:bg-[#FAFAFA]"
+                    className="flex items-center justify-between gap-2 transition-colors duration-[180ms] hover:bg-parchment"
                   >
                     <button
                       type="button"
                       onClick={() => handleQuickOpenTrack(entry)}
                       aria-label={t('track.openOrderAria', { code: entry.orderCode })}
-                      className="flex min-h-touch min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 text-left focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-neutral-900"
+                      className="flex min-h-touch min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 text-left focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
                     >
                       <div className="min-w-0 space-y-0.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono text-sm font-semibold tracking-wider text-ink tabular-nums">
                             {entry.orderCode}
                           </span>
-                          <span className="font-mono text-xs text-muted tabular-nums">
+                          <span className="font-mono text-xs text-ink-muted tabular-nums">
                             {t('track.maskedPhone', { last4: entry.phoneLast4 })}
                           </span>
                         </div>
-                        <p className="truncate text-xs text-muted tabular-nums">
+                        <p className="truncate text-xs text-ink-muted tabular-nums">
                           {entry.summary ? `${entry.summary} · ` : ''}
                           {t('track.checkedAt', {
                             time: formatLocalizedWibDateTime(entry.updatedAt, locale),
@@ -294,7 +299,7 @@ export default function TrackLookup() {
                         size={15}
                         strokeWidth={1.5}
                         aria-hidden="true"
-                        className="shrink-0 text-muted"
+                        className="shrink-0 text-ink-muted"
                       />
                     </button>
 
@@ -302,7 +307,7 @@ export default function TrackLookup() {
                       label={t('track.removeItem')}
                       tooltipPosition="left"
                       onClick={() => setRecentTracks(removeRecentTrack(entry.orderCode))}
-                      className="mr-2 h-9 w-9 min-h-[36px] min-w-[36px] shrink-0 text-muted hover:text-[#DC2626]"
+                      className="mr-2 h-9 w-9 min-h-[36px] min-w-[36px] shrink-0 text-ink-muted hover:text-crimson"
                     >
                       <X size={15} strokeWidth={1.5} aria-hidden="true" />
                     </IconTooltip>
@@ -314,7 +319,7 @@ export default function TrackLookup() {
         </div>
 
         <aside className="w-full min-w-0 space-y-4 lg:col-span-5">
-          <div className="w-full space-y-4 rounded-sm border border-neutral-200 bg-[#FAFAFA] p-5 sm:p-6">
+          <div className="w-full space-y-4 rounded-sm border border-line bg-surface p-5 sm:p-6">
             <div>
               <p className="eyebrow">{pick('Informasi Pelacakan', 'Tracking Guide')}</p>
               <h2 className="mt-1 font-display text-lg font-semibold text-ink">
