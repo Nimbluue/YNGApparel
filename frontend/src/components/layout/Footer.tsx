@@ -201,7 +201,7 @@ export function Footer({ dpPercent = 70, waHref = null }: FooterProps) {
 
       {/* Bottom Bar */}
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-neutral-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 py-5 pl-4 pr-16 text-xs text-neutral-400 sm:flex-row sm:items-center sm:justify-between sm:pl-6 sm:pr-20 lg:pl-8 lg:pr-20">
           <p>
             © {currentYear} YNG Apparel. {t('footer.rights')}
           </p>

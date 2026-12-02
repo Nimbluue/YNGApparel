@@ -53,6 +53,11 @@ export const idDictionary = {
 
   'home.heroEyebrow': 'YNG APPAREL · BATAM STUDIO',
   'home.heroTitle': 'APPAREL CUSTOM, PRESISI.',
+  'home.hero.eyebrowShort': 'YNG STUDIO',
+  'home.hero.displayHeadline': 'STREETWEAR, KUSTOM.',
+  'home.hero.ctaLabShort': 'Custom Lab',
+  'home.hero.ctaCatalogShort': 'Katalog',
+  'home.hero.switcherAria': 'Pilih koleksi sorotan',
   'home.hero.studioEyebrow': 'YNG Apparel · Batam Studio',
   'home.hero.headline': 'Custom Apparel Presisi, Diproduksi di Studio Sendiri.',
   'home.hero.subtitle':
@@ -78,8 +83,15 @@ export const idDictionary = {
   'home.chapters.eyebrow': 'Koleksi Terkurasi',
   'home.chapters.modelCount': '{count} Model Tersedia',
   'home.chapters.viewCollection': 'Lihat Koleksi',
+  'home.chapters.exploreSeries': 'Jelajahi Koleksi',
   'home.chapters.defaultDesc':
     'Siluet pilihan yang dirancang untuk produksi custom harian maupun seri komunitas.',
+  'home.count.modelSingular': '{count} Model',
+  'home.count.modelPlural': '{count} Model',
+  'home.count.colorSingular': '{count} Warna Tersedia',
+  'home.count.colorPlural': '{count} Warna Tersedia',
+  'home.capsule.heading': 'Capsule & Edisi Terbatas',
+  'home.capsule.badge': 'Capsule Drop',
   'home.callout.eyebrow': 'Katalog Lengkap Studio',
   'home.callout.title': 'Eksplorasi Seluruh {count} Model Katalog',
   'home.callout.subtitle':
@@ -561,6 +573,11 @@ export const enDictionary: Record<TranslationKey, string> = {
 
   'home.heroEyebrow': 'YNG APPAREL · BATAM STUDIO',
   'home.heroTitle': 'CUSTOM APPAREL, DEFINED.',
+  'home.hero.eyebrowShort': 'YNG STUDIO',
+  'home.hero.displayHeadline': 'STREETWEAR, CUSTOMIZED.',
+  'home.hero.ctaLabShort': 'Custom Lab',
+  'home.hero.ctaCatalogShort': 'Catalog',
+  'home.hero.switcherAria': 'Select featured collection',
   'home.hero.studioEyebrow': 'YNG Apparel · Batam Studio',
   'home.hero.headline': 'Precision Custom Apparel, Produced In-House.',
   'home.hero.subtitle':
@@ -586,8 +603,15 @@ export const enDictionary: Record<TranslationKey, string> = {
   'home.chapters.eyebrow': 'Curated Collection',
   'home.chapters.modelCount': '{count} Models Available',
   'home.chapters.viewCollection': 'View Collection',
+  'home.chapters.exploreSeries': 'Explore Series',
   'home.chapters.defaultDesc':
     'Curated silhouettes built for everyday custom runs and community series.',
+  'home.count.modelSingular': '{count} Model',
+  'home.count.modelPlural': '{count} Models',
+  'home.count.colorSingular': '{count} Color Available',
+  'home.count.colorPlural': '{count} Colors Available',
+  'home.capsule.heading': 'Capsule & Limited Drops',
+  'home.capsule.badge': 'Capsule Drop',
   'home.callout.eyebrow': 'Complete Studio Catalog',
   'home.callout.title': 'Explore All {count} Catalog Models',
   'home.callout.subtitle':

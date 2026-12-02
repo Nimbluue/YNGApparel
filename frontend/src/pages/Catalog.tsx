@@ -111,14 +111,14 @@ function CatalogModelCard({ model }: { model: PublicGarmentModelDto }) {
       />
 
       <Link to={targetHref} className="flex flex-1 flex-col">
-        <div className="aspect-[3/4] w-full overflow-hidden rounded-sm border border-line bg-stone">
+        <div className="aspect-square w-full overflow-hidden rounded-sm border border-line bg-stone">
           {previewImageUrl ? (
             <img
               src={previewImageUrl}
               alt={activeVariant ? `${model.name} — ${activeVariant.name}` : model.name}
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-contain object-center p-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
+              className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-4 text-center">
