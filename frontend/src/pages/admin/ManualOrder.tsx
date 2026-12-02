@@ -1064,7 +1064,7 @@ export default function ManualOrder() {
           <section className="space-y-4 rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
             <div className="rounded-sm bg-ink p-4 text-white">
               <div className="mb-2 h-[2px] w-7 bg-crimson" aria-hidden="true" />
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-400">
+              <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-neutral-400">
                 Tagihan &amp; Pembayaran
               </p>
               <h2 className="mt-1 font-display text-lg font-semibold text-white">

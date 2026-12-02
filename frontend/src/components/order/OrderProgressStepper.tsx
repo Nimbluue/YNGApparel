@@ -208,8 +208,8 @@ export function OrderProgressStepper({
                 </p>
 
                 <p
-                  className={`mt-0.5 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                    isActive ? 'font-semibold text-crimson' : 'text-ink-muted'
+                  className={`mt-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.06em] ${
+                    isActive ? 'text-crimson' : 'text-ink-muted'
                   }`}
                 >
                   {step.hint ??
@@ -270,8 +270,8 @@ export function OrderProgressStepper({
                   {step.label}
                 </p>
                 <span
-                  className={`shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] ${
-                    isActive ? 'font-semibold text-crimson' : 'text-ink-muted'
+                  className={`shrink-0 font-sans text-[10px] font-semibold uppercase tracking-[0.06em] ${
+                    isActive ? 'text-crimson' : 'text-ink-muted'
                   }`}
                 >
                   {step.hint ??

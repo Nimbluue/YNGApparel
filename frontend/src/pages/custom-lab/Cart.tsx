@@ -642,7 +642,7 @@ export default function Cart() {
             <aside className="w-full min-w-0 lg:sticky lg:top-24 lg:col-span-4">
               <div className="w-full space-y-5 rounded-sm border border-white/10 bg-ink p-5 text-white sm:p-6">
                 <div className="border-b border-white/10 pb-4">
-                  <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-400">
+                  <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-neutral-400">
                     {pick('Ringkasan Tagihan', 'Receipt Summary')}
                   </p>
                   <h2 className="mt-1 font-display text-lg font-semibold text-[#F5F3EF]">
@@ -682,7 +682,7 @@ export default function Cart() {
                       {pick('Kelayakan Pembayaran DP', 'Deposit Eligibility')}
                     </span>
                     <span
-                      className={`inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] ${
+                      className={`inline-flex items-center rounded-sm border px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.06em] ${
                         checkedSummary.dpEligible
                           ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
                           : 'border-white/15 bg-white/5 text-neutral-300'

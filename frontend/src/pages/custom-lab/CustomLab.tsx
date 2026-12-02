@@ -1521,7 +1521,7 @@ export default function CustomLab() {
                   </span>{' '}
                   <span className="text-xs font-normal text-ink-muted">/ pcs</span>
                 </p>
-                <span className="rounded-sm border border-line bg-parchment px-3 py-1 font-mono text-xs font-medium text-ink-muted">
+                <span className="rounded-sm border border-line bg-parchment px-3 py-1 font-sans text-xs font-medium text-ink-muted">
                   {pick('Estimasi', 'Lead time')} {config.productionEstimateText}
                 </span>
               </div>

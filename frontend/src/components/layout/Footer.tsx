@@ -1,130 +1,214 @@
+import { useQuery } from '@tanstack/react-query';
+import { ArrowRight, ArrowUpRight, MapPin, MessageCircle } from 'lucide-react';
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
+import { catalogQueryKeys, getCatalogCategories } from '../../services/catalogService';
 import { BrandEssentialLogo } from './BrandEssentialLogo';
 
 export interface FooterProps {
-  dpPercent: number;
+  dpPercent?: number;
+  waHref?: string | null;
 }
 
+const FALLBACK_CATEGORIES = [
+  { slug: 't-shirt', name: 'T-Shirt' },
+  { slug: 'hoodie', name: 'Hoodie' },
+  { slug: 'sweatshirt', name: 'Sweatshirt' },
+];
+
 /**
- * Footer editorial Deep Obsidian (#111110) dengan wordmark YNG inverted tanpa kotak latar putih.
+ * Footer editorial 4-kolom Deep Obsidian (#111110) dengan proporsi simetris flagship,
+ * tipografi Plus Jakarta Sans bersih tanpa font-mono, tautan kategori langsung, dan ikon tipis.
  */
-export function Footer({ dpPercent }: FooterProps) {
+export function Footer({ dpPercent = 70, waHref = null }: FooterProps) {
   const { t } = useLanguage();
   const currentYear = new Date().getFullYear();
 
+  const categoriesQuery = useQuery({
+    queryKey: catalogQueryKeys.categories,
+    queryFn: getCatalogCategories,
+    retry: false,
+  });
+
+  const categoryLinks = useMemo(() => {
+    const raw = categoriesQuery.data ?? [];
+    if (raw.length === 0) return FALLBACK_CATEGORIES;
+    return [...raw]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .slice(0, 5)
+      .map((cat) => ({ slug: cat.slug, name: cat.name }));
+  }, [categoriesQuery.data]);
+
+  const paymentAndShippingBadges = [
+    t('footer.paymentQris'),
+    t('footer.paymentBank'),
+    t('footer.dpBadge', { percent: dpPercent }),
+    'JNE',
+    'J&T',
+    'SiCepat',
+    t('footer.pickupStudio'),
+  ];
+
   return (
     <footer className="border-t border-white/10 bg-obsidian text-white">
-      <div className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 xl:px-12">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:gap-16">
-          {/* Kolom Kiri: Wordmark, Lokasi, & Tautan Navigasi */}
-          <div className="space-y-6">
-            <div>
-              <Link
-                to="/"
-                className="inline-flex items-center rounded-sm focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
-              >
-                <BrandEssentialLogo tone="dark" />
-              </Link>
-              <p className="mt-2.5 text-xs text-neutral-400">{t('footer.location')}</p>
-            </div>
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12">
+          {/* Kolom 1: Brand, Deskripsi Singkat Studio, & Kontak Cepat */}
+          <div className="space-y-4 lg:col-span-4">
+            <Link
+              to="/"
+              className="inline-flex items-center rounded-sm focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white"
+            >
+              <BrandEssentialLogo tone="dark" />
+            </Link>
 
-            <div className="space-y-3">
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-500">
-                {t('footer.navHeading')}
-              </p>
-              <nav
-                aria-label={t('footer.navHeading')}
-                className="flex flex-wrap gap-x-6 gap-y-2.5 text-xs font-medium uppercase tracking-[0.14em] text-neutral-300"
-              >
-                <Link
-                  to="/custom-lab"
-                  className="inline-flex min-h-[36px] items-center transition-colors duration-[180ms] hover:text-white"
-                >
-                  {t('nav.customLab')}
-                </Link>
-                <Link
-                  to="/katalog"
-                  className="inline-flex min-h-[36px] items-center transition-colors duration-[180ms] hover:text-white"
-                >
-                  {t('nav.categories')}
-                </Link>
-                <Link
-                  to="/wishlist"
-                  className="inline-flex min-h-[36px] items-center transition-colors duration-[180ms] hover:text-white"
-                >
-                  {t('tooltip.wishlist')}
-                </Link>
-                <Link
-                  to="/track"
-                  className="inline-flex min-h-[36px] items-center transition-colors duration-[180ms] hover:text-white"
-                >
-                  {t('nav.track')}
-                </Link>
-                <Link
-                  to="/akun"
-                  className="inline-flex min-h-[36px] items-center transition-colors duration-[180ms] hover:text-white"
-                >
-                  {t('tooltip.account')}
-                </Link>
-              </nav>
-            </div>
-          </div>
+            <p className="max-w-xs text-sm leading-relaxed text-neutral-300">
+              {t('footer.brandDesc')}
+            </p>
 
-          {/* Kolom Kanan: Pembayaran, Pengiriman, & Instagram */}
-          <div className="space-y-6">
-            <div className="space-y-2.5">
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-500">
-                {t('footer.paymentsHeading')}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {[
-                  t('footer.paymentQris'),
-                  t('footer.paymentBank'),
-                  t('footer.paymentDp', { percent: dpPercent }),
-                ].map((badge) => (
-                  <span
-                    key={badge}
-                    className="inline-flex items-center rounded-sm border border-white/15 bg-obsidian-elevated px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-neutral-300 tabular-nums"
-                  >
-                    {badge}
-                  </span>
-                ))}
-              </div>
-            </div>
+            <div className="flex flex-wrap items-center gap-4 pt-1">
+              {waHref ? (
+                <a
+                  href={waHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[36px] items-center gap-2 font-sans text-xs font-medium text-neutral-300 transition-colors duration-[180ms] hover:text-white"
+                >
+                  <MessageCircle size={15} strokeWidth={1.5} aria-hidden="true" />
+                  <span>{t('footer.whatsappStudio')}</span>
+                </a>
+              ) : null}
 
-            <div className="space-y-2.5">
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-500">
-                {t('footer.shippingHeading')}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {['JNE', 'J&T', 'SiCepat', t('footer.shippingPickup')].map((courier) => (
-                  <span
-                    key={courier}
-                    className="inline-flex items-center rounded-sm border border-white/15 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.1em] text-neutral-300"
-                  >
-                    {courier}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div>
               <a
                 href="https://instagram.com/yng.apparel.official"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center font-mono text-xs tracking-[0.08em] text-neutral-300 transition-colors duration-[180ms] hover:text-white"
+                className="group inline-flex min-h-[36px] items-center gap-1.5 font-sans text-xs font-medium text-neutral-300 transition-colors duration-[180ms] hover:text-white"
               >
-                @yng.apparel.official
+                <span>@yng.apparel.official</span>
+                <ArrowUpRight
+                  size={14}
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                  className="transition-transform duration-[180ms] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                />
               </a>
             </div>
           </div>
-        </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-6 text-[11px] text-neutral-400">
-          <p className="tabular-nums">{t('footer.copyright', { year: currentYear })}</p>
-          <p>{t('footer.location')}</p>
+          {/* Kolom 2: Navigasi Utama Vertikal */}
+          <div className="space-y-3.5 lg:col-span-2">
+            <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-neutral-400">
+              {t('footer.navTitle')}
+            </h2>
+            <nav aria-label={t('footer.navTitle')}>
+              <ul className="space-y-2 text-sm text-neutral-300">
+                <li>
+                  <Link to="/" className="transition-colors duration-[180ms] hover:text-white">
+                    {t('nav.home')}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/custom-lab"
+                    className="transition-colors duration-[180ms] hover:text-white"
+                  >
+                    {t('nav.customLab')}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/katalog"
+                    className="transition-colors duration-[180ms] hover:text-white"
+                  >
+                    {t('breadcrumb.catalog')}
+                  </Link>
+                </li>
+                <li>
+                  <Link
+                    to="/wishlist"
+                    className="transition-colors duration-[180ms] hover:text-white"
+                  >
+                    {t('tooltip.wishlist')}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/track" className="transition-colors duration-[180ms] hover:text-white">
+                    {t('nav.track')}
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/akun" className="transition-colors duration-[180ms] hover:text-white">
+                    {t('tooltip.account')}
+                  </Link>
+                </li>
+              </ul>
+            </nav>
+          </div>
+
+          {/* Kolom 3: Kategori Langsung ke Filter Katalog */}
+          <div className="space-y-3.5 lg:col-span-3">
+            <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-neutral-400">
+              {t('footer.categoriesTitle')}
+            </h2>
+            <ul className="space-y-2 text-sm text-neutral-300">
+              {categoryLinks.map((category) => (
+                <li key={category.slug}>
+                  <Link
+                    to={`/katalog?kategori=${encodeURIComponent(category.slug)}`}
+                    className="transition-colors duration-[180ms] hover:text-white"
+                  >
+                    {category.name}
+                  </Link>
+                </li>
+              ))}
+              <li className="pt-1">
+                <Link
+                  to="/katalog"
+                  className="group inline-flex items-center gap-1.5 font-sans text-xs font-semibold uppercase tracking-[0.08em] text-white transition-colors duration-[180ms] hover:text-neutral-200"
+                >
+                  <span>{t('footer.allModels')}</span>
+                  <ArrowRight
+                    size={13}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="transition-transform duration-[180ms] group-hover:translate-x-[3px]"
+                  />
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Kolom 4: Pembayaran & Pengiriman */}
+          <div className="space-y-3.5 lg:col-span-3">
+            <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-neutral-400">
+              {t('footer.paymentShippingTitle')}
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {paymentAndShippingBadges.map((badge) => (
+                <span
+                  key={badge}
+                  className="inline-flex items-center rounded-sm border border-white/15 bg-white/[0.04] px-2.5 py-1 font-sans text-xs font-medium text-neutral-200"
+                >
+                  {badge}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Bar */}
+      <div className="border-t border-white/10">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-neutral-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <p>
+            © {currentYear} YNG Apparel. {t('footer.rights')}
+          </p>
+          <p className="inline-flex items-center gap-1.5">
+            <MapPin size={13} strokeWidth={1.5} aria-hidden="true" className="text-neutral-400" />
+            <span>{t('footer.location')}</span>
+          </p>
         </div>
       </div>
     </footer>

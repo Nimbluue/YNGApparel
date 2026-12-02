@@ -58,7 +58,7 @@ export function LanguageSwitcher({ variant = 'compact', tone = 'dark' }: Languag
     >
       {locale === 'id' ? <IdFlag /> : <GbFlag />}
       <span
-        className={`font-mono text-[11px] font-semibold uppercase tracking-[0.12em] tabular-nums ${
+        className={`font-sans text-[11px] font-semibold uppercase tracking-[0.08em] ${
           tone === 'dark' ? 'text-neutral-200' : 'text-ink'
         }`}
       >

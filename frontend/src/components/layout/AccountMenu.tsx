@@ -103,7 +103,7 @@ export function AccountMenu({ tone = 'dark' }: AccountMenuProps) {
             ) : (
               <div className="flex flex-col">
                 <div className="border-b border-line px-4 py-2.5">
-                  <p className="truncate font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+                  <p className="truncate font-sans text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">
                     {t('account.hello', { name: firstName })}
                   </p>
                 </div>

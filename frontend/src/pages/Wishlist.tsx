@@ -116,7 +116,7 @@ export default function Wishlist() {
                     {item.name}
                   </Link>
                   {item.fabrics.length > 0 ? (
-                    <p className="line-clamp-1 font-mono text-[11px] text-ink-muted">
+                    <p className="line-clamp-1 font-sans text-[11px] text-ink-muted tabular-nums">
                       {t('wishlist.fabricsAvailable', { count: item.fabrics.length })}
                     </p>
                   ) : null}

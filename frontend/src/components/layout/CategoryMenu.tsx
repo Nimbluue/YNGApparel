@@ -165,7 +165,7 @@ export function CategoryMenu() {
                 <div className="grid grid-cols-2 divide-x divide-line">
                   {/* Kolom Kiri: Kategori Pakaian */}
                   <div className="py-3">
-                    <p className="px-4 pb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                    <p className="px-4 pb-2 font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
                       {t('nav.categoriesHeading')}
                     </p>
                     <ul className="space-y-0.5">
@@ -196,7 +196,7 @@ export function CategoryMenu() {
 
                   {/* Kolom Kanan: Koleksi / Series */}
                   <div className="py-3">
-                    <p className="px-4 pb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                    <p className="px-4 pb-2 font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
                       {hoveredCategory
                         ? t('nav.collectionsForCategory', { category: hoveredCategory.name })
                         : t('nav.collectionsHeading')}
@@ -224,7 +224,7 @@ export function CategoryMenu() {
                               </span>
                               <span className="flex shrink-0 items-center gap-2">
                                 {isSoldOut ? (
-                                  <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-ink-muted">
+                                  <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
                                     {t('nav.soldOut')}
                                   </span>
                                 ) : null}
@@ -245,7 +245,7 @@ export function CategoryMenu() {
                     to="/katalog"
                     onClick={() => setOpen(false)}
                     onMouseUp={(event) => event.currentTarget.blur()}
-                    className="group flex min-h-touch items-center justify-between px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-ink outline-none transition-colors duration-[180ms] hover:bg-parchment hover:text-crimson focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+                    className="group flex min-h-touch items-center justify-between px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-ink outline-none transition-colors duration-[180ms] hover:bg-parchment hover:text-crimson focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
                   >
                     <span>{t('nav.allCollections')}</span>
                     <ArrowRight

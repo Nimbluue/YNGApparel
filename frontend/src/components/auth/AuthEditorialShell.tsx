@@ -75,7 +75,7 @@ export function AuthEditorialShell({
           />
 
           <div className="relative z-10 max-w-md space-y-3">
-            <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-neutral-300">
+            <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-neutral-300">
               {t('auth.eyebrow')}
             </p>
             <h2 className="font-display text-3xl font-semibold uppercase leading-[1.1] tracking-[0.04em] text-white">

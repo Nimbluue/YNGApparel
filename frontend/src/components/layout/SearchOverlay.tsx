@@ -241,7 +241,7 @@ export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayPr
               {normalizedQuery ? (
                 <div className="space-y-6">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted tabular-nums">
+                    <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-muted tabular-nums">
                       {t('search.results', { count: totalVisibleResults })}
                     </p>
                   </div>
@@ -258,7 +258,7 @@ export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayPr
 
                   {visibleModelCount > 0 ? (
                     <section className="space-y-3">
-                      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+                      <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
                         {t('search.modelsHeading', { count: matchedModels.length })}
                       </p>
                       <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">
@@ -301,7 +301,7 @@ export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayPr
 
                   {visibleFabricCount > 0 ? (
                     <section className="space-y-3">
-                      <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+                      <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
                         {t('search.fabricsHeading', { count: matchedFabrics.length })}
                       </p>
                       <ul className="divide-y divide-line border border-line bg-white">
@@ -348,7 +348,7 @@ export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayPr
                 <div className="space-y-7">
                   {popularChips.length > 0 ? (
                     <div>
-                      <p className="mb-3 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+                      <p className="mb-3 font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
                         {t('search.popular')}
                       </p>
                       <div className="flex flex-wrap gap-2">
@@ -368,7 +368,7 @@ export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayPr
 
                   {displayedRecent.length > 0 ? (
                     <div>
-                      <p className="mb-3 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted">
+                      <p className="mb-3 font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
                         {t('search.recent')}
                       </p>
                       <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">

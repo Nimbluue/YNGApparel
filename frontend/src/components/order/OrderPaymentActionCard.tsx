@@ -249,7 +249,7 @@ export function OrderPaymentActionCard({
     if (payments.length <= 1) return null;
     return (
       <div className="mt-6 border-t border-line pt-5">
-        <p className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+        <p className="mb-3 font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
           {t('order.pay.stageListHeading')}
         </p>
         <div className="divide-y divide-line rounded-sm border border-line bg-parchment/70">
@@ -610,7 +610,7 @@ export function OrderPaymentActionCard({
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                    <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
                       QRIS · {activeAccount.providerName}
                     </p>
                     <p className="mt-0.5 text-sm font-semibold text-ink">
@@ -651,7 +651,7 @@ export function OrderPaymentActionCard({
               <div className="flex h-full flex-col justify-between gap-4">
                 <div className="space-y-4">
                   <div>
-                    <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+                    <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
                       {t('order.pay.transferTab', { provider: activeAccount.providerName })}
                     </p>
                     <p className="mt-1 text-xs text-ink-muted">{t('order.pay.accountNumber')}</p>
@@ -761,7 +761,7 @@ export function OrderPaymentActionCard({
                   <p className="mt-1 text-xs font-medium text-crimson underline underline-offset-4">
                     {t('order.pay.dropzoneBrowse')}
                   </p>
-                  <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                  <p className="mt-2 font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
                     {t('order.pay.dropzoneSpec')}
                   </p>
                 </div>

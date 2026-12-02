@@ -54,7 +54,7 @@ export default function AdminLayout() {
               <p className="truncate font-display text-xs font-semibold tracking-[0.04em] text-white sm:text-sm">
                 Ruang Produksi
               </p>
-              <p className="hidden truncate font-mono text-[11px] text-neutral-400 sm:block">
+              <p className="hidden truncate font-sans text-[11px] font-medium tracking-[0.04em] text-neutral-400 sm:block">
                 YNG Apparel · Admin
               </p>
             </div>
@@ -63,7 +63,7 @@ export default function AdminLayout() {
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {user?.role === USER_ROLE.ADMIN ? (
               <>
-                <span className="mr-1 hidden font-mono text-xs text-neutral-400 md:inline">
+                <span className="mr-1 hidden font-sans text-xs text-neutral-400 md:inline">
                   {user.email}
                 </span>
                 <IconTooltip to="/" label="Buka Toko Publik" tone="dark" tooltipPosition="bottom">

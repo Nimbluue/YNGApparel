@@ -23,7 +23,7 @@ function DesktopNavLink({ to, label, isActive }: { to: string; label: string; is
       to={to}
       onMouseUp={(event) => event.currentTarget.blur()}
       aria-current={isActive ? 'page' : undefined}
-      className={`relative inline-flex h-16 items-center font-display text-[12px] font-medium uppercase tracking-[0.14em] outline-none transition-colors duration-[180ms] focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white ${
+      className={`relative inline-flex h-16 items-center font-display text-[12px] font-medium uppercase tracking-[0.08em] outline-none transition-colors duration-[180ms] focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white ${
         isActive ? 'text-white' : 'text-neutral-300 hover:text-white'
       }`}
     >

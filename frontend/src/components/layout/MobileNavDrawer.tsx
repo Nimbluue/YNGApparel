@@ -171,7 +171,7 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
 
               <div className="space-y-4 py-4">
                 <div>
-                  <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-400">
+                  <p className="mb-2 font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-neutral-400">
                     {t('nav.categoriesHeading')}
                   </p>
                   <ul className="space-y-0.5">
@@ -194,7 +194,7 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
 
                 {collections.length > 0 ? (
                   <div>
-                    <p className="mb-2 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-neutral-400">
+                    <p className="mb-2 font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-neutral-400">
                       {t('nav.collectionsHeading')}
                     </p>
                     <ul className="space-y-0.5">
@@ -216,7 +216,7 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
                               </span>
                               <span className="flex shrink-0 items-center gap-2">
                                 {isSoldOut ? (
-                                  <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-neutral-500">
+                                  <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-500">
                                     {t('nav.soldOut')}
                                   </span>
                                 ) : null}
@@ -235,7 +235,7 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
                 <Link
                   to="/katalog"
                   onClick={onClose}
-                  className="group flex min-h-touch items-center justify-between border-t border-white/10 pt-2 font-display text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors duration-[180ms] hover:text-neutral-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-white"
+                  className="group flex min-h-touch items-center justify-between border-t border-white/10 pt-2 font-display text-xs font-semibold uppercase tracking-[0.08em] text-white transition-colors duration-[180ms] hover:text-neutral-200 focus:outline-none focus-visible:ring-1 focus-visible:ring-white"
                 >
                   <span>{t('nav.allCollections')}</span>
                   <ArrowRight
@@ -286,7 +286,7 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
                   </div>
                 ) : (
                   <div className="space-y-1">
-                    <p className="pb-1 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-neutral-400">
+                    <p className="pb-1 font-sans text-xs font-semibold uppercase tracking-[0.08em] text-neutral-400">
                       {t('account.hello', { name: firstName })}
                     </p>
                     <Link

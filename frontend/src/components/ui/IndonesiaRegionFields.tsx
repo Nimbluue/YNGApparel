@@ -307,7 +307,7 @@ export function IndonesiaRegionFields({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+        <span className="font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
           {t('region.province')} / {t('region.city')} / {t('region.district')}
         </span>
         <button

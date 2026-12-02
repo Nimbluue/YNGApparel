@@ -112,14 +112,14 @@
   h2,
   h3,
   h4 {
-    font-family: 'Space Grotesk', system-ui, sans-serif;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
   }
 
   h1 {
-    letter-spacing: -0.025em;
-    line-height: 1.1;
+    letter-spacing: -0.03em;
+    line-height: 1.04;
   }
 
   input:-webkit-autofill,
@@ -141,15 +141,15 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex min-h-touch items-center justify-center rounded-sm border border-ink bg-ink px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-white transition-all duration-[180ms] hover:bg-obsidian-elevated active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-touch items-center justify-center rounded-sm border border-ink bg-ink px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-white transition-all duration-[180ms] hover:bg-obsidian-elevated active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .btn-crimson {
-    @apply inline-flex min-h-touch items-center justify-center rounded-sm border border-crimson bg-crimson px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-white transition-all duration-[180ms] hover:border-crimson-hover hover:bg-crimson-hover active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-touch items-center justify-center rounded-sm border border-crimson bg-crimson px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-white transition-all duration-[180ms] hover:border-crimson-hover hover:bg-crimson-hover active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .btn-secondary {
-    @apply inline-flex min-h-touch items-center justify-center rounded-sm border border-line-strong bg-surface px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-ink transition-all duration-[180ms] hover:border-ink hover:bg-parchment active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-touch items-center justify-center rounded-sm border border-line-strong bg-surface px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-ink transition-all duration-[180ms] hover:border-ink hover:bg-parchment active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .input-sharp {
@@ -169,7 +169,7 @@
   }
 
   .eyebrow {
-    @apply font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-ink-muted;
+    @apply font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted;
   }
 
   .care-label {

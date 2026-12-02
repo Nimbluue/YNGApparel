@@ -531,7 +531,7 @@ export default function MyOrderDetail() {
           {/* Kartu Ringkasan Tagihan Kontras Deep Obsidian */}
           <section className="rounded-sm border border-white/10 bg-ink p-5 text-white sm:p-6">
             <div className="border-b border-white/10 pb-4">
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-neutral-400">
+              <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-neutral-400">
                 {t('order.summary.eyebrow')}
               </p>
               <h2 className="mt-1 font-display text-lg font-semibold text-[#F5F3EF]">

@@ -52,7 +52,7 @@ export function EditorialButton({
               : 'border border-transparent bg-transparent text-ink underline-offset-4 hover:text-crimson hover:underline focus-visible:outline-ink';
 
   const baseClasses = [
-    'group relative inline-flex items-center justify-center gap-2 rounded-sm font-display font-semibold uppercase tracking-[0.14em] transition-[background-color,border-color,color,transform] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2',
+    'group relative inline-flex items-center justify-center gap-2 rounded-sm font-display font-semibold uppercase tracking-[0.08em] transition-[background-color,border-color,color,transform] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:outline-2 focus-visible:outline-offset-2',
     sizeClasses,
     variantClasses,
     fullWidth ? 'w-full' : '',

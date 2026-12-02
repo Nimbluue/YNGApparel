@@ -39,7 +39,7 @@ export default function PublicLayout() {
         <Outlet />
       </main>
 
-      <Footer dpPercent={dpPercent} />
+      <Footer dpPercent={dpPercent} waHref={waHref} />
 
       {waHref ? (
         <div

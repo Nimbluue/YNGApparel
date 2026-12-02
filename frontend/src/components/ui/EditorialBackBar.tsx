@@ -59,7 +59,7 @@ export function EditorialBackBar({
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
           onMouseUp={(event) => event.currentTarget.blur()}
-          className="relative inline-flex min-h-touch shrink-0 items-center gap-1.5 font-display text-xs font-semibold uppercase tracking-[0.14em] text-ink-muted outline-none transition-colors duration-[180ms] hover:text-ink active:scale-[0.985] focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+          className="relative inline-flex min-h-touch shrink-0 items-center gap-1.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted outline-none transition-colors duration-[180ms] hover:text-ink active:scale-[0.985] focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
         >
           <ArrowLeft
             size={15}

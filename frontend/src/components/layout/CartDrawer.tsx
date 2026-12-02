@@ -220,10 +220,10 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
           >
             <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-5">
               <div className="flex items-center gap-2.5">
-                <h2 className="font-display text-xs font-bold uppercase tracking-[0.18em] text-ink">
+                <h2 className="font-display text-xs font-bold uppercase tracking-[0.1em] text-ink">
                   {t('cart.title')}
                 </h2>
-                <span className="rounded-sm border border-line bg-parchment px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-ink tabular-nums">
+                <span className="rounded-sm border border-line bg-parchment px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.06em] text-ink tabular-nums">
                   {t('cart.pcsUpper', { count: selectedQty })}
                 </span>
                 {!isGuest && summary ? (
@@ -380,7 +380,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
 
                   {recommendedModels.length > 0 ? (
                     <div>
-                      <p className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+                      <p className="mb-3 font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
                         {t('cart.recommendations')}
                       </p>
                       <div className="grid grid-cols-2 gap-4">

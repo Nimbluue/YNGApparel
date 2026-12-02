@@ -329,7 +329,7 @@ export default function Account() {
       />
 
       <header className="border-b border-line pb-5">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+        <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">
           {t('account.hubEyebrow')}
         </p>
         <h1 className="mt-1.5 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
@@ -694,7 +694,7 @@ export default function Account() {
                                   {addr.label}
                                 </h3>
                                 {addr.isDefault ? (
-                                  <span className="shrink-0 rounded-sm border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-status-ok">
+                                  <span className="shrink-0 rounded-sm border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.06em] text-status-ok">
                                     {t('account.defaultBadge')}
                                   </span>
                                 ) : null}

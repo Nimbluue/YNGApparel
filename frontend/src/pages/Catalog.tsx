@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ProductColorSwatches } from '../components/catalog/ProductColorSwatches';
 import { EmptyState } from '../components/ui/EmptyState';
+import { EditorialButton } from '../components/ui/EditorialButton';
 import { ErrorState } from '../components/ui/ErrorState';
 import { CardSkeleton } from '../components/ui/Skeleton';
 import { EditorialBackBar } from '../components/ui/EditorialBackBar';
@@ -28,6 +29,8 @@ import {
 import { extractApiError } from '../utils/apiError';
 import { formatRupiah } from '../utils/formatRupiah';
 import { ACCORDION_TRANSITION, DRAWER_TRANSITION, PANEL_TRANSITION } from '../utils/motion';
+
+const CATALOG_PAGE_SIZE = 16;
 
 type PricePreset = 'all' | 'under_100k' | '100k_to_200k' | 'over_200k';
 type CatalogSortKey = 'featured' | 'price_asc' | 'price_desc' | 'name_asc';
@@ -113,7 +116,9 @@ function CatalogModelCard({ model }: { model: PublicGarmentModelDto }) {
             <img
               src={previewImageUrl}
               alt={activeVariant ? `${model.name} — ${activeVariant.name}` : model.name}
-              className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-contain object-center p-4 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-4 text-center">
@@ -125,10 +130,12 @@ function CatalogModelCard({ model }: { model: PublicGarmentModelDto }) {
 
         <div className="mt-3 space-y-1">
           {model.collection ? (
-            <div className="flex items-center justify-between gap-2 text-[10px] font-medium uppercase tracking-[0.14em] text-ink-muted">
+            <div className="flex items-center justify-between gap-2 text-[10px] font-medium uppercase tracking-[0.08em] text-ink-muted">
               <span className="truncate">{model.collection.name}</span>
               {model.collection.status === COLLECTION_STATUS.SOLD_OUT ? (
-                <span className="shrink-0 font-mono text-ink">{t('catalog.soldOut')}</span>
+                <span className="shrink-0 font-sans font-semibold text-ink">
+                  {t('catalog.soldOut')}
+                </span>
               ) : null}
             </div>
           ) : null}
@@ -136,7 +143,7 @@ function CatalogModelCard({ model }: { model: PublicGarmentModelDto }) {
             <h2 className="line-clamp-2 font-display text-sm font-semibold text-ink transition-colors duration-[180ms] group-hover:text-crimson sm:text-base">
               {model.name}
             </h2>
-            <span className="shrink-0 pt-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted tabular-nums">
+            <span className="shrink-0 pt-0.5 font-sans text-[11px] font-medium text-ink-muted tabular-nums">
               {model.fabricIds.length === 1
                 ? t('catalog.fabricSingle', { count: 1 })
                 : t('catalog.fabricsCount', { count: model.fabricIds.length })}
@@ -212,6 +219,7 @@ export default function Catalog() {
   });
   const [showAllCollections, setShowAllCollections] = useState(false);
   const [showAllFabrics, setShowAllFabrics] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(CATALOG_PAGE_SIZE);
 
   const filterCloseBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -445,6 +453,32 @@ export default function Catalog() {
     (pricePreset !== 'all' || parsedMinPrice !== null || parsedMaxPrice !== null ? 1 : 0) +
     (searchTerm.trim() ? 1 : 0);
 
+  // Reset batch tampilan kembali ke 16 model saat filter, pencarian, atau urutan berubah
+  useEffect(() => {
+    setVisibleCount(CATALOG_PAGE_SIZE);
+  }, [
+    searchTerm,
+    rawCategoryParam,
+    rawCollectionParam,
+    selectedFabricIds,
+    pricePreset,
+    minPriceInput,
+    maxPriceInput,
+    sortBy,
+  ]);
+
+  const totalFilteredCount = filteredAndSortedModels.length;
+  const displayedModels = useMemo(
+    () => filteredAndSortedModels.slice(0, visibleCount),
+    [filteredAndSortedModels, visibleCount]
+  );
+  const remainingCount = Math.max(0, totalFilteredCount - displayedModels.length);
+  const nextBatchSize = Math.min(CATALOG_PAGE_SIZE, remainingCount);
+  const progressPercent =
+    totalFilteredCount > 0
+      ? Math.min(100, Math.round((displayedModels.length / totalFilteredCount) * 100))
+      : 0;
+
   function renderFilterControls(idPrefix: string) {
     const collectionsToRender =
       visibleCollections.length > FILTER_COLLAPSE_LIMIT && !showAllCollections
@@ -609,7 +643,7 @@ export default function Catalog() {
                                 {collection.name}
                               </span>
                               {isSoldOut ? (
-                                <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.12em] text-ink-muted">
+                                <span className="shrink-0 font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
                                   {t('catalog.soldOut')}
                                 </span>
                               ) : null}
@@ -918,7 +952,7 @@ export default function Catalog() {
                   ) : null}
                 </button>
 
-                <p className="font-mono text-xs text-ink-muted tabular-nums">
+                <p className="font-sans text-xs font-medium text-ink-muted tabular-nums">
                   {t('catalog.resultsCount', { count: filteredAndSortedModels.length })}
                 </p>
               </div>
@@ -967,11 +1001,43 @@ export default function Catalog() {
                 }
               />
             ) : (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
-                {filteredAndSortedModels.map((model) => (
-                  <CatalogModelCard key={model.id} model={model} />
-                ))}
-              </div>
+              <>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
+                  {displayedModels.map((model) => (
+                    <CatalogModelCard key={model.id} model={model} />
+                  ))}
+                </div>
+
+                {totalFilteredCount > CATALOG_PAGE_SIZE || remainingCount > 0 ? (
+                  <div className="mt-10 flex flex-col items-center gap-3.5 border-t border-line pt-8">
+                    <p className="font-sans text-xs font-medium text-ink-muted tabular-nums">
+                      {t('catalog.showingProgress', {
+                        shown: displayedModels.length,
+                        total: totalFilteredCount,
+                      })}
+                    </p>
+                    <div
+                      aria-hidden="true"
+                      className="h-[2px] w-full max-w-[240px] overflow-hidden bg-line"
+                    >
+                      <div
+                        className="h-full bg-obsidian transition-all duration-300"
+                        style={{ width: `${progressPercent}%` }}
+                      />
+                    </div>
+                    {remainingCount > 0 ? (
+                      <EditorialButton
+                        type="button"
+                        variant="secondary"
+                        size="md"
+                        onClick={() => setVisibleCount((prev) => prev + CATALOG_PAGE_SIZE)}
+                      >
+                        {t('catalog.loadMore', { count: nextBatchSize })}
+                      </EditorialButton>
+                    ) : null}
+                  </div>
+                ) : null}
+              </>
             )}
           </div>
         </div>
