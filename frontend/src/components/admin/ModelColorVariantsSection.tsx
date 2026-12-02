@@ -545,7 +545,7 @@ export default function ModelColorVariantsSection({
   return (
     <section
       aria-labelledby="model-color-mode-heading"
-      className="space-y-4 rounded-sm border border-line bg-[#FAFAFA] p-4"
+      className="space-y-4 rounded-sm border border-line bg-parchment/70 p-4"
     >
       <div className="space-y-0.5">
         <h3 id="model-color-mode-heading" className="font-display text-sm font-semibold text-ink">
@@ -656,7 +656,7 @@ export default function ModelColorVariantsSection({
               type="checkbox"
               checked={allowCustomColor}
               onChange={(event) => onChangeAllowCustomColor(event.target.checked)}
-              className="h-4 w-4 accent-ink"
+              className="h-4 w-4 accent-crimson"
               disabled={disabled}
             />
             <span>Izinkan request warna custom via WhatsApp</span>
@@ -666,7 +666,7 @@ export default function ModelColorVariantsSection({
 
       {/* Konfigurasi Mode Multi-Varian Warna (VARIANTS) */}
       {colorMode === MODEL_COLOR_MODE.VARIANTS ? (
-        <div className="space-y-3 rounded-sm border border-line bg-white p-3.5">
+        <div className="space-y-3 rounded-sm border border-line bg-surface p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-xs font-semibold text-ink">
@@ -714,8 +714,8 @@ export default function ModelColorVariantsSection({
                 : 'cursor-pointer'
             } ${
               isBulkDragging
-                ? 'border-dashed border-neutral-900 bg-neutral-100/80'
-                : 'border-dashed border-line-strong bg-[#FAFAFA] hover:border-ink'
+                ? 'border-dashed border-ink bg-stone/70'
+                : 'border-dashed border-line-strong bg-parchment/70 hover:border-ink'
             }`}
           >
             <input
@@ -729,7 +729,7 @@ export default function ModelColorVariantsSection({
             />
 
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-line bg-white text-ink">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-line bg-surface text-ink">
                 {bulkUploading ? (
                   <Loader2
                     size={16}
@@ -748,7 +748,7 @@ export default function ModelColorVariantsSection({
                     <p className="text-xs font-semibold text-ink">
                       Mengunggah {bulkProgress.done}/{bulkProgress.total} gambar...
                     </p>
-                    <div className="h-1 w-full overflow-hidden rounded-sm bg-neutral-200">
+                    <div className="h-1 w-full overflow-hidden rounded-sm bg-stone">
                       <div
                         className="h-full bg-ink transition-all duration-200"
                         style={{
@@ -758,9 +758,7 @@ export default function ModelColorVariantsSection({
                     </div>
                   </div>
                 ) : isBulkDragging ? (
-                  <p className="text-xs font-semibold text-neutral-900">
-                    Lepas gambar warna di sini
-                  </p>
+                  <p className="text-xs font-semibold text-ink">Lepas gambar warna di sini</p>
                 ) : (
                   <>
                     <p className="text-xs font-medium text-ink">
@@ -778,7 +776,7 @@ export default function ModelColorVariantsSection({
 
           {/* Form Tambah / Edit Varian Inline */}
           {editor ? (
-            <div className="space-y-3 rounded-sm border border-ink bg-[#FAFAFA] p-3.5">
+            <div className="space-y-3 rounded-sm border border-ink bg-parchment/70 p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-ink">
                   {editor.mode === 'create' ? 'Varian Warna Baru' : 'Edit Varian Warna'}
@@ -788,7 +786,7 @@ export default function ModelColorVariantsSection({
                   onClick={() => setEditor(null)}
                   disabled={savingVariant}
                   aria-label="Tutup form varian warna"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-muted hover:bg-white hover:text-ink"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-sm text-muted hover:bg-surface hover:text-ink"
                 >
                   <X size={15} strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -894,7 +892,7 @@ export default function ModelColorVariantsSection({
 
           {/* Daftar Varian Warna */}
           {displayedList.length === 0 ? (
-            <p className="rounded-sm border border-dashed border-line-strong bg-[#FAFAFA] px-3.5 py-4 text-center text-xs text-muted">
+            <p className="rounded-sm border border-dashed border-line-strong bg-parchment/70 px-3.5 py-4 text-center text-xs text-muted">
               Belum ada varian warna. Klik &ldquo;+ Tambah Varian Warna&rdquo; untuk menyusun
               pilihan warna &amp; foto produknya.
             </p>
@@ -910,7 +908,7 @@ export default function ModelColorVariantsSection({
                     className="flex flex-wrap items-center justify-between gap-2 p-2.5"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                      <div className="flex h-11 w-9 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-[#FAFAFA]">
+                      <div className="flex h-11 w-9 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-stone">
                         {item.imageUrl ? (
                           <img
                             src={item.imageUrl}
@@ -953,7 +951,7 @@ export default function ModelColorVariantsSection({
                           type="button"
                           onClick={() => void handleDeleteVariant(item.id)}
                           disabled={isBusy}
-                          className="rounded-sm border border-status-err bg-status-err px-2.5 py-1 text-[11px] font-semibold text-white"
+                          className="rounded-sm border border-[#DC2626] bg-[#DC2626] px-2.5 py-1 text-[11px] font-semibold text-white"
                         >
                           {isBusy ? 'Hapus...' : 'Yakin Hapus'}
                         </button>
@@ -961,7 +959,7 @@ export default function ModelColorVariantsSection({
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
                           disabled={isBusy}
-                          className="rounded-sm border border-line bg-white px-2.5 py-1 text-[11px] font-medium text-ink"
+                          className="rounded-sm border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink"
                         >
                           Batal
                         </button>
@@ -972,7 +970,7 @@ export default function ModelColorVariantsSection({
                           label="Geser naik"
                           disabled={idx === 0 || isBusy || disabled}
                           onClick={() => void handleMoveVariant(idx, -1)}
-                          className="h-8 w-8 min-h-[32px] border border-line bg-white hover:border-ink"
+                          className="h-8 w-8 min-h-[32px] border border-line bg-surface hover:border-ink"
                         >
                           <ArrowUp size={13} strokeWidth={1.5} aria-hidden="true" />
                         </IconTooltip>
@@ -980,7 +978,7 @@ export default function ModelColorVariantsSection({
                           label="Geser turun"
                           disabled={idx === displayedList.length - 1 || isBusy || disabled}
                           onClick={() => void handleMoveVariant(idx, 1)}
-                          className="h-8 w-8 min-h-[32px] border border-line bg-white hover:border-ink"
+                          className="h-8 w-8 min-h-[32px] border border-line bg-surface hover:border-ink"
                         >
                           <ArrowDown size={13} strokeWidth={1.5} aria-hidden="true" />
                         </IconTooltip>
@@ -988,7 +986,7 @@ export default function ModelColorVariantsSection({
                           label={`Edit ${item.name}`}
                           disabled={isBusy || disabled}
                           onClick={() => openEditEditor(item)}
-                          className="h-8 w-8 min-h-[32px] border border-line bg-white hover:border-ink"
+                          className="h-8 w-8 min-h-[32px] border border-line bg-surface hover:border-ink"
                         >
                           <Pencil size={13} strokeWidth={1.5} aria-hidden="true" />
                         </IconTooltip>
@@ -998,10 +996,10 @@ export default function ModelColorVariantsSection({
                           }
                           disabled={isBusy || disabled}
                           onClick={() => void handleToggleActiveVariant(item)}
-                          className={`h-8 w-8 min-h-[32px] border bg-white ${
+                          className={`h-8 w-8 min-h-[32px] border bg-surface ${
                             item.isActive
                               ? 'border-line text-muted hover:border-ink hover:text-ink'
-                              : 'border-line text-status-ok hover:border-status-ok'
+                              : 'border-line text-[#059669] hover:border-[#059669]'
                           }`}
                         >
                           <Power size={13} strokeWidth={1.5} aria-hidden="true" />
@@ -1010,7 +1008,7 @@ export default function ModelColorVariantsSection({
                           label={`Hapus ${item.name}`}
                           disabled={isBusy || disabled}
                           onClick={() => setConfirmDeleteId(item.id)}
-                          className="h-8 w-8 min-h-[32px] border border-line bg-white text-muted hover:border-status-err hover:text-status-err"
+                          className="h-8 w-8 min-h-[32px] border border-line bg-surface text-muted hover:border-[#DC2626] hover:text-[#DC2626]"
                         >
                           <Trash2 size={13} strokeWidth={1.5} aria-hidden="true" />
                         </IconTooltip>
@@ -1027,7 +1025,7 @@ export default function ModelColorVariantsSection({
               type="checkbox"
               checked={allowCustomColor}
               onChange={(event) => onChangeAllowCustomColor(event.target.checked)}
-              className="h-4 w-4 accent-ink"
+              className="h-4 w-4 accent-crimson"
               disabled={disabled}
             />
             <span>Izinkan request warna custom via WhatsApp</span>

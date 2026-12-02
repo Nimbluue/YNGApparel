@@ -21,8 +21,9 @@ import { adminOrderQueryKeys, getAdminKanbanBoard } from '../../services/adminOr
 import { formatWibDate } from '../../services/orderService';
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah } from '../../utils/formatRupiah';
+import { STUDIO_EASE } from '../../utils/motion';
 
-const CARD_MOTION = { duration: 0.18, ease: [0.22, 1, 0.36, 1] as const };
+const CARD_MOTION = { duration: 0.18, ease: STUDIO_EASE };
 
 function orderNeedsAttention(order: AdminOrderCardDto): boolean {
   return (
@@ -44,23 +45,23 @@ function KanbanOrderCard({ order }: KanbanOrderCardProps) {
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={CARD_MOTION}
-      className="w-full min-w-0 rounded-sm border border-line bg-white p-3.5 transition-all duration-150 hover:border-ink hover:shadow-xs"
+      className="w-full min-w-0 rounded-sm border border-line bg-surface p-3.5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] transition-all duration-150 hover:-translate-y-[1px] hover:border-ink/25 hover:shadow-[0_4px_12px_rgba(20,20,19,0.07)]"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <Link
             to={`/admin/orders/${order.transactionUuid}`}
-            className="font-mono text-sm font-bold tracking-wider text-ink tabular-nums underline-offset-4 hover:underline"
+            className="font-mono text-sm font-bold tracking-wider text-ink tabular-nums underline-offset-4 transition-colors hover:text-crimson hover:underline"
           >
             #{order.orderCode}
           </Link>
-          <p className="mt-0.5 text-[11px] text-muted tabular-nums">
+          <p className="mt-0.5 font-mono text-[11px] text-muted tabular-nums">
             {formatWibDate(order.createdAt)} · {order.totalQty} pcs ·{' '}
             {getFulfillmentLabel(order.fulfillmentType)}
           </p>
         </div>
 
-        <span className="shrink-0 rounded-sm border border-line bg-[#FAFAFA] px-2 py-0.5 font-mono text-[10px] font-medium text-ink tabular-nums">
+        <span className="shrink-0 rounded-sm border border-line bg-parchment px-2 py-0.5 font-mono text-[10px] font-medium text-ink tabular-nums">
           QC {order.qcPhotoCount}
         </span>
       </div>
@@ -86,7 +87,7 @@ function KanbanOrderCard({ order }: KanbanOrderCardProps) {
           </Badge>
         ) : null}
         {order.readyToProcess ? (
-          <Badge variant="ok" dot>
+          <Badge variant="info" dot>
             Siap Cetak
           </Badge>
         ) : null}
@@ -97,7 +98,7 @@ function KanbanOrderCard({ order }: KanbanOrderCardProps) {
         ) : null}
         {order.hasCustomColor ? <Badge variant="neutral">Warna Custom</Badge> : null}
         {order.cancelRequestStatus === CANCEL_REQUEST_STATUS.PENDING ? (
-          <Badge variant="err" dot>
+          <Badge variant="warn" dot>
             Pengajuan Batal
           </Badge>
         ) : null}
@@ -110,11 +111,11 @@ function KanbanOrderCard({ order }: KanbanOrderCardProps) {
             {formatRupiah(order.grandTotal)}
           </p>
           {order.remainingBalance > 0 ? (
-            <p className="tabular-price text-[11px] font-medium text-status-warn">
+            <p className="tabular-price text-[11px] font-medium text-[#B45309]">
               Sisa {formatRupiah(order.remainingBalance)}
             </p>
           ) : (
-            <p className="text-[11px] font-medium text-status-ok">Lunas</p>
+            <p className="text-[11px] font-medium text-[#047857]">Lunas</p>
           )}
         </div>
 
@@ -186,7 +187,7 @@ export default function KanbanBoard() {
 
   return (
     <div className="w-full min-w-0 space-y-6">
-      <section className="rounded-sm border border-line bg-white p-5 sm:p-7">
+      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <p className="eyebrow">Ruang Produksi · Alur Pesanan</p>
@@ -199,10 +200,10 @@ export default function KanbanBoard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <motion.div whileTap={{ scale: 0.97 }}>
+            <motion.div whileTap={{ scale: 0.985 }}>
               <Link
                 to="/admin/orders/new"
-                className="inline-flex min-h-touch items-center gap-1.5 rounded-sm border border-ink bg-ink px-4 font-display text-xs font-semibold uppercase tracking-[0.1em] text-white transition-colors hover:bg-neutral-800"
+                className="btn-crimson inline-flex items-center gap-1.5 px-4"
               >
                 <Plus size={15} strokeWidth={1.5} aria-hidden="true" />
                 <span>Order Manual</span>
@@ -219,21 +220,22 @@ export default function KanbanBoard() {
 
         {kanbanQuery.data ? (
           <div className="mt-6 grid w-full grid-cols-3 gap-2.5 border-t border-line pt-5 sm:gap-4">
-            <div className="rounded-sm border border-line bg-[#FAFAFA] p-3 sm:p-4">
-              <p className="text-xs text-muted">Aktif Produksi</p>
-              <p className="tabular-price mt-1 font-display text-xl font-bold text-ink sm:text-2xl">
+            <div className="rounded-sm border border-ink bg-ink p-3 text-white sm:p-4">
+              <div className="mb-2 h-[2px] w-6 bg-crimson" aria-hidden="true" />
+              <p className="text-xs text-neutral-300">Aktif Produksi</p>
+              <p className="tabular-price mt-1 text-xl font-bold text-white sm:text-2xl">
                 {totalActiveOrders}
               </p>
             </div>
-            <div className="rounded-sm border border-line bg-[#FAFAFA] p-3 sm:p-4">
+            <div className="rounded-sm border border-line bg-parchment/70 p-3 sm:p-4">
               <p className="text-xs text-muted">Selesai</p>
-              <p className="tabular-price mt-1 font-display text-xl font-bold text-status-ok sm:text-2xl">
+              <p className="tabular-price mt-1 text-xl font-bold text-[#047857] sm:text-2xl">
                 {kanbanQuery.data.archivedCounts.completed}
               </p>
             </div>
-            <div className="rounded-sm border border-line bg-[#FAFAFA] p-3 sm:p-4">
+            <div className="rounded-sm border border-line bg-parchment/70 p-3 sm:p-4">
               <p className="text-xs text-muted">Dibatalkan</p>
-              <p className="tabular-price mt-1 font-display text-xl font-bold text-muted sm:text-2xl">
+              <p className="tabular-price mt-1 text-xl font-bold text-[#B91C1C] sm:text-2xl">
                 {kanbanQuery.data.archivedCounts.cancelled}
               </p>
             </div>
@@ -252,30 +254,30 @@ export default function KanbanBoard() {
 
           <motion.button
             type="button"
-            whileTap={{ scale: 0.97 }}
+            whileTap={{ scale: 0.985 }}
             aria-pressed={attentionOnly}
             title="Saring order yang butuh cek desain, verifikasi bayar, atau tindak lanjut"
             onClick={() => setAttentionOnly((prev) => !prev)}
             className={`inline-flex min-h-touch items-center gap-2 rounded-sm border px-3.5 py-2 font-display text-xs font-semibold transition-colors ${
               attentionOnly
-                ? 'border-amber-600 bg-amber-50 text-amber-900'
-                : 'border-line bg-white text-ink hover:border-ink hover:bg-[#FAFAFA]'
+                ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
+                : 'border-line bg-surface text-ink hover:border-ink hover:bg-parchment'
             }`}
           >
             <AlertCircle
               size={15}
               strokeWidth={1.5}
               aria-hidden="true"
-              className={attentionOnly ? 'text-amber-700' : 'text-muted'}
+              className={attentionOnly ? 'text-[#B45309]' : 'text-muted'}
             />
             <span>Perlu Tindakan</span>
             <span
               className={`rounded-sm px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
                 attentionOnly
-                  ? 'bg-amber-600 text-white'
+                  ? 'bg-[#D97706] text-white'
                   : attentionCount > 0
-                    ? 'bg-amber-100 text-amber-900'
-                    : 'bg-surface text-muted'
+                    ? 'bg-[#FEF3C7] text-[#B45309]'
+                    : 'bg-parchment text-muted'
               }`}
             >
               {attentionCount}
@@ -285,7 +287,7 @@ export default function KanbanBoard() {
       </section>
 
       {kanbanQuery.isLoading ? (
-        <div className="flex min-h-60 items-center justify-center rounded-sm border border-line bg-white p-10">
+        <div className="flex min-h-60 items-center justify-center rounded-sm border border-line bg-surface p-10 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
           <Spinner label="Memuat papan Kanban produksi..." />
         </div>
       ) : kanbanQuery.isError ? (
@@ -320,7 +322,7 @@ export default function KanbanBoard() {
                     className={`inline-flex min-h-touch shrink-0 items-center gap-2 rounded-sm border px-4 py-2 font-display text-xs font-semibold transition-colors ${
                       isActive
                         ? 'border-ink bg-ink text-white'
-                        : 'border-line bg-white text-ink hover:border-ink'
+                        : 'border-line bg-surface text-ink hover:border-ink'
                     }`}
                   >
                     <span className="whitespace-nowrap">
@@ -328,7 +330,7 @@ export default function KanbanBoard() {
                     </span>
                     <span
                       className={`rounded-sm px-2 py-0.5 font-mono text-[11px] tabular-nums ${
-                        isActive ? 'bg-white text-ink' : 'bg-surface text-muted'
+                        isActive ? 'bg-white text-ink' : 'bg-parchment text-muted'
                       }`}
                     >
                       {column.filteredCount}
@@ -364,19 +366,19 @@ export default function KanbanBoard() {
               {filteredColumns.map((column) => (
                 <div
                   key={column.status}
-                  className="flex w-[280px] shrink-0 flex-col rounded-sm border border-line bg-[#FAFAFA] p-3 xl:w-auto xl:min-w-0"
+                  className="flex w-[280px] shrink-0 flex-col rounded-sm border border-line bg-[#ECE8DF] p-3 xl:w-auto xl:min-w-0"
                 >
                   <div className="mb-3 flex items-center justify-between gap-2 px-1 pt-0.5">
                     <h2 className="truncate font-display text-xs font-bold uppercase tracking-wide text-ink">
                       {column.label || getProductionStatusLabel(column.status)}
                     </h2>
-                    <span className="shrink-0 rounded-sm border border-line bg-white px-2 py-0.5 font-mono text-xs font-semibold text-ink tabular-nums">
+                    <span className="shrink-0 rounded-sm border border-line bg-surface px-2 py-0.5 font-mono text-xs font-semibold text-ink tabular-nums">
                       {column.filteredCount}
                     </span>
                   </div>
 
                   {column.orders.length === 0 ? (
-                    <div className="rounded-sm border border-dashed border-line-strong bg-white px-4 py-8 text-center text-xs text-muted">
+                    <div className="rounded-sm border border-dashed border-line-strong bg-surface/80 px-4 py-8 text-center text-xs text-muted">
                       Tidak ada pesanan di tahap ini.
                     </div>
                   ) : (

@@ -1,4 +1,6 @@
+import { motion } from 'framer-motion';
 import { useState } from 'react';
+import { TAB_SPRING } from '../../utils/motion';
 import CategoriesCollectionsTab from './master/CategoriesCollectionsTab';
 import FabricsTab from './master/FabricsTab';
 import ModelsTab from './master/ModelsTab';
@@ -21,7 +23,7 @@ export default function MasterData() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-sm border border-line bg-white p-5 sm:p-7">
+      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="eyebrow">Ruang Produksi · Katalog &amp; Harga</p>
@@ -34,12 +36,12 @@ export default function MasterData() {
           </div>
 
           {activeTab !== 'models' ? (
-            <label className="inline-flex min-h-touch shrink-0 cursor-pointer items-center gap-2.5 rounded-sm border border-line bg-[#FAFAFA] px-4 py-2 text-xs font-semibold text-ink">
+            <label className="inline-flex min-h-touch shrink-0 cursor-pointer items-center gap-2.5 rounded-sm border border-line bg-parchment px-4 py-2 text-xs font-semibold text-ink">
               <input
                 type="checkbox"
                 checked={includeInactive}
                 onChange={(event) => setIncludeInactive(event.target.checked)}
-                className="h-4 w-4 accent-ink"
+                className="h-4 w-4 accent-crimson"
               />
               <span>Tampilkan Nonaktif</span>
             </label>
@@ -49,7 +51,7 @@ export default function MasterData() {
         <div
           role="tablist"
           aria-label="Kategori master data"
-          className="mt-6 flex gap-2 overflow-x-auto border-t border-line pt-4"
+          className="mt-6 flex gap-1 overflow-x-auto border-b border-line pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {MASTER_TABS.map((tab) => {
             const isActive = activeTab === tab.key;
@@ -60,13 +62,19 @@ export default function MasterData() {
                 type="button"
                 aria-selected={isActive}
                 onClick={() => setActiveTab(tab.key)}
-                className={`inline-flex min-h-touch shrink-0 items-center justify-center whitespace-nowrap rounded-sm border px-4 py-2 font-display text-xs font-semibold transition-colors ${
-                  isActive
-                    ? 'border-ink bg-ink text-white'
-                    : 'border-line bg-[#FAFAFA] text-ink hover:border-ink'
+                className={`relative inline-flex min-h-touch shrink-0 items-center justify-center whitespace-nowrap px-4 py-2.5 font-display text-xs font-semibold transition-colors ${
+                  isActive ? 'text-ink' : 'text-muted hover:text-ink'
                 }`}
               >
-                {tab.label}
+                <span>{tab.label}</span>
+                {isActive ? (
+                  <motion.span
+                    layoutId="master-tab-indicator"
+                    transition={TAB_SPRING}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-crimson"
+                  />
+                ) : null}
               </button>
             );
           })}

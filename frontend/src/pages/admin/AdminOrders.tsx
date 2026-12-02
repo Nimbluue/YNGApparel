@@ -101,7 +101,7 @@ export default function AdminOrders() {
 
   return (
     <div className="w-full min-w-0 space-y-6">
-      <section className="rounded-sm border border-line bg-white p-5 sm:p-7">
+      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="eyebrow">Ruang Produksi · Arsip &amp; Pencarian</p>
@@ -114,15 +114,12 @@ export default function AdminOrders() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              to="/admin/orders/new"
-              className="inline-flex min-h-touch items-center rounded-sm bg-ink px-4 font-display text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
-            >
+            <Link to="/admin/orders/new" className="btn-crimson px-4">
               + Order Manual
             </Link>
             <Link
               to="/admin/kanban"
-              className="inline-flex min-h-touch items-center rounded-sm border border-line-strong bg-white px-4 font-display text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-[#FAFAFA]"
+              className="inline-flex min-h-touch items-center rounded-sm border border-line-strong bg-surface px-4 font-display text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-parchment"
             >
               Lihat Dashboard
             </Link>
@@ -225,17 +222,13 @@ export default function AdminOrders() {
             }}
             className={`inline-flex min-h-[36px] items-center gap-2 rounded-sm border px-3 py-1.5 font-display text-xs font-semibold transition-colors ${
               cancelRequestFilter === CANCEL_REQUEST_STATUS.PENDING
-                ? 'border-amber-500 bg-amber-50 text-amber-900'
-                : 'border-line bg-white text-ink hover:border-ink hover:bg-[#FAFAFA]'
+                ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
+                : 'border-line bg-surface text-ink hover:border-ink hover:bg-parchment'
             }`}
           >
             <span
               aria-hidden="true"
-              className={`inline-block h-1.5 w-1.5 rounded-full ${
-                cancelRequestFilter === CANCEL_REQUEST_STATUS.PENDING
-                  ? 'bg-status-warn'
-                  : 'bg-status-err'
-              }`}
+              className="inline-block h-1.5 w-1.5 rounded-full bg-[#D97706]"
             />
             <span>Pengajuan Batal</span>
           </button>
@@ -243,7 +236,7 @@ export default function AdminOrders() {
       </section>
 
       {ordersQuery.isLoading ? (
-        <div className="flex min-h-60 items-center justify-center rounded-sm border border-line bg-white p-10">
+        <div className="flex min-h-60 items-center justify-center rounded-sm border border-line bg-surface p-10 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
           <Spinner label="Memuat daftar pesanan admin..." />
         </div>
       ) : ordersQuery.isError ? (
@@ -277,22 +270,22 @@ export default function AdminOrders() {
             {items.map((order) => (
               <article
                 key={order.transactionUuid}
-                className="w-full min-w-0 rounded-sm border border-line bg-white p-4"
+                className="w-full min-w-0 rounded-sm border border-line bg-surface p-4 shadow-[0_1px_2px_rgba(20,20,19,0.04)]"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <Link
                       to={`/admin/orders/${order.transactionUuid}`}
-                      className="font-mono text-sm font-bold tracking-wider text-ink tabular-nums underline-offset-4 hover:underline"
+                      className="font-mono text-sm font-bold tracking-wider text-ink tabular-nums underline-offset-4 transition-colors hover:text-crimson hover:underline"
                     >
                       #{order.orderCode}
                     </Link>
-                    <p className="mt-0.5 text-xs text-muted">
+                    <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">
                       {formatWibDateTime(order.createdAt)}
                     </p>
                   </div>
 
-                  <span className="shrink-0 rounded-sm border border-line bg-[#FAFAFA] px-2.5 py-0.5 font-mono text-xs font-medium text-ink tabular-nums">
+                  <span className="shrink-0 rounded-sm border border-line bg-parchment px-2.5 py-0.5 font-mono text-xs font-medium text-ink tabular-nums">
                     {order.totalQty} pcs
                   </span>
                 </div>
@@ -324,7 +317,7 @@ export default function AdminOrders() {
                     </Badge>
                   ) : null}
                   {order.cancelRequestStatus === CANCEL_REQUEST_STATUS.PENDING ? (
-                    <Badge variant="err" dot>
+                    <Badge variant="warn" dot>
                       Pengajuan Batal
                     </Badge>
                   ) : null}
@@ -335,14 +328,20 @@ export default function AdminOrders() {
                     <p className="tabular-price text-sm font-semibold text-ink">
                       {formatRupiah(order.grandTotal)}
                     </p>
-                    <p className="tabular-price text-xs text-muted">
-                      Sisa: {formatRupiah(order.remainingBalance)}
+                    <p
+                      className={`tabular-price text-xs ${
+                        order.remainingBalance > 0 ? 'text-[#B45309]' : 'text-[#047857]'
+                      }`}
+                    >
+                      {order.remainingBalance > 0
+                        ? `Sisa: ${formatRupiah(order.remainingBalance)}`
+                        : 'Lunas'}
                     </p>
                   </div>
 
                   <Link
                     to={`/admin/orders/${order.transactionUuid}`}
-                    className="inline-flex min-h-touch items-center rounded-sm bg-ink px-4 font-display text-xs font-semibold text-white transition-colors hover:bg-neutral-800"
+                    className="inline-flex min-h-touch items-center rounded-sm bg-ink px-4 font-display text-xs font-semibold text-white transition-colors hover:bg-obsidian-elevated"
                   >
                     Detail
                   </Link>
@@ -352,11 +351,11 @@ export default function AdminOrders() {
           </div>
 
           {/* Tabel Desktop */}
-          <div className="hidden overflow-hidden rounded-sm border border-line bg-white lg:block">
+          <div className="hidden overflow-hidden rounded-sm border border-line bg-surface shadow-[0_1px_2px_rgba(20,20,19,0.04)] lg:block">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-line bg-[#FAFAFA] text-xs font-semibold tracking-wide text-muted uppercase">
+                  <tr className="border-b border-line bg-parchment/80 text-xs font-semibold tracking-wide text-muted uppercase">
                     <th className="px-4 py-3.5">Order</th>
                     <th className="px-4 py-3.5">Pelanggan</th>
                     <th className="px-4 py-3.5">Qty / Metode</th>
@@ -368,15 +367,18 @@ export default function AdminOrders() {
                 </thead>
                 <tbody className="divide-y divide-line">
                   {items.map((order) => (
-                    <tr key={order.transactionUuid} className="hover:bg-[#FAFAFA]">
+                    <tr
+                      key={order.transactionUuid}
+                      className="transition-colors hover:bg-[#F8F6F1]"
+                    >
                       <td className="px-4 py-4 align-top">
                         <Link
                           to={`/admin/orders/${order.transactionUuid}`}
-                          className="font-mono text-sm font-bold tracking-wider text-ink tabular-nums underline-offset-4 hover:underline"
+                          className="font-mono text-sm font-bold tracking-wider text-ink tabular-nums underline-offset-4 transition-colors hover:text-crimson hover:underline"
                         >
                           #{order.orderCode}
                         </Link>
-                        <p className="mt-1 text-xs text-muted tabular-nums">
+                        <p className="mt-1 font-mono text-xs text-muted tabular-nums">
                           {formatWibDateTime(order.createdAt)}
                         </p>
                       </td>
@@ -402,7 +404,7 @@ export default function AdminOrders() {
                           />
                           <DesignBadge status={order.designStatus} />
                           {order.cancelRequestStatus === CANCEL_REQUEST_STATUS.PENDING ? (
-                            <Badge variant="err" dot>
+                            <Badge variant="warn" dot>
                               Pengajuan Batal
                             </Badge>
                           ) : null}
@@ -431,7 +433,7 @@ export default function AdminOrders() {
                         </p>
                         <p
                           className={`tabular-price mt-0.5 text-xs ${
-                            order.remainingBalance > 0 ? 'text-status-warn' : 'text-status-ok'
+                            order.remainingBalance > 0 ? 'text-[#B45309]' : 'text-[#047857]'
                           }`}
                         >
                           {order.remainingBalance > 0
@@ -455,8 +457,8 @@ export default function AdminOrders() {
           </div>
 
           {meta && meta.totalPages > 1 ? (
-            <div className="flex flex-col items-center justify-between gap-3 rounded-sm border border-line bg-white px-5 py-4 sm:flex-row">
-              <p className="text-xs text-muted tabular-nums">
+            <div className="flex flex-col items-center justify-between gap-3 rounded-sm border border-line bg-surface px-5 py-4 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:flex-row">
+              <p className="font-mono text-xs text-muted tabular-nums">
                 Halaman {meta.page} dari {meta.totalPages} · Total {meta.total} pesanan
               </p>
               <div className="flex items-center gap-2">

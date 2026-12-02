@@ -148,7 +148,7 @@ export default function Login() {
           <Link
             to={{ pathname: '/register', search: location.search }}
             state={preservedState}
-            className="font-semibold text-ink underline decoration-neutral-300 underline-offset-4 transition-colors hover:decoration-ink"
+            className="font-semibold text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-crimson hover:decoration-crimson"
           >
             {t('auth.registerLink')}
           </Link>
@@ -158,7 +158,7 @@ export default function Login() {
       {routeState?.registeredMessage ? (
         <div
           role="status"
-          className="mb-5 rounded-sm border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-status-ok"
+          className="mb-5 rounded-sm border border-[#059669]/25 bg-[#D1FAE5] px-4 py-3 text-sm font-medium text-[#047857]"
         >
           {routeState.registeredMessage}
         </div>
@@ -167,7 +167,7 @@ export default function Login() {
       {routeState?.statusMessage ? (
         <div
           role="status"
-          className="mb-5 rounded-sm border border-neutral-200 bg-[#FAFAFA] px-4 py-3 text-sm text-ink"
+          className="mb-5 rounded-sm border border-line bg-parchment px-4 py-3 text-sm text-ink"
         >
           {routeState.statusMessage}
         </div>
@@ -176,7 +176,7 @@ export default function Login() {
       {errorMessage ? (
         <div
           role="alert"
-          className="mb-5 rounded-sm border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-status-err"
+          className="mb-5 rounded-sm border border-[#DC2626]/25 bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#B91C1C]"
         >
           {errorMessage}
         </div>

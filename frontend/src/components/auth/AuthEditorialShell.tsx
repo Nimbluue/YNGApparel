@@ -43,8 +43,8 @@ export function AuthEditorialShell({
     [
       'inline-flex min-h-touch items-center justify-center rounded-none border-b-2 px-4 py-3 font-display text-xs font-semibold uppercase tracking-[0.16em] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-ink',
       active
-        ? 'border-ink text-ink'
-        : 'border-transparent text-muted hover:border-neutral-300 hover:text-ink',
+        ? 'border-crimson text-ink'
+        : 'border-transparent text-muted hover:border-line-strong hover:text-ink',
     ].join(' ');
 
   return (
@@ -53,9 +53,9 @@ export function AuthEditorialShell({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-        className="grid w-full grid-cols-1 overflow-hidden rounded-sm border border-neutral-200 bg-white lg:grid-cols-2"
+        className="grid w-full grid-cols-1 overflow-hidden rounded-sm border border-line bg-surface shadow-[0_1px_2px_rgba(20,20,19,0.04)] lg:grid-cols-2"
       >
-        <aside className="relative hidden min-h-[540px] flex-col justify-end overflow-hidden bg-[#0B0B0B] p-10 text-white lg:flex">
+        <aside className="relative hidden min-h-[540px] flex-col justify-end overflow-hidden bg-obsidian p-10 text-white lg:flex">
           {heroModel?.imageUrl ? (
             <img
               src={heroModel.imageUrl}
@@ -85,10 +85,10 @@ export function AuthEditorialShell({
           </div>
         </aside>
 
-        <div className="flex flex-col justify-center bg-white p-6 sm:p-10 lg:p-12">
+        <div className="flex flex-col justify-center bg-surface p-6 sm:p-10 lg:p-12">
           <nav
             aria-label={t('auth.tabsAria')}
-            className="mb-8 grid grid-cols-2 border-b border-neutral-200"
+            className="mb-8 grid grid-cols-2 border-b border-line"
           >
             <Link
               to={{ pathname: '/login', search: location.search }}
@@ -117,7 +117,7 @@ export function AuthEditorialShell({
 
           {children}
 
-          <div className="mt-6 border-t border-neutral-200 pt-5 text-sm text-muted">{footer}</div>
+          <div className="mt-6 border-t border-line pt-5 text-sm text-muted">{footer}</div>
         </div>
       </motion.div>
     </section>

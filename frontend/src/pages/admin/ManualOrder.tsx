@@ -512,7 +512,7 @@ export default function ManualOrder() {
 
   if (catalogLoading) {
     return (
-      <div className="flex min-h-72 items-center justify-center rounded-sm border border-line bg-white p-10">
+      <div className="flex min-h-72 items-center justify-center rounded-sm border border-line bg-surface p-10 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
         <Spinner label="Memuat katalog aktif untuk form order manual..." />
       </div>
     );
@@ -534,13 +534,13 @@ export default function ManualOrder() {
 
   return (
     <div className="w-full min-w-0 space-y-6">
-      <section className="rounded-sm border border-line bg-white p-5 sm:p-7">
+      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          <Link to="/admin/kanban" className="hover:text-ink hover:underline">
+          <Link to="/admin/kanban" className="transition-colors hover:text-crimson hover:underline">
             Kanban
           </Link>
           <span>/</span>
-          <Link to="/admin/orders" className="hover:text-ink hover:underline">
+          <Link to="/admin/orders" className="transition-colors hover:text-crimson hover:underline">
             Semua Order
           </Link>
           <span>/</span>
@@ -570,7 +570,7 @@ export default function ManualOrder() {
         {/* Kolom Kiri — Pelanggan & Daftar Item */}
         <div className="w-full min-w-0 space-y-6 lg:col-span-7 xl:col-span-8">
           {/* 1. Sumber & Data Pelanggan */}
-          <section className="rounded-sm border border-line bg-white p-5 sm:p-6 space-y-4">
+          <section className="space-y-4 rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
             <div>
               <p className="eyebrow">Data Pemesan</p>
               <h2 className="mt-1 font-display text-lg font-semibold text-ink">
@@ -668,7 +668,7 @@ export default function ManualOrder() {
               </div>
             ) : null}
 
-            <details className="rounded-sm border border-line bg-[#FAFAFA] p-3.5">
+            <details className="rounded-sm border border-line bg-parchment/70 p-3.5">
               <summary className="cursor-pointer font-display text-xs font-semibold text-ink">
                 Tautkan ke Akun Pelanggan (Opsional)
               </summary>
@@ -684,7 +684,7 @@ export default function ManualOrder() {
           </section>
 
           {/* 2. Rincian Item Kustomisasi */}
-          <section className="rounded-sm border border-line bg-white p-5 sm:p-6 space-y-5">
+          <section className="space-y-5 rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="eyebrow">Spesifikasi Item</p>
@@ -721,14 +721,14 @@ export default function ManualOrder() {
                 return (
                   <article
                     key={item.localId}
-                    className="rounded-sm border border-line bg-[#FAFAFA] p-4 sm:p-5 space-y-4"
+                    className="space-y-4 rounded-sm border border-line bg-parchment/60 p-4 sm:p-5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                       <div className="flex items-center gap-2">
                         <span className="font-display text-sm font-bold text-ink">
                           Item #{idx + 1}
                         </span>
-                        <span className="rounded-sm border border-line bg-white px-2.5 py-0.5 font-mono text-xs text-ink tabular-nums">
+                        <span className="rounded-sm border border-line bg-surface px-2.5 py-0.5 font-mono text-xs text-ink tabular-nums">
                           {itemTotalQty} pcs
                         </span>
                       </div>
@@ -739,7 +739,7 @@ export default function ManualOrder() {
                           onClick={() =>
                             setItems((prev) => prev.filter((it) => it.localId !== item.localId))
                           }
-                          className="text-xs font-semibold text-status-err hover:underline"
+                          className="text-xs font-semibold text-[#B91C1C] hover:underline"
                         >
                           Hapus Item
                         </button>
@@ -812,7 +812,7 @@ export default function ManualOrder() {
                                   : (availableColors[0]?.id ?? null),
                               }))
                             }
-                            className="h-4 w-4 accent-ink"
+                            className="h-4 w-4 accent-crimson"
                           />
                           <span>Warna Custom (Konfirmasi Stok)</span>
                         </label>
@@ -932,7 +932,7 @@ export default function ManualOrder() {
                                   needsDesignHelp: e.target.checked,
                                 }))
                               }
-                              className="h-4 w-4 accent-ink"
+                              className="h-4 w-4 accent-crimson"
                             />
                             <span>Bantuan Desain Gratis</span>
                           </label>
@@ -1014,10 +1014,10 @@ export default function ManualOrder() {
                                     void handleUploadSpotFile(item.localId, spot.localId, f);
                                   }
                                 }}
-                                className="block w-full text-xs text-muted file:mr-3 file:min-h-touch file:rounded-sm file:border file:border-line-strong file:bg-[#FAFAFA] file:px-3.5 file:text-xs file:font-semibold file:text-ink"
+                                className="block w-full text-xs text-muted file:mr-3 file:min-h-touch file:rounded-sm file:border file:border-line-strong file:bg-parchment file:px-3.5 file:text-xs file:font-semibold file:text-ink"
                               />
                               {spot.fileName ? (
-                                <p className="mt-1 truncate font-mono text-[11px] text-status-ok">
+                                <p className="mt-1 truncate font-mono text-[11px] text-[#047857]">
                                   Terunggah: {spot.fileName}
                                 </p>
                               ) : null}
@@ -1031,7 +1031,7 @@ export default function ManualOrder() {
                                   prints: prev.prints.filter((p) => p.localId !== spot.localId),
                                 }))
                               }
-                              className="self-start text-xs font-semibold text-status-err hover:underline sm:self-center"
+                              className="self-start text-xs font-semibold text-[#B91C1C] hover:underline sm:self-center"
                             >
                               Hapus
                             </button>
@@ -1061,57 +1061,64 @@ export default function ManualOrder() {
 
         {/* Kolom Kanan — Ringkasan Tagihan, Skema Bayar & Submit */}
         <aside className="w-full min-w-0 space-y-5 lg:sticky lg:top-24 lg:col-span-5 xl:col-span-4">
-          <section className="rounded-sm border border-ink bg-white p-5 space-y-4">
-            <div>
-              <p className="eyebrow">Tagihan &amp; Pembayaran</p>
-              <h2 className="mt-1 font-display text-lg font-semibold text-ink">
+          <section className="space-y-4 rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+            <div className="rounded-sm bg-ink p-4 text-white">
+              <div className="mb-2 h-[2px] w-7 bg-crimson" aria-hidden="true" />
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-neutral-400">
+                Tagihan &amp; Pembayaran
+              </p>
+              <h2 className="mt-1 font-display text-lg font-semibold text-white">
                 Ringkasan Order Manual
               </h2>
-            </div>
 
-            <dl className="space-y-2 border-t border-line pt-3 text-sm">
-              <div className="flex justify-between gap-2">
-                <dt className="text-muted">Total Kuantitas</dt>
-                <dd className="tabular-price font-semibold text-ink">{totalQty} pcs</dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-muted">Subtotal Katalog</dt>
-                <dd className="tabular-price font-semibold text-ink">
-                  {quoteQuery.isFetching ? 'Menghitung...' : formatRupiah(subtotalAmount)}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-muted">Diskon</dt>
-                <dd className="tabular-price font-medium text-ink">
-                  - {formatRupiah(parsedDiscount)}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-muted">Ongkos Kirim</dt>
-                <dd className="tabular-price font-medium text-ink">
-                  {formatRupiah(parsedShippingCost)}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-2 border-t border-line pt-2 text-base font-bold text-ink">
-                <dt>Grand Total</dt>
-                <dd className="tabular-price">{formatRupiah(grandTotal)}</dd>
-              </div>
-              <div className="flex justify-between gap-2 text-xs">
-                <dt className="text-muted">
-                  Kewajiban Awal (
-                  {effectiveScheme === PAYMENT_SCHEME.DP ? `DP ${dpPercent}%` : 'Lunas'})
-                </dt>
-                <dd className="tabular-price font-semibold text-ink">
-                  {formatRupiah(initialDueAmount)}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-2 text-xs">
-                <dt className="text-muted">Estimasi Sisa Tagihan</dt>
-                <dd className="tabular-price font-semibold text-ink">
-                  {formatRupiah(remainingAfterInitial)}
-                </dd>
-              </div>
-            </dl>
+              <dl className="mt-3 space-y-2 border-t border-white/15 pt-3 text-sm">
+                <div className="flex justify-between gap-2">
+                  <dt className="text-neutral-300">Total Kuantitas</dt>
+                  <dd className="tabular-price font-semibold text-white">{totalQty} pcs</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-neutral-300">Subtotal Katalog</dt>
+                  <dd className="tabular-price font-semibold text-white">
+                    {quoteQuery.isFetching ? 'Menghitung...' : formatRupiah(subtotalAmount)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-neutral-300">Diskon</dt>
+                  <dd className="tabular-price font-medium text-white">
+                    - {formatRupiah(parsedDiscount)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-neutral-300">Ongkos Kirim</dt>
+                  <dd className="tabular-price font-medium text-white">
+                    {formatRupiah(parsedShippingCost)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2 border-t border-white/15 pt-2 text-base font-bold text-white">
+                  <dt>Grand Total</dt>
+                  <dd className="tabular-price">{formatRupiah(grandTotal)}</dd>
+                </div>
+                <div className="flex justify-between gap-2 text-xs">
+                  <dt className="text-neutral-300">
+                    Kewajiban Awal (
+                    {effectiveScheme === PAYMENT_SCHEME.DP ? `DP ${dpPercent}%` : 'Lunas'})
+                  </dt>
+                  <dd className="tabular-price font-semibold text-white">
+                    {formatRupiah(initialDueAmount)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-2 text-xs">
+                  <dt className="text-neutral-300">Estimasi Sisa Tagihan</dt>
+                  <dd
+                    className={`tabular-price font-semibold ${
+                      remainingAfterInitial > 0 ? 'text-[#FCD34D]' : 'text-[#6EE7B7]'
+                    }`}
+                  >
+                    {formatRupiah(remainingAfterInitial)}
+                  </dd>
+                </div>
+              </dl>
+            </div>
 
             {/* Pilihan Skema Bayar */}
             <div className="space-y-2 border-t border-line pt-3">
@@ -1123,7 +1130,7 @@ export default function ManualOrder() {
                   className={`min-h-touch rounded-sm border px-3 py-2 text-xs font-semibold transition-colors ${
                     effectiveScheme === PAYMENT_SCHEME.FULL
                       ? 'border-ink bg-ink text-white'
-                      : 'border-line bg-[#FAFAFA] text-ink hover:border-ink'
+                      : 'border-line bg-parchment/70 text-ink hover:border-ink'
                   }`}
                 >
                   Lunas (100%)
@@ -1135,7 +1142,7 @@ export default function ManualOrder() {
                   className={`min-h-touch rounded-sm border px-3 py-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
                     effectiveScheme === PAYMENT_SCHEME.DP
                       ? 'border-ink bg-ink text-white'
-                      : 'border-line bg-[#FAFAFA] text-ink hover:border-ink'
+                      : 'border-line bg-parchment/70 text-ink hover:border-ink'
                   }`}
                 >
                   DP {dpPercent}%
@@ -1186,7 +1193,7 @@ export default function ManualOrder() {
                   type="checkbox"
                   checked={paymentReceived}
                   onChange={(e) => setPaymentReceived(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-ink"
+                  className="mt-0.5 h-4 w-4 accent-crimson"
                 />
                 <span>
                   <strong className="block">Pembayaran awal sudah diterima</strong>
@@ -1197,7 +1204,7 @@ export default function ManualOrder() {
               </label>
 
               {paymentReceived ? (
-                <div className="grid w-full grid-cols-1 gap-2.5 rounded-sm border border-line bg-[#FAFAFA] p-3">
+                <div className="grid w-full grid-cols-1 gap-2.5 rounded-sm border border-line bg-parchment/70 p-3">
                   <Select
                     label="Metode Diterima"
                     value={paymentMethod}
@@ -1233,7 +1240,7 @@ export default function ManualOrder() {
                     type="checkbox"
                     checked={noAutoCancel}
                     onChange={(e) => setNoAutoCancel(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 accent-ink"
+                    className="mt-0.5 h-4 w-4 accent-crimson"
                   />
                   <span>
                     <strong className="block">Tanpa batas auto-cancel 24 jam</strong>
@@ -1263,7 +1270,7 @@ export default function ManualOrder() {
 
             <Button
               type="submit"
-              variant="primary"
+              variant="crimson"
               className="w-full"
               loading={createMutation.isPending}
               disabled={createMutation.isPending}

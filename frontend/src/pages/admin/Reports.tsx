@@ -1,6 +1,7 @@
 import { getFulfillmentLabel, type ReportExportType, type ReportGroupBy } from '@yng/shared';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
+import { CheckCircle2, ShoppingBag, TrendingUp, Wallet, XCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AdminRefreshButton } from '../../components/admin/AdminRefreshButton';
@@ -25,6 +26,7 @@ import {
 } from '../../services/adminReportService';
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah } from '../../utils/formatRupiah';
+import { STUDIO_EASE, TAB_SPRING } from '../../utils/motion';
 
 type RangePresetKey = '7D' | '30D' | 'THIS_MONTH' | 'ALL';
 
@@ -160,7 +162,7 @@ export default function Reports() {
   return (
     <div className="w-full min-w-0 space-y-6">
       {/* Header & Filter Rentang Tanggal */}
-      <section className="rounded-sm border border-line bg-white p-5 sm:p-7">
+      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <p className="eyebrow">Ruang Produksi · Analitik Bisnis</p>
@@ -207,12 +209,12 @@ export default function Reports() {
                 <motion.button
                   key={btn.key}
                   type="button"
-                  whileTap={{ scale: 0.97 }}
+                  whileTap={{ scale: 0.985 }}
                   onClick={() => handleSelectPreset(btn.key)}
                   className={`inline-flex min-h-touch items-center rounded-sm border px-4 font-display text-xs font-semibold transition-colors ${
                     isActive
                       ? 'border-ink bg-ink text-white'
-                      : 'border-line bg-[#FAFAFA] text-ink hover:border-ink'
+                      : 'border-line bg-parchment/70 text-ink hover:border-ink hover:bg-parchment'
                   }`}
                 >
                   {btn.label}
@@ -270,7 +272,7 @@ export default function Reports() {
 
       {/* Kartu KPI Periode + Snapshot Operasional Live */}
       {dashboardQuery.isLoading ? (
-        <div className="flex min-h-40 items-center justify-center rounded-sm border border-line bg-white p-8">
+        <div className="flex min-h-40 items-center justify-center rounded-sm border border-line bg-surface p-8 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
           <Spinner label="Menghitung ringkasan KPI & laporan..." />
         </div>
       ) : dashboardQuery.isError ? (
@@ -285,14 +287,22 @@ export default function Reports() {
             <motion.div
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18 }}
-              className="rounded-sm border border-ink bg-ink p-4 text-white sm:p-5"
+              transition={{ duration: 0.22, ease: STUDIO_EASE }}
+              className="rounded-sm border border-ink bg-ink p-5 text-white shadow-[0_2px_10px_rgba(20,20,19,0.12)]"
             >
-              <p className="text-xs text-neutral-300">Omzet Terverifikasi Bersih</p>
-              <p className="tabular-price mt-2 font-display text-2xl font-bold">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="mb-3 h-[2px] w-8 bg-crimson" aria-hidden="true" />
+                  <p className="text-xs font-medium text-neutral-300">Omzet Terverifikasi Bersih</p>
+                </div>
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-white/10 text-white">
+                  <TrendingUp size={16} strokeWidth={1.6} aria-hidden="true" />
+                </span>
+              </div>
+              <p className="mt-2 font-mono text-2xl font-bold text-white tabular-nums">
                 {formatRupiah(kpi.verifiedRevenue)}
               </p>
-              <p className="tabular-price mt-1 text-[11px] text-neutral-300">
+              <p className="mt-1.5 font-mono text-[11px] text-neutral-300 tabular-nums">
                 Masuk {formatRupiah(kpi.grossVerifiedPayments)} · Refund{' '}
                 {formatRupiah(kpi.refundedAmount)}
               </p>
@@ -301,14 +311,19 @@ export default function Reports() {
             <motion.div
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18, delay: 0.03 }}
-              className="rounded-sm border border-line bg-white p-4 transition-colors hover:border-ink sm:p-5"
+              transition={{ duration: 0.22, delay: 0.03, ease: STUDIO_EASE }}
+              className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] transition-colors hover:border-ink/25"
             >
-              <p className="text-xs text-muted">Total Order Masuk</p>
-              <p className="tabular-price mt-2 font-display text-2xl font-bold text-ink">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-xs font-medium text-muted">Total Order Masuk</p>
+                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-parchment text-ink">
+                  <ShoppingBag size={14} strokeWidth={1.6} aria-hidden="true" />
+                </span>
+              </div>
+              <p className="mt-3 font-mono text-2xl font-bold text-ink tabular-nums">
                 {kpi.totalOrders}
               </p>
-              <p className="tabular-price mt-1 text-xs text-muted">
+              <p className="mt-1.5 font-mono text-xs text-muted tabular-nums">
                 {kpi.totalQty} pcs · {kpi.activeOrders} aktif
               </p>
             </motion.div>
@@ -316,27 +331,37 @@ export default function Reports() {
             <motion.div
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18, delay: 0.06 }}
-              className="rounded-sm border border-line bg-white p-4 transition-colors hover:border-ink sm:p-5"
+              transition={{ duration: 0.22, delay: 0.06, ease: STUDIO_EASE }}
+              className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] transition-colors hover:border-ink/25"
             >
-              <p className="text-xs text-muted">Order Selesai</p>
-              <p className="tabular-price mt-2 font-display text-2xl font-bold text-status-ok">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-xs font-medium text-muted">Order Selesai</p>
+                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-[#D1FAE5] text-[#059669]">
+                  <CheckCircle2 size={14} strokeWidth={1.6} aria-hidden="true" />
+                </span>
+              </div>
+              <p className="mt-3 font-mono text-2xl font-bold text-[#047857] tabular-nums">
                 {kpi.completedOrders}
               </p>
-              <p className="mt-1 text-xs text-muted">Tuntas dikirim / diambil</p>
+              <p className="mt-1.5 text-xs text-muted">Tuntas dikirim / diambil</p>
             </motion.div>
 
             <motion.div
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18, delay: 0.09 }}
-              className="rounded-sm border border-line bg-white p-4 transition-colors hover:border-ink sm:p-5"
+              transition={{ duration: 0.22, delay: 0.09, ease: STUDIO_EASE }}
+              className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] transition-colors hover:border-ink/25"
             >
-              <p className="text-xs text-muted">Order Dibatalkan</p>
-              <p className="tabular-price mt-2 font-display text-2xl font-bold text-status-err">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-xs font-medium text-muted">Order Dibatalkan</p>
+                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-[#FEE2E2] text-[#DC2626]">
+                  <XCircle size={14} strokeWidth={1.6} aria-hidden="true" />
+                </span>
+              </div>
+              <p className="mt-3 font-mono text-2xl font-bold text-[#B91C1C] tabular-nums">
                 {kpi.cancelledOrders}
               </p>
-              <p className="tabular-price mt-1 text-xs text-muted">
+              <p className="mt-1.5 font-mono text-xs text-muted tabular-nums">
                 Refund {formatRupiah(kpi.refundedAmount)}
               </p>
             </motion.div>
@@ -344,26 +369,37 @@ export default function Reports() {
             <motion.div
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18, delay: 0.12 }}
-              className="rounded-sm border border-line bg-white p-4 transition-colors hover:border-ink sm:p-5"
+              transition={{ duration: 0.22, delay: 0.12, ease: STUDIO_EASE }}
+              className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] transition-colors hover:border-ink/25"
             >
-              <p className="text-xs text-muted">Sisa Piutang Berjalan</p>
-              <p className="tabular-price mt-2 font-display text-2xl font-bold text-status-warn">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-xs font-medium text-muted">Sisa Piutang Berjalan</p>
+                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-[#FEF3C7] text-[#D97706]">
+                  <Wallet size={14} strokeWidth={1.6} aria-hidden="true" />
+                </span>
+              </div>
+              <p className="mt-3 font-mono text-2xl font-bold text-[#B45309] tabular-nums">
                 {formatRupiah(kpi.outstandingBalance)}
               </p>
-              <p className="mt-1 text-xs text-muted">Dari order non-batal</p>
+              <p className="mt-1.5 text-xs text-muted">Dari order non-batal</p>
             </motion.div>
           </section>
 
           {/* Strip Snapshot Operasional Saat Ini */}
-          <section className="rounded-sm border border-line bg-white p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
+          <section className="rounded-sm border border-line bg-surface p-4 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
               <p className="eyebrow">Snapshot Operasional Live</p>
-              <div className="flex flex-wrap gap-2 text-xs">
-                <Link to="/admin/kanban" className="font-semibold text-ink hover:underline">
+              <div className="flex flex-wrap gap-3 text-xs">
+                <Link
+                  to="/admin/kanban"
+                  className="font-semibold text-ink transition-colors hover:text-crimson hover:underline"
+                >
                   Kanban →
                 </Link>
-                <Link to="/admin/payments" className="font-semibold text-ink hover:underline">
+                <Link
+                  to="/admin/payments"
+                  className="font-semibold text-ink transition-colors hover:text-crimson hover:underline"
+                >
                   Verifikasi Bayar →
                 </Link>
               </div>
@@ -371,38 +407,61 @@ export default function Reports() {
 
             <div className="mt-3 grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
               {[
-                { label: 'Order Baru', value: operational.newOrdersCount, warn: false },
+                {
+                  label: 'Order Baru',
+                  value: operational.newOrdersCount,
+                  tone: 'neutral' as const,
+                },
                 {
                   label: 'Bukti Pending',
                   value: operational.pendingPaymentProofCount,
-                  warn: operational.pendingPaymentProofCount > 0,
+                  tone:
+                    operational.pendingPaymentProofCount > 0
+                      ? ('warn' as const)
+                      : ('neutral' as const),
                 },
-                { label: 'Siap Cetak', value: operational.readyToProcessCount, warn: false },
-                { label: 'Antrean Cetak', value: operational.printQueueCount, warn: false },
+                {
+                  label: 'Siap Cetak',
+                  value: operational.readyToProcessCount,
+                  tone: 'neutral' as const,
+                },
+                {
+                  label: 'Antrean Cetak',
+                  value: operational.printQueueCount,
+                  tone: 'neutral' as const,
+                },
                 {
                   label: 'Tunggu Lunas',
                   value: operational.awaitingSettlementCount,
-                  warn: false,
+                  tone: 'neutral' as const,
                 },
                 {
                   label: 'Terlambat',
                   value: operational.overdueOrdersCount,
-                  warn: operational.overdueOrdersCount > 0,
+                  tone:
+                    operational.overdueOrdersCount > 0 ? ('err' as const) : ('neutral' as const),
                 },
                 {
                   label: 'Alamat Kurang',
                   value: operational.incompleteAddressCount,
-                  warn: operational.incompleteAddressCount > 0,
+                  tone:
+                    operational.incompleteAddressCount > 0
+                      ? ('warn' as const)
+                      : ('neutral' as const),
                 },
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-sm border border-line bg-[#FAFAFA] px-3 py-2.5"
+                  className="rounded-sm border border-line bg-parchment/70 px-3 py-2.5"
                 >
                   <p className="text-[11px] text-muted">{stat.label}</p>
                   <p
-                    className={`tabular-price mt-0.5 font-display text-lg font-bold ${
-                      stat.warn ? 'text-status-warn' : 'text-ink'
+                    className={`mt-0.5 font-mono text-lg font-bold tabular-nums ${
+                      stat.tone === 'err'
+                        ? 'text-[#DC2626]'
+                        : stat.tone === 'warn'
+                          ? 'text-[#B45309]'
+                          : 'text-ink'
                     }`}
                   >
                     {stat.value}
@@ -415,11 +474,11 @@ export default function Reports() {
       ) : null}
 
       {/* Navigasi Tab Laporan */}
-      <section className="rounded-sm border border-line bg-white p-5 sm:p-6 space-y-5">
+      <section className="space-y-5 rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
         <div
           role="tablist"
           aria-label="Kategori laporan"
-          className="flex gap-2 overflow-x-auto border-b border-line pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {REPORT_TABS.map((tab) => {
             const isActive = activeTab === tab.key;
@@ -430,13 +489,19 @@ export default function Reports() {
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setActiveTab(tab.key)}
-                className={`inline-flex min-h-touch shrink-0 items-center rounded-sm border px-4 font-display text-xs font-semibold whitespace-nowrap transition-colors ${
-                  isActive
-                    ? 'border-ink bg-ink text-white'
-                    : 'border-line bg-[#FAFAFA] text-ink hover:border-ink'
+                className={`relative inline-flex min-h-touch shrink-0 items-center whitespace-nowrap px-4 py-2.5 font-display text-xs font-semibold transition-colors ${
+                  isActive ? 'text-ink' : 'text-muted hover:text-ink'
                 }`}
               >
-                {tab.label}
+                <span>{tab.label}</span>
+                {isActive ? (
+                  <motion.span
+                    layoutId="report-tab-indicator"
+                    transition={TAB_SPRING}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-crimson"
+                  />
+                ) : null}
               </button>
             );
           })}
@@ -456,13 +521,13 @@ export default function Reports() {
             <div className="space-y-6">
               {/* Breakdown Sumber & Status */}
               <div className="grid w-full grid-cols-1 gap-4 lg:grid-cols-2">
-                <div className="rounded-sm border border-line bg-[#FAFAFA] p-4 space-y-3">
+                <div className="space-y-3 rounded-sm border border-line bg-parchment/60 p-4">
                   <h2 className="font-display text-sm font-bold text-ink">Distribusi Sumber</h2>
                   {salesQuery.data.bySource.length === 0 ? (
                     <p className="text-xs text-muted">Belum ada order pada periode ini.</p>
                   ) : (
                     <div className="space-y-2.5">
-                      {salesQuery.data.bySource.map((src) => {
+                      {salesQuery.data.bySource.map((src, idx) => {
                         const pct =
                           salesQuery.data.kpi.totalOrders > 0
                             ? Math.round((src.orderCount / salesQuery.data.kpi.totalOrders) * 100)
@@ -471,15 +536,17 @@ export default function Reports() {
                           <div key={src.source} className="space-y-1 text-xs">
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-semibold text-ink">{src.source}</span>
-                              <span className="tabular-price text-muted">
+                              <span className="font-mono text-muted tabular-nums">
                                 {src.orderCount} order · {src.totalQty} pcs ·{' '}
                                 {formatRupiah(src.grandTotal)}
                               </span>
                             </div>
-                            <div className="h-1.5 w-full overflow-hidden rounded-sm bg-white">
-                              <div
-                                className="h-full rounded-sm bg-ink"
-                                style={{ width: `${pct}%` }}
+                            <div className="h-1.5 w-full overflow-hidden rounded-sm bg-stone">
+                              <motion.div
+                                initial={{ width: 0 }}
+                                animate={{ width: `${pct}%` }}
+                                transition={{ duration: 0.35, ease: STUDIO_EASE }}
+                                className={`h-full rounded-sm ${idx === 0 ? 'bg-crimson' : 'bg-ink'}`}
                               />
                             </div>
                           </div>
@@ -489,7 +556,7 @@ export default function Reports() {
                   )}
                 </div>
 
-                <div className="rounded-sm border border-line bg-[#FAFAFA] p-4 space-y-3">
+                <div className="space-y-3 rounded-sm border border-line bg-parchment/60 p-4">
                   <h2 className="font-display text-sm font-bold text-ink">
                     Distribusi Status Produksi
                   </h2>
@@ -500,10 +567,10 @@ export default function Reports() {
                       {salesQuery.data.byStatus.map((st) => (
                         <div
                           key={st.status}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-white px-3 py-2 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-surface px-3 py-2 text-xs"
                         >
                           <ProductionBadge status={st.status} />
-                          <span className="tabular-price font-medium text-ink">
+                          <span className="font-mono font-medium text-ink tabular-nums">
                             {st.orderCount} order · {st.totalQty} pcs ·{' '}
                             {formatRupiah(st.grandTotal)}
                           </span>
@@ -513,6 +580,79 @@ export default function Reports() {
                   )}
                 </div>
               </div>
+
+              {/* Grafik Tren Omzet Bersih (Obsidian + Velvet Crimson) */}
+              {salesQuery.data.series.length > 0
+                ? (() => {
+                    const chartRows = salesQuery.data.series.slice(-14);
+                    const maxRevenue = Math.max(
+                      ...chartRows.map((row) => Math.max(0, row.netRevenue)),
+                      0
+                    );
+                    return (
+                      <div className="space-y-3 rounded-sm border border-line bg-parchment/50 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h2 className="font-display text-sm font-bold text-ink">
+                              Tren Omzet Bersih ({chartRows.length} Periode Terakhir)
+                            </h2>
+                            <p className="text-[11px] text-muted">
+                              Puncak periode ditandai dengan aksen Velvet Crimson.
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3 text-[11px] text-muted">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span
+                                aria-hidden="true"
+                                className="inline-block h-2.5 w-2.5 rounded-sm bg-ink"
+                              />
+                              <span>Reguler</span>
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span
+                                aria-hidden="true"
+                                className="inline-block h-2.5 w-2.5 rounded-sm bg-crimson"
+                              />
+                              <span>Tertinggi</span>
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex h-36 items-end gap-1.5 border-b border-line pb-2 sm:gap-2">
+                          {chartRows.map((row) => {
+                            const safeNet = Math.max(0, row.netRevenue);
+                            const heightPct =
+                              maxRevenue > 0
+                                ? Math.max(4, Math.round((safeNet / maxRevenue) * 100))
+                                : 4;
+                            const isPeak = maxRevenue > 0 && safeNet === maxRevenue;
+                            return (
+                              <div
+                                key={row.period}
+                                title={`${row.period}: ${formatRupiah(row.netRevenue)} (${row.orderCount} order)`}
+                                className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5"
+                              >
+                                <div className="flex w-full flex-1 items-end">
+                                  <motion.div
+                                    initial={{ height: 0 }}
+                                    animate={{ height: `${heightPct}%` }}
+                                    transition={{ duration: 0.35, ease: STUDIO_EASE }}
+                                    className={`w-full rounded-t-sm ${
+                                      isPeak ? 'bg-crimson' : 'bg-ink'
+                                    }`}
+                                  />
+                                </div>
+                                <span className="w-full truncate text-center font-mono text-[10px] text-muted tabular-nums">
+                                  {row.period.slice(-5)}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })()
+                : null}
 
               {/* Tabel Rekap Harian / Bulanan */}
               {salesQuery.data.series.length === 0 ? (
@@ -526,7 +666,7 @@ export default function Reports() {
                     {salesQuery.data.series.map((row) => (
                       <div
                         key={row.period}
-                        className="rounded-sm border border-line bg-[#FAFAFA] p-3.5 text-xs space-y-1.5"
+                        className="space-y-1.5 rounded-sm border border-line bg-parchment/60 p-3.5 text-xs"
                       >
                         <div className="flex justify-between font-semibold text-ink">
                           <span className="font-mono tabular-nums">{row.period}</span>
@@ -543,10 +683,10 @@ export default function Reports() {
                     ))}
                   </div>
 
-                  <div className="hidden overflow-x-auto md:block">
+                  <div className="hidden overflow-x-auto rounded-sm border border-line md:block">
                     <table className="w-full border-collapse text-left text-sm">
                       <thead>
-                        <tr className="border-b border-line bg-[#FAFAFA] text-xs font-semibold text-muted uppercase">
+                        <tr className="border-b border-line bg-parchment/80 text-xs font-semibold uppercase text-muted">
                           <th className="px-4 py-3">Periode</th>
                           <th className="px-4 py-3 text-right">Order</th>
                           <th className="px-4 py-3 text-right">Total Pcs</th>
@@ -557,7 +697,7 @@ export default function Reports() {
                       </thead>
                       <tbody className="divide-y divide-line">
                         {salesQuery.data.series.map((row) => (
-                          <tr key={row.period} className="hover:bg-[#FAFAFA]">
+                          <tr key={row.period} className="transition-colors hover:bg-[#F8F6F1]">
                             <td className="px-4 py-3 font-mono text-xs font-semibold text-ink tabular-nums">
                               {row.period}
                             </td>
@@ -566,7 +706,7 @@ export default function Reports() {
                             <td className="tabular-price px-4 py-3 text-right">
                               {formatRupiah(row.grossVerified)}
                             </td>
-                            <td className="tabular-price px-4 py-3 text-right text-status-err">
+                            <td className="tabular-price px-4 py-3 text-right text-[#B91C1C]">
                               {formatRupiah(row.refundedAmount)}
                             </td>
                             <td className="tabular-price px-4 py-3 text-right font-bold text-ink">
@@ -604,13 +744,16 @@ export default function Reports() {
                 {topModelsQuery.data.items.map((item, idx) => (
                   <div
                     key={item.modelId}
-                    className="rounded-sm border border-line bg-[#FAFAFA] p-4 space-y-2 text-xs"
+                    className="space-y-2 rounded-sm border border-line bg-parchment/60 p-4 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-display text-sm font-bold text-ink">
-                        #{idx + 1} · {item.modelName}
+                        <span className="font-mono tabular-nums">#{idx + 1}</span> ·{' '}
+                        {item.modelName}
                       </span>
-                      <Badge variant="neutral">{item.revenueSharePercent}%</Badge>
+                      <Badge variant={idx === 0 ? 'crimson' : 'neutral'}>
+                        <span className="font-mono tabular-nums">{item.revenueSharePercent}%</span>
+                      </Badge>
                     </div>
                     <p className="tabular-price text-muted">
                       {item.totalQty} pcs · {item.orderCount} order ·{' '}
@@ -620,10 +763,10 @@ export default function Reports() {
                 ))}
               </div>
 
-              <div className="hidden overflow-x-auto md:block">
+              <div className="hidden overflow-x-auto rounded-sm border border-line md:block">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-line bg-[#FAFAFA] text-xs font-semibold text-muted uppercase">
+                    <tr className="border-b border-line bg-parchment/80 text-xs font-semibold uppercase text-muted">
                       <th className="px-4 py-3">Peringkat</th>
                       <th className="px-4 py-3">Model Pakaian</th>
                       <th className="px-4 py-3 text-right">Order</th>
@@ -634,7 +777,7 @@ export default function Reports() {
                   </thead>
                   <tbody className="divide-y divide-line">
                     {topModelsQuery.data.items.map((item, idx) => (
-                      <tr key={item.modelId} className="hover:bg-[#FAFAFA]">
+                      <tr key={item.modelId} className="transition-colors hover:bg-[#F8F6F1]">
                         <td className="px-4 py-3 font-mono text-xs font-bold text-ink tabular-nums">
                           #{idx + 1}
                         </td>
@@ -650,9 +793,11 @@ export default function Reports() {
                         </td>
                         <td className="px-4 py-3 text-right">
                           <div className="inline-flex items-center gap-2">
-                            <span className="h-1.5 w-16 overflow-hidden rounded-sm bg-[#FAFAFA]">
+                            <span className="h-1.5 w-16 overflow-hidden rounded-sm bg-stone">
                               <span
-                                className="block h-full rounded-sm bg-ink"
+                                className={`block h-full rounded-sm ${
+                                  idx === 0 ? 'bg-crimson' : 'bg-ink'
+                                }`}
                                 style={{ width: `${Math.min(100, item.revenueSharePercent)}%` }}
                               />
                             </span>
@@ -691,11 +836,12 @@ export default function Reports() {
                 {customersQuery.data.items.map((c, idx) => (
                   <div
                     key={c.customerWhatsapp}
-                    className="rounded-sm border border-line bg-[#FAFAFA] p-4 space-y-1.5 text-xs"
+                    className="space-y-1.5 rounded-sm border border-line bg-parchment/60 p-4 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-display text-sm font-bold text-ink">
-                        #{idx + 1} · {c.customerName}
+                        <span className="font-mono tabular-nums">#{idx + 1}</span> ·{' '}
+                        {c.customerName}
                       </span>
                       <Badge variant={c.hasAccount ? 'ok' : 'neutral'}>
                         {c.hasAccount ? 'Akun Web' : 'WA/Manual'}
@@ -713,10 +859,10 @@ export default function Reports() {
                 ))}
               </div>
 
-              <div className="hidden overflow-x-auto md:block">
+              <div className="hidden overflow-x-auto rounded-sm border border-line md:block">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-line bg-[#FAFAFA] text-xs font-semibold text-muted uppercase">
+                    <tr className="border-b border-line bg-parchment/80 text-xs font-semibold uppercase text-muted">
                       <th className="px-4 py-3">Pelanggan</th>
                       <th className="px-4 py-3">Tipe</th>
                       <th className="px-4 py-3 text-right">Order</th>
@@ -728,7 +874,7 @@ export default function Reports() {
                   </thead>
                   <tbody className="divide-y divide-line">
                     {customersQuery.data.items.map((c) => (
-                      <tr key={c.customerWhatsapp} className="hover:bg-[#FAFAFA]">
+                      <tr key={c.customerWhatsapp} className="transition-colors hover:bg-[#F8F6F1]">
                         <td className="px-4 py-3">
                           <p className="font-display font-semibold text-ink">{c.customerName}</p>
                           <p className="font-mono text-xs text-muted tabular-nums">
@@ -745,10 +891,10 @@ export default function Reports() {
                         <td className="tabular-price px-4 py-3 text-right font-bold text-ink">
                           {formatRupiah(c.totalSpent)}
                         </td>
-                        <td className="tabular-price px-4 py-3 text-right text-status-ok">
+                        <td className="tabular-price px-4 py-3 text-right text-[#047857]">
                           {formatRupiah(c.verifiedPaid)}
                         </td>
-                        <td className="tabular-price px-4 py-3 text-right text-status-warn">
+                        <td className="tabular-price px-4 py-3 text-right text-[#B45309]">
                           {formatRupiah(c.outstandingBalance)}
                         </td>
                       </tr>
@@ -781,12 +927,12 @@ export default function Reports() {
                 {ordersQuery.data.rows.map((r) => (
                   <article
                     key={r.transactionUuid}
-                    className="rounded-sm border border-line bg-[#FAFAFA] p-4 space-y-2 text-xs"
+                    className="space-y-2 rounded-sm border border-line bg-parchment/60 p-4 text-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <Link
                         to={`/admin/orders/${r.transactionUuid}`}
-                        className="font-mono font-bold text-ink underline"
+                        className="font-mono font-bold text-ink underline transition-colors hover:text-crimson"
                       >
                         #{r.orderCode}
                       </Link>
@@ -807,10 +953,10 @@ export default function Reports() {
                 ))}
               </div>
 
-              <div className="hidden overflow-x-auto md:block">
+              <div className="hidden overflow-x-auto rounded-sm border border-line md:block">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-line bg-[#FAFAFA] text-xs font-semibold text-muted uppercase">
+                    <tr className="border-b border-line bg-parchment/80 text-xs font-semibold uppercase text-muted">
                       <th className="px-4 py-3">Kode</th>
                       <th className="px-4 py-3">Pelanggan</th>
                       <th className="px-4 py-3">Status</th>
@@ -822,11 +968,11 @@ export default function Reports() {
                   </thead>
                   <tbody className="divide-y divide-line">
                     {ordersQuery.data.rows.map((r) => (
-                      <tr key={r.transactionUuid} className="hover:bg-[#FAFAFA]">
+                      <tr key={r.transactionUuid} className="transition-colors hover:bg-[#F8F6F1]">
                         <td className="px-4 py-3">
                           <Link
                             to={`/admin/orders/${r.transactionUuid}`}
-                            className="font-mono text-xs font-bold text-ink tabular-nums hover:underline"
+                            className="font-mono text-xs font-bold text-ink tabular-nums transition-colors hover:text-crimson hover:underline"
                           >
                             #{r.orderCode}
                           </Link>
@@ -851,10 +997,10 @@ export default function Reports() {
                         <td className="tabular-price px-4 py-3 text-right font-semibold text-ink">
                           {formatRupiah(r.grandTotal)}
                         </td>
-                        <td className="tabular-price px-4 py-3 text-right text-status-ok">
+                        <td className="tabular-price px-4 py-3 text-right text-[#047857]">
                           {formatRupiah(r.verifiedPaid)}
                         </td>
-                        <td className="tabular-price px-4 py-3 text-right text-status-warn">
+                        <td className="tabular-price px-4 py-3 text-right text-[#B45309]">
                           {formatRupiah(r.remainingBalance)}
                         </td>
                       </tr>

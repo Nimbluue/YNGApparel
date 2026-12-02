@@ -155,7 +155,7 @@ export default function PaymentAccounts() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-sm border border-line bg-white p-5 sm:p-7">
+      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="eyebrow">Ruang Produksi · Pembayaran</p>
@@ -167,12 +167,12 @@ export default function PaymentAccounts() {
             </p>
           </div>
 
-          <label className="inline-flex min-h-touch shrink-0 cursor-pointer items-center gap-2.5 rounded-sm border border-line bg-[#FAFAFA] px-4 py-2 text-xs font-semibold text-ink">
+          <label className="inline-flex min-h-touch shrink-0 cursor-pointer items-center gap-2.5 rounded-sm border border-line bg-parchment px-4 py-2 text-xs font-semibold text-ink">
             <input
               type="checkbox"
               checked={includeInactive}
               onChange={(event) => setIncludeInactive(event.target.checked)}
-              className="h-4 w-4 accent-ink"
+              className="h-4 w-4 accent-crimson"
             />
             <span>Tampilkan Nonaktif</span>
           </label>
@@ -328,7 +328,7 @@ export default function PaymentAccounts() {
               <article key={account.id} className="card-sharp flex flex-col justify-between p-4">
                 <div className="flex gap-4">
                   {account.qrImageUrl ? (
-                    <div className="flex h-24 w-24 shrink-0 items-center justify-center border border-line-strong bg-bone">
+                    <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-stone">
                       <img
                         src={account.qrImageUrl}
                         alt={`QRIS ${account.providerName}`}

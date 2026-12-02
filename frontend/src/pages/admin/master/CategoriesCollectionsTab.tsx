@@ -701,7 +701,7 @@ export default function CategoriesCollectionsTab({
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-[#FAFAFA]">
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-stone">
                       {cat.sizeChartImageUrl ? (
                         <img
                           src={cat.sizeChartImageUrl}
@@ -734,14 +734,14 @@ export default function CategoriesCollectionsTab({
                           return (
                             <span
                               key={cid}
-                              className="rounded-sm border border-line bg-[#FAFAFA] px-2 py-0.5 text-[11px] text-ink"
+                              className="rounded-sm border border-line bg-parchment px-2 py-0.5 text-[11px] text-ink"
                             >
                               {col ? col.name : 'Koleksi'}
                             </span>
                           );
                         })}
                         {cat.collectionIds.length > 3 ? (
-                          <span className="rounded-sm border border-line bg-white px-2 py-0.5 font-mono text-[10px] text-muted tabular-nums">
+                          <span className="rounded-sm border border-line bg-surface px-2 py-0.5 font-mono text-[10px] text-muted tabular-nums">
                             +{cat.collectionIds.length - 3}
                           </span>
                         ) : null}
@@ -1077,7 +1077,7 @@ export default function CategoriesCollectionsTab({
             </div>
 
             {filteredModalCollections.length === 0 ? (
-              <p className="rounded-sm border border-line bg-[#FAFAFA] py-6 text-center text-xs text-muted">
+              <p className="rounded-sm border border-line bg-parchment/70 py-6 text-center text-xs text-muted">
                 Tidak ada koleksi yang cocok dengan pencarian.
               </p>
             ) : (
@@ -1090,8 +1090,8 @@ export default function CategoriesCollectionsTab({
                       key={col.id}
                       className={`flex min-h-touch cursor-pointer items-center justify-between gap-2.5 rounded-sm border px-3 py-2 transition-colors ${
                         checked
-                          ? 'border-ink bg-white'
-                          : 'border-line bg-[#FAFAFA] hover:border-ink'
+                          ? 'border-ink bg-surface'
+                          : 'border-line bg-parchment/70 hover:border-ink'
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
@@ -1100,7 +1100,7 @@ export default function CategoriesCollectionsTab({
                           checked={checked}
                           onChange={() => toggleCollectionSelection(col.id)}
                           disabled={savingMapping}
-                          className="h-4 w-4 shrink-0 accent-ink"
+                          className="h-4 w-4 shrink-0 accent-crimson"
                         />
                         <span className="min-w-0">
                           <span className="block truncate text-xs font-semibold text-ink">

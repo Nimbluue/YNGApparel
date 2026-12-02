@@ -61,6 +61,7 @@ import {
 import { catalogQueryKeys } from '../../../services/catalogService';
 import { extractApiError } from '../../../utils/apiError';
 import { formatRupiah } from '../../../utils/formatRupiah';
+import { DRAWER_TRANSITION, PANEL_TRANSITION } from '../../../utils/motion';
 
 interface ModelsTabProps {
   includeInactive: boolean;
@@ -128,7 +129,7 @@ function ModelColorSummaryTag({ model }: { model: GarmentModelDto }) {
     const list = activeVariants.length > 0 ? activeVariants : model.colorVariants;
     if (list.length === 0) {
       return (
-        <span className="inline-flex items-center rounded-sm border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+        <span className="inline-flex items-center rounded-sm border border-[#D97706]/30 bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-medium text-[#B45309]">
           Varian (0)
         </span>
       );
@@ -155,7 +156,7 @@ function ModelColorSummaryTag({ model }: { model: GarmentModelDto }) {
 
   if (model.colorMode === MODEL_COLOR_MODE.FIXED) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-[#FAFAFA] px-2 py-0.5 text-[11px] font-medium text-ink">
+      <span className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-parchment px-2 py-0.5 text-[11px] font-medium text-ink">
         {model.defaultColorHex ? (
           <span
             aria-hidden="true"
@@ -954,7 +955,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
               className={`inline-flex min-h-[38px] shrink-0 items-center rounded-sm border px-3.5 text-xs font-semibold transition-colors ${
                 categoryFilter === 'ALL'
                   ? 'border-ink bg-ink text-white'
-                  : 'border-line bg-[#FAFAFA] text-ink hover:border-ink'
+                  : 'border-line bg-parchment/70 text-ink hover:border-ink hover:bg-parchment'
               }`}
             >
               Semua ({models.length})
@@ -1050,12 +1051,12 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
             </select>
 
             {onChangeIncludeInactive ? (
-              <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded-sm border border-line bg-[#FAFAFA] px-3.5 text-xs font-semibold text-ink">
+              <label className="inline-flex min-h-touch cursor-pointer items-center gap-2 rounded-sm border border-line bg-parchment px-3.5 text-xs font-semibold text-ink">
                 <input
                   type="checkbox"
                   checked={includeInactive}
                   onChange={(event) => onChangeIncludeInactive(event.target.checked)}
-                  className="h-4 w-4 accent-ink"
+                  className="h-4 w-4 accent-crimson"
                 />
                 <span>Tampilkan Nonaktif</span>
               </label>
@@ -1065,7 +1066,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="inline-flex min-h-touch items-center rounded-sm border border-line bg-white px-3 text-xs font-semibold text-ink transition-colors hover:border-ink"
+                className="inline-flex min-h-touch items-center rounded-sm border border-line bg-surface px-3 text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-parchment"
               >
                 Reset Filter
               </button>
@@ -1086,14 +1087,14 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
               className={`inline-flex min-h-touch items-center gap-1.5 rounded-sm border px-3.5 text-xs font-semibold transition-colors ${
                 reorderMode
                   ? 'border-ink bg-ink text-white'
-                  : 'border-line bg-white text-ink hover:border-ink hover:bg-[#FAFAFA]'
+                  : 'border-line bg-surface text-ink hover:border-ink hover:bg-parchment'
               }`}
             >
               <ArrowUpDown size={15} strokeWidth={1.5} aria-hidden="true" />
               <span>{reorderMode ? 'Selesai Urutkan' : 'Atur Urutan'}</span>
             </button>
 
-            <div className="flex items-center rounded-sm border border-line bg-[#FAFAFA] p-0.5">
+            <div className="flex items-center rounded-sm border border-line bg-parchment p-0.5">
               <IconTooltip
                 label="Tampilan Grid Kartu"
                 onClick={() => setViewMode('grid')}
@@ -1121,7 +1122,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
         </div>
 
         {reorderMode && isFiltering ? (
-          <p className="rounded-sm border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+          <p className="rounded-sm border border-[#D97706]/30 bg-[#FEF3C7] px-3 py-2 text-xs text-[#92400E]">
             Kosongkan filter kategori, koleksi, dan pencarian untuk menggeser urutan tampil katalog.
           </p>
         ) : null}
@@ -1151,7 +1152,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
               <thead>
-                <tr className="border-b border-line bg-[#FAFAFA] text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+                <tr className="border-b border-line bg-parchment/80 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
                   {reorderMode ? <th className="w-24 px-3 py-3">Urutan</th> : null}
                   <th className="px-4 py-3">Model</th>
                   <th className="px-4 py-3">Kategori</th>
@@ -1169,7 +1170,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                   const isReorderLocked = reordering || isFiltering || models.length < 2;
 
                   return (
-                    <tr key={model.id} className="hover:bg-[#FAFAFA]">
+                    <tr key={model.id} className="transition-colors hover:bg-[#F8F6F1]">
                       {reorderMode ? (
                         <td className="px-3 py-3 align-middle">
                           <div className="flex items-center gap-1">
@@ -1180,7 +1181,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                               label="Geser naik"
                               disabled={globalIndex === 0 || isReorderLocked}
                               onClick={() => handleStepMove(globalIndex, -1)}
-                              className="h-8 w-8 min-h-[32px] border border-line bg-white hover:border-ink"
+                              className="h-8 w-8 min-h-[32px] border border-line bg-surface hover:border-ink"
                             >
                               <ArrowUp size={13} strokeWidth={1.5} aria-hidden="true" />
                             </IconTooltip>
@@ -1188,7 +1189,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                               label="Geser turun"
                               disabled={globalIndex === models.length - 1 || isReorderLocked}
                               onClick={() => handleStepMove(globalIndex, 1)}
-                              className="h-8 w-8 min-h-[32px] border border-line bg-white hover:border-ink"
+                              className="h-8 w-8 min-h-[32px] border border-line bg-surface hover:border-ink"
                             >
                               <ArrowDown size={13} strokeWidth={1.5} aria-hidden="true" />
                             </IconTooltip>
@@ -1198,7 +1199,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
 
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-[#FAFAFA]">
+                          <div className="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-stone">
                             {model.imageUrl ? (
                               <img
                                 src={model.imageUrl}
@@ -1331,12 +1332,12 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                             ? 'Kosongkan filter untuk menggeser urutan'
                             : 'Tahan & geser atau tekan panah keyboard'
                         }
-                        className="inline-flex h-10 w-10 min-h-[40px] touch-none cursor-grab items-center justify-center rounded-sm border border-line bg-[#FAFAFA] text-ink transition-colors hover:border-ink active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex h-10 w-10 min-h-[40px] touch-none cursor-grab items-center justify-center rounded-sm border border-line bg-parchment text-ink transition-colors hover:border-ink active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <GripVertical size={16} strokeWidth={1.5} aria-hidden="true" />
                       </button>
 
-                      <span className="tabular-price inline-flex items-center rounded-sm border border-line bg-[#FAFAFA] px-3 py-1 text-xs font-semibold text-ink">
+                      <span className="tabular-price inline-flex items-center rounded-sm border border-line bg-parchment px-3 py-1 text-xs font-semibold text-ink">
                         #{globalIndex + 1}
                       </span>
                     </div>
@@ -1347,7 +1348,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                         onClick={() => handleStepMove(globalIndex, -1)}
                         disabled={globalIndex === 0 || isReorderLocked || draggingId !== null}
                         aria-label={`Geser ${model.name} ke urutan sebelumnya`}
-                        className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm border border-line bg-white text-ink transition-colors hover:border-ink hover:bg-[#FAFAFA] disabled:cursor-not-allowed disabled:opacity-35"
+                        className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm border border-line bg-surface text-ink transition-colors hover:border-ink hover:bg-parchment disabled:cursor-not-allowed disabled:opacity-35"
                       >
                         <ArrowUp size={15} strokeWidth={1.5} aria-hidden="true" />
                       </button>
@@ -1360,7 +1361,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                           draggingId !== null
                         }
                         aria-label={`Geser ${model.name} ke urutan berikutnya`}
-                        className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm border border-line bg-white text-ink transition-colors hover:border-ink hover:bg-[#FAFAFA] disabled:cursor-not-allowed disabled:opacity-35"
+                        className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm border border-line bg-surface text-ink transition-colors hover:border-ink hover:bg-parchment disabled:cursor-not-allowed disabled:opacity-35"
                       >
                         <ArrowDown size={15} strokeWidth={1.5} aria-hidden="true" />
                       </button>
@@ -1370,7 +1371,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
 
                 <div>
                   <div className="flex gap-4">
-                    <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-[#FAFAFA]">
+                    <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-stone">
                       {model.imageUrl ? (
                         <img
                           src={model.imageUrl}
@@ -1396,15 +1397,15 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
 
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                         {model.category ? (
-                          <span className="rounded-sm border border-line bg-[#FAFAFA] px-2 py-0.5 text-[11px] font-medium text-ink">
+                          <span className="rounded-sm border border-line bg-parchment px-2 py-0.5 text-[11px] font-medium text-ink">
                             {model.category.name}
                           </span>
                         ) : null}
                         {model.collection ? (
-                          <span className="inline-flex items-center gap-1 rounded-sm border border-line bg-white px-2 py-0.5 text-[11px] text-muted">
+                          <span className="inline-flex items-center gap-1 rounded-sm border border-line bg-surface px-2 py-0.5 text-[11px] text-muted">
                             <span>{model.collection.name}</span>
                             {model.collection.status === COLLECTION_STATUS.SOLD_OUT ? (
-                              <span className="font-semibold text-status-warn">· Sold Out</span>
+                              <span className="font-semibold text-[#B45309]">· Sold Out</span>
                             ) : null}
                           </span>
                         ) : null}
@@ -1425,7 +1426,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                           return (
                             <span
                               key={fid}
-                              className="rounded-sm border border-line-strong bg-[#FAFAFA] px-2.5 py-0.5 font-mono text-[11px] text-ink"
+                              className="rounded-sm border border-line-strong bg-parchment px-2.5 py-0.5 font-mono text-[11px] text-ink"
                             >
                               {f ? f.code : `#${fid}`}
                             </span>
@@ -1433,7 +1434,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                         })}
                       </div>
                     ) : (
-                      <p className="mt-1 text-xs text-status-warn">Belum ada bahan terhubung.</p>
+                      <p className="mt-1 text-xs text-[#B45309]">Belum ada bahan terhubung.</p>
                     )}
                   </div>
                 </div>
@@ -1490,7 +1491,9 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                   <label
                     key={fabric.id}
                     className={`flex min-h-touch cursor-pointer items-center justify-between gap-3 rounded-sm border px-3.5 py-2.5 transition-colors ${
-                      checked ? 'border-ink bg-white' : 'border-line bg-[#FAFAFA] hover:border-ink'
+                      checked
+                        ? 'border-ink bg-surface'
+                        : 'border-line bg-parchment/70 hover:border-ink'
                     }`}
                   >
                     <span className="flex items-center gap-3">
@@ -1498,7 +1501,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleFabricSelection(fabric.id)}
-                        className="h-4 w-4 accent-ink"
+                        className="h-4 w-4 accent-crimson"
                         disabled={savingFabrics}
                       />
                       <span>
@@ -1550,9 +1553,9 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
+              transition={PANEL_TRANSITION}
               onClick={closeDrawer}
-              className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+              className="fixed inset-0 bg-obsidian/60 backdrop-blur-[2px]"
             />
 
             <motion.aside
@@ -1562,8 +1565,8 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
-              transition={{ type: 'spring', stiffness: 380, damping: 38 }}
-              className="fixed inset-y-0 right-0 z-10 flex w-[94vw] max-w-[580px] flex-col border-l border-line bg-white"
+              transition={DRAWER_TRANSITION}
+              className="fixed inset-y-0 right-0 z-10 flex w-[94vw] max-w-[580px] flex-col border-l border-line bg-surface"
             >
               <header className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5 sm:px-6">
                 <h2
@@ -1578,7 +1581,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                   onClick={closeDrawer}
                   disabled={submitting}
                   aria-label="Tutup panel form model"
-                  className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm text-ink transition-colors hover:bg-surface disabled:opacity-40"
+                  className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm text-ink transition-colors hover:bg-parchment disabled:opacity-40"
                 >
                   <X size={20} strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -1838,7 +1841,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                   />
                 </div>
 
-                <footer className="flex shrink-0 items-center justify-end gap-2.5 border-t border-line bg-[#FAFAFA] px-5 py-4 sm:px-6">
+                <footer className="flex shrink-0 items-center justify-end gap-2.5 border-t border-line bg-parchment px-5 py-4 sm:px-6">
                   <button
                     type="button"
                     onClick={closeDrawer}

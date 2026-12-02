@@ -20,7 +20,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
-      className={`rounded-sm border border-dashed border-line-strong bg-[#FAFAFA] px-6 py-12 text-center ${className}`}
+      className={`rounded-sm border border-dashed border-line-strong bg-parchment/70 px-6 py-12 text-center ${className}`}
     >
       {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
       <p className={`${eyebrow ? 'mt-2 ' : ''}font-display text-xl font-semibold text-ink`}>

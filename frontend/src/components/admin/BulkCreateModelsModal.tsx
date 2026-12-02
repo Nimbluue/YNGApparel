@@ -48,6 +48,7 @@ import {
 import { Badge } from '../ui/Badge';
 import { IconTooltip } from '../ui/IconTooltip';
 import { useToast } from '../ui/toastContext';
+import { PANEL_TRANSITION } from '../../utils/motion';
 
 type RowStatus = 'ready' | 'uploading' | 'saved' | 'error';
 
@@ -629,22 +630,22 @@ export default function BulkCreateModelsModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={PANEL_TRANSITION}
             onClick={handleRequestClose}
-            className="fixed inset-0 bg-ink/50 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-obsidian/60 backdrop-blur-[2px]"
           />
 
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
-            transition={{ duration: 0.2 }}
-            className="relative z-10 flex max-h-[92vh] w-[96vw] max-w-6xl flex-col overflow-hidden rounded-sm border border-line bg-white shadow-xl"
+            transition={PANEL_TRANSITION}
+            className="relative z-10 flex max-h-[92vh] w-[96vw] max-w-6xl flex-col overflow-hidden rounded-sm border border-line bg-surface shadow-xl"
           >
             {/* Header Modal */}
             <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-line bg-[#FAFAFA] text-ink">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-line bg-parchment text-ink">
                   <Images size={18} strokeWidth={1.5} aria-hidden="true" />
                 </div>
                 <div>
@@ -666,7 +667,7 @@ export default function BulkCreateModelsModal({
                 onClick={handleRequestClose}
                 disabled={saving}
                 aria-label="Tutup modal tambah model massal"
-                className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm border border-line text-muted transition-colors hover:border-ink hover:bg-surface hover:text-ink disabled:opacity-40"
+                className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm border border-line text-muted transition-colors hover:border-ink hover:bg-parchment hover:text-ink disabled:opacity-40"
               >
                 <X size={18} strokeWidth={1.5} aria-hidden="true" />
               </button>
@@ -675,7 +676,7 @@ export default function BulkCreateModelsModal({
             {/* Konten Scrollable: 3 Bagian Terstruktur */}
             <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
               {/* Bagian 1: Default Bersama (Pengaturan Batch) */}
-              <section className="space-y-3 rounded-sm border border-line bg-[#FAFAFA] p-4">
+              <section className="space-y-3 rounded-sm border border-line bg-parchment/70 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
                   <div>
                     <h3 className="font-display text-xs font-semibold uppercase tracking-[0.1em] text-ink">
@@ -865,8 +866,8 @@ export default function BulkCreateModelsModal({
                       : 'cursor-pointer'
                   } ${
                     isDragging
-                      ? 'border-dashed border-neutral-900 bg-neutral-100/80'
-                      : 'border-dashed border-line-strong bg-[#FAFAFA] hover:border-ink'
+                      ? 'border-dashed border-ink bg-stone/70'
+                      : 'border-dashed border-line-strong bg-parchment/70 hover:border-ink'
                   }`}
                 >
                   <input
@@ -918,7 +919,7 @@ export default function BulkCreateModelsModal({
                       type="button"
                       onClick={handleClearAll}
                       disabled={saving}
-                      className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-white px-3 py-1 text-xs font-medium text-red-600 transition-colors hover:border-red-300 hover:bg-red-50 disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-3 py-1 text-xs font-medium text-[#DC2626] transition-colors hover:border-[#DC2626]/40 hover:bg-[#FEE2E2] hover:text-[#B91C1C] disabled:opacity-40"
                     >
                       <Trash2 size={13} strokeWidth={1.5} aria-hidden="true" />
                       <span>Kosongkan Semua</span>
@@ -927,14 +928,14 @@ export default function BulkCreateModelsModal({
                 </div>
 
                 {rows.length === 0 ? (
-                  <div className="rounded-sm border border-line bg-[#FAFAFA] px-4 py-8 text-center text-xs text-muted">
+                  <div className="rounded-sm border border-line bg-parchment/70 px-4 py-8 text-center text-xs text-muted">
                     Belum ada foto di tabel staging. Seret foto dari komputer Anda ke area di atas.
                   </div>
                 ) : (
                   <div className="overflow-x-auto rounded-sm border border-line">
                     <table className="w-full min-w-[920px] border-collapse text-left text-xs">
                       <thead>
-                        <tr className="border-b border-line bg-[#FAFAFA] text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+                        <tr className="border-b border-line bg-parchment/80 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
                           <th className="w-20 px-3 py-2.5">Foto</th>
                           <th className="min-w-[210px] px-3 py-2.5">Nama &amp; Slug</th>
                           <th className="w-36 px-3 py-2.5">Harga (Rp)</th>
@@ -944,18 +945,21 @@ export default function BulkCreateModelsModal({
                           <th className="w-14 px-3 py-2.5 text-right">Aksi</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-line bg-white">
+                      <tbody className="divide-y divide-line bg-surface">
                         {rows.map((row) => {
                           const issues = getRowValidationIssues(row);
                           const isRowLocked = saving || row.status === 'saved';
                           const isExpanded = expandedFabricsRowId === row.rowId;
 
                           return (
-                            <tr key={row.rowId} className="align-top hover:bg-[#FAFAFA]/60">
+                            <tr
+                              key={row.rowId}
+                              className="align-top transition-colors hover:bg-[#F8F6F1]"
+                            >
                               <td className="px-3 py-3">
                                 <div
                                   title={row.file.name}
-                                  className="flex h-14 w-12 items-center justify-center overflow-hidden rounded-sm border border-line bg-[#FAFAFA]"
+                                  className="flex h-14 w-12 items-center justify-center overflow-hidden rounded-sm border border-line bg-stone"
                                 >
                                   <img
                                     src={row.previewUrl}
@@ -1005,8 +1009,8 @@ export default function BulkCreateModelsModal({
                                     placeholder="slug-model"
                                     className={`w-full rounded-sm border px-2.5 py-1 font-mono text-[11px] text-ink focus:outline-none ${
                                       issues.slugError
-                                        ? 'border-red-500 bg-red-50/40 focus:border-red-600'
-                                        : 'border-line bg-[#FAFAFA] focus:border-ink'
+                                        ? 'border-[#DC2626] bg-[#FEE2E2]/40 focus:border-[#DC2626]'
+                                        : 'border-line bg-parchment/70 focus:border-ink'
                                     }`}
                                   />
                                   {issues.slugError ? (
@@ -1034,16 +1038,16 @@ export default function BulkCreateModelsModal({
                                   }
                                   className={`no-spinner tabular-price w-full rounded-sm border px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none ${
                                     issues.priceError
-                                      ? 'border-red-500 bg-red-50/40 focus:border-red-600'
-                                      : 'border-line bg-white focus:border-ink'
+                                      ? 'border-[#DC2626] bg-[#FEE2E2]/40 focus:border-[#DC2626]'
+                                      : 'border-line bg-surface focus:border-ink'
                                   }`}
                                 />
                                 {issues.priceError ? (
-                                  <p className="mt-0.5 text-[11px] text-red-600">
+                                  <p className="mt-0.5 text-[11px] text-[#B91C1C]">
                                     {issues.priceError}
                                   </p>
                                 ) : row.priceFromFilename ? (
-                                  <p className="mt-1 text-[10px] font-medium text-emerald-700">
+                                  <p className="mt-1 text-[10px] font-medium text-[#047857]">
                                     Terdeteksi dari file
                                   </p>
                                 ) : null}
@@ -1142,16 +1146,18 @@ export default function BulkCreateModelsModal({
                                       placeholder="#RRGGBB"
                                       className={`w-full rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase text-ink focus:outline-none ${
                                         issues.hexError
-                                          ? 'border-red-500 bg-red-50/40'
-                                          : 'border-line bg-[#FAFAFA] focus:border-ink'
+                                          ? 'border-[#DC2626] bg-[#FEE2E2]/40'
+                                          : 'border-line bg-parchment/70 focus:border-ink'
                                       }`}
                                     />
                                     {issues.hexError ? (
-                                      <p className="text-[10px] text-red-600">{issues.hexError}</p>
+                                      <p className="text-[10px] text-[#B91C1C]">
+                                        {issues.hexError}
+                                      </p>
                                     ) : null}
                                   </div>
                                 ) : (
-                                  <span className="inline-flex rounded-sm border border-line bg-[#FAFAFA] px-2 py-1 text-[11px] text-muted">
+                                  <span className="inline-flex rounded-sm border border-line bg-parchment/70 px-2 py-1 text-[11px] text-muted">
                                     Warna Master Bahan
                                   </span>
                                 )}
@@ -1165,7 +1171,7 @@ export default function BulkCreateModelsModal({
                                         prev === row.rowId ? null : row.rowId
                                       )
                                     }
-                                    className="inline-flex items-center gap-1 rounded-sm border border-line bg-white px-2 py-1 text-[11px] font-medium text-ink transition-colors hover:border-ink disabled:opacity-50"
+                                    className="inline-flex items-center gap-1 rounded-sm border border-line bg-surface px-2 py-1 text-[11px] font-medium text-ink transition-colors hover:border-ink disabled:opacity-50"
                                   >
                                     <Layers size={12} strokeWidth={1.5} aria-hidden="true" />
                                     <span className="tabular-price">
@@ -1174,7 +1180,7 @@ export default function BulkCreateModelsModal({
                                   </button>
 
                                   {isExpanded ? (
-                                    <div className="mt-1.5 flex flex-wrap gap-1 rounded-sm border border-line bg-[#FAFAFA] p-1.5">
+                                    <div className="mt-1.5 flex flex-wrap gap-1 rounded-sm border border-line bg-parchment/70 p-1.5">
                                       {activeFabrics.length === 0 ? (
                                         <span className="text-[10px] text-muted">
                                           Tidak ada bahan aktif
@@ -1208,7 +1214,7 @@ export default function BulkCreateModelsModal({
                                 {row.status === 'ready' ? (
                                   <Badge variant="neutral">Siap</Badge>
                                 ) : row.status === 'uploading' ? (
-                                  <span className="inline-flex items-center gap-1 rounded-sm border border-line bg-[#FAFAFA] px-2 py-0.5 text-[11px] font-medium text-ink">
+                                  <span className="inline-flex items-center gap-1 rounded-sm border border-line bg-parchment px-2 py-0.5 text-[11px] font-medium text-ink">
                                     <Loader2
                                       size={12}
                                       strokeWidth={1.75}
@@ -1218,13 +1224,13 @@ export default function BulkCreateModelsModal({
                                     <span>Mengunggah</span>
                                   </span>
                                 ) : row.status === 'saved' ? (
-                                  <span className="inline-flex items-center gap-1 rounded-sm border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                                  <span className="inline-flex items-center gap-1 rounded-sm border border-[#059669]/25 bg-[#D1FAE5] px-2 py-0.5 text-[11px] font-semibold text-[#047857]">
                                     <CheckCircle2 size={12} strokeWidth={1.75} aria-hidden="true" />
                                     <span>Tersimpan</span>
                                   </span>
                                 ) : (
                                   <div className="space-y-1">
-                                    <span className="inline-flex items-center gap-1 rounded-sm border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">
+                                    <span className="inline-flex items-center gap-1 rounded-sm border border-[#DC2626]/25 bg-[#FEE2E2] px-2 py-0.5 text-[11px] font-semibold text-[#B91C1C]">
                                       <AlertCircle
                                         size={12}
                                         strokeWidth={1.75}
@@ -1233,7 +1239,7 @@ export default function BulkCreateModelsModal({
                                       <span>Gagal</span>
                                     </span>
                                     {row.errorMessage ? (
-                                      <p className="text-[11px] leading-snug text-red-600">
+                                      <p className="text-[11px] leading-snug text-[#B91C1C]">
                                         {row.errorMessage}
                                       </p>
                                     ) : null}
@@ -1249,7 +1255,7 @@ export default function BulkCreateModelsModal({
                                   compact
                                   tooltipPosition="top"
                                   tooltipAlign="right"
-                                  className="h-8 w-8 border border-line bg-white text-muted hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+                                  className="h-8 w-8 border border-line bg-surface text-muted hover:border-[#DC2626]/40 hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
                                 >
                                   <Trash2 size={14} strokeWidth={1.5} aria-hidden="true" />
                                 </IconTooltip>
@@ -1265,7 +1271,7 @@ export default function BulkCreateModelsModal({
             </div>
 
             {/* Footer Sticky */}
-            <footer className="flex shrink-0 flex-col gap-3 border-t border-line bg-[#FAFAFA] px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <footer className="flex shrink-0 flex-col gap-3 border-t border-line bg-parchment px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div className="min-w-0 flex-1">
                 {saving && saveProgress ? (
                   <div className="space-y-1.5">

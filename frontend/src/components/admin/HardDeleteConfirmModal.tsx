@@ -49,11 +49,11 @@ export function HardDeleteConfirmModal({
           <span className="font-semibold">&ldquo;{itemName}&rdquo;</span>?
         </p>
 
-        <div className="flex items-start gap-2.5 rounded-sm border border-red-200 bg-red-50 p-3 text-xs leading-relaxed text-red-900">
+        <div className="flex items-start gap-2.5 rounded-sm border border-[#DC2626]/25 bg-[#FEE2E2]/70 p-3 text-xs leading-relaxed text-[#991B1B]">
           <AlertTriangle
             size={16}
             strokeWidth={1.75}
-            className="mt-0.5 shrink-0 text-red-600"
+            className="mt-0.5 shrink-0 text-[#DC2626]"
             aria-hidden="true"
           />
           <p>

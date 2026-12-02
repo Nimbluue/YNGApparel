@@ -43,17 +43,17 @@ export function MasterActionButton({
     : (label ?? DEFAULT_LABELS[variant]);
 
   let styleClass =
-    'h-8 w-8 border border-line bg-white text-ink hover:border-ink hover:bg-[#FAFAFA]';
+    'h-8 w-8 rounded-sm border border-line bg-surface text-ink transition-all duration-[180ms] hover:border-ink hover:bg-parchment active:scale-[0.95]';
   if (variant === 'deactivate') {
     styleClass =
-      'h-8 w-8 border border-line bg-white text-red-600/80 hover:border-red-300 hover:bg-red-50 hover:text-red-700';
+      'h-8 w-8 rounded-sm border border-line bg-surface text-[#DC2626]/85 transition-all duration-[180ms] hover:border-[#DC2626]/40 hover:bg-[#FEE2E2] hover:text-[#B91C1C] active:scale-[0.95]';
   } else if (variant === 'activate') {
     styleClass =
-      'h-8 w-8 border border-line bg-white text-emerald-600 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700';
+      'h-8 w-8 rounded-sm border border-line bg-surface text-[#059669] transition-all duration-[180ms] hover:border-[#059669]/40 hover:bg-[#D1FAE5] hover:text-[#047857] active:scale-[0.95]';
   } else if (variant === 'hardDelete') {
     styleClass = isBlocked
-      ? 'h-8 w-8 border border-line bg-white text-neutral-400 hover:bg-white'
-      : 'h-8 w-8 border border-line bg-white text-red-600 hover:border-red-300 hover:bg-red-50 hover:text-red-700';
+      ? 'h-8 w-8 rounded-sm border border-line bg-surface text-neutral-400 hover:bg-surface'
+      : 'h-8 w-8 rounded-sm border border-line bg-surface text-[#DC2626] transition-all duration-[180ms] hover:border-[#DC2626]/40 hover:bg-[#FEE2E2] hover:text-[#B91C1C] active:scale-[0.95]';
   }
 
   function renderIcon() {

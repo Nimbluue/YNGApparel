@@ -651,7 +651,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
                       colorHex: event.target.value.toUpperCase(),
                     }))
                   }
-                  className="h-[44px] w-12 shrink-0 cursor-pointer border border-line-strong bg-[#FAFAFA] p-1"
+                  className="h-[44px] w-12 shrink-0 cursor-pointer border border-line-strong bg-parchment p-1"
                   disabled={submittingColor}
                 />
                 <input
@@ -719,7 +719,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
               {colors.map((color) => (
                 <div
                   key={color.id}
-                  className="flex flex-col justify-between gap-2 rounded-sm border border-line bg-bone p-3"
+                  className="flex flex-col justify-between gap-2 rounded-sm border border-line bg-parchment/70 p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
@@ -791,7 +791,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
             {fabrics.map((fabric) => (
               <article key={fabric.id} className="card-sharp flex flex-col justify-between p-4">
                 <div className="flex gap-4">
-                  <div className="flex h-20 w-20 shrink-0 items-center justify-center border border-line bg-bone">
+                  <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-sm border border-line bg-stone">
                     {fabric.imageUrl ? (
                       <img
                         src={fabric.imageUrl}
@@ -836,7 +836,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
                         <span
                           key={color.id}
                           title={`${color.colorName} (${color.colorHex})`}
-                          className="inline-flex items-center gap-1.5 border border-line-strong bg-bone px-2 py-0.5 text-xs"
+                          className="inline-flex items-center gap-1.5 rounded-sm border border-line-strong bg-parchment px-2 py-0.5 text-xs"
                         >
                           <span
                             className="inline-block h-3 w-3 border border-line-strong"

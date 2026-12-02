@@ -242,7 +242,7 @@ export default function AdminOrderDetail() {
 
   if (detailQuery.isLoading) {
     return (
-      <div className="flex min-h-72 items-center justify-center rounded-sm border border-line bg-white p-10">
+      <div className="flex min-h-72 items-center justify-center rounded-sm border border-line bg-surface p-10 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
         <Spinner label="Memuat detail order admin..." />
       </div>
     );
@@ -270,17 +270,17 @@ export default function AdminOrderDetail() {
   return (
     <div className="w-full min-w-0 space-y-6">
       {/* Header Atas Detail Order */}
-      <section className="rounded-sm border border-line bg-white p-5 sm:p-7">
+      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          <Link to="/admin/kanban" className="hover:text-ink hover:underline">
+          <Link to="/admin/kanban" className="transition-colors hover:text-crimson hover:underline">
             Kanban
           </Link>
           <span>/</span>
-          <Link to="/admin/orders" className="hover:text-ink hover:underline">
+          <Link to="/admin/orders" className="transition-colors hover:text-crimson hover:underline">
             Semua Order
           </Link>
           <span>/</span>
-          <span className="font-mono font-semibold text-ink">#{order.orderCode}</span>
+          <span className="font-mono font-semibold text-ink tabular-nums">#{order.orderCode}</span>
         </div>
 
         <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -296,12 +296,12 @@ export default function AdminOrderDetail() {
               <DesignBadge status={order.designStatus} />
               <Badge variant="neutral">{order.source}</Badge>
               {order.cancelRequest.status === CANCEL_REQUEST_STATUS.PENDING ? (
-                <Badge variant="err" dot>
+                <Badge variant="warn" dot>
                   Pengajuan Batal
                 </Badge>
               ) : null}
             </div>
-            <p className="text-xs text-muted tabular-nums">
+            <p className="font-mono text-xs text-muted tabular-nums">
               Masuk: {formatWibDateTime(order.createdAt)} · {order.totalQty} pcs ·{' '}
               {getFulfillmentLabel(order.fulfillmentType)} ·{' '}
               {getPaymentSchemeLabel(order.paymentScheme, order.dpPercentSnapshot)}
@@ -322,7 +322,7 @@ export default function AdminOrderDetail() {
               to={`/track/${order.transactionUuid}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-touch items-center rounded-sm border border-line-strong bg-white px-4 font-display text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-[#FAFAFA]"
+              className="inline-flex min-h-touch items-center rounded-sm border border-line-strong bg-surface px-4 font-display text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-parchment"
             >
               Live Tracker ↗
             </Link>
@@ -331,7 +331,7 @@ export default function AdminOrderDetail() {
       </section>
 
       {/* Kartu Panduan "Langkah Selanjutnya" */}
-      <section className="rounded-sm border border-ink bg-white p-5 sm:p-6">
+      <section className="rounded-sm border border-ink bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 flex-1 space-y-3">
             <div>
@@ -346,20 +346,20 @@ export default function AdminOrderDetail() {
                     key={item.id}
                     className={`flex items-center gap-2.5 rounded-sm border px-3 py-2 text-xs ${
                       item.done
-                        ? 'border-emerald-200 bg-emerald-50/60 text-status-ok'
+                        ? 'border-[#059669]/25 bg-[#D1FAE5]/55 text-[#047857]'
                         : item.required
-                          ? 'border-amber-200 bg-amber-50/60 text-ink'
-                          : 'border-line bg-[#FAFAFA] text-muted'
+                          ? 'border-[#D97706]/30 bg-[#FEF3C7]/60 text-ink'
+                          : 'border-line bg-parchment/70 text-muted'
                     }`}
                   >
                     <span
                       aria-hidden="true"
                       className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm font-mono text-[11px] font-bold ${
                         item.done
-                          ? 'bg-status-ok text-white'
+                          ? 'bg-[#059669] text-white'
                           : item.required
-                            ? 'bg-status-warn text-white'
-                            : 'border border-line-strong bg-white text-muted'
+                            ? 'bg-[#D97706] text-white'
+                            : 'border border-line-strong bg-surface text-muted'
                       }`}
                     >
                       {item.done ? '✓' : '○'}
@@ -380,7 +380,7 @@ export default function AdminOrderDetail() {
             <div className="shrink-0">
               <Button
                 type="button"
-                variant="primary"
+                variant="crimson"
                 disabled={!nextStepGuide.primaryAction.enabled}
                 loading={quickTransitionMutation.isPending}
                 onClick={() => {
@@ -402,7 +402,7 @@ export default function AdminOrderDetail() {
         {/* Kolom Kiri — Informasi Lengkap Order */}
         <div className="w-full min-w-0 space-y-6 lg:col-span-7 xl:col-span-8">
           {/* 1. Data Pelanggan & Pengiriman (Unmasked) */}
-          <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
+          <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <p className="eyebrow">Data Pelanggan &amp; Tujuan</p>
@@ -418,7 +418,7 @@ export default function AdminOrderDetail() {
                   </Badge>
                 ) : null}
                 {order.readyToProcess ? (
-                  <Badge variant="ok" dot>
+                  <Badge variant="info" dot>
                     Siap Cetak
                   </Badge>
                 ) : null}
@@ -435,7 +435,7 @@ export default function AdminOrderDetail() {
                   <button
                     type="button"
                     onClick={() => void handleCopyText('Nomor WhatsApp', order.customerWhatsapp)}
-                    className="rounded-sm border border-line px-2.5 py-0.5 text-[11px] font-semibold text-ink hover:border-ink"
+                    className="rounded-sm border border-line bg-parchment px-2.5 py-0.5 text-[11px] font-semibold text-ink transition-colors hover:border-ink"
                   >
                     Salin
                   </button>
@@ -469,14 +469,16 @@ export default function AdminOrderDetail() {
                         : ''}
                     </p>
                   ) : (
-                    <p className="text-sm text-status-err">Alamat pengiriman belum dilengkapi.</p>
+                    <p className="text-sm font-medium text-[#B91C1C]">
+                      Alamat pengiriman belum dilengkapi.
+                    </p>
                   )}
                 </div>
               ) : null}
 
               <div className="space-y-1">
                 <p className="text-xs text-muted">Estimasi Selesai</p>
-                <p className="text-sm font-medium text-ink tabular-nums">
+                <p className="font-mono text-sm font-medium text-ink tabular-nums">
                   {order.estimatedFinishDate
                     ? formatWibDate(order.estimatedFinishDate)
                     : 'Belum ditentukan'}
@@ -498,22 +500,22 @@ export default function AdminOrderDetail() {
             </div>
 
             {order.adminNotes ? (
-              <div className="mt-4 rounded-sm border border-line bg-[#FAFAFA] p-3 text-xs text-ink">
+              <div className="mt-4 rounded-sm border border-line bg-parchment/70 p-3 text-xs text-ink">
                 <span className="font-semibold">Catatan Admin Internal:</span> {order.adminNotes}
               </div>
             ) : null}
 
             {order.designReviewNotes ? (
-              <div className="mt-3 rounded-sm border border-amber-200 bg-amber-50/60 p-3 text-xs text-ink">
+              <div className="mt-3 rounded-sm border border-[#D97706]/30 bg-[#FEF3C7]/60 p-3 text-xs text-ink">
                 <span className="font-semibold">Catatan Review Desain:</span>{' '}
                 {order.designReviewNotes}
               </div>
             ) : null}
 
             {order.cancelledReason ? (
-              <div className="mt-3 rounded-sm border border-red-200 bg-red-50/70 p-3 text-xs text-status-err">
+              <div className="mt-3 rounded-sm border border-[#DC2626]/25 bg-[#FEE2E2]/70 p-3 text-xs text-[#B91C1C]">
                 <p className="font-semibold">Pesanan Dibatalkan: {order.cancelledReason}</p>
-                <p className="mt-1 tabular-nums">
+                <p className="mt-1 font-mono tabular-nums">
                   Refund tercatat: {formatRupiah(order.refundedAmount)} ·{' '}
                   {formatWibDateTime(order.cancelledAt)}
                 </p>
@@ -522,7 +524,7 @@ export default function AdminOrderDetail() {
           </section>
 
           {/* 2. Rincian Item & File Desain */}
-          <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
+          <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="eyebrow">Spesifikasi Produksi</p>
@@ -539,12 +541,13 @@ export default function AdminOrderDetail() {
               {order.items.map((item, idx) => (
                 <article
                   key={item.id}
-                  className="rounded-sm border border-line bg-[#FAFAFA] p-4 space-y-3"
+                  className="space-y-3 rounded-sm border border-line bg-parchment/60 p-4"
                 >
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
                       <p className="font-display text-base font-semibold text-ink">
-                        {idx + 1}. {item.modelName} — {item.fabricName}
+                        <span className="font-mono tabular-nums">{idx + 1}.</span> {item.modelName}{' '}
+                        — {item.fabricName}
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
                         {item.colorHex ? (
@@ -562,7 +565,7 @@ export default function AdminOrderDetail() {
                       </div>
                     </div>
 
-                    <div className="text-left sm:text-right shrink-0">
+                    <div className="shrink-0 text-left sm:text-right">
                       <p className="tabular-price text-sm font-bold text-ink">
                         {formatRupiah(item.lineSubtotal)}
                       </p>
@@ -575,7 +578,7 @@ export default function AdminOrderDetail() {
                     {item.sizes.map((sz) => (
                       <span
                         key={sz.sizeCode}
-                        className="rounded-sm border border-line bg-white px-2.5 py-1 font-mono text-xs text-ink tabular-nums"
+                        className="rounded-sm border border-line bg-surface px-2.5 py-1 font-mono text-xs text-ink tabular-nums"
                       >
                         {sz.sizeCode}: <strong>{sz.qty}</strong>
                         {sz.lockedExtraCharge > 0
@@ -586,7 +589,7 @@ export default function AdminOrderDetail() {
                   </div>
 
                   {item.productionNotes ? (
-                    <p className="rounded-sm border border-line bg-white px-3 py-2 text-xs text-ink">
+                    <p className="rounded-sm border border-line bg-surface px-3 py-2 text-xs text-ink">
                       <span className="font-semibold">Catatan Item:</span> {item.productionNotes}
                     </p>
                   ) : null}
@@ -604,12 +607,12 @@ export default function AdminOrderDetail() {
                           return (
                             <div
                               key={print.id}
-                              className="flex items-center justify-between gap-3 rounded-sm border border-line bg-white p-3"
+                              className="flex items-center justify-between gap-3 rounded-sm border border-line bg-surface p-3"
                             >
                               <div className="min-w-0">
                                 <p className="text-xs font-semibold text-ink">
                                   {PRINT_POSITION_LABELS[print.printPosition]} ·{' '}
-                                  {print.printSizeCode}
+                                  <span className="font-mono">{print.printSizeCode}</span>
                                 </p>
                                 <p className="tabular-price text-[11px] text-muted">
                                   {formatRupiah(print.lockedSpotPrice)}/pcs
@@ -634,7 +637,7 @@ export default function AdminOrderDetail() {
                                         subtitle: `${item.modelName} (${print.printSizeCode})`,
                                       })
                                     }
-                                    className="rounded-sm border border-line-strong px-2.5 py-1 text-[11px] font-semibold text-ink hover:border-ink"
+                                    className="rounded-sm border border-line-strong px-2.5 py-1 text-[11px] font-semibold text-ink transition-colors hover:border-ink hover:bg-parchment"
                                   >
                                     Pratinjau
                                   </button>
@@ -644,7 +647,7 @@ export default function AdminOrderDetail() {
                                     href={print.designFileUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="rounded-sm bg-ink px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-neutral-800"
+                                    className="rounded-sm bg-ink px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-obsidian-elevated"
                                   >
                                     Unduh ↗
                                   </a>
@@ -662,42 +665,42 @@ export default function AdminOrderDetail() {
           </section>
 
           {/* 3. Rincian Tagihan & Daftar Pembayaran */}
-          <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
+          <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
             <p className="eyebrow">Tagihan &amp; Mutasi</p>
             <h2 className="mt-1 font-display text-xl font-semibold text-ink">
               Ringkasan Keuangan &amp; Pembayaran
             </h2>
 
-            <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
+            <dl className="mt-4 space-y-2 rounded-sm bg-ink p-4 text-sm text-white">
               <div className="flex justify-between gap-2">
-                <dt className="text-muted">Subtotal Produksi</dt>
-                <dd className="tabular-price font-medium text-ink">
+                <dt className="text-neutral-300">Subtotal Produksi</dt>
+                <dd className="tabular-price font-medium text-white">
                   {formatRupiah(order.subtotalAmount)}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-muted">
+                <dt className="text-neutral-300">
                   Diskon{order.discountNote ? ` (${order.discountNote})` : ''}
                 </dt>
-                <dd className="tabular-price font-medium text-ink">
+                <dd className="tabular-price font-medium text-white">
                   - {formatRupiah(order.discountAmount)}
                 </dd>
               </div>
               <div className="flex justify-between gap-2">
-                <dt className="text-muted">Ongkos Kirim</dt>
-                <dd className="tabular-price font-medium text-ink">
+                <dt className="text-neutral-300">Ongkos Kirim</dt>
+                <dd className="tabular-price font-medium text-white">
                   {formatRupiah(order.shippingCost)}
                 </dd>
               </div>
-              <div className="flex justify-between gap-2 border-t border-line pt-2 text-base font-bold text-ink">
+              <div className="flex justify-between gap-2 border-t border-white/15 pt-2.5 text-base font-bold text-white">
                 <dt>Grand Total</dt>
                 <dd className="tabular-price">{formatRupiah(order.grandTotal)}</dd>
               </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-muted">Sisa Tagihan</dt>
+              <div className="flex justify-between gap-2 pt-0.5">
+                <dt className="text-neutral-300">Sisa Tagihan</dt>
                 <dd
                   className={`tabular-price font-bold ${
-                    order.remainingBalance > 0 ? 'text-status-warn' : 'text-status-ok'
+                    order.remainingBalance > 0 ? 'text-[#FCD34D]' : 'text-[#6EE7B7]'
                   }`}
                 >
                   {formatRupiah(order.remainingBalance)}
@@ -707,13 +710,14 @@ export default function AdminOrderDetail() {
 
             <div className="mt-5 space-y-3 border-t border-line pt-5">
               <h3 className="font-display text-sm font-semibold text-ink">
-                Daftar Tagihan ({order.payments.length})
+                Daftar Tagihan (
+                <span className="font-mono tabular-nums">{order.payments.length}</span>)
               </h3>
 
               {order.payments.map((payment) => (
                 <div
                   key={payment.paymentUuid}
-                  className="flex flex-col gap-3 rounded-sm border border-line bg-[#FAFAFA] p-4 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 rounded-sm border border-line bg-parchment/60 p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -725,10 +729,10 @@ export default function AdminOrderDetail() {
                         proofImagePath={payment.hasProof ? 'has-proof' : null}
                       />
                     </div>
-                    <p className="tabular-price font-display text-lg font-bold text-ink">
+                    <p className="tabular-price text-lg font-bold text-ink">
                       {formatRupiah(payment.amount)}
                     </p>
-                    <p className="text-xs text-muted tabular-nums">
+                    <p className="font-mono text-xs text-muted tabular-nums">
                       {payment.proofUploadedAt
                         ? `Bukti diunggah: ${formatWibDateTime(payment.proofUploadedAt)}`
                         : `Dibuat: ${formatWibDateTime(payment.createdAt)}`}
@@ -737,13 +741,13 @@ export default function AdminOrderDetail() {
                         : ''}
                     </p>
                     {payment.rejectionReason ? (
-                      <p className="text-xs text-status-err">
+                      <p className="text-xs font-medium text-[#B91C1C]">
                         Alasan tolak: {payment.rejectionReason}
                       </p>
                     ) : null}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
                     {payment.hasProof && payment.proofImageUrl ? (
                       <Button
                         type="button"
@@ -792,7 +796,7 @@ export default function AdminOrderDetail() {
           </section>
 
           {/* 4. Foto Hasil QC (Multi Upload & Hapus) */}
-          <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
+          <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="eyebrow">Quality Control</p>
@@ -802,7 +806,7 @@ export default function AdminOrderDetail() {
               </div>
             </div>
 
-            <div className="mt-4 rounded-sm border border-dashed border-line-strong bg-[#FAFAFA] p-4">
+            <div className="mt-4 rounded-sm border border-dashed border-line-strong bg-parchment/70 p-4">
               <label
                 htmlFor="qc-upload-input"
                 className="block font-display text-xs font-semibold text-ink"
@@ -817,7 +821,7 @@ export default function AdminOrderDetail() {
                   multiple
                   accept="image/jpeg,image/png,image/webp"
                   onChange={handleSelectQcFiles}
-                  className="block w-full text-xs text-muted file:mr-3 file:min-h-touch file:rounded-sm file:border file:border-line-strong file:bg-white file:px-4 file:font-display file:text-xs file:font-semibold file:text-ink hover:file:border-ink"
+                  className="block w-full text-xs text-muted file:mr-3 file:min-h-touch file:rounded-sm file:border file:border-line-strong file:bg-surface file:px-4 file:font-display file:text-xs file:font-semibold file:text-ink hover:file:border-ink"
                 />
                 <Button
                   type="button"
@@ -833,7 +837,7 @@ export default function AdminOrderDetail() {
               </div>
 
               {qcSelectionError ? (
-                <p className="mt-2 text-xs font-medium text-status-err" role="alert">
+                <p className="mt-2 text-xs font-medium text-[#B91C1C]" role="alert">
                   {qcSelectionError}
                 </p>
               ) : null}
@@ -843,7 +847,7 @@ export default function AdminOrderDetail() {
                   {selectedQcFiles.map((file) => (
                     <span
                       key={`${file.name}-${file.size}`}
-                      className="rounded-sm border border-line bg-white px-3 py-1 font-mono text-[11px] text-ink"
+                      className="rounded-sm border border-line bg-surface px-3 py-1 font-mono text-[11px] text-ink tabular-nums"
                     >
                       {file.name} ({Math.max(1, Math.round(file.size / 1024))} KB)
                     </span>
@@ -859,7 +863,7 @@ export default function AdminOrderDetail() {
                 {order.qcPhotos.map((photo, index) => (
                   <div
                     key={photo.id}
-                    className="group overflow-hidden rounded-sm border border-line bg-[#FAFAFA]"
+                    className="group overflow-hidden rounded-sm border border-line bg-stone"
                   >
                     <button
                       type="button"
@@ -870,22 +874,22 @@ export default function AdminOrderDetail() {
                           subtitle: formatWibDateTime(photo.createdAt),
                         })
                       }
-                      className="block w-full overflow-hidden"
+                      className="block w-full overflow-hidden bg-stone"
                     >
                       <img
                         src={photo.photoUrl}
                         alt={`Foto QC #${index + 1}`}
-                        className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        className="aspect-square w-full object-cover transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
                       />
                     </button>
-                    <div className="flex items-center justify-between gap-2 px-2.5 py-2">
-                      <span className="truncate text-[11px] text-muted tabular-nums">
+                    <div className="flex items-center justify-between gap-2 bg-surface px-2.5 py-2">
+                      <span className="truncate font-mono text-[11px] text-muted tabular-nums">
                         {formatWibDate(photo.createdAt)}
                       </span>
                       <button
                         type="button"
                         onClick={() => setDeleteQcTargetId(photo.id)}
-                        className="text-xs font-semibold text-status-err hover:underline"
+                        className="text-xs font-semibold text-[#B91C1C] transition-colors hover:underline"
                       >
                         Hapus
                       </button>
@@ -897,7 +901,7 @@ export default function AdminOrderDetail() {
           </section>
 
           {/* 5. Riwayat Status Produksi */}
-          <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
+          <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
             <p className="eyebrow">Audit Log</p>
             <h2 className="mt-1 font-display text-xl font-semibold text-ink">
               Riwayat Status ({order.statusHistory.length})

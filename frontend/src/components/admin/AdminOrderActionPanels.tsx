@@ -384,9 +384,9 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
     <div className="w-full min-w-0 space-y-5">
       {/* 0. Panel Prioritas Peninjauan Pengajuan Pembatalan Pelanggan */}
       {order.cancelRequest.status === CANCEL_REQUEST_STATUS.PENDING && !isTerminal ? (
-        <section className="rounded-sm border border-amber-400 bg-amber-50/60 p-5 space-y-4">
+        <section className="space-y-4 rounded-sm border border-[#D97706]/40 bg-[#FEF3C7]/60 p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
           <div className="space-y-1">
-            <p className="eyebrow text-status-warn">Tindakan Prioritas</p>
+            <p className="eyebrow text-[#B45309]">Tindakan Prioritas</p>
             <h2 className="font-display text-lg font-semibold text-ink">
               Pengajuan Pembatalan Pelanggan
             </h2>
@@ -397,12 +397,12 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
             ) : null}
           </div>
 
-          <div className="space-y-2.5 rounded-sm border border-amber-200 bg-white p-3.5 text-xs">
+          <div className="space-y-2.5 rounded-sm border border-[#D97706]/30 bg-surface p-3.5 text-xs">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
                 Alasan Pelanggan
               </p>
-              <p className="mt-0.5 leading-relaxed font-medium text-ink">
+              <p className="mt-0.5 font-medium leading-relaxed text-ink">
                 {order.cancelRequest.reason || '—'}
               </p>
             </div>
@@ -419,7 +419,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
                   <button
                     type="button"
                     onClick={() => void handleCopyRefundInfo(order.cancelRequest.refundInfo ?? '')}
-                    className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-sm border border-line-strong bg-[#FAFAFA] px-2.5 text-[11px] font-semibold text-ink hover:border-ink"
+                    className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-sm border border-line-strong bg-parchment px-2.5 text-[11px] font-semibold text-ink transition-colors hover:border-ink"
                   >
                     <Copy size={12} strokeWidth={1.5} aria-hidden="true" />
                     <span>Salin</span>
@@ -451,14 +451,14 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
       ) : null}
 
       {/* 1. Panel Transisi Status Produksi */}
-      <section className="rounded-2xl border border-line bg-white p-5">
+      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
         <p className="eyebrow">Alur Produksi</p>
         <h2 className="mt-1 font-display text-lg font-semibold text-ink">
           Pindahkan Tahap Produksi
         </h2>
 
         {validNextStatuses.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-line bg-surface p-3 text-xs leading-relaxed text-muted">
+          <p className="mt-3 rounded-sm border border-line bg-parchment/70 p-3 text-xs leading-relaxed text-muted">
             Pesanan sudah berada pada status akhir ({order.productionStatus}) sehingga tidak ada
             transisi tahap lanjutan.
           </p>
@@ -472,10 +472,10 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
                     key={option.toStatus}
                     type="button"
                     onClick={() => setSelectedNextStatus(option.toStatus)}
-                    className={`w-full rounded-xl border p-3 text-left transition-colors ${
+                    className={`w-full rounded-sm border p-3 text-left transition-colors ${
                       isSelected
-                        ? 'border-ink bg-surface'
-                        : 'border-line bg-white hover:border-line-strong'
+                        ? 'border-ink bg-parchment/80'
+                        : 'border-line bg-surface hover:border-line-strong'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -483,10 +483,10 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
                         → {option.label}
                       </span>
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        className={`rounded-sm border px-2.5 py-0.5 text-[11px] font-semibold ${
                           option.enabled
-                            ? 'bg-emerald-50 text-status-ok'
-                            : 'bg-amber-50 text-status-warn'
+                            ? 'border-[#059669]/25 bg-[#D1FAE5] text-[#047857]'
+                            : 'border-[#D97706]/30 bg-[#FEF3C7] text-[#B45309]'
                         }`}
                       >
                         {option.enabled ? 'Siap Dipindah' : 'Syarat Belum Lengkap'}
@@ -494,7 +494,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
                     </div>
 
                     {option.blockedReasons.length > 0 ? (
-                      <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-status-warn">
+                      <ul className="mt-2 list-disc space-y-1 pl-4 text-xs text-[#B45309]">
                         {option.blockedReasons.map((reason) => (
                           <li key={reason}>{reason}</li>
                         ))}
@@ -528,7 +528,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
 
       {/* 2. Panel Review Desain */}
       {!isTerminal ? (
-        <section className="rounded-2xl border border-line bg-white p-5">
+        <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
           <p className="eyebrow">Cek File &amp; Pra-Cetak</p>
           <h2 className="mt-1 font-display text-lg font-semibold text-ink">Review Desain</h2>
 
@@ -575,7 +575,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
 
       {/* 3. Panel Ongkos Kirim & Kurir/Resi */}
       {order.fulfillmentType === FULFILLMENT_TYPE.SHIP ? (
-        <section className="rounded-2xl border border-line bg-white p-5">
+        <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
           <p className="eyebrow">Logistik &amp; Pengiriman</p>
           <h2 className="mt-1 font-display text-lg font-semibold text-ink">
             Ongkos Kirim &amp; Nomor Resi
@@ -661,7 +661,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
                 href={order.trackingUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-touch w-full items-center justify-center rounded-full border border-line-strong bg-surface px-4 font-display text-xs font-semibold text-ink transition-colors hover:border-ink"
+                className="inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-line-strong bg-parchment px-4 font-display text-xs font-semibold text-ink transition-colors hover:border-ink"
               >
                 Buka Lacak Resi Eksternal ({order.courierInfo?.name ?? order.shippingCourier}) ↗
               </a>
@@ -671,7 +671,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
       ) : null}
 
       {/* 4. Panel Template WhatsApp Cepat (Ringkas / Collapsible) */}
-      <details className="rounded-2xl border border-line bg-white p-5">
+      <details className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
           <div>
             <p className="eyebrow">Komunikasi Pelanggan</p>
@@ -679,7 +679,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
               Template Pesan WhatsApp ({waTemplates.length})
             </h2>
           </div>
-          <span className="rounded-full border border-line bg-surface px-3 py-1 text-[11px] font-semibold text-muted">
+          <span className="rounded-sm border border-line bg-parchment px-3 py-1 text-[11px] font-semibold text-muted">
             Buka / Tutup
           </span>
         </summary>
@@ -693,7 +693,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
           {waTemplates.map((tpl) => (
             <li
               key={tpl.key}
-              className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2"
+              className="flex items-center justify-between gap-2 rounded-sm border border-line bg-parchment/70 px-3 py-2"
             >
               <span className="min-w-0 truncate font-display text-xs font-semibold text-ink">
                 {tpl.label}
@@ -702,14 +702,14 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
                 <button
                   type="button"
                   onClick={() => openWaLink(order.customerWhatsapp, tpl.message)}
-                  className="inline-flex min-h-touch items-center rounded-full bg-ink px-3 font-display text-[11px] font-semibold text-white transition-colors hover:bg-neutral-800"
+                  className="inline-flex min-h-touch items-center rounded-sm bg-ink px-3 font-display text-[11px] font-semibold text-white transition-colors hover:bg-obsidian-elevated"
                 >
                   WA ↗
                 </button>
                 <button
                   type="button"
                   onClick={() => void handleCopyWaText(tpl.message)}
-                  className="inline-flex min-h-touch items-center rounded-full border border-line-strong bg-white px-3 font-display text-[11px] font-semibold text-ink transition-colors hover:border-ink"
+                  className="inline-flex min-h-touch items-center rounded-sm border border-line-strong bg-surface px-3 font-display text-[11px] font-semibold text-ink transition-colors hover:border-ink"
                 >
                   Salin
                 </button>
@@ -720,7 +720,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
       </details>
 
       {/* 5. Panel Penyesuaian (Diskon, Alamat, Catatan Admin) */}
-      <section className="rounded-2xl border border-line bg-white p-5 space-y-4">
+      <section className="space-y-4 rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
         <div>
           <p className="eyebrow">Penyesuaian Data</p>
           <h2 className="mt-1 font-display text-lg font-semibold text-ink">
@@ -728,9 +728,10 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
           </h2>
         </div>
 
-        <details className="rounded-xl border border-line bg-surface p-3.5">
+        <details className="rounded-sm border border-line bg-parchment/70 p-3.5">
           <summary className="cursor-pointer font-display text-xs font-semibold text-ink">
-            Atur Diskon Pesanan (Saat ini {formatRupiah(order.discountAmount)})
+            Atur Diskon Pesanan (Saat ini{' '}
+            <span className="font-mono tabular-nums">{formatRupiah(order.discountAmount)}</span>)
           </summary>
           <form
             onSubmit={handleDiscountSubmit}
@@ -766,7 +767,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
           </form>
         </details>
 
-        <details className="rounded-xl border border-line bg-surface p-3.5">
+        <details className="rounded-sm border border-line bg-parchment/70 p-3.5">
           <summary className="cursor-pointer font-display text-xs font-semibold text-ink">
             Catatan Internal Admin &amp; Estimasi Selesai
           </summary>
@@ -796,7 +797,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
           </form>
         </details>
 
-        <details className="rounded-xl border border-line bg-surface p-3.5">
+        <details className="rounded-sm border border-line bg-parchment/70 p-3.5">
           <summary className="cursor-pointer font-display text-xs font-semibold text-ink">
             Edit Metode Kirim, Penerima &amp; Alamat
           </summary>
@@ -878,8 +879,8 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
 
       {/* 6. Zona Pembatalan & Refund */}
       {!isTerminal ? (
-        <section className="rounded-2xl border border-red-200 bg-red-50/40 p-5">
-          <p className="text-xs font-semibold text-status-err">Tindakan Berisiko</p>
+        <section className="rounded-sm border border-[#DC2626]/30 bg-[#FEE2E2]/45 p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+          <p className="text-xs font-semibold text-[#B91C1C]">Tindakan Berisiko</p>
           <h2 className="mt-1 font-display text-lg font-semibold text-ink">
             Pembatalan &amp; Refund
           </h2>

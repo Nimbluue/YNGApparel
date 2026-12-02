@@ -199,7 +199,7 @@ export default function CatalogImageField({
       : 'Unggah gambar';
 
   return (
-    <div className="space-y-2 rounded-sm border border-line bg-[#FAFAFA] p-3.5">
+    <div className="space-y-2 rounded-sm border border-line bg-parchment/70 p-3.5">
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={id} className="block text-sm font-medium text-ink">
           {label}
@@ -207,7 +207,7 @@ export default function CatalogImageField({
         <span className="text-xs text-muted">JPG / PNG / WebP · Maks 5 MB</span>
       </div>
 
-      {helperText ? <p className="text-xs text-neutral-600">{helperText}</p> : null}
+      {helperText ? <p className="text-xs text-ink-muted">{helperText}</p> : null}
 
       <div
         role="button"
@@ -229,8 +229,8 @@ export default function CatalogImageField({
           isInteractiveDisabled ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
         } ${
           isDragging
-            ? 'border-dashed border-neutral-900 bg-neutral-100/80'
-            : 'border-dashed border-line-strong bg-white hover:border-ink'
+            ? 'border-dashed border-ink bg-stone/70'
+            : 'border-dashed border-line-strong bg-surface hover:border-ink'
         }`}
       >
         <input
@@ -244,15 +244,15 @@ export default function CatalogImageField({
         />
 
         {isDragging ? (
-          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-sm bg-neutral-100/90">
-            <div className="flex items-center gap-2 rounded-sm border border-neutral-900 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-900 shadow-sm">
+          <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-sm bg-parchment/90">
+            <div className="flex items-center gap-2 rounded-sm border border-ink bg-surface px-3.5 py-2 text-xs font-semibold text-ink shadow-sm">
               <UploadCloud size={16} strokeWidth={1.75} aria-hidden="true" />
               <span>Lepas gambar di sini</span>
             </div>
           </div>
         ) : null}
 
-        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-[#FAFAFA]">
+        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-stone">
           {effectivePreviewUrl ? (
             <img src={effectivePreviewUrl} alt={label} className="h-full w-full object-contain" />
           ) : (
@@ -275,7 +275,7 @@ export default function CatalogImageField({
                 event.stopPropagation();
                 inputRef.current?.click();
               }}
-              className="h-9 w-9 border border-neutral-300 bg-white hover:border-ink"
+              className="h-9 w-9 border border-line-strong bg-surface hover:border-ink"
               compact
             >
               {uploading ? (
@@ -293,7 +293,7 @@ export default function CatalogImageField({
                   event.stopPropagation();
                   handleClear();
                 }}
-                className="h-9 w-9 border border-line bg-white text-muted hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+                className="h-9 w-9 border border-line bg-surface text-muted hover:border-[#DC2626]/40 hover:bg-[#FEE2E2] hover:text-[#B91C1C]"
                 compact
               >
                 <Trash2 size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -302,14 +302,14 @@ export default function CatalogImageField({
           </div>
 
           {pathValue ? (
-            <div className="flex items-center gap-1.5 text-xs text-emerald-700">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-[#047857]">
               <CheckCircle2 size={14} strokeWidth={1.75} aria-hidden="true" />
               <span>Gambar siap digunakan. Seret file baru atau klik untuk mengganti.</span>
             </div>
           ) : (
             <p className="text-xs leading-relaxed text-muted">
               Seret &amp; lepas gambar, klik area ini untuk memilih file, atau tempel (
-              <kbd className="rounded-sm border border-line bg-[#FAFAFA] px-1 py-0.5 font-mono text-[10px] text-ink">
+              <kbd className="rounded-sm border border-line bg-parchment px-1 py-0.5 font-mono text-[10px] text-ink">
                 Ctrl+V
               </kbd>
               ).
@@ -319,7 +319,7 @@ export default function CatalogImageField({
       </div>
 
       {uploadError ? (
-        <p role="alert" className="text-xs font-medium text-red-600">
+        <p role="alert" className="text-xs font-medium text-[#B91C1C]">
           {uploadError}
         </p>
       ) : null}

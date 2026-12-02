@@ -20,7 +20,7 @@ export function AdminRefreshButton({
       label={label}
       onClick={onClick}
       tooltipAlign="right"
-      className="h-11 w-11 border border-line bg-white hover:border-ink"
+      className="h-11 w-11 rounded-sm border border-line bg-surface transition-all duration-[180ms] hover:border-ink hover:bg-parchment active:scale-[0.97]"
     >
       <RefreshCw
         size={17}

@@ -40,14 +40,14 @@ export function ImageLightboxModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 p-3 backdrop-blur-xs sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/85 p-3 backdrop-blur-xs sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={title}
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-xl"
+        className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-sm border border-line bg-surface shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
@@ -60,7 +60,7 @@ export function ImageLightboxModal({
               href={imageUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-touch items-center rounded-full border border-line-strong px-3.5 text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-surface"
+              className="inline-flex min-h-touch items-center rounded-sm border border-line-strong px-3.5 text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-parchment"
             >
               Tab Baru ↗
             </a>
@@ -68,18 +68,18 @@ export function ImageLightboxModal({
               type="button"
               onClick={onClose}
               aria-label="Tutup pratinjau gambar"
-              className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-full border border-line text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-surface"
+              className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-sm border border-line text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-parchment"
             >
               ✕
             </button>
           </div>
         </div>
 
-        <div className="flex flex-1 items-center justify-center overflow-auto bg-neutral-950 p-3 sm:p-6">
+        <div className="flex flex-1 items-center justify-center overflow-auto bg-obsidian p-3 sm:p-6">
           <img
             src={imageUrl}
             alt={title}
-            className="max-h-[76vh] w-auto max-w-full rounded-lg object-contain"
+            className="max-h-[76vh] w-auto max-w-full rounded-sm object-contain"
           />
         </div>
       </div>

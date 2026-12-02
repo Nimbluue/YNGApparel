@@ -1,5 +1,6 @@
 import { PAYMENT_STATUS, type AdminPaymentListItemDto, type PaymentStatus } from '@yng/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AdminRefreshButton } from '../../components/admin/AdminRefreshButton';
@@ -22,6 +23,7 @@ import {
 import { formatWibDateTime } from '../../services/orderService';
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah } from '../../utils/formatRupiah';
+import { TAB_SPRING } from '../../utils/motion';
 
 type PaymentQueueTabKey =
   'PENDING_WITH_PROOF' | 'PENDING_NO_PROOF' | 'VERIFIED' | 'REJECTED' | 'ALL';
@@ -148,7 +150,7 @@ export default function PaymentsQueue() {
 
   return (
     <div className="w-full min-w-0 space-y-6">
-      <section className="rounded-sm border border-line bg-white p-5 sm:p-7">
+      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="eyebrow">Ruang Produksi · Keuangan</p>
@@ -170,7 +172,7 @@ export default function PaymentsQueue() {
         <div
           role="tablist"
           aria-label="Filter status pembayaran"
-          className="mt-6 flex gap-2 overflow-x-auto border-t border-line pt-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="mt-6 flex gap-1 overflow-x-auto border-b border-line pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {QUEUE_TABS.map((tab) => {
             const isActive = tab.key === activeTab;
@@ -184,13 +186,19 @@ export default function PaymentsQueue() {
                   setActiveTab(tab.key);
                   setPage(1);
                 }}
-                className={`inline-flex min-h-touch shrink-0 items-center rounded-sm border px-4 py-2 font-display text-xs font-semibold whitespace-nowrap transition-colors ${
-                  isActive
-                    ? 'border-ink bg-ink text-white'
-                    : 'border-line bg-white text-ink hover:border-ink'
+                className={`relative inline-flex min-h-touch shrink-0 items-center px-4 py-2.5 font-display text-xs font-semibold whitespace-nowrap transition-colors ${
+                  isActive ? 'text-ink' : 'text-muted hover:text-ink'
                 }`}
               >
-                {tab.label}
+                <span>{tab.label}</span>
+                {isActive ? (
+                  <motion.span
+                    layoutId="payments-tab-indicator"
+                    transition={TAB_SPRING}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-crimson"
+                  />
+                ) : null}
               </button>
             );
           })}
@@ -198,7 +206,7 @@ export default function PaymentsQueue() {
       </section>
 
       {paymentsQuery.isLoading ? (
-        <div className="flex min-h-60 items-center justify-center rounded-sm border border-line bg-white p-10">
+        <div className="flex min-h-60 items-center justify-center rounded-sm border border-line bg-surface p-10 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
           <Spinner label="Memuat antrean pembayaran..." />
         </div>
       ) : paymentsQuery.isError ? (
@@ -220,7 +228,7 @@ export default function PaymentsQueue() {
             {items.map((item) => (
               <article
                 key={item.paymentUuid}
-                className="w-full min-w-0 rounded-sm border border-line bg-white p-4 sm:p-6"
+                className="w-full min-w-0 rounded-sm border border-line bg-surface p-4 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6"
               >
                 <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-12 md:items-center">
                   {/* Info Order & Pembayaran */}
@@ -228,11 +236,11 @@ export default function PaymentsQueue() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
                         to={`/admin/orders/${item.orderTransactionUuid}`}
-                        className="font-mono text-base font-bold tracking-wider text-ink tabular-nums underline-offset-4 hover:underline"
+                        className="font-mono text-base font-bold tracking-wider text-ink tabular-nums underline-offset-4 transition-colors hover:text-crimson hover:underline"
                       >
                         #{item.orderCode}
                       </Link>
-                      <span className="rounded-sm border border-line bg-[#FAFAFA] px-2.5 py-0.5 text-xs font-semibold text-ink">
+                      <span className="rounded-sm border border-line bg-parchment px-2.5 py-0.5 text-xs font-semibold text-ink">
                         {item.paymentStageLabel}
                       </span>
                       <PaymentBadge
@@ -251,12 +259,12 @@ export default function PaymentsQueue() {
 
                     <div className="pt-1">
                       <p className="text-xs text-muted">Nominal Tagihan</p>
-                      <p className="tabular-price font-display text-2xl font-bold text-ink">
+                      <p className="tabular-price text-2xl font-bold text-ink">
                         {formatRupiah(item.amount)}
                       </p>
                     </div>
 
-                    <div className="text-xs text-muted tabular-nums">
+                    <div className="font-mono text-xs text-muted tabular-nums">
                       {item.proofUploadedAt ? (
                         <p>Bukti diunggah: {formatWibDateTime(item.proofUploadedAt)}</p>
                       ) : (
@@ -268,7 +276,7 @@ export default function PaymentsQueue() {
                     </div>
 
                     {item.rejectionReason ? (
-                      <div className="rounded-sm border border-red-200 bg-red-50/70 px-3 py-2 text-xs text-status-err">
+                      <div className="rounded-sm border border-[#DC2626]/25 bg-[#FEE2E2]/60 px-3 py-2 text-xs text-[#B91C1C]">
                         <span className="font-semibold">Alasan penolakan:</span>{' '}
                         {item.rejectionReason}
                       </div>
@@ -281,19 +289,19 @@ export default function PaymentsQueue() {
                       <button
                         type="button"
                         onClick={() => setLightboxItem(item)}
-                        className="group relative flex w-full items-center justify-center overflow-hidden rounded-sm border border-line bg-[#FAFAFA] p-2 transition-colors hover:border-ink"
+                        className="group relative flex w-full items-center justify-center overflow-hidden rounded-sm border border-line bg-stone p-2 transition-colors hover:border-ink"
                       >
                         <img
                           src={item.proofImageUrl}
                           alt={`Bukti bayar #${item.orderCode}`}
                           className="h-36 w-full rounded-sm object-cover"
                         />
-                        <span className="absolute right-3 bottom-3 rounded-sm bg-ink/85 px-3 py-1 text-[11px] font-semibold text-white">
+                        <span className="absolute right-3 bottom-3 rounded-sm bg-ink/90 px-3 py-1 text-[11px] font-semibold text-white">
                           Perbesar ↗
                         </span>
                       </button>
                     ) : (
-                      <div className="flex h-36 w-full items-center justify-center rounded-sm border border-dashed border-line-strong bg-[#FAFAFA] p-4 text-center text-xs text-muted">
+                      <div className="flex h-36 w-full items-center justify-center rounded-sm border border-dashed border-line-strong bg-parchment/70 p-4 text-center text-xs text-muted">
                         Pelanggan belum mengunggah bukti transfer.
                       </div>
                     )}
@@ -326,7 +334,7 @@ export default function PaymentsQueue() {
 
                     <Link
                       to={`/admin/orders/${item.orderTransactionUuid}`}
-                      className="inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-line-strong px-4 font-display text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-[#FAFAFA] md:w-auto md:min-w-[160px]"
+                      className="inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-line-strong px-4 font-display text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-parchment md:w-auto md:min-w-[160px]"
                     >
                       Detail Order →
                     </Link>
@@ -337,8 +345,8 @@ export default function PaymentsQueue() {
           </div>
 
           {meta && meta.totalPages > 1 ? (
-            <div className="flex flex-col items-center justify-between gap-3 rounded-sm border border-line bg-white px-5 py-4 sm:flex-row">
-              <p className="text-xs text-muted tabular-nums">
+            <div className="flex flex-col items-center justify-between gap-3 rounded-sm border border-line bg-surface px-5 py-4 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:flex-row">
+              <p className="font-mono text-xs text-muted tabular-nums">
                 Halaman {meta.page} dari {meta.totalPages} · Total {meta.total} tagihan
               </p>
               <div className="flex items-center gap-2">

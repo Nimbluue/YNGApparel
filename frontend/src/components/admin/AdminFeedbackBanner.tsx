@@ -16,10 +16,10 @@ export function AdminFeedbackBanner({
   return (
     <div
       role={isError ? 'alert' : 'status'}
-      className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+      className={`flex items-start justify-between gap-3 rounded-sm border px-4 py-3 text-sm ${
         isError
-          ? 'border-red-200 bg-red-50/70 text-status-err'
-          : 'border-emerald-200 bg-emerald-50/70 text-status-ok'
+          ? 'border-[#DC2626]/25 bg-[#FEE2E2]/70 text-[#B91C1C]'
+          : 'border-[#059669]/25 bg-[#D1FAE5]/70 text-[#047857]'
       }`}
     >
       <div className="min-w-0 flex-1">
@@ -37,7 +37,7 @@ export function AdminFeedbackBanner({
         <button
           type="button"
           onClick={onDismiss}
-          className="inline-flex min-h-touch items-center rounded-full px-3 text-xs font-medium text-ink transition-colors hover:bg-white"
+          className="inline-flex min-h-touch items-center rounded-sm px-3 text-xs font-medium text-ink transition-colors hover:bg-surface"
           aria-label="Tutup pesan"
         >
           Tutup
@@ -50,10 +50,10 @@ export function AdminFeedbackBanner({
 export function ActiveStatusBadge({ isActive }: { isActive: boolean }) {
   return (
     <span
-      className={`inline-flex min-h-7 items-center rounded-full border px-3 py-1 text-xs font-medium ${
+      className={`inline-flex min-h-7 items-center rounded-sm border px-2.5 py-0.5 text-xs font-medium ${
         isActive
-          ? 'border-emerald-200 bg-emerald-50 text-status-ok'
-          : 'border-line bg-surface text-muted'
+          ? 'border-[#059669]/25 bg-[#D1FAE5] text-[#047857]'
+          : 'border-line bg-parchment text-muted'
       }`}
     >
       {isActive ? 'Aktif' : 'Nonaktif'}

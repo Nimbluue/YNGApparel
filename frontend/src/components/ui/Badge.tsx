@@ -29,19 +29,19 @@ interface BadgeProps {
 
 const VARIANT_CLASSES: Record<BadgeVariant, string> = {
   neutral: 'border-line bg-parchment text-ink',
-  ok: 'border-emerald-200 bg-emerald-50 text-status-ok',
-  warn: 'border-amber-200 bg-amber-50 text-status-warn',
-  err: 'border-red-200 bg-red-50 text-status-err',
-  info: 'border-ink bg-ink text-white',
+  ok: 'border-[#059669]/25 bg-[#D1FAE5] text-[#047857]',
+  warn: 'border-[#D97706]/30 bg-[#FEF3C7] text-[#B45309]',
+  err: 'border-[#DC2626]/25 bg-[#FEE2E2] text-[#B91C1C]',
+  info: 'border-[#2563EB]/25 bg-[#DBEAFE] text-[#1D4ED8]',
   crimson: 'border-crimson/25 bg-crimson-soft text-crimson',
 };
 
 const DOT_CLASSES: Record<BadgeVariant, string> = {
-  neutral: 'bg-ink',
-  ok: 'bg-status-ok',
-  warn: 'bg-status-warn',
-  err: 'bg-status-err',
-  info: 'bg-white',
+  neutral: 'bg-ink-muted',
+  ok: 'bg-[#059669]',
+  warn: 'bg-[#D97706]',
+  err: 'bg-[#DC2626]',
+  info: 'bg-[#2563EB]',
   crimson: 'bg-crimson',
 };
 
@@ -63,10 +63,10 @@ export function Badge({ variant = 'neutral', children, className = '', dot = fal
 
 const PROD_STATUS_VARIANT: Record<ProductionStatus, BadgeVariant> = {
   [PRODUCTION_STATUS.NEW_ORDER]: 'info',
-  [PRODUCTION_STATUS.PRINT_QUEUE]: 'warn',
-  [PRODUCTION_STATUS.PRESSING_QC]: 'warn',
+  [PRODUCTION_STATUS.PRINT_QUEUE]: 'info',
+  [PRODUCTION_STATUS.PRESSING_QC]: 'info',
   [PRODUCTION_STATUS.AWAITING_SETTLEMENT]: 'warn',
-  [PRODUCTION_STATUS.SHIPPING]: 'ok',
+  [PRODUCTION_STATUS.SHIPPING]: 'info',
   [PRODUCTION_STATUS.COMPLETED]: 'ok',
   [PRODUCTION_STATUS.CANCELLED]: 'err',
 };
