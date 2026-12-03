@@ -1,8 +1,26 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { StorageBucketName } from '../config/constants.js';
 import { assertStorageEnv, env } from '../config/env.js';
+import { AppError } from '../middleware/errorHandler.js';
 
 let supabaseClient: SupabaseClient | null = null;
+
+/**
+ * Memastikan path objek storage bersih dari path traversal (`..`), backslash (`\`), leading slash, dan null byte.
+ */
+export function assertSafeStoragePath(filePath: string): string {
+  const raw = String(filePath ?? '');
+  if (
+    raw.length === 0 ||
+    raw.includes('\0') ||
+    raw.includes('\\') ||
+    raw.startsWith('/') ||
+    /(?:^|\/)\.\.(?:\/|$)/.test(raw)
+  ) {
+    throw new AppError('Path objek storage tidak valid.', 400);
+  }
+  return raw;
+}
 
 export interface StorageUploadOptions {
   contentType?: string;
@@ -79,6 +97,7 @@ export async function upload(
   if (env.storageDriver !== 'supabase') {
     throw new Error(`STORAGE_DRIVER "${env.storageDriver}" belum diimplementasikan.`);
   }
+  const safePath = assertSafeStoragePath(filePath);
 
   const {
     contentType = 'application/octet-stream',
@@ -86,7 +105,7 @@ export async function upload(
     cacheControl = '3600',
   } = options;
 
-  const { data, error } = await getBucketClient(bucket).upload(filePath, buffer, {
+  const { data, error } = await getBucketClient(bucket).upload(safePath, buffer, {
     contentType,
     upsert,
     cacheControl,
@@ -103,8 +122,9 @@ export async function download(bucket: StorageBucketName, filePath: string): Pro
   if (env.storageDriver !== 'supabase') {
     throw new Error(`STORAGE_DRIVER "${env.storageDriver}" belum diimplementasikan.`);
   }
+  const safePath = assertSafeStoragePath(filePath);
 
-  const { data, error } = await getBucketClient(bucket).download(filePath);
+  const { data, error } = await getBucketClient(bucket).download(safePath);
 
   if (error) {
     throw formatStorageError('mengunduh', bucket, error);
@@ -122,8 +142,10 @@ export async function move(
   if (env.storageDriver !== 'supabase') {
     throw new Error(`STORAGE_DRIVER "${env.storageDriver}" belum diimplementasikan.`);
   }
+  const safeFromPath = assertSafeStoragePath(fromPath);
+  const safeToPath = assertSafeStoragePath(toPath);
 
-  const { data, error } = await getBucketClient(bucket).move(fromPath, toPath);
+  const { data, error } = await getBucketClient(bucket).move(safeFromPath, safeToPath);
 
   if (error) {
     throw formatStorageError('memindahkan', bucket, error);
@@ -140,7 +162,9 @@ export async function remove(
     throw new Error(`STORAGE_DRIVER "${env.storageDriver}" belum diimplementasikan.`);
   }
 
-  const targetPaths = (Array.isArray(paths) ? paths : [paths]).filter(Boolean);
+  const targetPaths = (Array.isArray(paths) ? paths : [paths])
+    .filter(Boolean)
+    .map((p) => assertSafeStoragePath(p));
   if (targetPaths.length === 0) {
     return [];
   }
@@ -183,7 +207,8 @@ export function getPublicUrl(bucket: StorageBucketName, filePath: string | null)
     throw new Error(`STORAGE_DRIVER "${env.storageDriver}" belum diimplementasikan.`);
   }
 
-  const { data } = getBucketClient(bucket).getPublicUrl(filePath);
+  const safePath = assertSafeStoragePath(filePath);
+  const { data } = getBucketClient(bucket).getPublicUrl(safePath);
   return data?.publicUrl || null;
 }
 
@@ -199,13 +224,14 @@ export async function getSignedUrl(
     throw new Error(`STORAGE_DRIVER "${env.storageDriver}" belum diimplementasikan.`);
   }
 
+  const safePath = assertSafeStoragePath(filePath);
   const signOptions: StorageSignedUrlOptions = {};
   if (options.download !== undefined) {
     signOptions.download = options.download;
   }
 
   const { data, error } = await getBucketClient(bucket).createSignedUrl(
-    filePath,
+    safePath,
     expiresIn,
     Object.keys(signOptions).length > 0 ? signOptions : undefined
   );

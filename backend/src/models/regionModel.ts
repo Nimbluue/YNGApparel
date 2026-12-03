@@ -19,8 +19,17 @@ export interface CreateRegionModelOptions {
 
 const DEFAULT_REGION_API_BASE_URL = 'https://www.emsifa.com/api-wilayah-indonesia/api';
 const DEFAULT_TIMEOUT_MS = 4_000;
+const REGION_ID_REGEX = /^\d{1,10}$/;
 const REGION_UNAVAILABLE_MESSAGE =
   'Layanan data wilayah Indonesia sedang tidak tersedia. Silakan ketik alamat secara manual.';
+
+function assertSafeRegionId(rawId: string): string {
+  const trimmed = String(rawId ?? '').trim();
+  if (!REGION_ID_REGEX.test(trimmed)) {
+    throw new AppError('Parameter ID wilayah tidak valid.', 400);
+  }
+  return trimmed;
+}
 
 function isValidRawRegionItem(value: unknown): value is RawRegionItem {
   return (
@@ -48,6 +57,7 @@ export function createRegionModel(options: CreateRegionModelOptions = {}): Regio
     try {
       const response = await fetchImpl(url, {
         signal: controller.signal,
+        redirect: 'error',
         headers: {
           Accept: 'application/json',
         },
@@ -78,10 +88,14 @@ export function createRegionModel(options: CreateRegionModelOptions = {}): Regio
 
   return {
     fetchProvinces: () => fetchRegionJson(`${baseUrl}/provinces.json`),
-    fetchRegencies: (provinceId: string) =>
-      fetchRegionJson(`${baseUrl}/regencies/${encodeURIComponent(provinceId)}.json`),
-    fetchDistricts: (regencyId: string) =>
-      fetchRegionJson(`${baseUrl}/districts/${encodeURIComponent(regencyId)}.json`),
+    fetchRegencies: async (provinceId: string) =>
+      fetchRegionJson(
+        `${baseUrl}/regencies/${encodeURIComponent(assertSafeRegionId(provinceId))}.json`
+      ),
+    fetchDistricts: async (regencyId: string) =>
+      fetchRegionJson(
+        `${baseUrl}/districts/${encodeURIComponent(assertSafeRegionId(regencyId))}.json`
+      ),
   };
 }
 

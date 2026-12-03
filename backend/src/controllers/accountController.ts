@@ -183,6 +183,7 @@ export function createAccountController(
 
       const body = req.body as UpdateProfileRequestDto;
       const updated = await service.updateProfile(req.user, body);
+      res.setHeader('Cache-Control', 'no-store');
       return sendSuccess<AuthUserDto>(res, {
         message: 'Profil akun berhasil diperbarui.',
         data: updated,
@@ -216,6 +217,7 @@ export function createAccountController(
       }
 
       const list = await service.listAddresses(req.user.id);
+      res.setHeader('Cache-Control', 'no-store');
       return sendSuccess<UserAddressDto[]>(res, {
         message: 'Daftar alamat tersimpan berhasil dimuat.',
         data: list,
@@ -232,6 +234,7 @@ export function createAccountController(
 
       const body = req.body as CreateUserAddressDto;
       const created = await service.createAddress(req.user.id, body);
+      res.setHeader('Cache-Control', 'no-store');
       return sendCreated<UserAddressDto>(res, {
         message: 'Alamat baru berhasil disimpan.',
         data: created,
@@ -248,6 +251,7 @@ export function createAccountController(
 
       const body = req.body as UpdateUserAddressDto;
       const updated = await service.updateAddress(req.user.id, req.params.addressUuid, body);
+      res.setHeader('Cache-Control', 'no-store');
       return sendSuccess<UserAddressDto>(res, {
         message: 'Alamat tersimpan berhasil diperbarui.',
         data: updated,
@@ -284,6 +288,7 @@ export function createAccountController(
         limit,
       });
 
+      res.setHeader('Cache-Control', 'no-store');
       return sendSuccess<OrderSummaryDto[]>(res, {
         message: 'Daftar pesanan Anda berhasil dimuat.',
         data: result.items,

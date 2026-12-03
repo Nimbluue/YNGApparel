@@ -3,7 +3,11 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileTypeFromBuffer } from 'file-type';
 import sharp from 'sharp';
-import { DEFAULT_MAX_DESIGN_FILE_MB, STORAGE_BUCKETS } from '../config/constants.js';
+import {
+  DEFAULT_MAX_DESIGN_FILE_MB,
+  DESIGN_IMAGE_MAX_INPUT_PIXELS,
+  STORAGE_BUCKETS,
+} from '../config/constants.js';
 import { query } from '../config/database.js';
 import { AppError } from '../middleware/errorHandler.js';
 import * as storageService from './storageService.js';
@@ -23,13 +27,22 @@ const BINARY_MIME_TO_EXT: Readonly<
 };
 
 const SVG_CONTAINER_REGEX =
-  /^(?:\uFEFF)?(?:<\?xml[\s\S]*?\?>\s*)?(?:<!--[\s\S]*?-->\s*)*(?:<!DOCTYPE[\s\S]*?>\s*)?<svg[\s>][\s\S]*<\/svg>\s*$/i;
+  /^(?:\uFEFF)?(?:<\?xml[\s\S]*?\?>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg[\s>][\s\S]*<\/svg>\s*$/i;
 const DANGEROUS_SVG_PATTERNS = [
+  /<!DOCTYPE\b/i,
+  /<!ENTITY\b/i,
   /<script\b/i,
   /\bon[a-z]+\s*=/i,
-  /javascript\s*:/i,
   /<foreignObject\b/i,
+  /<(?:iframe|object|embed|applet|meta|base|link|set|animate|animateMotion|animateTransform)\b/i,
+  /javascript\s*:/i,
+  /vbscript\s*:/i,
+  /data\s*:\s*(?:text\/html|application\/|image\/svg)/i,
+  /(?:xlink:)?href\s*=\s*["']?\s*(?:https?:|\/\/|file:|javascript:|vbscript:|data:)/i,
+  /@import\b/i,
+  /url\s*\(\s*["']?\s*(?:https?:|\/\/|file:|javascript:|vbscript:|data:)/i,
 ];
+const USER_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isValidSafeSvg(buffer: Buffer): boolean {
   if (buffer.includes(0)) {
@@ -37,7 +50,8 @@ function isValidSafeSvg(buffer: Buffer): boolean {
   }
 
   const text = buffer.toString('utf8').trim();
-  if (!SVG_CONTAINER_REGEX.test(text)) {
+  const looksLikeSvg = /<svg[\s>]/i.test(text) && /<\/svg>\s*$/i.test(text);
+  if (!looksLikeSvg) {
     return false;
   }
 
@@ -47,14 +61,17 @@ function isValidSafeSvg(buffer: Buffer): boolean {
     }
   }
 
-  return true;
+  return SVG_CONTAINER_REGEX.test(text);
 }
 
 /**
  * Membersihkan nama file asli pelanggan agar aman untuk metadata DB dan header unduhan.
  */
 export function sanitizeDesignFileName(originalName: string, fallbackExt: DesignExtension): string {
-  const baseName = path.basename(String(originalName || '').trim());
+  const normalizedSeparators = String(originalName || '')
+    .trim()
+    .replace(/\\/g, '/');
+  const baseName = path.posix.basename(normalizedSeparators);
   const printableOnly = [...baseName]
     .filter((ch) => {
       const code = ch.charCodeAt(0);
@@ -102,6 +119,10 @@ export function createDesignUploadService(deps: DesignUploadDependencies = {}) {
     }): Promise<DesignUploadResultDto> {
       const { userUuid, buffer, originalName } = input;
 
+      if (!USER_UUID_REGEX.test(userUuid)) {
+        throw new AppError('Identitas akun untuk unggahan desain tidak valid.', 400);
+      }
+
       if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
         throw new AppError('File desain tidak boleh kosong.', 400);
       }
@@ -135,9 +156,17 @@ export function createDesignUploadService(deps: DesignUploadDependencies = {}) {
 
       if (mimeType === 'image/png' || mimeType === 'image/jpeg' || mimeType === 'image/webp') {
         try {
-          const metadata = await sharp(buffer).metadata();
+          const metadata = await sharp(buffer, {
+            limitInputPixels: DESIGN_IMAGE_MAX_INPUT_PIXELS,
+          }).metadata();
           if (!metadata.width || !metadata.height || metadata.width <= 0 || metadata.height <= 0) {
             throw new AppError('Dimensi file gambar desain tidak valid.', 400);
+          }
+          if (metadata.width * metadata.height > DESIGN_IMAGE_MAX_INPUT_PIXELS) {
+            throw new AppError(
+              'Dimensi piksel gambar desain melebihi batas aman yang diizinkan.',
+              400
+            );
           }
           width = metadata.width;
           height = metadata.height;

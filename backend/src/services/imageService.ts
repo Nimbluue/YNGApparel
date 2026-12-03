@@ -2,7 +2,11 @@ import type { CatalogImageFolder } from '@yng/shared';
 import crypto from 'node:crypto';
 import { fileTypeFromBuffer } from 'file-type';
 import sharp from 'sharp';
-import { CATALOG_IMAGE_MAX_BYTES, CATALOG_IMAGE_MAX_DIMENSION } from '../config/constants.js';
+import {
+  CATALOG_IMAGE_MAX_BYTES,
+  CATALOG_IMAGE_MAX_DIMENSION,
+  CATALOG_IMAGE_MAX_INPUT_PIXELS,
+} from '../config/constants.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 export type AllowedCatalogImageMime = 'image/jpeg' | 'image/png' | 'image/webp';
@@ -48,7 +52,9 @@ async function processRasterImageBuffer(
   const ext = MIME_TO_EXT[mimeType];
 
   try {
-    const metadata = await sharp(inputBuffer).metadata();
+    const metadata = await sharp(inputBuffer, {
+      limitInputPixels: CATALOG_IMAGE_MAX_INPUT_PIXELS,
+    }).metadata();
     const width = metadata.width ?? 0;
     const height = metadata.height ?? 0;
 
@@ -56,8 +62,14 @@ async function processRasterImageBuffer(
       throw new AppError('Dimensi file gambar tidak valid.', 400);
     }
 
+    if (width * height > CATALOG_IMAGE_MAX_INPUT_PIXELS) {
+      throw new AppError('Dimensi piksel gambar melebihi batas aman yang diizinkan.', 400);
+    }
+
     // .rotate() menormalkan orientasi sebelum re-encode; tanpa .withMetadata() EXIF/IPTC/XMP dibuang otomatis.
-    let pipeline = sharp(inputBuffer).rotate();
+    let pipeline = sharp(inputBuffer, {
+      limitInputPixels: CATALOG_IMAGE_MAX_INPUT_PIXELS,
+    }).rotate();
 
     const maxSide = Math.max(width, height);
     if (maxSide > CATALOG_IMAGE_MAX_DIMENSION) {

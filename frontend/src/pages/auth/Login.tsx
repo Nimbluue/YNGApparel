@@ -1,4 +1,4 @@
-import { USER_ROLE, type UserRole } from '@yng/shared';
+import { USER_ROLE, sanitizeInternalRedirectPath, type UserRole } from '@yng/shared';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -24,21 +24,8 @@ export interface AuthRedirectState {
 const MAX_PASSWORD_BYTES = 72;
 const textEncoder = new TextEncoder();
 
-function sanitizeInternalPath(candidate: string | null | undefined): string | null {
-  if (!candidate || !candidate.startsWith('/') || candidate.startsWith('//')) {
-    return null;
-  }
-
-  const pathnameOnly = candidate.split(/[?#]/, 1)[0];
-  if (pathnameOnly === '/login' || pathnameOnly === '/register') {
-    return null;
-  }
-
-  return candidate;
-}
-
 function extractSafeFromPath(state: unknown, search: string): string | null {
-  const queryRedirect = sanitizeInternalPath(new URLSearchParams(search).get('redirect'));
+  const queryRedirect = sanitizeInternalRedirectPath(new URLSearchParams(search).get('redirect'));
   if (queryRedirect) {
     return queryRedirect;
   }
@@ -49,11 +36,13 @@ function extractSafeFromPath(state: unknown, search: string): string | null {
 
   const rawFrom = (state as AuthRedirectState).from;
   if (typeof rawFrom === 'string') {
-    return sanitizeInternalPath(rawFrom);
+    return sanitizeInternalRedirectPath(rawFrom);
   }
 
   if (rawFrom && typeof rawFrom === 'object' && typeof rawFrom.pathname === 'string') {
-    return sanitizeInternalPath(`${rawFrom.pathname}${rawFrom.search ?? ''}${rawFrom.hash ?? ''}`);
+    return sanitizeInternalRedirectPath(
+      `${rawFrom.pathname}${rawFrom.search ?? ''}${rawFrom.hash ?? ''}`
+    );
   }
 
   return null;

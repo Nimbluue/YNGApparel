@@ -51,3 +51,9 @@ export const authRegisterLimiter = createLimiter({
   max: 10,
   message: 'Terlalu banyak percobaan pendaftaran akun. Silakan tunggu 15 menit.',
 });
+
+export const orderMutationLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  message: 'Terlalu banyak permintaan perubahan pesanan. Silakan tunggu beberapa menit.',
+});

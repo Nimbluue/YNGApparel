@@ -179,6 +179,7 @@ export function createCartController(service: CartService = defaultCartService):
         throw new AppError('Silakan login terlebih dahulu.', 401);
       }
       const cart = await service.listCart(req.user.id);
+      res.setHeader('Cache-Control', 'no-store');
       return sendSuccess<CartListResponseDto>(res, {
         message: 'Keranjang Custom Lab berhasil dimuat.',
         data: cart,

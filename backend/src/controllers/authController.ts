@@ -127,6 +127,7 @@ export function createAuthController(service: AuthService = authService): AuthCo
         tokenVersion: user.tokenVersion,
       });
       setAuthCookie(res, token);
+      res.setHeader('Cache-Control', 'no-store');
 
       return sendSuccess<AuthUserDto>(res, {
         message: 'Login berhasil.',
@@ -179,6 +180,7 @@ export function createAuthController(service: AuthService = authService): AuthCo
         tokenVersion: updated.tokenVersion,
       });
       setAuthCookie(res, newToken);
+      res.setHeader('Cache-Control', 'no-store');
 
       return sendSuccess<AuthUserDto>(res, {
         message: 'Password berhasil diperbarui. Semua sesi lain telah dicabut.',

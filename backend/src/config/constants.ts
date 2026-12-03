@@ -86,12 +86,14 @@ export const CATALOG_IMAGE_FOLDERS = [
 ] as const;
 export const CATALOG_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const CATALOG_IMAGE_MAX_DIMENSION = 2000;
+export const CATALOG_IMAGE_MAX_INPUT_PIXELS = 25_000_000; // 5000 x 5000 anti pixel-flood DoS
 export const CATALOG_IMAGE_PATH_REGEX =
   /^(models|model-variants|fabrics|qris|logs|ready|size-charts)\/[a-f0-9]{32}\.(jpg|png|webp)$/;
 
 export const DEFAULT_MAX_DESIGN_FILE_MB = 20;
 // Batas keras Multer di atas default 20 MB agar admin masih bisa menaikkan max_design_file_mb di app_settings.
 export const DESIGN_UPLOAD_HARD_LIMIT_BYTES = 50 * 1024 * 1024;
+export const DESIGN_IMAGE_MAX_INPUT_PIXELS = 100_000_000; // 10000 x 10000 anti pixel-flood DoS
 export const CART_DESIGN_PATH_REGEX =
   /^carts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-f0-9]{32}\.(png|jpg|webp|svg|pdf)$/i;
 

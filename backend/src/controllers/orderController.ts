@@ -205,6 +205,7 @@ export function createOrderController(service: OrderService = defaultOrderServic
         limit,
       });
 
+      res.setHeader('Cache-Control', 'no-store');
       return sendSuccess<OrderSummaryDto[]>(res, {
         message: 'Daftar pesanan Anda berhasil dimuat.',
         data: result.items,
