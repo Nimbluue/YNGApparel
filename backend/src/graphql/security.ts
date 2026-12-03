@@ -306,11 +306,11 @@ function collectRootFieldNames(
   }
 }
 
-function resolveTargetOperation(
+function resolveCandidateOperations(
   query: string,
   operationName?: string
 ): {
-  operation: OperationDefinitionNode;
+  operations: OperationDefinitionNode[];
   fragments: ReadonlyMap<string, FragmentDefinitionNode>;
 } | null {
   try {
@@ -328,16 +328,17 @@ function resolveTargetOperation(
 
     if (operations.length === 0) return null;
 
-    if (operationName) {
-      const matched = operations.find((op) => op.name?.value === operationName);
-      return matched ? { operation: matched, fragments } : null;
+    const trimmedOpName = operationName?.trim();
+    if (trimmedOpName) {
+      const matched = operations.find((op) => op.name?.value === trimmedOpName);
+      if (matched) {
+        return { operations: [matched], fragments };
+      }
+      // Jika operationName tidak cocok (mis. operasi anonim + spoofing operationName),
+      // tetap inspeksi seluruh operasi dalam dokumen agar rate limiter tidak bisa dilewati.
     }
 
-    if (operations.length === 1) {
-      return { operation: operations[0], fragments };
-    }
-
-    return null;
+    return { operations, fragments };
   } catch {
     return null;
   }
@@ -353,8 +354,8 @@ export interface GraphQLOperationRateLimiterOptions {
 
 /**
  * Middleware rate limiter proporsional khusus operasi sensitif (autentikasi, tracker, & mutasi order)
- * berdasarkan field root AST agar tidak bisa dilewati dengan mengganti `operationName` maupun aliasing,
- * sementara query katalog normal tetap bebas tanpa hambatan.
+ * berdasarkan field root AST agar tidak bisa dilewati dengan mengganti `operationName`, request GET,
+ * array batching, maupun aliasing, sementara query katalog normal tetap bebas tanpa hambatan.
  */
 export function createGraphQLOperationRateLimiter(
   options: GraphQLOperationRateLimiterOptions = {}
@@ -366,64 +367,89 @@ export function createGraphQLOperationRateLimiter(
   const activeOrderMutationLimiter = options.orderMutationLimiter ?? orderMutationLimiter;
 
   return (req, res, next) => {
-    if (req.method !== 'POST' || !req.body || typeof req.body !== 'object') {
+    if (req.method === 'POST' && Array.isArray(req.body)) {
+      return res.status(400).json({
+        errors: [
+          {
+            message: 'Batching permintaan GraphQL tidak diizinkan.',
+            extensions: {
+              code: 'BAD_USER_INPUT',
+              httpStatus: 400,
+            },
+          },
+        ],
+        data: null,
+      });
+    }
+
+    let rawQuery: unknown;
+    let rawOperationName: unknown;
+
+    if (req.method === 'POST' && req.body && typeof req.body === 'object') {
+      const body = req.body as { query?: unknown; operationName?: unknown };
+      rawQuery = body.query;
+      rawOperationName = body.operationName;
+    } else if (req.method === 'GET' && req.query && typeof req.query === 'object') {
+      const queryParams = req.query as { query?: unknown; operationName?: unknown };
+      rawQuery = queryParams.query;
+      rawOperationName = queryParams.operationName;
+    } else {
       return next();
     }
 
-    const body = req.body as { query?: unknown; operationName?: unknown };
-    if (typeof body.query !== 'string') {
+    if (typeof rawQuery !== 'string') {
       return next();
     }
 
-    const operationName = typeof body.operationName === 'string' ? body.operationName : undefined;
-    const resolved = resolveTargetOperation(body.query, operationName);
+    const operationName = typeof rawOperationName === 'string' ? rawOperationName : undefined;
+    const resolved = resolveCandidateOperations(rawQuery, operationName);
     if (!resolved) {
       return next();
     }
 
-    const rootFields: string[] = [];
-    collectRootFieldNames(
-      resolved.operation.selectionSet,
-      resolved.fragments,
-      new Set(),
-      rootFields
-    );
+    const sensitiveTrackerQueries: string[] = [];
+    const sensitiveMutations: string[] = [];
 
-    if (resolved.operation.operation === 'query') {
-      const sensitiveTrackerQueries = rootFields.filter((name) =>
-        SENSITIVE_TRACKER_QUERIES.has(name)
-      );
-      if (sensitiveTrackerQueries.length === 0) {
-        return next();
+    for (const op of resolved.operations) {
+      const rootFields: string[] = [];
+      collectRootFieldNames(op.selectionSet, resolved.fragments, new Set(), rootFields);
+
+      if (op.operation === 'query') {
+        for (const fieldName of rootFields) {
+          if (SENSITIVE_TRACKER_QUERIES.has(fieldName)) {
+            sensitiveTrackerQueries.push(fieldName);
+          }
+        }
+      } else if (op.operation === 'mutation') {
+        for (const fieldName of rootFields) {
+          if (ALL_SENSITIVE_MUTATIONS.has(fieldName)) {
+            sensitiveMutations.push(fieldName);
+          }
+        }
       }
-      if (sensitiveTrackerQueries.length > 1) {
-        return res.status(400).json({
-          errors: [
-            {
-              message: 'Operasi pelacakan sensitif tidak boleh digabung dalam satu permintaan.',
-              extensions: {
-                code: 'BAD_USER_INPUT',
-                httpStatus: 400,
-              },
+    }
+
+    if (sensitiveMutations.length === 0 && sensitiveTrackerQueries.length === 0) {
+      return next();
+    }
+
+    if (sensitiveTrackerQueries.length > 1) {
+      return res.status(400).json({
+        errors: [
+          {
+            message: 'Operasi pelacakan sensitif tidak boleh digabung dalam satu permintaan.',
+            extensions: {
+              code: 'BAD_USER_INPUT',
+              httpStatus: 400,
             },
-          ],
-          data: null,
-        });
-      }
-      return activeTrackerLimiter(req, res, next);
-    }
-
-    if (resolved.operation.operation !== 'mutation') {
-      return next();
-    }
-
-    const sensitiveFields = rootFields.filter((name) => ALL_SENSITIVE_MUTATIONS.has(name));
-    if (sensitiveFields.length === 0) {
-      return next();
+          },
+        ],
+        data: null,
+      });
     }
 
     // Cegah penggabungan/aliasing banyak mutasi sensitif dalam satu request HTTP.
-    if (sensitiveFields.length > 1) {
+    if (sensitiveMutations.length > 1) {
       return res.status(400).json({
         errors: [
           {
@@ -438,19 +464,23 @@ export function createGraphQLOperationRateLimiter(
       });
     }
 
-    const opField = sensitiveFields[0];
-    if (opField === 'login') {
-      return loginLimiter(req, res, next);
+    if (sensitiveMutations.length === 1) {
+      const opField = sensitiveMutations[0];
+      if (opField === 'login') {
+        return loginLimiter(req, res, next);
+      }
+      if (opField === 'register') {
+        return registerLimiter(req, res, next);
+      }
+      if (opField === 'changePassword') {
+        return passwordLimiter(req, res, next);
+      }
+      if (SENSITIVE_TRACKER_MUTATIONS.has(opField)) {
+        return activeTrackerLimiter(req, res, next);
+      }
+      return activeOrderMutationLimiter(req, res, next);
     }
-    if (opField === 'register') {
-      return registerLimiter(req, res, next);
-    }
-    if (opField === 'changePassword') {
-      return passwordLimiter(req, res, next);
-    }
-    if (SENSITIVE_TRACKER_MUTATIONS.has(opField)) {
-      return activeTrackerLimiter(req, res, next);
-    }
-    return activeOrderMutationLimiter(req, res, next);
+
+    return activeTrackerLimiter(req, res, next);
   };
 }

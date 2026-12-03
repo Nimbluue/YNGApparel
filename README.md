@@ -7,14 +7,52 @@ Aplikasi web untuk **YNG Apparel (@yng.apparel.official)** — platform pemesana
 ## Arsitektur Monorepo (`npm workspaces`)
 
 ```
-shared/ (@yng/shared) ──▶ backend/ (Express + TypeScript) ──▶ PostgreSQL (Supabase) + Supabase Storage
+shared/ (@yng/shared) ──▶ backend/ (Express + Apollo Server v5 + TS) ──▶ PostgreSQL (Supabase) + Supabase Storage
                       └──▶ frontend/ (React + Vite + TS)
 ```
 
 - **`shared/` (`@yng/shared`):** Paket tipe TypeScript bersama (`strict: true`) untuk enum status PostgreSQL, pemetaan label UI Bahasa Indonesia, bentuk respons `{ success, message, data }`, dan DTO API.
-- **Frontend (`frontend/`):** React 18, Vite, TypeScript (`strict: true`), React Router, Axios, Tailwind CSS. **Tidak pernah** memegang kunci Supabase ataupun memanggil Data API/PostgREST Supabase secara langsung.
-- **Backend (`backend/`):** Node.js, Express.js, TypeScript (`strict: true`, `tsx` untuk dev, `tsc` untuk build), `zod` (validasi input), `pg` (node-postgres raw query berparameter + transaksi manual), `@supabase/supabase-js` (khusus object storage menggunakan _service role key_ di sisi server), JWT terpadu (`USER` & `ADMIN`) di cookie `httpOnly`, Multer `memoryStorage` (stateless, tidak menulis file ke disk server), Vitest untuk unit test.
-- **Database & Storage:** PostgreSQL 15+ di Supabase (dikelola lewat migrasi bernomor di `backend/db/migrations/`, `001_init.sql` + `002_accounts_cart.sql` + tabel pelacak `schema_migrations`; RLS aktif di seluruh tabel `public` tanpa policy) + 4 bucket Supabase Storage (`catalog`, `designs`, `payment-proofs`, `qc-photos`).
+- **Frontend (`frontend/`):** React 18, Vite, TypeScript (`strict: true`), React Router, TanStack Query, Axios, Tailwind CSS. **Tidak pernah** memegang kunci Supabase ataupun memanggil Data API/PostgREST Supabase secara langsung. Seluruh operasi data JSON memanggil `/graphql` lewat [graphqlClient.ts](file:///c:/Users/Lenovo/Documents/GitHub/YNGApparel/frontend/src/services/graphqlClient.ts), sedangkan upload/download biner memanggil 7 endpoint REST khusus.
+- **Backend (`backend/`):** Node.js, Express.js, Apollo Server v5 (`@apollo/server` + `@as-integrations/express4`), TypeScript (`strict: true`, `tsx` untuk dev, `tsc` untuk build), `zod` (validasi input), `pg` (node-postgres raw query berparameter + transaksi manual), `@supabase/supabase-js` (khusus object storage menggunakan _service role key_ di sisi server), JWT terpadu (`USER` & `ADMIN`) di cookie `httpOnly`, Multer `memoryStorage` (stateless, tidak menulis file ke disk server), Vitest + Supertest untuk unit/integration test.
+- **Database & Storage:** PostgreSQL 15+ di Supabase (dikelola lewat migrasi bernomor `001`–`008` di `backend/db/migrations/` + tabel pelacak `schema_migrations`; RLS aktif di seluruh tabel `public` tanpa policy) + 4 bucket Supabase Storage (`catalog`, `designs`, `payment-proofs`, `qc-photos`).
+
+### Arsitektur API Hybrid (GraphQL + 7 Endpoint REST File Biner)
+
+Mengikuti praktik standar resmi **Apollo Server v4/v5**, aplikasi memisahkan transport JSON terstruktur dan transfer file biner sebagai berikut:
+
+1. **`POST /graphql` (Apollo Server v5):**
+   - Menangani 100% operasi data JSON untuk seluruh domain (autentikasi, katalog publik & konfigurasi Beranda, kalkulator pricing, akun & buku alamat, proxy wilayah Indonesia, wishlist, keranjang, checkout/order & pembatalan 3-fase, Live Tracker, master data admin, operasional order/Kanban/manual order/verifikasi bayar, serta dashboard & laporan admin).
+   - Dilengkapi cookie JWT `httpOnly` terverifikasi `is_active` & `token_version`, proteksi CSRF `originCheck`, `createDepthLimitRule(8)`, AST root-field rate limiter (anti-spoofing `operationName` & memblokir array batching), guard prototype pollution pada scalar `JSONObject`, penonaktifan introspection + landing page otomatis saat `NODE_ENV=production`, `Cache-Control: no-store` pada rute privat/sensitif, serta masking pesan error internal.
+2. **`GET /api/health`:** Liveness healthcheck ringan untuk server Express.
+3. **7 Endpoint REST File Biner (didaftarkan di [binaryRoutes.ts](file:///c:/Users/Lenovo/Documents/GitHub/YNGApparel/backend/src/routes/binaryRoutes.ts)):**
+   - `POST /api/uploads/design` (`requireAuth`, `uploadLimiter`, validasi magic bytes + SVG sanitizer)
+   - `POST /api/orders/:uuid/payments/:paymentUuid/proof` (`uploadLimiter`, magic bytes + `sharp`)
+   - `POST /api/track/:uuid/payments/:paymentUuid/proof` (`trackerLimiter` + `uploadLimiter`, magic bytes + `sharp`)
+   - `POST /api/admin/uploads/image` (`requireAuth` + `requireRole('ADMIN')`, magic bytes + `sharp`)
+   - `POST /api/admin/orders/:uuid/qc-photos` (`requireAuth` + `requireRole('ADMIN')`, magic bytes + `sharp`)
+   - `GET /api/admin/orders/:uuid/spk` (`requireAuth` + `requireRole('ADMIN')`, mengunduh SPK PDF `application/pdf`, `Cache-Control: no-store`)
+   - `GET /api/admin/reports/export` _(serta alias `/api/admin/reports/csv`)_ (`requireAuth` + `requireRole('ADMIN')`, mengekspor laporan CSV `text/csv`, `Cache-Control: no-store`)
+
+Seluruh rute REST JSON lama tidak lagi dipasang pada live server Express (`404 Not Found`).
+
+### Arsitektur API Hybrid (GraphQL + 7 Endpoint REST File Biner)
+
+Mengikuti praktik standar resmi **Apollo Server v4/v5**, aplikasi memisahkan transport JSON terstruktur dan transfer file biner sebagai berikut:
+
+1. **`POST /graphql` (Apollo Server v5):**
+   - Menangani 100% operasi data JSON untuk seluruh domain (autentikasi, katalog publik & konfigurasi Beranda, kalkulator pricing, akun & buku alamat, proxy wilayah Indonesia, wishlist, keranjang, checkout/order & pembatalan 3-fase, Live Tracker, master data admin, operasional order/Kanban/manual order/verifikasi bayar, serta dashboard & laporan admin).
+   - Dilengkapi cookie JWT `httpOnly` terverifikasi `is_active` & `token_version`, proteksi CSRF `originCheck`, `createDepthLimitRule(8)`, AST root-field rate limiter (anti-spoofing `operationName` & memblokir array batching), guard prototype pollution pada scalar `JSONObject`, penonaktifan introspection + landing page otomatis saat `NODE_ENV=production`, `Cache-Control: no-store` pada rute privat/sensitif, serta masking pesan error internal.
+2. **`GET /api/health`:** Liveness healthcheck ringan untuk server Express.
+3. **7 Endpoint REST File Biner (didaftarkan di [binaryRoutes.ts](file:///c:/Users/Lenovo/Documents/GitHub/YNGApparel/backend/src/routes/binaryRoutes.ts)):**
+   - `POST /api/uploads/design` (`requireAuth`, `uploadLimiter`, validasi magic bytes + SVG sanitizer)
+   - `POST /api/orders/:uuid/payments/:paymentUuid/proof` (`uploadLimiter`, magic bytes + `sharp`)
+   - `POST /api/track/:uuid/payments/:paymentUuid/proof` (`trackerLimiter` + `uploadLimiter`, magic bytes + `sharp`)
+   - `POST /api/admin/uploads/image` (`requireAuth` + `requireRole('ADMIN')`, magic bytes + `sharp`)
+   - `POST /api/admin/orders/:uuid/qc-photos` (`requireAuth` + `requireRole('ADMIN')`, magic bytes + `sharp`)
+   - `GET /api/admin/orders/:uuid/spk` (`requireAuth` + `requireRole('ADMIN')`, mengunduh SPK PDF `application/pdf`, `Cache-Control: no-store`)
+   - `GET /api/admin/reports/export` _(serta alias `/api/admin/reports/csv`)_ (`requireAuth` + `requireRole('ADMIN')`, mengekspor laporan CSV `text/csv`, `Cache-Control: no-store`)
+
+Seluruh rute REST JSON lama tidak lagi dipasang pada live server Express (`404 Not Found`).
 
 ---
 
@@ -46,7 +84,7 @@ Buka **Project Settings → API** (atau **API Keys**):
 3. **Penting tentang RLS & Kunci:**
    - Seluruh tabel pada skema `public` mengaktifkan **Row Level Security (RLS)** tanpa policy sehingga akses melalui REST/Data API Supabase (`anon` / `authenticated`) otomatis ditolak.
    - Backend terhubung langsung ke PostgreSQL sebagai role `postgres` (melewati RLS).
-   - Frontend **dilarang keras** memegang `SUPABASE_SERVICE_ROLE_KEY` maupun `ANON_KEY` atau memanggil Supabase secara langsung. Semua permintaan dan signed URL melewati REST API Express.
+   - Frontend **dilarang keras** memegang `SUPABASE_SERVICE_ROLE_KEY` maupun `ANON_KEY` atau memanggil Supabase secara langsung. Semua permintaan dan signed URL melewati endpoint `/graphql` atau endpoint file biner Express.
 
 ---
 
@@ -76,8 +114,7 @@ npm install
 # 2. Cek koneksi database PostgreSQL
 npm run db:check
 
-# 3. Jalankan seluruh migrasi skema bernomor (backend/db/migrations/*.sql -> 001 + 002)
-#    Setelah selesai: total 25 tabel public (24 tabel aplikasi + schema_migrations)
+# 3. Jalankan seluruh migrasi skema bernomor (backend/db/migrations/001_*.sql s.d. 008_*.sql)
 npm run db:migrate
 
 # 4. Isi data katalog placeholder (backend/db/seeds/*.sql)
@@ -117,43 +154,11 @@ npm run build         # Build shared -> backend/dist -> frontend/dist
 npm run format:check  # Cek format Prettier
 ```
 
-Uji endpoint kesehatan server setelah menyala:
+Uji endpoint kesehatan server dan endpoint GraphQL setelah menyala:
 
-- `GET http://localhost:5000/api/health` → memastikan server Express menyala.
-- `GET http://localhost:5000/api/health/db` → memastikan koneksi PostgreSQL berhasil.
-
----
-
-## Menjalankan & Menguji di HP (PWA)
-
-Service Worker PWA (`frontend/public/sw.js`) hanya aktif pada build produksi. Setiap kali ada perubahan kode frontend, bangun ulang bundle terlebih dahulu sebelum menjalankan server preview:
-
-```bash
-npm -w frontend run build
-```
-
-Buka **3 terminal terpisah** di root repository:
-
-```bash
-# Terminal 1 — Backend API (port 5000)
-npm run dev:backend
-
-# Terminal 2 — Frontend Preview produksi (port 4173)
-# frontend/vite.config.ts sudah mengatur preview.allowedHosts: true dan proxy /api ke http://localhost:5000
-npm -w frontend run preview -- --host
-
-# Terminal 3 — HTTPS Tunnel agar syarat Install App PWA aktif di browser mobile
-npx cloudflared tunnel --url http://localhost:4173
-```
-
-### Cara Install di HP
-
-- **Android (Chrome):** Buka URL `https://xxxx.trycloudflare.com` dari Terminal 3 → buka menu titik tiga (`⋮`) → pilih **Install app** / **Tambahkan ke layar utama**.
-- **iOS (Safari):** Buka URL `https://xxxx.trycloudflare.com` → ketuk tombol **Share** → pilih **Add to Home Screen**.
-
-### Catatan
-
-- URL _quick tunnel_ (`trycloudflare.com`) bersifat sementara dan berubah setiap kali proses `cloudflared` di-restart. Untuk URL permanen saat pengujian rutin atau staging, gunakan **Named Tunnel** Cloudflare dengan domain sendiri.
+- `GET http://localhost:5000/api/health` → memastikan server Express menyala (`200`).
+- `POST http://localhost:5000/graphql` → melayani operasi GraphQL (katalog, auth, pelanggan, tracker, dan admin).
+- `npm run db:check` → memastikan koneksi PostgreSQL berhasil dari CLI.
 
 ---
 
@@ -172,7 +177,7 @@ Buka **3 terminal terpisah** di root repository:
 npm run dev:backend
 
 # Terminal 2 — Frontend Preview produksi (port 4173)
-# frontend/vite.config.ts sudah mengatur preview.allowedHosts: true dan proxy /api ke http://localhost:5000
+# frontend/vite.config.ts sudah mengatur preview.allowedHosts: true dan proxy /api & /graphql ke http://localhost:5000
 npm -w frontend run preview -- --host
 
 # Terminal 3 — HTTPS Tunnel agar syarat Install App PWA aktif di browser mobile
