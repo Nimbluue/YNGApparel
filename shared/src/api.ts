@@ -967,6 +967,9 @@ export interface OrderSummaryDto {
   orderCode: string;
   fulfillmentType: FulfillmentType;
   totalQty: number;
+  primaryItemName: string | null;
+  primaryItemImageUrl: string | null;
+  itemCount: number;
   paymentScheme: PaymentScheme;
   dpPercentSnapshot: number | null;
   grandTotal: Rupiah;

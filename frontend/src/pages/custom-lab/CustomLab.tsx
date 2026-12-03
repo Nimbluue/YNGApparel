@@ -7,10 +7,11 @@ import {
   type PricingQuoteRequestDto,
   type PricingQuoteResponseDto,
   type PublicCatalogConfigDto,
+  type PublicGarmentModelDto,
   type UpsertCartItemRequestDto,
 } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Ruler } from 'lucide-react';
+import { ArrowRight, Check, Ruler, Search, Shirt, SlidersHorizontal, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ColorPicker } from '../../components/custom-lab/ColorPicker';
@@ -21,8 +22,9 @@ import {
   type PrintSpotDraft,
 } from '../../components/custom-lab/printSpotHelpers';
 import { SizeMatrix } from '../../components/custom-lab/SizeMatrix';
-import { EmptyState } from '../../components/ui/EmptyState';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
+import { EditorialButton } from '../../components/ui/EditorialButton';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Modal } from '../../components/ui/Modal';
 import { CardSkeleton, Skeleton } from '../../components/ui/Skeleton';
@@ -30,8 +32,11 @@ import { WishlistHeartButton } from '../../components/ui/WishlistHeartButton';
 import { useToast } from '../../components/ui/toastContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import {
   catalogQueryKeys,
+  getCatalogCategories,
   getCatalogConfig,
   getCatalogModelBySlug,
   getCatalogModels,
@@ -48,14 +53,33 @@ import {
 import { requestPricingQuote } from '../../services/pricingService';
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah } from '../../utils/formatRupiah';
-import { getLocalizedPrintPositionLabel } from '../../utils/localizedLabels';
+import {
+  getLocalizedPrintPositionLabel,
+  localizeProductionEstimate,
+} from '../../utils/localizedLabels';
 import { findMatchingColorVariant } from '../../utils/modelColors';
-import { IMAGE_CROSSFADE_TRANSITION } from '../../utils/motion';
+import {
+  DRAWER_TRANSITION,
+  IMAGE_CROSSFADE_TRANSITION,
+  PANEL_TRANSITION,
+} from '../../utils/motion';
 import { estimateCustomLabPricing, resolveActivePaymentScheme } from '../../utils/pricing';
 import { rememberViewedModel } from '../../utils/recentlyViewed';
 import { openWaLink } from '../../utils/whatsapp';
 
 type IncompleteSection = 'fabric' | 'color' | 'size' | 'print';
+type PickerFilterKey = 'all' | 'basic' | string;
+
+function isBasicPlainModel(model: PublicGarmentModelDto): boolean {
+  const collectionSlug = model.collection?.slug?.toLowerCase() ?? '';
+  if (collectionSlug === 'basic-series' || collectionSlug === 'basic-logo-series') {
+    return true;
+  }
+  return (
+    /\bbasic\b|\bpolos\b|\bplain\b/i.test(model.name) ||
+    /\bbasic\b/i.test(model.collection?.name ?? '')
+  );
+}
 
 const DRAFT_STORAGE_KEY = 'yng_custom_lab_draft_v1';
 const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
@@ -196,8 +220,13 @@ export default function CustomLab() {
   );
   const [uploadingSpotKey, setUploadingSpotKey] = useState<string | null>(null);
   const [highlightedSection, setHighlightedSection] = useState<IncompleteSection | null>(null);
-  const [catalogModalOpen, setCatalogModalOpen] = useState(false);
+  const [switcherDrawerOpen, setSwitcherDrawerOpen] = useState(false);
+  const [pickerFilter, setPickerFilter] = useState<PickerFilterKey>('all');
+  const [pickerSearch, setPickerSearch] = useState('');
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+
+  useBodyScrollLock(switcherDrawerOpen);
+  useEscapeKey(switcherDrawerOpen, () => setSwitcherDrawerOpen(false));
   const [notesExpanded, setNotesExpanded] = useState(
     () => readInitialDraft().productionNotes.trim().length > 0
   );
@@ -236,6 +265,11 @@ export default function CustomLab() {
   const modelsQuery = useQuery({
     queryKey: catalogQueryKeys.models,
     queryFn: getCatalogModels,
+  });
+
+  const categoriesQuery = useQuery({
+    queryKey: catalogQueryKeys.categories,
+    queryFn: getCatalogCategories,
   });
 
   const sizesQuery = useQuery({
@@ -331,6 +365,36 @@ export default function CustomLab() {
   }, [editCartItemUuid, editCartQuery.data, modelsQuery.data, toast, pick]);
 
   const models = useMemo(() => modelsQuery.data ?? [], [modelsQuery.data]);
+  const categories = useMemo(
+    () => [...(categoriesQuery.data ?? [])].sort((a, b) => a.sortOrder - b.sortOrder),
+    [categoriesQuery.data]
+  );
+
+  const filteredPickerModels = useMemo(() => {
+    const q = pickerSearch.trim().toLowerCase();
+    return models.filter((model) => {
+      if (pickerFilter === 'basic' && !isBasicPlainModel(model)) {
+        return false;
+      }
+      if (
+        pickerFilter !== 'all' &&
+        pickerFilter !== 'basic' &&
+        model.category?.slug !== pickerFilter
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      const haystack = `${model.name} ${model.slug} ${model.category?.name ?? ''} ${
+        model.collection?.name ?? ''
+      }`.toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [models, pickerFilter, pickerSearch]);
+
+  const showPickerStep =
+    !editCartItemUuid &&
+    (!requestedModelSlug?.trim() ||
+      (models.length > 0 && !models.some((m) => m.slug === requestedModelSlug)));
   const sizes = useMemo(() => sizesQuery.data ?? [], [sizesQuery.data]);
   const printSizes = useMemo(() => printSizesQuery.data ?? [], [printSizesQuery.data]);
   const config = configQuery.data ?? FALLBACK_CONFIG;
@@ -416,65 +480,53 @@ export default function CustomLab() {
     );
   }, [requestedColorQuery, setSearchParams]);
 
-  // Pilih model dari parameter ?model=<slug> atau model pertama otomatis bila draft belum valid
+  // Sinkronkan model dari parameter ?model=<slug> tanpa menimpa mode Pilih Model bila tidak ada query
   useEffect(() => {
-    if (models.length === 0) return;
+    if (models.length === 0 || !requestedModelSlug) return;
 
-    if (requestedModelSlug) {
-      const matched = models.find((m) => m.slug === requestedModelSlug);
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          next.delete('model');
-          return next;
-        },
-        { replace: true }
-      );
-      if (matched && matched.id !== draft.modelId) {
-        const matchedVariant =
-          matched.colorMode === MODEL_COLOR_MODE.VARIANTS
-            ? findMatchingColorVariant(matched.colorVariants, pendingColorQueryRef.current)
-            : null;
-        if (matchedVariant) {
-          pendingColorQueryRef.current = null;
-        }
+    const matched = models.find((m) => m.slug === requestedModelSlug);
+    if (!matched) return;
+
+    const matchedVariant =
+      matched.colorMode === MODEL_COLOR_MODE.VARIANTS
+        ? findMatchingColorVariant(matched.colorVariants, pendingColorQueryRef.current)
+        : null;
+
+    if (matched.id === draft.modelId) {
+      if (matchedVariant && draft.selectedColorVariantId !== matchedVariant.id) {
+        pendingColorQueryRef.current = null;
         setServerQuote(null);
-        setQuoteError(null);
         setDraft((prev) => ({
           ...prev,
-          modelId: matched.id,
-          fabricId: null,
           isCustomColor: false,
           fabricColorId: null,
-          selectedColorVariantId:
-            matched.colorMode === MODEL_COLOR_MODE.VARIANTS
-              ? (matchedVariant?.id ?? matched.colorVariants.find((v) => v.isActive)?.id ?? null)
-              : null,
+          selectedColorVariantId: matchedVariant.id,
           customColorName: '',
           customColorHex: '',
         }));
-        return;
       }
+      return;
     }
 
-    if (!draft.modelId || !models.some((m) => m.id === draft.modelId)) {
-      const firstModel = models[0]!;
-      setDraft((prev) => ({
-        ...prev,
-        modelId: firstModel.id,
-        fabricId: null,
-        isCustomColor: false,
-        fabricColorId: null,
-        selectedColorVariantId:
-          firstModel.colorMode === MODEL_COLOR_MODE.VARIANTS
-            ? (firstModel.colorVariants.find((v) => v.isActive)?.id ?? null)
-            : null,
-        customColorName: '',
-        customColorHex: '',
-      }));
-      setServerQuote(null);
+    if (matchedVariant) {
+      pendingColorQueryRef.current = null;
     }
-  }, [models, draft.modelId, requestedModelSlug, setSearchParams]);
+    setServerQuote(null);
+    setQuoteError(null);
+    setDraft((prev) => ({
+      ...prev,
+      modelId: matched.id,
+      fabricId: null,
+      isCustomColor: false,
+      fabricColorId: null,
+      selectedColorVariantId:
+        matched.colorMode === MODEL_COLOR_MODE.VARIANTS
+          ? (matchedVariant?.id ?? matched.colorVariants.find((v) => v.isActive)?.id ?? null)
+          : null,
+      customColorName: '',
+      customColorHex: '',
+    }));
+  }, [models, draft.modelId, draft.selectedColorVariantId, requestedModelSlug]);
 
   // Otomatis pilih varian warna aktif pertama (atau yang cocok dari ?color=) untuk mode VARIANTS
   useEffect(() => {
@@ -757,11 +809,13 @@ export default function CustomLab() {
   }, []);
 
   const handleSelectModel = useCallback(
-    (modelId: number) => {
+    (modelId: number, options?: { scrollToTop?: boolean }) => {
       const nextModel = models.find((m) => m.id === modelId) ?? null;
+      if (!nextModel) return;
+
       setServerQuote(null);
       setQuoteError(null);
-      setCatalogModalOpen(false);
+      setSwitcherDrawerOpen(false);
       setDraft((prev) => {
         if (prev.modelId === modelId) return prev;
         return {
@@ -771,16 +825,38 @@ export default function CustomLab() {
           isCustomColor: false,
           fabricColorId: null,
           selectedColorVariantId:
-            nextModel?.colorMode === MODEL_COLOR_MODE.VARIANTS
+            nextModel.colorMode === MODEL_COLOR_MODE.VARIANTS
               ? (nextModel.colorVariants.find((v) => v.isActive)?.id ?? null)
               : null,
           customColorName: '',
           customColorHex: '',
         };
       });
+
+      setSearchParams((prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('model', nextModel.slug);
+        next.delete('color');
+        return next;
+      });
+
+      if (options?.scrollToTop) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     },
-    [models]
+    [models, setSearchParams]
   );
+
+  const handleReturnToModelPicker = useCallback(() => {
+    setSwitcherDrawerOpen(false);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete('model');
+      next.delete('color');
+      return next;
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [setSearchParams]);
 
   const handleSelectFabric = useCallback(
     (fabricId: number) => {
@@ -809,7 +885,7 @@ export default function CustomLab() {
     setUploadFeedbackBySpotKey({});
     setDraft({
       ...DEFAULT_DRAFT,
-      modelId: models[0]?.id ?? null,
+      modelId: selectedModel?.id ?? draft.modelId ?? models[0]?.id ?? null,
     });
     toast(
       pick(
@@ -818,7 +894,7 @@ export default function CustomLab() {
       ),
       'info'
     );
-  }, [models, pick, toast]);
+  }, [draft.modelId, models, pick, selectedModel?.id, toast]);
 
   const handleAddSpot = useCallback(() => {
     setDraft((prev) => ({
@@ -1341,10 +1417,134 @@ export default function CustomLab() {
   const formattedIndex = String(selectedModelIndex + 1).padStart(2, '0');
   const formattedTotal = String(models.length).padStart(2, '0');
 
+  function renderStepIndicator(activeStep: 1 | 2) {
+    return (
+      <nav
+        aria-label={pick('Tahapan Custom Lab', 'Custom Lab steps')}
+        className="mb-6 flex flex-wrap items-center gap-2.5 sm:gap-4"
+      >
+        {activeStep === 2 && !editCartItemUuid ? (
+          <button
+            type="button"
+            onClick={handleReturnToModelPicker}
+            className="inline-flex min-h-[36px] items-center gap-2 rounded-sm border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment"
+          >
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm bg-ink text-white">
+              <Check size={12} strokeWidth={2.2} aria-hidden="true" />
+            </span>
+            <span className="font-mono text-[11px] text-ink-muted tabular-nums">01</span>
+            <span>{t('lab.step1Title')}</span>
+          </button>
+        ) : (
+          <div
+            className={`inline-flex min-h-[36px] items-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-semibold ${
+              activeStep === 1
+                ? 'border-crimson bg-crimson text-white'
+                : 'border-line bg-surface text-ink'
+            }`}
+          >
+            <span className="font-mono text-[11px] tabular-nums">01</span>
+            <span>{t('lab.step1Title')}</span>
+          </div>
+        )}
+
+        <span aria-hidden="true" className="h-px w-6 bg-line-strong sm:w-10" />
+
+        <div
+          className={`inline-flex min-h-[36px] items-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-semibold ${
+            activeStep === 2
+              ? 'border-crimson bg-crimson text-white'
+              : 'border-line bg-surface text-ink-muted'
+          }`}
+        >
+          <span className="font-mono text-[11px] tabular-nums">02</span>
+          <span>{t('lab.step2Title')}</span>
+        </div>
+      </nav>
+    );
+  }
+
+  function renderPickerFilterControls(searchInputId: string, compact = false) {
+    return (
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pickerFilter === 'basic'}
+            onClick={() => setPickerFilter('basic')}
+            className={`inline-flex min-h-[38px] items-center gap-2 rounded-sm border px-3.5 text-xs font-semibold transition-colors duration-[180ms] ${
+              pickerFilter === 'basic'
+                ? 'border-ink bg-ink text-white'
+                : 'border-line-strong bg-surface text-ink hover:border-ink'
+            }`}
+          >
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-crimson" />
+            <span>{t('lab.filterBasic')}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={pickerFilter === 'all'}
+            onClick={() => setPickerFilter('all')}
+            className={`inline-flex min-h-[38px] items-center rounded-sm border px-3.5 text-xs font-semibold transition-colors duration-[180ms] ${
+              pickerFilter === 'all'
+                ? 'border-ink bg-ink text-white'
+                : 'border-line bg-surface text-ink hover:border-ink'
+            }`}
+          >
+            {t('lab.filterAll')}
+          </button>
+
+          {categories.map((category) => {
+            const isActive = pickerFilter === category.slug;
+            return (
+              <button
+                key={category.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setPickerFilter(category.slug)}
+                className={`inline-flex min-h-[38px] items-center rounded-sm border px-3.5 text-xs font-semibold transition-colors duration-[180ms] ${
+                  isActive
+                    ? 'border-ink bg-ink text-white'
+                    : 'border-line bg-surface text-ink hover:border-ink'
+                }`}
+              >
+                {category.name}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className={`relative w-full ${compact ? '' : 'sm:w-64 lg:w-72'}`}>
+          <label htmlFor={searchInputId} className="sr-only">
+            {t('lab.searchModelsPlaceholder')}
+          </label>
+          <Search
+            size={15}
+            strokeWidth={1.5}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+          />
+          <input
+            id={searchInputId}
+            type="search"
+            value={pickerSearch}
+            onChange={(event) => setPickerSearch(event.target.value)}
+            placeholder={t('lab.searchModelsPlaceholder')}
+            className="min-h-[38px] w-full rounded-sm border border-line bg-surface py-1.5 pl-9 pr-3 text-xs text-ink placeholder:text-ink-muted/70 focus:border-ink focus:outline-none"
+          />
+        </div>
+      </div>
+    );
+  }
+
   const labBreadcrumbs = [
     { label: t('breadcrumb.home'), to: '/' },
     { label: t('breadcrumb.catalog'), to: '/katalog' },
-    ...(activeCategory
+    ...(activeCategory && !showPickerStep
       ? [
           {
             label: activeCategory.name,
@@ -1352,8 +1552,115 @@ export default function CustomLab() {
           },
         ]
       : []),
-    { label: selectedModel?.name ?? t('breadcrumb.customLab') },
+    {
+      label: showPickerStep
+        ? t('breadcrumb.customLab')
+        : (selectedModel?.name ?? t('breadcrumb.customLab')),
+    },
   ];
+
+  if (showPickerStep) {
+    return (
+      <div className="space-y-6 pb-16">
+        <EditorialBackBar
+          fallbackTo="/katalog"
+          breadcrumbs={labBreadcrumbs}
+          mobileContext={t('lab.step1Title')}
+        />
+
+        {renderStepIndicator(1)}
+
+        <header className="space-y-2 border-b border-line pb-5">
+          <p className="eyebrow">Custom Lab · {config.storeName}</p>
+          <h1 className="font-display text-2xl font-bold tracking-[-0.025em] text-ink sm:text-3xl">
+            {t('lab.pickerHeading')}
+          </h1>
+          <p className="max-w-2xl text-sm leading-relaxed text-ink-muted">
+            {t('lab.pickerSubtitle')}
+          </p>
+        </header>
+
+        {renderPickerFilterControls('custom-lab-picker-search')}
+
+        {filteredPickerModels.length === 0 ? (
+          <EmptyState
+            eyebrow={null}
+            title={t('lab.noMatchingModels')}
+            description={t('catalog.emptyBody')}
+            action={
+              <EditorialButton
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setPickerFilter('all');
+                  setPickerSearch('');
+                }}
+              >
+                {t('catalog.resetFilters')}
+              </EditorialButton>
+            }
+          />
+        ) : (
+          <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
+            {filteredPickerModels.map((model) => (
+              <article key={model.id} className="group relative flex flex-col">
+                <WishlistHeartButton
+                  modelSlug={model.slug}
+                  modelName={model.name}
+                  modelHint={model}
+                  variant="overlay"
+                  size="sm"
+                  className="absolute right-2.5 top-2.5 z-10"
+                />
+
+                <button
+                  type="button"
+                  onClick={() => handleSelectModel(model.id, { scrollToTop: true })}
+                  className="flex flex-1 flex-col text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                >
+                  <div className="relative aspect-square w-full overflow-hidden rounded-sm border border-line bg-stone">
+                    {model.imageUrl ? (
+                      <img
+                        src={model.imageUrl}
+                        alt={model.name}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-stone text-ink-muted">
+                        <Shirt size={28} strokeWidth={1.25} aria-hidden="true" />
+                      </div>
+                    )}
+
+                    <span className="pointer-events-none absolute inset-x-3 bottom-3 inline-flex items-center justify-center gap-1.5 rounded-sm bg-obsidian/90 px-3 py-2 font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                      <span>{t('lab.pickToCustomize')}</span>
+                      <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
+                    </span>
+                  </div>
+
+                  <div className="mt-3 space-y-1">
+                    {model.collection || model.category ? (
+                      <p className="truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                        {[model.category?.name, model.collection?.name].filter(Boolean).join(' · ')}
+                      </p>
+                    ) : null}
+                    <h2 className="line-clamp-1 font-display text-sm font-semibold text-ink transition-colors duration-[180ms] group-hover:text-crimson sm:text-base">
+                      {model.name}
+                    </h2>
+                    <p className="font-mono text-xs font-semibold text-ink tabular-nums sm:text-sm">
+                      {t('catalog.startingFrom', { price: formatRupiah(model.basePrice) })}
+                    </p>
+                  </div>
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="pb-28 lg:pb-12">
@@ -1361,13 +1668,62 @@ export default function CustomLab() {
         fallbackTo="/katalog"
         breadcrumbs={labBreadcrumbs}
         mobileContext={selectedModel?.name ?? t('breadcrumb.customLab')}
-        className="mb-6"
+        className="mb-5"
       />
 
+      {renderStepIndicator(2)}
+
+      {/* Selected Model Bar + Tombol Ganti Model Drawer */}
+      {selectedModel ? (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-sm border border-line bg-surface px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="h-11 w-11 shrink-0 overflow-hidden rounded-sm border border-line bg-stone">
+              {selectedModel.imageUrl ? (
+                <img
+                  src={selectedModel.imageUrl}
+                  alt={selectedModel.name}
+                  className="h-full w-full object-cover object-center"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-ink-muted">
+                  <Shirt size={18} strokeWidth={1.5} aria-hidden="true" />
+                </div>
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                {t('lab.selectedModelLabel')}
+              </p>
+              <p className="truncate font-display text-sm font-semibold text-ink sm:text-base">
+                {selectedModel.name}
+              </p>
+              {selectedModel.category || selectedModel.collection ? (
+                <p className="truncate text-xs text-ink-muted">
+                  {[selectedModel.category?.name, selectedModel.collection?.name]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          {models.length > 1 ? (
+            <button
+              type="button"
+              onClick={() => setSwitcherDrawerOpen(true)}
+              className="inline-flex min-h-touch shrink-0 items-center gap-2 rounded-sm border border-ink bg-ink px-4 py-2 font-sans text-xs font-semibold uppercase tracking-[0.08em] text-white transition-colors duration-[180ms] hover:bg-obsidian-elevated active:scale-[0.985]"
+            >
+              <SlidersHorizontal size={14} strokeWidth={1.75} aria-hidden="true" />
+              <span>{t('lab.changeModel')}</span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className="grid gap-8 lg:grid-cols-2 lg:items-start xl:gap-12">
-        {/* Kolom Kiri PDP: Galeri Model Aktif & Thumbnail Strip (sticky di desktop) */}
-        <div className="min-w-0 space-y-4 lg:sticky lg:top-24">
-          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-sm border border-line bg-stone">
+        {/* Kolom Kiri PDP: Galeri Full-Bleed Model Aktif (sticky di desktop) */}
+        <div className="min-w-0 space-y-3 lg:sticky lg:top-24">
+          <div className="relative aspect-square w-full overflow-hidden rounded-sm border border-line bg-stone">
             {activeMainImageUrl ? (
               <AnimatePresence mode="wait" initial={false}>
                 <motion.img
@@ -1417,69 +1773,6 @@ export default function CustomLab() {
               </span>
             ) : null}
           </div>
-
-          <div className="space-y-2.5 pt-1">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-display text-xs font-semibold text-ink">
-                {pick('Model', 'Model')}
-              </p>
-              {models.length > 1 ? (
-                <button
-                  type="button"
-                  onClick={() => setCatalogModalOpen(true)}
-                  className="inline-flex min-h-touch items-center rounded-sm px-3 text-xs font-medium text-ink underline decoration-line-strong underline-offset-4 transition-colors duration-[180ms] hover:text-crimson hover:decoration-crimson"
-                >
-                  {pick('Lihat Semua Model', 'Browse All Models')}
-                </button>
-              ) : null}
-            </div>
-
-            <div
-              role="region"
-              aria-label={pick('Pilihan model pakaian', 'Garment model selector')}
-              className="flex gap-2.5 overflow-x-auto pb-1.5 [scrollbar-width:thin]"
-            >
-              {models.map((model) => {
-                const isSelected = selectedModel?.id === model.id;
-                return (
-                  <button
-                    key={model.id}
-                    type="button"
-                    onClick={() => handleSelectModel(model.id)}
-                    aria-pressed={isSelected}
-                    className="group w-20 shrink-0 text-left sm:w-24"
-                  >
-                    <div
-                      className={`aspect-[4/5] w-full overflow-hidden rounded-sm border bg-stone transition-colors duration-[180ms] ${
-                        isSelected
-                          ? 'border-ink ring-1 ring-ink'
-                          : 'border-line group-hover:border-line-strong'
-                      }`}
-                    >
-                      {model.imageUrl ? (
-                        <img
-                          src={model.imageUrl}
-                          alt={model.name}
-                          className="h-full w-full object-cover object-center"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center px-1.5 text-center text-[11px] font-medium text-ink-muted">
-                          {model.name}
-                        </div>
-                      )}
-                    </div>
-                    <p
-                      className={`mt-1.5 truncate text-xs ${
-                        isSelected ? 'font-semibold text-ink' : 'font-medium text-ink-muted'
-                      }`}
-                    >
-                      {model.name}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         </div>
 
         {/* Kolom Kanan PDP: Panel Konfigurasi (#FFFFFF) + PriceSummary Deep Obsidian */}
@@ -1522,7 +1815,9 @@ export default function CustomLab() {
                   <span className="text-xs font-normal text-ink-muted">/ pcs</span>
                 </p>
                 <span className="rounded-sm border border-line bg-parchment px-3 py-1 font-sans text-xs font-medium text-ink-muted">
-                  {pick('Estimasi', 'Lead time')} {config.productionEstimateText}
+                  {t('lab.leadTime', {
+                    estimate: localizeProductionEstimate(config.productionEstimateText, locale),
+                  })}
                 </span>
               </div>
 
@@ -1944,55 +2239,106 @@ export default function CustomLab() {
         </div>
       </div>
 
-      <Modal
-        open={catalogModalOpen}
-        onClose={() => setCatalogModalOpen(false)}
-        title={pick('Pilih Model', 'Select Model')}
-        size="lg"
-      >
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {models.map((model) => {
-            const isSelected = selectedModel?.id === model.id;
-            return (
-              <button
-                key={model.id}
-                type="button"
-                onClick={() => handleSelectModel(model.id)}
-                aria-pressed={isSelected}
-                className={`flex flex-col overflow-hidden rounded-sm border text-left transition-colors duration-[180ms] ${
-                  isSelected
-                    ? 'border-ink bg-ink text-white'
-                    : 'border-line bg-surface text-ink hover:border-ink hover:bg-parchment'
-                }`}
-              >
-                <div className="aspect-[4/5] w-full overflow-hidden bg-stone">
-                  {model.imageUrl ? (
-                    <img
-                      src={model.imageUrl}
-                      alt={model.name}
-                      className="h-full w-full object-cover object-center"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center px-3 text-center text-xs font-medium text-ink-muted">
-                      {model.name}
-                    </div>
-                  )}
-                </div>
-                <div className="flex flex-1 flex-col justify-between gap-1.5 p-3">
-                  <p className="font-display text-sm font-semibold">{model.name}</p>
-                  <p
-                    className={`tabular-price text-xs font-semibold ${
-                      isSelected ? 'text-neutral-300' : 'text-ink-muted'
-                    }`}
-                  >
-                    {pick('Mulai', 'From')} {formatRupiah(model.basePrice)}
+      {/* Slide-Over Quick-Switcher Drawer dari Kanan (Ganti Model Tanpa Meninggalkan Custom Lab) */}
+      <AnimatePresence>
+        {switcherDrawerOpen ? (
+          <div className="fixed inset-0 z-50">
+            <motion.div
+              aria-hidden="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={PANEL_TRANSITION}
+              onClick={() => setSwitcherDrawerOpen(false)}
+              className="fixed inset-0 bg-obsidian/55 backdrop-blur-xs"
+            />
+
+            <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('lab.switcherTitle')}
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={DRAWER_TRANSITION}
+              className="fixed inset-y-0 right-0 z-10 flex w-full max-w-[480px] flex-col border-l border-line bg-surface md:inset-y-3 md:right-3 md:h-[calc(100vh-1.5rem)] md:rounded-sm md:border md:border-line md:shadow-2xl"
+            >
+              <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-5">
+                <h2 className="font-display text-sm font-bold uppercase tracking-[0.08em] text-ink">
+                  {t('lab.switcherTitle')}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setSwitcherDrawerOpen(false)}
+                  aria-label={t('lab.switcherClose')}
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink transition-colors duration-[180ms] hover:bg-parchment"
+                >
+                  <X size={20} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="shrink-0 border-b border-line bg-parchment/70 p-4">
+                {renderPickerFilterControls('drawer-picker-search', true)}
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+                {filteredPickerModels.length === 0 ? (
+                  <p className="py-10 text-center text-sm text-ink-muted">
+                    {t('lab.noMatchingModels')}
                   </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </Modal>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3.5">
+                    {filteredPickerModels.map((model) => {
+                      const isSelected = selectedModel?.id === model.id;
+                      return (
+                        <button
+                          key={model.id}
+                          type="button"
+                          onClick={() => handleSelectModel(model.id)}
+                          aria-pressed={isSelected}
+                          className={`group flex flex-col overflow-hidden rounded-sm border text-left transition-colors duration-[180ms] ${
+                            isSelected
+                              ? 'border-crimson bg-ink text-white'
+                              : 'border-line bg-surface text-ink hover:border-ink hover:bg-parchment'
+                          }`}
+                        >
+                          <div className="aspect-square w-full overflow-hidden bg-stone">
+                            {model.imageUrl ? (
+                              <img
+                                src={model.imageUrl}
+                                alt={model.name}
+                                loading="lazy"
+                                decoding="async"
+                                className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.035]"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center text-ink-muted">
+                                <Shirt size={22} strokeWidth={1.25} aria-hidden="true" />
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex flex-1 flex-col justify-between gap-1 p-3">
+                            <p className="line-clamp-1 font-display text-xs font-semibold sm:text-sm">
+                              {model.name}
+                            </p>
+                            <p
+                              className={`font-mono text-[11px] font-semibold tabular-nums ${
+                                isSelected ? 'text-neutral-300' : 'text-ink-muted'
+                              }`}
+                            >
+                              {pick('Mulai', 'From')} {formatRupiah(model.basePrice)}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </motion.aside>
+          </div>
+        ) : null}
+      </AnimatePresence>
 
       <Modal
         open={sizeGuideOpen && Boolean(sizeChartImageUrl)}

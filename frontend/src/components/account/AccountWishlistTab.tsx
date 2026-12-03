@@ -96,7 +96,12 @@ export function AccountWishlistTab() {
                   </Link>
                   {item.fabrics.length > 0 ? (
                     <p className="line-clamp-1 font-sans text-[11px] text-muted tabular-nums">
-                      {t('wishlist.fabricsAvailable', { count: item.fabrics.length })}
+                      {t(
+                        item.fabrics.length === 1
+                          ? 'wishlist.fabricAvailableSingle'
+                          : 'wishlist.fabricsAvailable',
+                        { count: item.fabrics.length }
+                      )}
                     </p>
                   ) : null}
                   <p className="tabular-price text-xs font-medium text-ink sm:text-sm">

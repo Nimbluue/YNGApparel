@@ -369,6 +369,9 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
           orderCode: row.order_code,
           fulfillmentType: row.fulfillment_type,
           totalQty: Number(row.total_qty),
+          primaryItemName: row.primary_item_name ?? null,
+          primaryItemImageUrl: getPublicCatalogUrl(row.primary_item_image_path ?? null),
+          itemCount: Number(row.item_count ?? 0),
           paymentScheme: row.payment_scheme,
           dpPercentSnapshot:
             row.dp_percent_snapshot !== null ? Number(row.dp_percent_snapshot) : null,

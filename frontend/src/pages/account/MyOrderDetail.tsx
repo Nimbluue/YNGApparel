@@ -3,8 +3,6 @@ import {
   FULFILLMENT_TYPE,
   PRODUCTION_STATUS,
   type CustomerCancelOrderRequestDto,
-  type FulfillmentType,
-  type ProductionStatus,
   type PublicGarmentModelDto,
 } from '@yng/shared';
 import { Clock, Copy } from 'lucide-react';
@@ -16,12 +14,13 @@ import {
   type SubmitPaymentProofInput,
 } from '../../components/order/OrderPaymentActionCard';
 import { OrderProgressStepper } from '../../components/order/OrderProgressStepper';
+import { OrderStatusTimeline } from '../../components/order/OrderStatusTimeline';
 import { Badge, DesignBadge, ProductionBadge } from '../../components/ui/Badge';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { CardSkeleton, Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/ui/toastContext';
-import { useLanguage, type Locale } from '../../context/LanguageContext';
+import { useLanguage } from '../../context/LanguageContext';
 import {
   catalogQueryKeys,
   getCatalogConfig,
@@ -43,26 +42,10 @@ import {
   getLocalizedPaymentSchemeLabel,
   getLocalizedPrintPositionLabel,
   getLocalizedProductionStatusLabel,
-  localizeOrderHistoryNote,
 } from '../../utils/localizedLabels';
 import { resolveModelColorImageUrl } from '../../utils/modelColors';
 import { formatWhatsApp } from '../../utils/phone';
 import { buildWaLink } from '../../utils/whatsapp';
-
-function resolveProductionStageLabel(
-  rawStatus: string,
-  fulfillmentType: FulfillmentType,
-  locale: Locale
-): string {
-  if (Object.values(PRODUCTION_STATUS).includes(rawStatus as ProductionStatus)) {
-    return getLocalizedProductionStatusLabel(
-      rawStatus as ProductionStatus,
-      fulfillmentType,
-      locale
-    );
-  }
-  return rawStatus;
-}
 
 export default function MyOrderDetail() {
   const { uuid = '' } = useParams<{ uuid: string }>();
@@ -740,44 +723,12 @@ export default function MyOrderDetail() {
           </section>
 
           {/* Riwayat Status */}
-          {order.statusHistory.length > 0 ? (
-            <section className="rounded-sm border border-line bg-surface p-5 sm:p-6">
-              <div className="border-b border-line pb-4">
-                <p className="eyebrow">{pick('Linimasa', 'Timeline')}</p>
-                <h2 className="mt-1 font-display text-lg font-semibold text-ink">
-                  {pick('Riwayat Status Pesanan', 'Order Status History')}
-                </h2>
-              </div>
-
-              <ol className="mt-4 space-y-3">
-                {order.statusHistory.map((entry, idx) => {
-                  const localizedNote = localizeOrderHistoryNote(entry.notes, locale);
-                  return (
-                    <li
-                      key={`${entry.createdAt}-${idx}`}
-                      className="rounded-sm border border-line bg-parchment/75 px-3.5 py-3 text-xs"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-semibold text-ink">
-                          {resolveProductionStageLabel(
-                            entry.toStatus,
-                            order.fulfillmentType,
-                            locale
-                          )}
-                        </span>
-                        <span className="tabular-price font-mono text-[11px] text-ink-muted">
-                          {formatLocalizedWibDateTime(entry.createdAt, locale)}
-                        </span>
-                      </div>
-                      {localizedNote ? (
-                        <p className="mt-1 text-ink-muted">{localizedNote}</p>
-                      ) : null}
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-          ) : null}
+          <OrderStatusTimeline
+            entries={order.statusHistory}
+            fulfillmentType={order.fulfillmentType}
+            eyebrow={pick('Linimasa', 'Timeline')}
+            title={pick('Riwayat Status Pesanan', 'Order Status History')}
+          />
 
           <OrderCancellationSection
             orderCode={order.orderCode}

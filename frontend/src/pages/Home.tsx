@@ -331,7 +331,7 @@ export default function Home() {
 
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-tr from-obsidian/90 via-obsidian/45 to-transparent"
+                className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-tr from-obsidian/95 via-obsidian/65 to-transparent"
               />
 
               <div className="absolute inset-x-0 bottom-0 z-20 flex max-w-xl flex-col items-start gap-4 p-6 sm:p-10 lg:p-12">

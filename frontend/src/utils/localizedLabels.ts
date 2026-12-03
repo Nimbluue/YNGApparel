@@ -243,7 +243,45 @@ export function localizePaymentInstructions(
 }
 
 /**
- * Memetakan catatan riwayat status standar backend ke Bahasa Inggris ketika locale === 'en'.
+ * Memformat angka nominal rupiah mentah di dalam kalimat (mis. `Rp 258000` -> `Rp 258.000`).
+ */
+export function formatInlineRupiahAmounts(text: string): string {
+  return text.replace(/\bRp\s*([0-9]+)(?![0-9.])/gi, (_match, rawDigits: string) => {
+    const amount = Number(rawDigits);
+    if (!Number.isFinite(amount)) return `Rp ${rawDigits}`;
+    return `Rp ${amount.toLocaleString('id-ID')}`;
+  });
+}
+
+/**
+ * Melokalisasi estimasi waktu produksi standar ke ID atau EN.
+ */
+export function localizeProductionEstimate(raw: string, locale: Locale = 'id'): string {
+  const trimmed = raw.trim();
+  if (!trimmed || locale !== 'en') return trimmed;
+  return trimmed.replace(/\bhari kerja\b/gi, 'business days').replace(/\bhari\b/gi, 'days');
+}
+
+function mapHistoryPaymentStageEn(stageToken: string): string {
+  const upper = stageToken.trim().toUpperCase();
+  if (upper === 'DP') return 'DP';
+  if (upper === 'FULL') return 'FULL';
+  if (upper === 'SETTLEMENT' || upper === 'PELUNASAN') return 'BALANCE';
+  if (upper === 'SHIPPING_FEE' || upper === 'ONGKIR') return 'SHIPPING FEE';
+  return upper;
+}
+
+function mapHistoryDesignStatusEn(statusToken: string): string {
+  const upper = statusToken.trim().toUpperCase();
+  if (upper === 'APPROVED') return 'Approved';
+  if (upper === 'NEED_REVISION') return 'Needs Revision';
+  if (upper === 'PENDING') return 'Pending Review';
+  return statusToken;
+}
+
+/**
+ * Memetakan catatan riwayat status standar backend ke Bahasa Indonesia (terformat rapi)
+ * atau Bahasa Inggris ketika `locale === 'en'`.
  */
 export function localizeOrderHistoryNote(
   raw: string | null | undefined,
@@ -251,7 +289,10 @@ export function localizeOrderHistoryNote(
 ): string | null {
   const trimmed = raw?.trim();
   if (!trimmed) return null;
-  if (locale !== 'en') return trimmed;
+
+  if (locale !== 'en') {
+    return formatInlineRupiahAmounts(trimmed);
+  }
 
   if (trimmed === 'Pesanan dibuat dari keranjang website.') {
     return 'Order placed from website cart.';
@@ -264,6 +305,77 @@ export function localizeOrderHistoryNote(
     return suffix.includes('pembayaran awal diterima')
       ? `Manual order (${source}) created by admin with initial payment received.`
       : `Manual order (${source}) created by admin.`;
+  }
+
+  const verifiedMatch =
+    /^Pembayaran\s+\(?([A-Z_]+)\)?\s+sebesar\s+Rp\s*([0-9.]+)\s+diverifikasi\.?$/i.exec(trimmed);
+  if (verifiedMatch) {
+    const stage = mapHistoryPaymentStageEn(verifiedMatch[1]!);
+    const amountFormatted = formatInlineRupiahAmounts(`Rp ${verifiedMatch[2]!}`);
+    return `Payment (${stage}) of ${amountFormatted} verified.`;
+  }
+
+  const rejectedPayMatch = /^Pembayaran\s+\(?([A-Z_]+)\)?\s+ditolak:\s*(.+)$/i.exec(trimmed);
+  if (rejectedPayMatch) {
+    const stage = mapHistoryPaymentStageEn(rejectedPayMatch[1]!);
+    return `Payment (${stage}) rejected: ${formatInlineRupiahAmounts(rejectedPayMatch[2]!)}`;
+  }
+
+  const designReviewMatch = /^Review desain:\s*([A-Z_]+)(?:\s*[—-]\s*(.+))?$/i.exec(trimmed);
+  if (designReviewMatch) {
+    const statusLabel = mapHistoryDesignStatusEn(designReviewMatch[1]!);
+    const note = designReviewMatch[2]?.trim();
+    return note ? `Design review: ${statusLabel} — ${note}` : `Design review: ${statusLabel}`;
+  }
+
+  const qcUploadMatch = /^Admin mengunggah\s+(\d+)\s+foto QC\.?$/i.exec(trimmed);
+  if (qcUploadMatch) {
+    const count = Number(qcUploadMatch[1]);
+    return `Admin uploaded ${count} QC ${count === 1 ? 'photo' : 'photos'}.`;
+  }
+
+  const shippingCostMatch = /^Ongkir diatur ke\s+Rp\s*([0-9.]+)(?:\s*\((.+)\))?\.?$/i.exec(trimmed);
+  if (shippingCostMatch) {
+    const feeFormatted = formatInlineRupiahAmounts(`Rp ${shippingCostMatch[1]!}`);
+    const note = shippingCostMatch[2]?.trim();
+    return note
+      ? `Shipping fee set to ${feeFormatted} (${note}).`
+      : `Shipping fee set to ${feeFormatted}.`;
+  }
+
+  const resiMatch = /^Resi pengiriman diperbarui:\s*(.+)$/i.exec(trimmed);
+  if (resiMatch) {
+    return `Tracking number updated: ${resiMatch[1]!.trim()}`;
+  }
+
+  const discountMatch = /^Diskon diperbarui menjadi\s+Rp\s*([0-9.]+)(?:\s*\((.+)\))?\.?$/i.exec(
+    trimmed
+  );
+  if (discountMatch) {
+    const discountFormatted = formatInlineRupiahAmounts(`Rp ${discountMatch[1]!}`);
+    const note = discountMatch[2]?.trim();
+    return note
+      ? `Discount updated to ${discountFormatted} (${note}).`
+      : `Discount updated to ${discountFormatted}.`;
+  }
+
+  if (/^Data pengiriman\s*\/\s*alamat diperbarui oleh admin\.?$/i.test(trimmed)) {
+    return 'Shipping & address details updated by admin.';
+  }
+
+  const approvedCancelMatch =
+    /^Dibatalkan \(pengajuan pelanggan disetujui\):\s*(.+?)\s*\(Refund:\s*Rp\s*([0-9.]+)\)\.?$/i.exec(
+      trimmed
+    );
+  if (approvedCancelMatch) {
+    const refundFormatted = formatInlineRupiahAmounts(`Rp ${approvedCancelMatch[2]!}`);
+    return `Cancelled (customer request approved): ${approvedCancelMatch[1]!.trim()} (Refund: ${refundFormatted})`;
+  }
+
+  const adminCancelMatch = /^Dibatalkan:\s*(.+?)\s*\(Refund:\s*Rp\s*([0-9.]+)\)\.?$/i.exec(trimmed);
+  if (adminCancelMatch) {
+    const refundFormatted = formatInlineRupiahAmounts(`Rp ${adminCancelMatch[2]!}`);
+    return `Cancelled: ${adminCancelMatch[1]!.trim()} (Refund: ${refundFormatted})`;
   }
 
   const instantCancelMatch = /^Dibatalkan langsung oleh pelanggan:\s*(.+)$/i.exec(trimmed);
@@ -289,5 +401,5 @@ export function localizeOrderHistoryNote(
     return 'Order automatically completed after delivery.';
   }
 
-  return trimmed;
+  return formatInlineRupiahAmounts(trimmed);
 }

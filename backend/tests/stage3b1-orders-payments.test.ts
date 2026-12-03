@@ -115,7 +115,7 @@ function createTestEnvironment() {
         name: 'Kaos Lengan Pendek',
         description: null,
         base_price: 65000,
-        image_path: null,
+        image_path: 'models/kaos-lengan-pendek.png',
         mockup_template: 'tee-short',
         category_id: null,
         collection_id: null,
@@ -524,11 +524,17 @@ function createTestEnvironment() {
         const initPay = payments.find(
           (p) => p.order_id === o.id && p.payment_stage === expectedStage
         );
+        const orderOrderItems = orderItems.filter((i) => i.order_id === o.id);
+        const firstItem = orderOrderItems[0];
+        const firstModel = firstItem ? models.get(firstItem.model_id) : undefined;
         return {
           transaction_uuid: o.transaction_uuid,
           order_code: o.order_code,
           fulfillment_type: o.fulfillment_type,
           total_qty: o.total_qty,
+          primary_item_name: firstItem?.model_name ?? null,
+          primary_item_image_path: firstModel?.image_path ?? null,
+          item_count: orderOrderItems.length,
           payment_scheme: o.payment_scheme,
           dp_percent_snapshot: o.dp_percent_snapshot,
           grand_total: o.grand_total,
@@ -1548,7 +1554,7 @@ describe('Tahap 3b-1 — Backend Order dari Keranjang & Pembayaran Awal', () => 
       expect((await fetch(`${baseUrl}/orders`)).status).toBe(401);
       expect((await fetch(`${baseUrl}/orders/${orderA.transactionUuid}`)).status).toBe(401);
 
-      // User A hanya melihat 1 pesanan miliknya
+      // User A hanya melihat 1 pesanan miliknya (beserta thumbnail & jumlah item)
       const listRes = await fetch(`${baseUrl}/orders?page=1&limit=10`, {
         headers: { 'x-test-user': 'A' },
       });
@@ -1556,7 +1562,26 @@ describe('Tahap 3b-1 — Backend Order dari Keranjang & Pembayaran Awal', () => 
       expect(listRes.status).toBe(200);
       expect(listBody.data).toHaveLength(1);
       expect(listBody.data[0]?.transactionUuid).toBe(orderA.transactionUuid);
+      expect(listBody.data[0]?.primaryItemName).toBe('Kaos Lengan Pendek');
+      expect(listBody.data[0]?.primaryItemImageUrl).toBe(
+        'https://cdn.example.test/catalog/models/kaos-lengan-pendek.png'
+      );
+      expect(listBody.data[0]?.itemCount).toBe(1);
       expect(listBody.meta.total).toBe(1);
+
+      const meListRes = await fetch(`${baseUrl}/me/orders?page=1&limit=10`, {
+        headers: { 'x-test-user': 'A' },
+      });
+      const meListBody = (await meListRes.json()) as {
+        data: OrderSummaryDto[];
+        meta: PaginationMeta;
+      };
+      expect(meListRes.status).toBe(200);
+      expect(meListBody.data[0]?.primaryItemName).toBe('Kaos Lengan Pendek');
+      expect(meListBody.data[0]?.primaryItemImageUrl).toBe(
+        'https://cdn.example.test/catalog/models/kaos-lengan-pendek.png'
+      );
+      expect(meListBody.data[0]?.itemCount).toBe(1);
 
       // Detail via /api/orders/:uuid dan /api/me/orders/:uuid identik
       const detailRes = await fetch(`${baseUrl}/orders/${orderA.transactionUuid}`, {

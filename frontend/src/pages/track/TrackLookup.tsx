@@ -1,5 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, Clock, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Camera,
+  ClipboardCheck,
+  Clock,
+  CreditCard,
+  Layers,
+  Truck,
+  X,
+} from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
@@ -131,8 +140,16 @@ export default function TrackLookup() {
       )
     : null;
 
+  const roadmapStages = [
+    { number: '01', label: t('track.stage1'), icon: ClipboardCheck },
+    { number: '02', label: t('track.stage2'), icon: CreditCard },
+    { number: '03', label: t('track.stage3'), icon: Layers },
+    { number: '04', label: t('track.stage4'), icon: Camera },
+    { number: '05', label: t('track.stage5'), icon: Truck },
+  ];
+
   return (
-    <div className="w-full space-y-6 pb-10">
+    <div className="w-full space-y-8 pt-6 pb-12 lg:pt-8">
       <EditorialBackBar
         fallbackTo="/"
         breadcrumbs={[{ label: t('breadcrumb.home'), to: '/' }, { label: t('breadcrumb.track') }]}
@@ -140,10 +157,10 @@ export default function TrackLookup() {
 
       <header className="space-y-2 border-b border-line pb-5">
         <p className="eyebrow">YNG Studio · Live Tracker</p>
-        <h1 className="font-display text-2xl font-semibold text-ink sm:text-3xl">
+        <h1 className="font-display text-2xl font-bold tracking-[-0.025em] text-ink sm:text-3xl">
           {pick('Lacak Progres Produksi & Pengiriman', 'Track Production & Shipping Progress')}
         </h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-muted">
+        <p className="max-w-2xl text-sm leading-relaxed text-ink-muted">
           {pick(
             'Pantau proses produksi, foto QC, hingga resi pengiriman tanpa perlu masuk akun.',
             'Track production progress, QC photos, and courier delivery without signing in.'
@@ -151,9 +168,11 @@ export default function TrackLookup() {
         </p>
       </header>
 
-      <div className="grid w-full grid-cols-1 items-start gap-8 lg:grid-cols-12">
-        <div className="w-full min-w-0 space-y-6 lg:col-span-7">
-          <section className="w-full min-w-0 rounded-sm border border-line bg-surface p-5 sm:p-7">
+      {/* Zona Atas: 2 Kolom Sama Tinggi */}
+      <div className="grid w-full grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
+        {/* Kolom Kiri (7 col): Kartu Form Lookup Putih Elevated */}
+        <section className="flex h-full w-full min-w-0 flex-col justify-between rounded-sm border border-line bg-surface p-6 lg:col-span-7 lg:p-8">
+          <div>
             <div className="border-b border-line pb-4">
               <p className="eyebrow">{pick('Cari Pesanan Anda', 'Find Your Order')}</p>
               <h2 className="mt-1 font-display text-lg font-semibold text-ink">
@@ -223,165 +242,172 @@ export default function TrackLookup() {
                 />
               </div>
 
-              <EditorialButton
-                type="submit"
-                variant="crimson"
-                fullWidth
-                loading={lookupMutation.isPending}
-              >
-                {lookupMutation.isPending
-                  ? pick('Mencari Pesanan...', 'Searching Order...')
-                  : pick('Lacak Pesanan Sekarang', 'Track Order Now')}
-              </EditorialButton>
-            </form>
-          </section>
-
-          {/* Terakhir Dilacak di Perangkat Ini */}
-          {recentTracks.length > 0 ? (
-            <section
-              aria-labelledby="recent-tracks-heading"
-              className="w-full min-w-0 space-y-3 rounded-sm border border-line bg-surface p-5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <h2
-                    id="recent-tracks-heading"
-                    className="flex items-center gap-2 font-display text-xs font-semibold uppercase tracking-[0.14em] text-ink"
-                  >
-                    <Clock size={14} strokeWidth={1.5} aria-hidden="true" />
-                    <span>{t('track.recentTitle')}</span>
-                  </h2>
-                  <p className="mt-0.5 text-xs text-ink-muted">{t('track.recentSubtitle')}</p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    clearRecentTracks();
-                    setRecentTracks([]);
-                  }}
-                  className="inline-flex min-h-[36px] items-center rounded-sm px-2 text-xs font-semibold text-ink-muted underline-offset-4 transition-colors hover:text-crimson hover:underline"
+              <div className="pt-2">
+                <EditorialButton
+                  type="submit"
+                  variant="crimson"
+                  fullWidth
+                  loading={lookupMutation.isPending}
                 >
-                  {t('track.clearAll')}
-                </button>
+                  {lookupMutation.isPending
+                    ? pick('Mencari Pesanan...', 'Searching Order...')
+                    : pick('Lacak Pesanan Sekarang', 'Track Order Now')}
+                </EditorialButton>
               </div>
+            </form>
+          </div>
+        </section>
 
-              <ul className="divide-y divide-line rounded-sm border border-line bg-surface">
-                {recentTracks.map((entry) => (
-                  <li
-                    key={entry.orderCode}
-                    className="flex items-center justify-between gap-2 transition-colors duration-[180ms] hover:bg-parchment"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleQuickOpenTrack(entry)}
-                      aria-label={t('track.openOrderAria', { code: entry.orderCode })}
-                      className="flex min-h-touch min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 text-left focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
-                    >
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-sm font-semibold tracking-wider text-ink tabular-nums">
-                            {entry.orderCode}
-                          </span>
-                          <span className="font-mono text-xs text-ink-muted tabular-nums">
-                            {t('track.maskedPhone', { last4: entry.phoneLast4 })}
-                          </span>
-                        </div>
-                        <p className="truncate text-xs text-ink-muted tabular-nums">
-                          {entry.summary ? `${entry.summary} · ` : ''}
-                          {t('track.checkedAt', {
-                            time: formatLocalizedWibDateTime(entry.updatedAt, locale),
-                          })}
-                        </p>
-                      </div>
-
-                      <ArrowRight
-                        size={15}
-                        strokeWidth={1.5}
-                        aria-hidden="true"
-                        className="shrink-0 text-ink-muted"
-                      />
-                    </button>
-
-                    <IconTooltip
-                      label={t('track.removeItem')}
-                      tooltipPosition="left"
-                      onClick={() => setRecentTracks(removeRecentTrack(entry.orderCode))}
-                      className="mr-2 h-9 w-9 min-h-[36px] min-w-[36px] shrink-0 text-ink-muted hover:text-crimson"
-                    >
-                      <X size={15} strokeWidth={1.5} aria-hidden="true" />
-                    </IconTooltip>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-        </div>
-
-        <aside className="w-full min-w-0 space-y-4 lg:col-span-5">
-          <div className="w-full space-y-4 rounded-sm border border-line bg-surface p-5 sm:p-6">
-            <div>
-              <p className="eyebrow">{pick('Informasi Pelacakan', 'Tracking Guide')}</p>
-              <h2 className="mt-1 font-display text-lg font-semibold text-ink">
-                {pick('Cara Membaca Progres Order', 'How to Read Order Progress')}
+        {/* Kolom Kanan (5 col): Kartu Deep Obsidian 5-Stage Roadmap */}
+        <aside className="flex h-full w-full min-w-0 flex-col justify-between gap-6 rounded-sm border border-white/10 bg-ink p-6 text-white lg:col-span-5 lg:p-8">
+          <div className="space-y-5">
+            <div className="border-b border-white/15 pb-4">
+              <div className="mb-2 h-[2px] w-7 bg-crimson" aria-hidden="true" />
+              <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-neutral-400">
+                {t('track.roadmapEyebrow')}
+              </p>
+              <h2 className="mt-1 font-display text-lg font-semibold text-[#F5F3EF]">
+                {t('track.roadmapTitle')}
               </h2>
             </div>
 
-            <ul className="space-y-2.5 text-xs leading-relaxed text-muted sm:text-sm">
-              <li>
-                <strong className="text-ink">{pick('Kode Pesanan:', 'Order Code:')}</strong>{' '}
-                {pick(
-                  <>
-                    Format <span className="font-mono text-ink">YNG-XXXXXX</span> diterbitkan saat
-                    checkout atau dikirim admin untuk pesanan WhatsApp.
-                  </>,
-                  <>
-                    Formatted as <span className="font-mono text-ink">YNG-XXXXXX</span>, issued on
-                    checkout or sent by admin for WhatsApp orders.
-                  </>
-                )}
-              </li>
-              <li>
-                <strong className="text-ink">
-                  {pick('Privasi Terjaga:', 'Privacy Protected:')}
-                </strong>{' '}
-                {pick(
-                  'Nama, WhatsApp, dan alamat pengiriman disamarkan otomatis.',
-                  'Name, WhatsApp number, and address are automatically masked.'
-                )}
-              </li>
-              <li>
-                <strong className="text-ink">
-                  {pick('Tagihan & Foto QC:', 'Invoices & QC Photos:')}
-                </strong>{' '}
-                {pick(
-                  'Cek foto hasil QC dan unggah bukti pelunasan atau ongkir langsung dari halaman ini.',
-                  'View QC photos and upload balance or shipping fee proofs directly on the tracker page.'
-                )}
-              </li>
-            </ul>
+            <ol className="relative space-y-4">
+              <span
+                aria-hidden="true"
+                className="absolute bottom-3 left-[11px] top-3 w-px bg-white/15"
+              />
+              {roadmapStages.map((stage) => {
+                const Icon = stage.icon;
+                return (
+                  <li
+                    key={stage.number}
+                    className="relative flex items-center justify-between gap-3"
+                  >
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border border-white/15 bg-obsidian-elevated font-mono text-[10px] font-semibold text-crimson tabular-nums">
+                        {stage.number}
+                      </span>
+                      <span className="truncate font-sans text-sm font-medium text-[#F5F3EF]">
+                        {stage.label}
+                      </span>
+                    </div>
+                    <Icon
+                      size={16}
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                      className="shrink-0 text-white/75"
+                    />
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
 
-            <div className="flex flex-col gap-2.5 border-t border-line pt-4">
-              {waHelpHref ? (
-                <a
-                  href={waHelpHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-secondary w-full text-xs"
-                >
-                  {pick(
-                    'Lupa Kode Order? Tanya Admin via WhatsApp',
-                    'Forgot Order Code? Ask Admin on WhatsApp'
-                  )}
-                </a>
-              ) : null}
-              <Link to="/pesanan" className="btn-secondary w-full text-xs">
-                {pick('Sudah Punya Akun? Buka Pesanan Saya', 'Have an Account? Open My Orders')}
-              </Link>
-            </div>
+          <div
+            className={`grid gap-2.5 border-t border-white/15 pt-5 ${
+              waHelpHref ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
+            }`}
+          >
+            {waHelpHref ? (
+              <a
+                href={waHelpHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-touch items-center justify-center rounded-sm border border-white/20 px-3.5 py-2 text-center font-sans text-xs font-semibold text-white transition-colors duration-[180ms] hover:bg-white/10"
+              >
+                {t('track.askAdminWa')}
+              </a>
+            ) : null}
+            <Link
+              to="/pesanan"
+              className="inline-flex min-h-touch items-center justify-center rounded-sm border border-white/20 px-3.5 py-2 text-center font-sans text-xs font-semibold text-white transition-colors duration-[180ms] hover:bg-white/10"
+            >
+              {t('track.openMyOrders')}
+            </Link>
           </div>
         </aside>
       </div>
+
+      {/* Zona Bawah (100% Full Width): Recently Tracked on This Device */}
+      {recentTracks.length > 0 ? (
+        <section
+          aria-labelledby="recent-tracks-heading"
+          className="w-full space-y-4 rounded-sm border border-line bg-surface p-5 sm:p-6"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3.5">
+            <div className="min-w-0">
+              <h2
+                id="recent-tracks-heading"
+                className="flex items-center gap-2 font-display text-xs font-semibold uppercase tracking-[0.08em] text-ink"
+              >
+                <Clock size={14} strokeWidth={1.5} aria-hidden="true" />
+                <span>{t('track.recentTitle')}</span>
+              </h2>
+              <p className="mt-0.5 text-xs text-ink-muted">{t('track.recentSubtitle')}</p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                clearRecentTracks();
+                setRecentTracks([]);
+              }}
+              className="inline-flex min-h-[36px] items-center rounded-sm px-2 text-xs font-semibold text-ink-muted underline-offset-4 transition-colors hover:text-crimson hover:underline"
+            >
+              {t('track.clearAll')}
+            </button>
+          </div>
+
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {recentTracks.map((entry) => (
+              <li
+                key={entry.orderCode}
+                className="group flex items-stretch justify-between gap-1 rounded-sm border border-line bg-surface transition-colors duration-[180ms] hover:border-ink"
+              >
+                <button
+                  type="button"
+                  onClick={() => handleQuickOpenTrack(entry)}
+                  aria-label={t('track.openOrderAria', { code: entry.orderCode })}
+                  className="flex min-h-touch min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3.5 text-left focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-sm font-semibold tracking-wider text-ink tabular-nums">
+                        {entry.orderCode}
+                      </span>
+                      <span className="font-mono text-xs text-ink-muted tabular-nums">
+                        {t('track.maskedPhone', { last4: entry.phoneLast4 })}
+                      </span>
+                    </div>
+                    <p className="truncate text-xs text-ink-muted tabular-nums">
+                      {entry.summary ? `${entry.summary} · ` : ''}
+                      {t('track.checkedAt', {
+                        time: formatLocalizedWibDateTime(entry.updatedAt, locale),
+                      })}
+                    </p>
+                  </div>
+
+                  <ArrowRight
+                    size={15}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className="shrink-0 text-ink-muted transition-transform duration-[180ms] group-hover:translate-x-[3px] group-hover:text-ink"
+                  />
+                </button>
+
+                <IconTooltip
+                  label={t('track.removeItem')}
+                  tooltipPosition="left"
+                  onClick={() => setRecentTracks(removeRecentTrack(entry.orderCode))}
+                  className="mr-1.5 mt-1.5 h-9 w-9 min-h-[36px] min-w-[36px] shrink-0 text-ink-muted hover:text-crimson"
+                >
+                  <X size={15} strokeWidth={1.5} aria-hidden="true" />
+                </IconTooltip>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

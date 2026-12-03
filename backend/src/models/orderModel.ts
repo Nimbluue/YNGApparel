@@ -163,6 +163,9 @@ export interface OrderSummaryRow {
   order_code: string;
   fulfillment_type: FulfillmentType;
   total_qty: number;
+  primary_item_name: string | null;
+  primary_item_image_path: string | null;
+  item_count: number;
   payment_scheme: PaymentScheme;
   dp_percent_snapshot: number | null;
   grand_total: Rupiah;
@@ -917,6 +920,9 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
               o.order_code,
               o.fulfillment_type,
               o.total_qty,
+              first_item.primary_item_name,
+              first_item.primary_item_image_path,
+              COALESCE(item_stats.item_count, 0)::int AS item_count,
               o.payment_scheme,
               o.dp_percent_snapshot,
               o.grand_total,
@@ -951,6 +957,20 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
               o.payment_due_at,
               o.created_at
        FROM orders o
+       LEFT JOIN LATERAL (
+         SELECT oi.model_name AS primary_item_name,
+                gm.image_path AS primary_item_image_path
+         FROM order_items oi
+         LEFT JOIN garment_models gm ON gm.id = oi.model_id
+         WHERE oi.order_id = o.id
+         ORDER BY oi.id ASC
+         LIMIT 1
+       ) first_item ON TRUE
+       LEFT JOIN LATERAL (
+         SELECT COUNT(*)::int AS item_count
+         FROM order_items oi_cnt
+         WHERE oi_cnt.order_id = o.id
+       ) item_stats ON TRUE
        LEFT JOIN payments p
          ON p.order_id = o.id
         AND p.payment_stage = CASE
