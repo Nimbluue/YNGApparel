@@ -47,14 +47,14 @@ export default function AdminLayout() {
   return (
     <div className="flex min-h-screen flex-col bg-parchment text-ink">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-obsidian text-white">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-2 px-4 py-2.5 sm:gap-3 sm:px-6 lg:px-8 xl:px-12">
-          <Link to="/admin" className="flex min-h-touch min-w-0 items-center gap-2.5 sm:gap-3">
+        <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-2 px-4 py-2 sm:gap-3 sm:px-6 lg:px-8 xl:px-12">
+          <Link to="/admin" className="flex min-h-[40px] min-w-0 items-center gap-2.5 sm:gap-3">
             <BrandEssentialLogo tone="dark" />
             <div className="min-w-0">
-              <p className="truncate font-display text-xs font-semibold tracking-[0.04em] text-white sm:text-sm">
+              <p className="truncate font-sans text-xs font-semibold tracking-[0.02em] text-white sm:text-sm">
                 Ruang Produksi
               </p>
-              <p className="hidden truncate font-sans text-[11px] font-medium tracking-[0.04em] text-neutral-400 sm:block">
+              <p className="hidden truncate font-sans text-[11px] font-medium text-neutral-400 sm:block">
                 YNG Apparel · Admin
               </p>
             </div>
@@ -96,11 +96,12 @@ export default function AdminLayout() {
                     key={item.to}
                     to={item.to}
                     end={item.end}
+                    onMouseUp={(event) => event.currentTarget.blur()}
                     className={({ isActive }) =>
-                      `relative inline-flex min-h-touch shrink-0 items-center gap-2 whitespace-nowrap rounded-none px-3 py-2.5 font-display text-xs font-semibold tracking-[0.02em] transition-colors focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/60 ${
+                      `relative inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap px-3 py-2 font-sans text-xs transition-colors duration-[180ms] focus:outline-none focus-visible:text-white ${
                         isActive
-                          ? 'text-white'
-                          : 'text-neutral-400 hover:bg-obsidian-elevated hover:text-white'
+                          ? 'font-medium text-white hover:bg-white/5'
+                          : 'font-normal text-neutral-400 hover:bg-white/5 hover:text-white'
                       }`
                     }
                   >

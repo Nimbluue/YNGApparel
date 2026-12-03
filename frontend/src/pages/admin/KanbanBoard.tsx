@@ -1,6 +1,8 @@
 import {
   CANCEL_REQUEST_STATUS,
   DESIGN_STATUS,
+  PAYMENT_STATUS,
+  PRODUCTION_STATUS,
   getFulfillmentLabel,
   getProductionStatusLabel,
   type AdminOrderCardDto,
@@ -8,8 +10,8 @@ import {
 } from '@yng/shared';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { AlertCircle, Plus } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { AlertCircle, ArrowUpRight, Plus } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AdminRefreshButton } from '../../components/admin/AdminRefreshButton';
 import { Badge, DesignBadge, PaymentBadge } from '../../components/ui/Badge';
@@ -25,6 +27,15 @@ import { STUDIO_EASE } from '../../utils/motion';
 
 const CARD_MOTION = { duration: 0.18, ease: STUDIO_EASE };
 
+type KanbanUrgency = 'crimson' | 'amber' | 'emerald' | 'cobalt';
+
+const URGENCY_BORDER_CLASS: Readonly<Record<KanbanUrgency, string>> = {
+  crimson: 'border-l-[#DC2626]',
+  amber: 'border-l-[#D97706]',
+  emerald: 'border-l-[#059669]',
+  cobalt: 'border-l-[#2563EB]',
+};
+
 function orderNeedsAttention(order: AdminOrderCardDto): boolean {
   return (
     order.hasPendingProof ||
@@ -35,97 +46,162 @@ function orderNeedsAttention(order: AdminOrderCardDto): boolean {
   );
 }
 
+function isOrderOverdue(order: AdminOrderCardDto): boolean {
+  if (!order.paymentDueAt || order.remainingBalance <= 0) return false;
+  const dueTime = new Date(order.paymentDueAt).getTime();
+  return Number.isFinite(dueTime) && Date.now() > dueTime;
+}
+
+function getCardUrgency(order: AdminOrderCardDto): KanbanUrgency {
+  if (isOrderOverdue(order)) {
+    return 'crimson';
+  }
+  const awaitingProof =
+    order.initialPaymentStatus === PAYMENT_STATUS.PENDING && !order.initialPaymentHasProof;
+  if (
+    order.cancelRequestStatus === CANCEL_REQUEST_STATUS.PENDING ||
+    order.hasPendingProof ||
+    awaitingProof ||
+    order.designStatus === DESIGN_STATUS.NEED_REVISION ||
+    order.addressIncomplete
+  ) {
+    return 'amber';
+  }
+  if (
+    order.remainingBalance <= 0 &&
+    (order.productionStatus === PRODUCTION_STATUS.PRESSING_QC ||
+      order.productionStatus === PRODUCTION_STATUS.SHIPPING ||
+      order.productionStatus === PRODUCTION_STATUS.COMPLETED)
+  ) {
+    return 'emerald';
+  }
+  return 'cobalt';
+}
+
 interface KanbanOrderCardProps {
   order: AdminOrderCardDto;
 }
 
 function KanbanOrderCard({ order }: KanbanOrderCardProps) {
+  const urgency = getCardUrgency(order);
+  const borderAccentClass = URGENCY_BORDER_CLASS[urgency];
+  const overdue = isOrderOverdue(order);
+
+  // Maksimal 2 badge padat berprioritas tertinggi agar kartu tidak bising
+  const cardBadges: ReactNode[] = [];
+
+  if (order.cancelRequestStatus === CANCEL_REQUEST_STATUS.PENDING) {
+    cardBadges.push(
+      <Badge key="cancel" variant="warn" dot>
+        Pengajuan Batal
+      </Badge>
+    );
+  } else if (overdue) {
+    cardBadges.push(
+      <Badge key="overdue" variant="err" dot>
+        Lewat Tenggat
+      </Badge>
+    );
+  } else if (order.hasPendingProof) {
+    cardBadges.push(
+      <Badge key="proof" variant="warn" dot>
+        Bukti Baru
+      </Badge>
+    );
+  } else if (order.addressIncomplete) {
+    cardBadges.push(
+      <Badge key="address" variant="err" dot>
+        Alamat Kurang
+      </Badge>
+    );
+  } else if (order.readyToProcess) {
+    cardBadges.push(
+      <Badge key="ready" variant="info" dot>
+        Siap Cetak
+      </Badge>
+    );
+  } else if (order.initialPaymentStatus) {
+    cardBadges.push(
+      <PaymentBadge
+        key="pay"
+        status={order.initialPaymentStatus}
+        proofImagePath={order.initialPaymentHasProof ? 'has-proof' : null}
+      />
+    );
+  }
+
+  if (cardBadges.length < 2) {
+    if (order.designStatus === DESIGN_STATUS.NEED_REVISION) {
+      cardBadges.push(<DesignBadge key="design" status={order.designStatus} />);
+    } else if (order.hasCustomColor) {
+      cardBadges.push(
+        <Badge key="color" variant="neutral">
+          Warna Custom
+        </Badge>
+      );
+    } else if (
+      order.designStatus === DESIGN_STATUS.PENDING &&
+      !order.readyToProcess &&
+      !order.hasPendingProof
+    ) {
+      cardBadges.push(<DesignBadge key="design" status={order.designStatus} />);
+    }
+  }
+
   return (
     <motion.article
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={CARD_MOTION}
-      className="w-full min-w-0 rounded-sm border border-line bg-surface p-3.5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] transition-all duration-150 hover:-translate-y-[1px] hover:border-ink/25 hover:shadow-[0_4px_12px_rgba(20,20,19,0.07)]"
+      className="w-full min-w-0"
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <Link
-            to={`/admin/orders/${order.transactionUuid}`}
-            className="font-mono text-sm font-bold tracking-wider text-ink tabular-nums underline-offset-4 transition-colors hover:text-crimson hover:underline"
-          >
+      <Link
+        to={`/admin/orders/${order.transactionUuid}`}
+        className={`group block w-full rounded-sm border border-line border-l-[3px] ${borderAccentClass} bg-surface p-3.5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] transition-all duration-150 hover:-translate-y-[1px] hover:border-ink/25 hover:shadow-[0_4px_12px_rgba(20,20,19,0.07)] focus:outline-none focus-visible:ring-2 focus-visible:ring-ink`}
+      >
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="font-mono text-sm font-semibold tracking-wide text-ink tabular-nums transition-colors group-hover:text-crimson">
             #{order.orderCode}
-          </Link>
-          <p className="mt-0.5 font-mono text-[11px] text-muted tabular-nums">
-            {formatWibDate(order.createdAt)} · {order.totalQty} pcs ·{' '}
-            {getFulfillmentLabel(order.fulfillmentType)}
+          </span>
+          <span className="shrink-0 font-sans text-[11px] text-ink-muted tabular-nums">
+            {formatWibDate(order.createdAt)}
+          </span>
+        </div>
+
+        <div className="mt-2 space-y-0.5">
+          <p className="truncate font-sans text-sm font-semibold text-ink">{order.customerName}</p>
+          <p className="truncate font-sans text-xs text-ink-muted tabular-nums">
+            {order.totalQty} pcs · {getFulfillmentLabel(order.fulfillmentType)}
+            {order.qcPhotoCount > 0 ? ` · QC ${order.qcPhotoCount}` : ''}
           </p>
         </div>
 
-        <span className="shrink-0 rounded-sm border border-line bg-parchment px-2 py-0.5 font-mono text-[10px] font-medium text-ink tabular-nums">
-          QC {order.qcPhotoCount}
-        </span>
-      </div>
+        {cardBadges.length > 0 ? (
+          <div className="mt-2.5 flex flex-wrap gap-1.5">{cardBadges.slice(0, 2)}</div>
+        ) : null}
 
-      <div className="mt-2.5 border-t border-line pt-2.5">
-        <p className="truncate font-display text-sm font-semibold text-ink">{order.customerName}</p>
-        <p className="mt-0.5 truncate font-mono text-[11px] text-muted tabular-nums">
-          {order.customerWhatsapp}
-        </p>
-      </div>
-
-      <div className="mt-2.5 flex flex-wrap gap-1">
-        <DesignBadge status={order.designStatus} />
-        {order.initialPaymentStatus ? (
-          <PaymentBadge
-            status={order.initialPaymentStatus}
-            proofImagePath={order.initialPaymentHasProof ? 'has-proof' : null}
-          />
-        ) : null}
-        {order.hasPendingProof ? (
-          <Badge variant="warn" dot>
-            Bukti Baru
-          </Badge>
-        ) : null}
-        {order.readyToProcess ? (
-          <Badge variant="info" dot>
-            Siap Cetak
-          </Badge>
-        ) : null}
-        {order.addressIncomplete ? (
-          <Badge variant="err" dot>
-            Alamat Belum Lengkap
-          </Badge>
-        ) : null}
-        {order.hasCustomColor ? <Badge variant="neutral">Warna Custom</Badge> : null}
-        {order.cancelRequestStatus === CANCEL_REQUEST_STATUS.PENDING ? (
-          <Badge variant="warn" dot>
-            Pengajuan Batal
-          </Badge>
-        ) : null}
-      </div>
-
-      <div className="mt-2.5 flex items-end justify-between gap-2 border-t border-line pt-2.5">
-        <div className="min-w-0">
-          <p className="text-[11px] text-muted">Total</p>
-          <p className="tabular-price text-sm font-semibold text-ink">
-            {formatRupiah(order.grandTotal)}
-          </p>
-          {order.remainingBalance > 0 ? (
-            <p className="tabular-price text-[11px] font-medium text-[#B45309]">
-              Sisa {formatRupiah(order.remainingBalance)}
+        <div className="mt-3 flex items-end justify-between gap-2 border-t border-line pt-2.5">
+          <div className="min-w-0">
+            <p className="font-mono text-sm font-semibold text-ink tabular-nums">
+              {formatRupiah(order.grandTotal)}
             </p>
-          ) : (
-            <p className="text-[11px] font-medium text-[#047857]">Lunas</p>
-          )}
-        </div>
+            {order.remainingBalance > 0 ? (
+              <p className="font-mono text-[11px] font-medium text-[#B45309] tabular-nums">
+                Sisa {formatRupiah(order.remainingBalance)}
+              </p>
+            ) : (
+              <p className="font-sans text-[11px] font-medium text-[#059669]">Lunas</p>
+            )}
+          </div>
 
-        <Link
-          to={`/admin/orders/${order.transactionUuid}`}
-          className="inline-flex min-h-touch shrink-0 items-center rounded-sm border border-ink px-3 font-display text-xs font-semibold text-ink transition-colors hover:bg-ink hover:text-white"
-        >
-          Detail →
-        </Link>
-      </div>
+          <ArrowUpRight
+            size={16}
+            strokeWidth={1.5}
+            aria-hidden="true"
+            className="shrink-0 text-ink-muted opacity-40 transition-all duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-crimson group-hover:opacity-100"
+          />
+        </div>
+      </Link>
     </motion.article>
   );
 }
@@ -378,8 +454,9 @@ export default function KanbanBoard() {
                   </div>
 
                   {column.orders.length === 0 ? (
-                    <div className="rounded-sm border border-dashed border-line-strong bg-surface/80 px-4 py-8 text-center text-xs text-muted">
-                      Tidak ada pesanan di tahap ini.
+                    <div className="flex flex-col items-center gap-2 py-6 text-center">
+                      <span aria-hidden="true" className="h-6 w-px bg-line-strong" />
+                      <p className="font-sans text-xs text-ink-muted">Belum ada pesanan</p>
                     </div>
                   ) : (
                     <div className="space-y-2.5">

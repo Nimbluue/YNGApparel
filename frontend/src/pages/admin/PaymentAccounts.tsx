@@ -1,9 +1,13 @@
 import { PAYMENT_METHOD, type PaymentAccountDto, type PaymentMethod } from '@yng/shared';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Plus, X } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ActiveStatusBadge } from '../../components/admin/AdminFeedbackBanner';
 import CatalogImageField from '../../components/admin/CatalogImageField';
 import { MasterActionButton } from '../../components/admin/MasterActionButton';
 import { useToast } from '../../components/ui/toastContext';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 import {
   createPaymentAccount,
   deactivatePaymentAccount,
@@ -11,6 +15,7 @@ import {
   updatePaymentAccount,
 } from '../../services/adminMasterService';
 import { extractApiError } from '../../utils/apiError';
+import { DRAWER_TRANSITION, PANEL_TRANSITION } from '../../utils/motion';
 
 interface PaymentFormState {
   method: PaymentMethod;
@@ -40,8 +45,17 @@ export default function PaymentAccounts() {
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
 
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<PaymentFormState>(INITIAL_FORM);
+
+  const closeDrawer = useCallback(() => {
+    if (submitting) return;
+    setDrawerOpen(false);
+  }, [submitting]);
+
+  useBodyScrollLock(drawerOpen);
+  useEscapeKey(drawerOpen, closeDrawer);
 
   const loadAccounts = useCallback(async () => {
     setLoading(true);
@@ -60,9 +74,10 @@ export default function PaymentAccounts() {
     void loadAccounts();
   }, [loadAccounts]);
 
-  function resetForm() {
+  function openCreateDrawer() {
     setEditingId(null);
     setForm(INITIAL_FORM);
+    setDrawerOpen(true);
   }
 
   function startEdit(account: PaymentAccountDto) {
@@ -76,7 +91,7 @@ export default function PaymentAccounts() {
       qrImageUrl: account.qrImageUrl,
       instructions: account.instructions ?? '',
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setDrawerOpen(true);
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -124,7 +139,9 @@ export default function PaymentAccounts() {
         toast(`Akun pembayaran "${created.providerName}" berhasil ditambahkan.`, 'ok');
       }
 
-      resetForm();
+      setEditingId(null);
+      setForm(INITIAL_FORM);
+      setDrawerOpen(false);
       await loadAccounts();
     } catch (err: unknown) {
       const parsed = extractApiError(err, 'Gagal menyimpan rekening pembayaran.');
@@ -156,7 +173,7 @@ export default function PaymentAccounts() {
   return (
     <div className="space-y-6">
       <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="eyebrow">Ruang Produksi · Pembayaran</p>
             <h1 className="mt-2 font-display text-3xl font-semibold text-ink sm:text-4xl">
@@ -167,146 +184,27 @@ export default function PaymentAccounts() {
             </p>
           </div>
 
-          <label className="inline-flex min-h-touch shrink-0 cursor-pointer items-center gap-2.5 rounded-sm border border-line bg-parchment px-4 py-2 text-xs font-semibold text-ink">
-            <input
-              type="checkbox"
-              checked={includeInactive}
-              onChange={(event) => setIncludeInactive(event.target.checked)}
-              className="h-4 w-4 accent-crimson"
-            />
-            <span>Tampilkan Nonaktif</span>
-          </label>
-        </div>
-      </section>
-
-      <section className="card-sharp p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-          <h2 className="font-display text-base font-semibold text-ink">
-            {editingId !== null ? 'Edit Akun Pembayaran' : 'Tambah Akun Pembayaran'}
-          </h2>
-          {editingId !== null ? (
-            <button type="button" onClick={resetForm} className="btn-secondary px-4 py-2">
-              Batal Edit
-            </button>
-          ) : null}
-        </div>
-
-        <form onSubmit={(event) => void handleSubmit(event)} className="mt-4 space-y-4" noValidate>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="pa-method" className="block text-sm font-medium text-ink">
-                Metode Pembayaran
-              </label>
-              <select
-                id="pa-method"
-                value={form.method}
-                onChange={(event) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    method: event.target.value as PaymentMethod,
-                  }))
-                }
-                className="input-sharp mt-1.5"
-                disabled={submitting}
-              >
-                <option value={PAYMENT_METHOD.BANK_TRANSFER}>Transfer Bank</option>
-                <option value={PAYMENT_METHOD.QRIS}>QRIS</option>
-              </select>
-            </div>
-
-            <div>
-              <label htmlFor="pa-provider" className="block text-sm font-medium text-ink">
-                Nama Bank / Penyedia
-              </label>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <label className="inline-flex min-h-touch shrink-0 cursor-pointer items-center gap-2.5 rounded-sm border border-line bg-parchment px-4 py-2 text-xs font-semibold text-ink">
               <input
-                id="pa-provider"
-                type="text"
-                value={form.providerName}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, providerName: event.target.value }))
-                }
-                placeholder={form.method === PAYMENT_METHOD.QRIS ? 'QRIS YNG Apparel' : 'BCA'}
-                className="input-sharp mt-1.5"
-                disabled={submitting}
+                type="checkbox"
+                checked={includeInactive}
+                onChange={(event) => setIncludeInactive(event.target.checked)}
+                className="h-4 w-4 accent-crimson"
               />
-            </div>
-
-            <div>
-              <label htmlFor="pa-number" className="block text-sm font-medium text-ink">
-                Nomor Rekening{' '}
-                {form.method === PAYMENT_METHOD.BANK_TRANSFER ? '(Wajib)' : '(Opsional)'}
-              </label>
-              <input
-                id="pa-number"
-                type="text"
-                value={form.accountNumber}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, accountNumber: event.target.value }))
-                }
-                placeholder={
-                  form.method === PAYMENT_METHOD.QRIS ? 'Opsional untuk QRIS' : '1234567890'
-                }
-                className="input-sharp mt-1.5 font-mono"
-                disabled={submitting}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="pa-holder" className="block text-sm font-medium text-ink">
-                Atas Nama
-              </label>
-              <input
-                id="pa-holder"
-                type="text"
-                value={form.accountHolder}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, accountHolder: event.target.value }))
-                }
-                placeholder="YNG Apparel"
-                className="input-sharp mt-1.5"
-                disabled={submitting}
-              />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="pa-instructions" className="block text-sm font-medium text-ink">
-              Instruksi Pembayaran (Opsional)
+              <span>Tampilkan Nonaktif</span>
             </label>
-            <textarea
-              id="pa-instructions"
-              rows={2}
-              value={form.instructions}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, instructions: event.target.value }))
-              }
-              placeholder="Transfer sesuai nominal tagihan lalu unggah bukti pembayaran."
-              className="input-sharp mt-1.5"
-              disabled={submitting}
-            />
+
+            <button
+              type="button"
+              onClick={openCreateDrawer}
+              className="btn-primary inline-flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs"
+            >
+              <Plus size={16} strokeWidth={1.5} aria-hidden="true" />
+              <span>Tambah Rekening</span>
+            </button>
           </div>
-
-          <CatalogImageField
-            id="pa-qris-upload"
-            label="Gambar Kode QRIS"
-            folder="qris"
-            pathValue={form.qrImagePath}
-            existingUrl={form.qrImageUrl}
-            helperText="Gunakan gambar QR jelas agar mudah dipindai."
-            onChange={(nextPath, nextUrl) =>
-              setForm((prev) => ({ ...prev, qrImagePath: nextPath, qrImageUrl: nextUrl }))
-            }
-            disabled={submitting}
-          />
-
-          <button type="submit" className="btn-primary w-full sm:w-auto" disabled={submitting}>
-            {submitting
-              ? 'Menyimpan...'
-              : editingId !== null
-                ? 'Simpan Perubahan Rekening'
-                : 'Tambah Akun Pembayaran'}
-          </button>
-        </form>
+        </div>
       </section>
 
       <section className="space-y-3">
@@ -319,8 +217,11 @@ export default function PaymentAccounts() {
             Memuat daftar rekening pembayaran...
           </div>
         ) : accounts.length === 0 ? (
-          <div className="card-sharp p-6 text-center text-sm text-muted">
-            Belum ada rekening atau QRIS yang tersimpan.
+          <div className="card-sharp space-y-3 p-8 text-center">
+            <p className="text-sm text-muted">Belum ada rekening atau QRIS yang tersimpan.</p>
+            <button type="button" onClick={openCreateDrawer} className="btn-primary text-xs">
+              + Tambah Rekening Pertama
+            </button>
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
@@ -378,6 +279,188 @@ export default function PaymentAccounts() {
           </div>
         )}
       </section>
+
+      {/* Slide-Over Drawer Tambah / Edit Akun Pembayaran */}
+      <AnimatePresence>
+        {drawerOpen ? (
+          <div className="fixed inset-0 z-50">
+            <motion.div
+              aria-hidden="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={PANEL_TRANSITION}
+              onClick={closeDrawer}
+              className="fixed inset-0 bg-obsidian/60 backdrop-blur-[2px]"
+            />
+
+            <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="payment-drawer-title"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={DRAWER_TRANSITION}
+              className="fixed inset-y-0 right-0 z-10 flex w-[94vw] max-w-[540px] flex-col border-l border-line bg-surface"
+            >
+              <header className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5 sm:px-6">
+                <h2
+                  id="payment-drawer-title"
+                  className="font-display text-base font-semibold text-ink"
+                >
+                  {editingId !== null ? 'Edit Akun Pembayaran' : 'Tambah Akun Pembayaran'}
+                </h2>
+
+                <button
+                  type="button"
+                  onClick={closeDrawer}
+                  disabled={submitting}
+                  aria-label="Tutup panel form rekening"
+                  className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm text-ink transition-colors hover:bg-parchment disabled:opacity-40"
+                >
+                  <X size={20} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+              </header>
+
+              <form
+                onSubmit={(event) => void handleSubmit(event)}
+                className="flex flex-1 flex-col overflow-hidden"
+                noValidate
+              >
+                <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
+                  <div>
+                    <label htmlFor="pa-method" className="block text-sm font-medium text-ink">
+                      Metode Pembayaran
+                    </label>
+                    <select
+                      id="pa-method"
+                      value={form.method}
+                      onChange={(event) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          method: event.target.value as PaymentMethod,
+                        }))
+                      }
+                      className="input-sharp mt-1.5"
+                      disabled={submitting}
+                    >
+                      <option value={PAYMENT_METHOD.BANK_TRANSFER}>Transfer Bank</option>
+                      <option value={PAYMENT_METHOD.QRIS}>QRIS</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="pa-provider" className="block text-sm font-medium text-ink">
+                      Nama Bank / Penyedia
+                    </label>
+                    <input
+                      id="pa-provider"
+                      type="text"
+                      value={form.providerName}
+                      onChange={(event) =>
+                        setForm((prev) => ({ ...prev, providerName: event.target.value }))
+                      }
+                      placeholder={form.method === PAYMENT_METHOD.QRIS ? 'QRIS YNG Apparel' : 'BCA'}
+                      className="input-sharp mt-1.5"
+                      disabled={submitting}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="pa-number" className="block text-sm font-medium text-ink">
+                      Nomor Rekening{' '}
+                      {form.method === PAYMENT_METHOD.BANK_TRANSFER ? '(Wajib)' : '(Opsional)'}
+                    </label>
+                    <input
+                      id="pa-number"
+                      type="text"
+                      value={form.accountNumber}
+                      onChange={(event) =>
+                        setForm((prev) => ({ ...prev, accountNumber: event.target.value }))
+                      }
+                      placeholder={
+                        form.method === PAYMENT_METHOD.QRIS ? 'Opsional untuk QRIS' : '1234567890'
+                      }
+                      className="input-sharp mt-1.5 font-mono"
+                      disabled={submitting}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="pa-holder" className="block text-sm font-medium text-ink">
+                      Atas Nama
+                    </label>
+                    <input
+                      id="pa-holder"
+                      type="text"
+                      value={form.accountHolder}
+                      onChange={(event) =>
+                        setForm((prev) => ({ ...prev, accountHolder: event.target.value }))
+                      }
+                      placeholder="YNG Apparel"
+                      className="input-sharp mt-1.5"
+                      disabled={submitting}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="pa-instructions" className="block text-sm font-medium text-ink">
+                      Instruksi Pembayaran (Opsional)
+                    </label>
+                    <textarea
+                      id="pa-instructions"
+                      rows={3}
+                      value={form.instructions}
+                      onChange={(event) =>
+                        setForm((prev) => ({ ...prev, instructions: event.target.value }))
+                      }
+                      placeholder="Transfer sesuai nominal tagihan lalu unggah bukti pembayaran."
+                      className="input-sharp mt-1.5"
+                      disabled={submitting}
+                    />
+                  </div>
+
+                  <CatalogImageField
+                    id="pa-qris-upload"
+                    label="Gambar Kode QRIS"
+                    folder="qris"
+                    pathValue={form.qrImagePath}
+                    existingUrl={form.qrImageUrl}
+                    helperText="Gunakan gambar QR jelas agar mudah dipindai."
+                    onChange={(nextPath, nextUrl) =>
+                      setForm((prev) => ({ ...prev, qrImagePath: nextPath, qrImageUrl: nextUrl }))
+                    }
+                    disabled={submitting}
+                  />
+                </div>
+
+                <footer className="flex shrink-0 items-center justify-end gap-2.5 border-t border-line bg-parchment/60 px-5 py-4 sm:px-6">
+                  <button
+                    type="button"
+                    onClick={closeDrawer}
+                    disabled={submitting}
+                    className="btn-secondary px-4 py-2 text-xs"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn-primary px-5 py-2 text-xs"
+                    disabled={submitting}
+                  >
+                    {submitting
+                      ? 'Menyimpan...'
+                      : editingId !== null
+                        ? 'Simpan Perubahan Rekening'
+                        : 'Tambah Akun Pembayaran'}
+                  </button>
+                </footer>
+              </form>
+            </motion.aside>
+          </div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

@@ -123,6 +123,20 @@ const INITIAL_FORM: ModelFormState = {
   allowCustomColor: false,
 };
 
+function formatModelColorLabel(model: GarmentModelDto): string {
+  if (model.colorMode === MODEL_COLOR_MODE.VARIANTS) {
+    const activeVariants = model.colorVariants.filter((v) => v.isActive);
+    const count = activeVariants.length > 0 ? activeVariants.length : model.colorVariants.length;
+    return `${count} Warna`;
+  }
+  if (model.colorMode === MODEL_COLOR_MODE.FIXED) {
+    return model.defaultColorName?.trim() || '1 Warna';
+  }
+  return 'Warna Bahan';
+}
+
+const MODELS_PAGE_SIZE = 24;
+
 function ModelColorSummaryTag({ model }: { model: GarmentModelDto }) {
   if (model.colorMode === MODEL_COLOR_MODE.VARIANTS) {
     const activeVariants = model.colorVariants.filter((v) => v.isActive);
@@ -258,6 +272,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [reorderMode, setReorderMode] = useState(false);
+  const [visibleLimit, setVisibleLimit] = useState(MODELS_PAGE_SIZE);
 
   // Slide-over Drawer state
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -329,6 +344,21 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
       return true;
     });
   }, [models, categoryFilter, collectionFilter, normalizedSearch]);
+
+  useEffect(() => {
+    setVisibleLimit(MODELS_PAGE_SIZE);
+  }, [categoryFilter, collectionFilter, normalizedSearch, includeInactive]);
+
+  const displayedModels = useMemo(
+    () => (reorderMode ? visibleModels : visibleModels.slice(0, visibleLimit)),
+    [reorderMode, visibleLimit, visibleModels]
+  );
+  const remainingModelCount = Math.max(0, visibleModels.length - displayedModels.length);
+  const nextModelBatch = Math.min(MODELS_PAGE_SIZE, remainingModelCount);
+  const loadMoreProgressPercent =
+    visibleModels.length > 0
+      ? Math.min(100, Math.round((displayedModels.length / visibleModels.length) * 100))
+      : 0;
 
   const globalIndexById = useMemo(() => {
     const map = new Map<number, number>();
@@ -1165,7 +1195,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {visibleModels.map((model, index) => {
+                {displayedModels.map((model, index) => {
                   const globalIndex = globalIndexById.get(model.id) ?? index;
                   const isReorderLocked = reordering || isFiltering || models.length < 2;
 
@@ -1292,10 +1322,21 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
             draggingId !== null ? 'select-none' : ''
           }`}
         >
-          {visibleModels.map((model, index) => {
+          {displayedModels.map((model, index) => {
             const globalIndex = globalIndexById.get(model.id) ?? index;
             const isDragging = draggingId === model.id;
             const isReorderLocked = reordering || isFiltering || models.length < 2;
+            const metadataSummary = [
+              model.category?.name ?? null,
+              model.collection?.name ?? null,
+              formatModelColorLabel(model),
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            const fabricCodes = model.fabricIds.map((fid) => {
+              const found = fabricMap.get(fid);
+              return found ? found.code : `#${fid}`;
+            });
 
             return (
               <article
@@ -1314,7 +1355,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                       }
                     : undefined
                 }
-                className={`card-sharp flex flex-col justify-between p-4 transition-shadow duration-150 ${
+                className={`card-sharp group flex h-full flex-col justify-between p-4 transition-shadow duration-150 ${
                   isDragging ? 'relative z-20 border-ink shadow-lg ring-1 ring-ink/15' : ''
                 }`}
               >
@@ -1370,71 +1411,51 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                 ) : null}
 
                 <div>
-                  <div className="flex gap-4">
-                    <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-stone">
+                  <div className="flex items-start gap-4">
+                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-sm border border-line bg-stone">
                       {model.imageUrl ? (
                         <img
                           src={model.imageUrl}
                           alt={model.name}
-                          className="h-full w-full object-contain"
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover object-center transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
                         />
                       ) : (
-                        <span className="px-1 text-center text-xs text-muted">Tanpa foto</span>
+                        <div className="flex h-full w-full items-center justify-center px-1 text-center text-[11px] text-ink-muted">
+                          Tanpa foto
+                        </div>
                       )}
                     </div>
 
                     <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="font-display text-base font-semibold text-ink">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="line-clamp-1 font-display text-base font-semibold text-ink">
                           {model.name}
                         </h3>
                         <ActiveStatusBadge isActive={model.isActive} />
                       </div>
-                      <p className="truncate font-mono text-xs text-muted">{model.slug}</p>
-                      <p className="tabular-price text-sm font-semibold text-ink">
+
+                      <p className="font-mono text-sm font-semibold text-ink tabular-nums">
                         {formatRupiah(model.basePrice)}
                       </p>
 
-                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                        {model.category ? (
-                          <span className="rounded-sm border border-line bg-parchment px-2 py-0.5 text-[11px] font-medium text-ink">
-                            {model.category.name}
-                          </span>
+                      <p className="truncate font-sans text-xs text-ink-muted">
+                        {metadataSummary}
+                        {model.collection?.status === COLLECTION_STATUS.SOLD_OUT ? (
+                          <span className="font-semibold text-[#B45309]"> · Sold Out</span>
                         ) : null}
-                        {model.collection ? (
-                          <span className="inline-flex items-center gap-1 rounded-sm border border-line bg-surface px-2 py-0.5 text-[11px] text-muted">
-                            <span>{model.collection.name}</span>
-                            {model.collection.status === COLLECTION_STATUS.SOLD_OUT ? (
-                              <span className="font-semibold text-[#B45309]">· Sold Out</span>
-                            ) : null}
-                          </span>
-                        ) : null}
-                        <ModelColorSummaryTag model={model} />
-                      </div>
+                      </p>
                     </div>
                   </div>
 
-                  <div className="mt-3 border-t border-line pt-3">
-                    <p className="text-xs font-medium text-muted">
-                      Bahan kompatibel (
-                      <span className="tabular-price">{model.fabricIds.length}</span>)
-                    </p>
-                    {model.fabricIds.length > 0 ? (
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {model.fabricIds.map((fid) => {
-                          const f = fabricMap.get(fid);
-                          return (
-                            <span
-                              key={fid}
-                              className="rounded-sm border border-line-strong bg-parchment px-2.5 py-0.5 font-mono text-[11px] text-ink"
-                            >
-                              {f ? f.code : `#${fid}`}
-                            </span>
-                          );
-                        })}
-                      </div>
+                  <div className="mt-3 border-t border-line pt-2.5">
+                    {fabricCodes.length > 0 ? (
+                      <p className="truncate font-sans text-xs text-ink-muted">
+                        Bahan: {fabricCodes.join(', ')}
+                      </p>
                     ) : (
-                      <p className="mt-1 text-xs text-[#B45309]">Belum ada bahan terhubung.</p>
+                      <p className="font-sans text-xs text-[#B45309]">Belum ada bahan terhubung</p>
                     )}
                   </div>
                 </div>
@@ -1468,6 +1489,30 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
           })}
         </div>
       )}
+
+      {/* Paginasi Bertahap Load More (24 model per tahap) */}
+      {!loading && !reorderMode && visibleModels.length > MODELS_PAGE_SIZE ? (
+        <div className="mt-6 flex flex-col items-center gap-3 border-t border-line pt-6">
+          <p className="font-sans text-xs font-medium text-ink-muted tabular-nums">
+            Menampilkan {displayedModels.length} dari {visibleModels.length} model
+          </p>
+          <div aria-hidden="true" className="h-[2px] w-full max-w-[240px] overflow-hidden bg-line">
+            <div
+              className="h-full bg-ink transition-all duration-300"
+              style={{ width: `${loadMoreProgressPercent}%` }}
+            />
+          </div>
+          {remainingModelCount > 0 ? (
+            <button
+              type="button"
+              onClick={() => setVisibleLimit((prev) => prev + MODELS_PAGE_SIZE)}
+              className="btn-secondary text-xs"
+            >
+              Muat Lebih Banyak (+{nextModelBatch})
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Modal Atur Bahan */}
       <Modal
