@@ -1,5 +1,6 @@
 import {
   MODEL_COLOR_MODE,
+  normalizeHomepageConfig,
   type AppSettingKey,
   type CatalogCategorySummaryDto,
   type CatalogCollectionSummaryDto,
@@ -85,8 +86,12 @@ function toPublicPrintSizeDto(row: PrintSizeRow): PublicPrintSizeDto {
 
 function toPublicCatalogConfigDto(rows: readonly AppSettingRow[]): PublicCatalogConfigDto {
   const raw = new Map<AppSettingKey, string>();
+  let homepageRaw: unknown;
   for (const row of rows) {
     raw.set(row.setting_key, row.setting_value);
+    if (row.setting_key === 'homepage_config') {
+      homepageRaw = row.homepage_config;
+    }
   }
 
   return {
@@ -96,6 +101,7 @@ function toPublicCatalogConfigDto(rows: readonly AppSettingRow[]): PublicCatalog
     dpMinQty: parseIntSetting(raw.get('dp_min_qty'), 12),
     productionEstimateText: raw.get('production_estimate_text') ?? '7-14 hari kerja',
     maxDesignFileMb: parseIntSetting(raw.get('max_design_file_mb'), 20),
+    homepageConfig: normalizeHomepageConfig(homepageRaw),
   };
 }
 

@@ -1,6 +1,7 @@
 import {
   MODEL_COLOR_MODE,
   PAYMENT_METHOD,
+  normalizeHomepageConfig,
   type AppSettingItemDto,
   type AppSettingKey,
   type AppSettingsMapDto,
@@ -24,6 +25,7 @@ import {
   type FabricDto,
   type GarmentModelDto,
   type HardDeleteMasterResultDto,
+  type HomepageConfigDto,
   type ModelColorVariantDto,
   type PaymentAccountDto,
   type PrintSizeDto,
@@ -45,6 +47,7 @@ import { APP_SETTING_KEYS, STORAGE_BUCKETS } from '../config/constants.js';
 import { AppError } from '../middleware/errorHandler.js';
 import masterModel, {
   type AppSettingRow,
+  type AppSettingUpdateItem,
   type CatalogCategoryRow,
   type CatalogCollectionRow,
   type FabricColorRow,
@@ -104,6 +107,11 @@ function toSettingItems(rows: readonly AppSettingRow[]): AppSettingItemDto[] {
     description: row.description,
     updatedAt: toIsoString(row.updated_at),
   }));
+}
+
+function extractHomepageConfig(rows: readonly AppSettingRow[]): HomepageConfigDto {
+  const row = rows.find((item) => item.setting_key === 'homepage_config');
+  return normalizeHomepageConfig(row?.homepage_config);
 }
 
 interface HardDeleteMeta {
@@ -1019,6 +1027,7 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
       return {
         settings: buildSettingsMap(rows),
         items: toSettingItems(rows),
+        homepageConfig: extractHomepageConfig(rows),
       };
     },
 
@@ -1037,7 +1046,7 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
           );
         }
 
-        const updates: Array<{ key: AppSettingKey; value: string }> = [];
+        const updates: AppSettingUpdateItem[] = [];
         for (const key of APP_SETTING_KEYS) {
           const newValue = patch[key];
           if (newValue !== undefined) {
@@ -1048,12 +1057,21 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
           }
         }
 
+        if (patch.homepageConfig !== undefined) {
+          updates.push({
+            key: 'homepage_config',
+            value: '{}',
+            homepageConfig: normalizeHomepageConfig(patch.homepageConfig),
+          });
+        }
+
         return updates;
       });
 
       return {
         settings: buildSettingsMap(rows),
         items: toSettingItems(rows),
+        homepageConfig: extractHomepageConfig(rows),
       };
     },
   };

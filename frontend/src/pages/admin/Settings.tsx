@@ -1,179 +1,144 @@
-import type { AppSettingKey, AppSettingsMapDto, UpdateAppSettingsDto } from '@yng/shared';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  DEFAULT_HOMEPAGE_CONFIG,
+  normalizeHomepageConfig,
+  type AppSettingsMapDto,
+  type CatalogCategoryDto,
+  type CatalogCollectionDto,
+  type GarmentModelDto,
+  type HomepageConfigDto,
+  type UpdateAppSettingsDto,
+} from '@yng/shared';
+import { motion } from 'framer-motion';
+import { useCallback, useEffect, useState } from 'react';
+import { HomepageLayoutTab } from '../../components/admin/settings/HomepageLayoutTab';
+import { OperationalSettingsTab } from '../../components/admin/settings/OperationalSettingsTab';
 import { useToast } from '../../components/ui/toastContext';
-import { getSettings, updateSettings } from '../../services/adminMasterService';
+import {
+  getSettings,
+  listCategories,
+  listCollections,
+  listModels,
+  updateSettings,
+} from '../../services/adminMasterService';
+import { catalogQueryKeys } from '../../services/catalogService';
 import { extractApiError } from '../../utils/apiError';
+import { TAB_SPRING } from '../../utils/motion';
 
-type SettingsFormStrings = Record<AppSettingKey, string>;
+type SettingsTabKey = 'homepage' | 'operational';
 
-const NUMERIC_KEYS: ReadonlyArray<
-  Exclude<AppSettingKey, 'store_name' | 'admin_whatsapp' | 'production_estimate_text'>
-> = [
-  'dp_percent',
-  'dp_min_qty',
-  'initial_payment_due_hours',
-  'auto_complete_days',
-  'dpi_ok_min',
-  'dpi_warn_min',
-  'max_design_file_mb',
-  'signed_url_expiry_seconds',
-  'temp_upload_ttl_hours',
+const SETTINGS_TABS: ReadonlyArray<{ key: SettingsTabKey; label: string }> = [
+  { key: 'homepage', label: 'Tata Letak Beranda' },
+  { key: 'operational', label: 'Operasional & Sistem' },
 ];
-
-const NUMERIC_RULES: Readonly<
-  Record<(typeof NUMERIC_KEYS)[number], { label: string; min: number; max: number }>
-> = {
-  dp_percent: { label: 'Persentase DP (%)', min: 1, max: 99 },
-  dp_min_qty: { label: 'Minimal Qty DP (pcs)', min: 1, max: 10000 },
-  initial_payment_due_hours: { label: 'Batas Bayar Awal (jam)', min: 1, max: 720 },
-  auto_complete_days: { label: 'Otomatis Selesai Setelah Kirim (hari)', min: 1, max: 90 },
-  dpi_ok_min: { label: 'Ambang DPI Aman Minimum', min: 50, max: 1200 },
-  dpi_warn_min: { label: 'Ambang DPI Peringatan Minimum', min: 10, max: 1200 },
-  max_design_file_mb: { label: 'Batas File Desain (MB)', min: 1, max: 50 },
-  signed_url_expiry_seconds: { label: 'Masa Aktif Tautan File (detik)', min: 60, max: 86400 },
-  temp_upload_ttl_hours: { label: 'Batas Simpan File Sementara (jam)', min: 1, max: 168 },
-};
-
-function mapToFormStrings(settings: AppSettingsMapDto): SettingsFormStrings {
-  return {
-    store_name: settings.store_name,
-    admin_whatsapp: settings.admin_whatsapp,
-    production_estimate_text: settings.production_estimate_text,
-    dp_percent: String(settings.dp_percent),
-    dp_min_qty: String(settings.dp_min_qty),
-    initial_payment_due_hours: String(settings.initial_payment_due_hours),
-    auto_complete_days: String(settings.auto_complete_days),
-    dpi_ok_min: String(settings.dpi_ok_min),
-    dpi_warn_min: String(settings.dpi_warn_min),
-    max_design_file_mb: String(settings.max_design_file_mb),
-    signed_url_expiry_seconds: String(settings.signed_url_expiry_seconds),
-    temp_upload_ttl_hours: String(settings.temp_upload_ttl_hours),
-  };
-}
-
-function parseStrictInt(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (!/^\d+$/.test(trimmed)) return null;
-  const num = Number.parseInt(trimmed, 10);
-  return Number.isSafeInteger(num) ? num : null;
-}
 
 export default function Settings() {
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const [activeTab, setActiveTab] = useState<SettingsTabKey>('homepage');
   const [initialSettings, setInitialSettings] = useState<AppSettingsMapDto | null>(null);
-  const [form, setForm] = useState<SettingsFormStrings | null>(null);
+  const [homepageConfig, setHomepageConfig] = useState<HomepageConfigDto>(DEFAULT_HOMEPAGE_CONFIG);
+  const [categories, setCategories] = useState<CatalogCategoryDto[]>([]);
+  const [collections, setCollections] = useState<CatalogCollectionDto[]>([]);
+  const [models, setModels] = useState<GarmentModelDto[]>([]);
   const [lastUpdatedLabel, setLastUpdatedLabel] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  const applyResponse = useCallback((settings: AppSettingsMapDto, updatedList: string[]) => {
-    setInitialSettings(settings);
-    setForm(mapToFormStrings(settings));
-    if (updatedList.length > 0) {
-      const latest = updatedList
-        .map((ts) => new Date(ts).getTime())
-        .filter((ms) => !Number.isNaN(ms))
-        .sort((a, b) => b - a)[0];
-      if (latest) {
-        setLastUpdatedLabel(
-          new Intl.DateTimeFormat('id-ID', {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-            timeZone: 'Asia/Jakarta',
-          }).format(new Date(latest))
-        );
+  const applySettingsResponse = useCallback(
+    (
+      settings: AppSettingsMapDto,
+      nextHomepageConfig: HomepageConfigDto | undefined,
+      updatedList: string[]
+    ) => {
+      setInitialSettings(settings);
+      setHomepageConfig(normalizeHomepageConfig(nextHomepageConfig));
+      if (updatedList.length > 0) {
+        const latest = updatedList
+          .map((ts) => new Date(ts).getTime())
+          .filter((ms) => !Number.isNaN(ms))
+          .sort((a, b) => b - a)[0];
+        if (latest) {
+          setLastUpdatedLabel(
+            new Intl.DateTimeFormat('id-ID', {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+              timeZone: 'Asia/Jakarta',
+            }).format(new Date(latest))
+          );
+        }
       }
-    }
-  }, []);
+    },
+    []
+  );
 
-  const loadSettings = useCallback(async () => {
+  const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await getSettings();
-      applyResponse(
-        data.settings,
-        data.items.map((item) => item.updatedAt)
+      const [settingsRes, categoriesRes, collectionsRes, modelsRes] = await Promise.all([
+        getSettings(),
+        listCategories(false),
+        listCollections(false),
+        listModels(false),
+      ]);
+      applySettingsResponse(
+        settingsRes.settings,
+        settingsRes.homepageConfig,
+        settingsRes.items.map((item) => item.updatedAt)
       );
+      setCategories(categoriesRes);
+      setCollections(collectionsRes);
+      setModels(modelsRes);
     } catch (err: unknown) {
-      const parsed = extractApiError(err, 'Gagal memuat pengaturan aplikasi.');
+      const parsed = extractApiError(err, 'Gagal memuat pengaturan studio.');
       toast(parsed.message, 'err', { details: parsed.details });
     } finally {
       setLoading(false);
     }
-  }, [applyResponse, toast]);
+  }, [applySettingsResponse, toast]);
 
   useEffect(() => {
-    void loadSettings();
-  }, [loadSettings]);
+    void loadAll();
+  }, [loadAll]);
 
-  function setField(key: AppSettingKey, value: string) {
-    setForm((prev) => (prev ? { ...prev, [key]: value } : prev));
+  async function handleSaveHomepageConfig(nextConfig: HomepageConfigDto): Promise<boolean> {
+    setSubmitting(true);
+    try {
+      const updated = await updateSettings({ homepageConfig: nextConfig });
+      applySettingsResponse(
+        updated.settings,
+        updated.homepageConfig,
+        updated.items.map((item) => item.updatedAt)
+      );
+      await queryClient.invalidateQueries({ queryKey: catalogQueryKeys.config });
+      toast('Tata letak Beranda berhasil disimpan & diterbitkan.', 'ok');
+      return true;
+    } catch (err: unknown) {
+      const parsed = extractApiError(err, 'Gagal menyimpan tata letak Beranda.');
+      toast(parsed.message, 'err', { details: parsed.details });
+      return false;
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!form || !initialSettings) return;
-
-    const storeName = form.store_name.trim();
-    const adminWa = form.admin_whatsapp.trim();
-    const prodEstimate = form.production_estimate_text.trim();
-
-    if (!storeName || !adminWa || !prodEstimate) {
-      toast('Nama toko, WhatsApp admin, dan teks estimasi produksi tidak boleh kosong.', 'err');
-      return;
-    }
-
-    const parsedNumeric: Partial<Record<(typeof NUMERIC_KEYS)[number], number>> = {};
-    for (const key of NUMERIC_KEYS) {
-      const rule = NUMERIC_RULES[key];
-      const parsed = parseStrictInt(form[key]);
-      if (parsed === null || parsed < rule.min || parsed > rule.max) {
-        toast(
-          `${rule.label} harus berupa bilangan bulat antara ${rule.min} sampai ${rule.max}.`,
-          'err'
-        );
-        return;
-      }
-      parsedNumeric[key] = parsed;
-    }
-
-    const dpiOkMin = parsedNumeric.dpi_ok_min ?? initialSettings.dpi_ok_min;
-    const dpiWarnMin = parsedNumeric.dpi_warn_min ?? initialSettings.dpi_warn_min;
-    if (dpiOkMin <= dpiWarnMin) {
-      toast('Nilai Ambang DPI Aman harus lebih besar daripada Ambang DPI Peringatan.', 'err');
-      return;
-    }
-
-    const patch: UpdateAppSettingsDto = {};
-    if (storeName !== initialSettings.store_name) patch.store_name = storeName;
-    if (adminWa !== initialSettings.admin_whatsapp) patch.admin_whatsapp = adminWa;
-    if (prodEstimate !== initialSettings.production_estimate_text) {
-      patch.production_estimate_text = prodEstimate;
-    }
-
-    for (const key of NUMERIC_KEYS) {
-      const val = parsedNumeric[key];
-      if (val !== undefined && val !== initialSettings[key]) {
-        patch[key] = val;
-      }
-    }
-
-    if (Object.keys(patch).length === 0) {
-      toast('Tidak ada perubahan pengaturan yang perlu disimpan.', 'info');
-      return;
-    }
-
+  async function handleSaveOperational(patch: UpdateAppSettingsDto): Promise<boolean> {
     setSubmitting(true);
     try {
       const updated = await updateSettings(patch);
-      applyResponse(
+      applySettingsResponse(
         updated.settings,
+        updated.homepageConfig,
         updated.items.map((item) => item.updatedAt)
       );
-      toast('Pengaturan toko berhasil disimpan.', 'ok');
+      await queryClient.invalidateQueries({ queryKey: catalogQueryKeys.config });
+      toast('Pengaturan operasional toko berhasil disimpan.', 'ok');
+      return true;
     } catch (err: unknown) {
-      const parsed = extractApiError(err, 'Gagal menyimpan pengaturan aplikasi.');
+      const parsed = extractApiError(err, 'Gagal menyimpan pengaturan operasional.');
       toast(parsed.message, 'err', { details: parsed.details });
+      return false;
     } finally {
       setSubmitting(false);
     }
@@ -184,12 +149,13 @@ export default function Settings() {
       <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="eyebrow">Ruang Produksi · Konfigurasi</p>
+            <p className="eyebrow">Ruang Produksi · Studio OS</p>
             <h1 className="mt-2 font-display text-3xl font-semibold text-ink sm:text-4xl">
-              Pengaturan Toko
+              Pengaturan Studio &amp; Beranda
             </h1>
             <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
-              Atur identitas toko, ketentuan DP, batas bayar, dan standar file desain.
+              Kurasi susunan konten Beranda publik secara aman tanpa merusak tata letak, serta
+              kelola aturan operasional toko.
             </p>
           </div>
           {lastUpdatedLabel ? (
@@ -199,252 +165,59 @@ export default function Settings() {
             </p>
           ) : null}
         </div>
+
+        <div
+          role="tablist"
+          aria-label="Kategori pengaturan studio"
+          className="mt-6 flex gap-1 overflow-x-auto border-b border-line pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {SETTINGS_TABS.map((tab) => {
+            const isActive = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                role="tab"
+                type="button"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(tab.key)}
+                className={`relative inline-flex min-h-touch shrink-0 items-center justify-center whitespace-nowrap px-4 py-2.5 font-display text-xs font-semibold transition-colors ${
+                  isActive ? 'text-ink' : 'text-muted hover:text-ink'
+                }`}
+              >
+                <span>{tab.label}</span>
+                {isActive ? (
+                  <motion.span
+                    layoutId="settings-tab-indicator"
+                    transition={TAB_SPRING}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-crimson"
+                  />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
       </section>
 
-      {loading || !form ? (
+      {loading || !initialSettings ? (
         <div className="card-sharp p-6 text-center text-sm text-muted">
-          Memuat pengaturan aplikasi...
+          Memuat pengaturan studio...
         </div>
+      ) : activeTab === 'homepage' ? (
+        <HomepageLayoutTab
+          savedConfig={homepageConfig}
+          categories={categories}
+          collections={collections}
+          models={models}
+          saving={submitting}
+          onSave={handleSaveHomepageConfig}
+        />
       ) : (
-        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-6" noValidate>
-          <section className="card-sharp p-4 sm:p-6">
-            <h2 className="border-b border-line pb-3 font-display text-base font-semibold text-ink">
-              Identitas &amp; Operasional
-            </h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="set-store-name" className="block text-sm font-medium text-ink">
-                  Nama Brand / Toko
-                </label>
-                <input
-                  id="set-store-name"
-                  type="text"
-                  value={form.store_name}
-                  onChange={(event) => setField('store_name', event.target.value)}
-                  className="input-sharp mt-1.5"
-                  disabled={submitting}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="set-admin-wa" className="block text-sm font-medium text-ink">
-                  Nomor WhatsApp Admin
-                </label>
-                <input
-                  id="set-admin-wa"
-                  type="tel"
-                  value={form.admin_whatsapp}
-                  onChange={(event) => setField('admin_whatsapp', event.target.value)}
-                  placeholder="6281234567890"
-                  className="input-sharp mt-1.5 font-mono"
-                  disabled={submitting}
-                />
-                <p className="mt-1 text-xs text-muted">
-                  Otomatis dinormalisasi ke format <span className="font-mono">62xxxxxxxxxx</span>.
-                </p>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label htmlFor="set-estimate" className="block text-sm font-medium text-ink">
-                  Teks Estimasi Produksi
-                </label>
-                <input
-                  id="set-estimate"
-                  type="text"
-                  value={form.production_estimate_text}
-                  onChange={(event) => setField('production_estimate_text', event.target.value)}
-                  placeholder="7-14 hari kerja"
-                  className="input-sharp mt-1.5"
-                  disabled={submitting}
-                />
-              </div>
-            </div>
-          </section>
-
-          <section className="card-sharp p-4 sm:p-6">
-            <h2 className="border-b border-line pb-3 font-display text-base font-semibold text-ink">
-              Aturan DP &amp; Siklus Order
-            </h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="set-dp-percent" className="block text-sm font-medium text-ink">
-                  Persentase DP (1–99%)
-                </label>
-                <input
-                  id="set-dp-percent"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={99}
-                  value={form.dp_percent}
-                  onChange={(event) => setField('dp_percent', event.target.value)}
-                  className="input-sharp tabular-price mt-1.5"
-                  disabled={submitting}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="set-dp-min-qty" className="block text-sm font-medium text-ink">
-                  Minimal Total Qty untuk DP (pcs)
-                </label>
-                <input
-                  id="set-dp-min-qty"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  value={form.dp_min_qty}
-                  onChange={(event) => setField('dp_min_qty', event.target.value)}
-                  className="input-sharp tabular-price mt-1.5"
-                  disabled={submitting}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="set-due-hours" className="block text-sm font-medium text-ink">
-                  Batas Bayar Awal Order Website (jam)
-                </label>
-                <input
-                  id="set-due-hours"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={720}
-                  value={form.initial_payment_due_hours}
-                  onChange={(event) => setField('initial_payment_due_hours', event.target.value)}
-                  className="input-sharp tabular-price mt-1.5"
-                  disabled={submitting}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="set-auto-complete" className="block text-sm font-medium text-ink">
-                  Otomatis Selesai Setelah Pengiriman (hari)
-                </label>
-                <input
-                  id="set-auto-complete"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={90}
-                  value={form.auto_complete_days}
-                  onChange={(event) => setField('auto_complete_days', event.target.value)}
-                  className="input-sharp tabular-price mt-1.5"
-                  disabled={submitting}
-                />
-              </div>
-            </div>
-          </section>
-
-          <section className="card-sharp p-4 sm:p-6">
-            <h2 className="border-b border-line pb-3 font-display text-base font-semibold text-ink">
-              Desain &amp; File
-            </h2>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div>
-                <label htmlFor="set-max-design" className="block text-sm font-medium text-ink">
-                  Maks File Desain (MB)
-                </label>
-                <input
-                  id="set-max-design"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={50}
-                  value={form.max_design_file_mb}
-                  onChange={(event) => setField('max_design_file_mb', event.target.value)}
-                  className="input-sharp tabular-price mt-1.5"
-                  disabled={submitting}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="set-dpi-ok" className="block text-sm font-medium text-ink">
-                  Ambang DPI Aman Minimum
-                </label>
-                <input
-                  id="set-dpi-ok"
-                  type="number"
-                  inputMode="numeric"
-                  min={50}
-                  max={1200}
-                  value={form.dpi_ok_min}
-                  onChange={(event) => setField('dpi_ok_min', event.target.value)}
-                  className="input-sharp tabular-price mt-1.5"
-                  disabled={submitting}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="set-dpi-warn" className="block text-sm font-medium text-ink">
-                  Ambang DPI Peringatan
-                </label>
-                <input
-                  id="set-dpi-warn"
-                  type="number"
-                  inputMode="numeric"
-                  min={10}
-                  max={1200}
-                  value={form.dpi_warn_min}
-                  onChange={(event) => setField('dpi_warn_min', event.target.value)}
-                  className="input-sharp tabular-price mt-1.5"
-                  disabled={submitting}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="set-signed-expiry" className="block text-sm font-medium text-ink">
-                  Masa Aktif Tautan File (detik)
-                </label>
-                <input
-                  id="set-signed-expiry"
-                  type="number"
-                  inputMode="numeric"
-                  min={60}
-                  max={86400}
-                  value={form.signed_url_expiry_seconds}
-                  onChange={(event) => setField('signed_url_expiry_seconds', event.target.value)}
-                  className="input-sharp tabular-price mt-1.5"
-                  disabled={submitting}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="set-tmp-ttl" className="block text-sm font-medium text-ink">
-                  Batas Simpan File Sementara (jam)
-                </label>
-                <input
-                  id="set-tmp-ttl"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={168}
-                  value={form.temp_upload_ttl_hours}
-                  onChange={(event) => setField('temp_upload_ttl_hours', event.target.value)}
-                  className="input-sharp tabular-price mt-1.5"
-                  disabled={submitting}
-                />
-              </div>
-            </div>
-          </section>
-
-          <div className="flex flex-wrap gap-3">
-            <button type="submit" className="btn-primary w-full sm:w-auto" disabled={submitting}>
-              {submitting ? 'Menyimpan...' : 'Simpan Pengaturan'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (initialSettings) {
-                  setForm(mapToFormStrings(initialSettings));
-                }
-              }}
-              className="btn-secondary w-full sm:w-auto"
-              disabled={submitting}
-            >
-              Reset Perubahan
-            </button>
-          </div>
-        </form>
+        <OperationalSettingsTab
+          initialSettings={initialSettings}
+          submitting={submitting}
+          onSave={handleSaveOperational}
+        />
       )}
     </div>
   );

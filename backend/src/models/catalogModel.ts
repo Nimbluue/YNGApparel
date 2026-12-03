@@ -21,6 +21,7 @@ export const PUBLIC_CATALOG_SETTING_KEYS: readonly AppSettingKey[] = [
   'dp_min_qty',
   'production_estimate_text',
   'max_design_file_mb',
+  'homepage_config',
 ];
 
 export interface SqlQueryExecutor {
@@ -392,7 +393,7 @@ export const catalogModel: CatalogRepository = {
 
   async listPublicSettings() {
     const result = await query<AppSettingRow>(
-      `SELECT setting_key, setting_value, description, updated_at
+      `SELECT setting_key, setting_value, homepage_config, description, updated_at
        FROM app_settings
        WHERE setting_key = ANY($1::text[])
        ORDER BY setting_key ASC`,

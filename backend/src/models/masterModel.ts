@@ -11,6 +11,7 @@ import {
   type CreatePaymentAccountDto,
   type CreatePrintSizeDto,
   type CreateSizeDto,
+  type HomepageConfigDto,
   type ModelColorMode,
   type PaymentMethod,
   type ReorderCatalogEntitiesDto,
@@ -155,8 +156,15 @@ export interface PaymentAccountRow {
 export interface AppSettingRow {
   setting_key: AppSettingKey;
   setting_value: string;
+  homepage_config?: unknown;
   description: string | null;
   updated_at: Date | string;
+}
+
+export interface AppSettingUpdateItem {
+  key: AppSettingKey;
+  value: string;
+  homepageConfig?: HomepageConfigDto;
 }
 
 export interface MasterRepository {
@@ -272,7 +280,7 @@ export interface MasterRepository {
 
   listSettings(): Promise<AppSettingRow[]>;
   updateSettingsAtomically(
-    buildUpdates: (currentRows: AppSettingRow[]) => Array<{ key: AppSettingKey; value: string }>
+    buildUpdates: (currentRows: AppSettingRow[]) => AppSettingUpdateItem[]
   ): Promise<AppSettingRow[]>;
 }
 
@@ -1771,7 +1779,7 @@ export const masterModel: MasterRepository = {
 
   async listSettings() {
     const result = await query<AppSettingRow>(
-      `SELECT setting_key, setting_value, description, updated_at
+      `SELECT setting_key, setting_value, homepage_config, description, updated_at
        FROM app_settings
        ORDER BY setting_key ASC`
     );
@@ -1779,11 +1787,11 @@ export const masterModel: MasterRepository = {
   },
 
   async updateSettingsAtomically(
-    buildUpdates: (currentRows: AppSettingRow[]) => Array<{ key: AppSettingKey; value: string }>
+    buildUpdates: (currentRows: AppSettingRow[]) => AppSettingUpdateItem[]
   ) {
     return withTransaction(async (client) => {
       const currentResult = await client.query<AppSettingRow>(
-        `SELECT setting_key, setting_value, description, updated_at
+        `SELECT setting_key, setting_value, homepage_config, description, updated_at
          FROM app_settings
          ORDER BY setting_key ASC
          FOR UPDATE`
@@ -1791,6 +1799,21 @@ export const masterModel: MasterRepository = {
 
       const updates = buildUpdates(currentResult.rows);
       for (const item of updates) {
+        if (item.key === 'homepage_config' && item.homepageConfig !== undefined) {
+          await client.query(
+            `INSERT INTO app_settings (setting_key, setting_value, description, homepage_config)
+             VALUES (
+               'homepage_config',
+               '{}',
+               'Konfigurasi guardrailed tata letak dan kurasi Beranda publik (JSONB)',
+               $1::jsonb
+             )
+             ON CONFLICT (setting_key)
+             DO UPDATE SET homepage_config = EXCLUDED.homepage_config`,
+            [JSON.stringify(item.homepageConfig)]
+          );
+          continue;
+        }
         await client.query(
           `UPDATE app_settings
            SET setting_value = $1
@@ -1800,7 +1823,7 @@ export const masterModel: MasterRepository = {
       }
 
       const refreshedResult = await client.query<AppSettingRow>(
-        `SELECT setting_key, setting_value, description, updated_at
+        `SELECT setting_key, setting_value, homepage_config, description, updated_at
          FROM app_settings
          ORDER BY setting_key ASC`
       );

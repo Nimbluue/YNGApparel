@@ -1,7 +1,10 @@
 import {
   COLLECTION_STATUS,
+  HOMEPAGE_CONFIG_LIMITS,
+  HOMEPAGE_SECTION_IDS,
   MODEL_COLOR_MODE,
   PAYMENT_METHOD,
+  normalizeHomepageSections,
   type AppSettingsResponseDto,
   type CatalogCategoryDto,
   type CatalogCollectionDto,
@@ -528,7 +531,178 @@ export const updatePaymentAccountBodySchema = nonEmptyPatch(
   createPaymentAccountBodySchema.partial().strict()
 );
 
-// ── Skema Zod 12 Kunci Resmi Pengaturan Aplikasi ───────────────────────────
+const slugItemSchema = z
+  .string({ invalid_type_error: 'Slug harus berupa teks.' })
+  .trim()
+  .min(1, 'Slug tidak boleh kosong.')
+  .max(
+    HOMEPAGE_CONFIG_LIMITS.SLUG_MAX_LEN,
+    `Slug maksimal ${HOMEPAGE_CONFIG_LIMITS.SLUG_MAX_LEN} karakter.`
+  );
+
+function buildSlugArraySchema(maxItems: number, label: string) {
+  return z
+    .array(slugItemSchema)
+    .max(maxItems, `${label} maksimal ${maxItems} item.`)
+    .transform((items) => {
+      const seen = new Set<string>();
+      const deduped: string[] = [];
+      for (const item of items) {
+        if (!seen.has(item)) {
+          seen.add(item);
+          deduped.push(item);
+        }
+      }
+      return deduped;
+    });
+}
+
+const coverModelSlugsSchema = z
+  .record(
+    z.string().trim().min(1).max(HOMEPAGE_CONFIG_LIMITS.SLUG_MAX_LEN),
+    z.string().trim().max(HOMEPAGE_CONFIG_LIMITS.SLUG_MAX_LEN)
+  )
+  .transform((record) => {
+    const clean: Record<string, string> = {};
+    for (const [key, value] of Object.entries(record)) {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+      if (value.length > 0) {
+        clean[key] = value;
+      }
+    }
+    return clean;
+  });
+
+const curationModeSchema = z.enum(['AUTO', 'MANUAL']);
+
+export const homepageConfigBodySchema = z
+  .object({
+    sections: z
+      .array(
+        z
+          .object({
+            id: z.enum(HOMEPAGE_SECTION_IDS),
+            enabled: z.boolean(),
+          })
+          .strict()
+      )
+      .min(1, 'Daftar seksi Beranda wajib diisi.')
+      .max(HOMEPAGE_SECTION_IDS.length * 2)
+      .transform((sections) => normalizeHomepageSections(sections)),
+    hero: z
+      .object({
+        mode: curationModeSchema,
+        eyebrowId: z
+          .string()
+          .trim()
+          .max(
+            HOMEPAGE_CONFIG_LIMITS.EYEBROW_MAX_LEN,
+            `Label eyebrow ID maksimal ${HOMEPAGE_CONFIG_LIMITS.EYEBROW_MAX_LEN} karakter.`
+          ),
+        eyebrowEn: z
+          .string()
+          .trim()
+          .max(
+            HOMEPAGE_CONFIG_LIMITS.EYEBROW_MAX_LEN,
+            `Label eyebrow EN maksimal ${HOMEPAGE_CONFIG_LIMITS.EYEBROW_MAX_LEN} karakter.`
+          ),
+        headlineId: z
+          .string()
+          .trim()
+          .max(
+            HOMEPAGE_CONFIG_LIMITS.HEADLINE_MAX_LEN,
+            `Headline ID maksimal ${HOMEPAGE_CONFIG_LIMITS.HEADLINE_MAX_LEN} karakter.`
+          ),
+        headlineEn: z
+          .string()
+          .trim()
+          .max(
+            HOMEPAGE_CONFIG_LIMITS.HEADLINE_MAX_LEN,
+            `Headline EN maksimal ${HOMEPAGE_CONFIG_LIMITS.HEADLINE_MAX_LEN} karakter.`
+          ),
+        collectionSlugs: buildSlugArraySchema(
+          HOMEPAGE_CONFIG_LIMITS.HERO_MAX_COLLECTIONS,
+          'Koleksi sorotan Hero'
+        ),
+        coverModelSlugs: coverModelSlugsSchema,
+      })
+      .strict(),
+    categories: z
+      .object({
+        mode: curationModeSchema,
+        categorySlugs: buildSlugArraySchema(
+          HOMEPAGE_CONFIG_LIMITS.CATEGORIES_MAX_ITEMS,
+          'Kategori unggulan Beranda'
+        ),
+        coverModelSlugs: coverModelSlugsSchema,
+      })
+      .strict(),
+    collectionChapters: z
+      .object({
+        mode: curationModeSchema,
+        collectionSlugs: buildSlugArraySchema(
+          HOMEPAGE_CONFIG_LIMITS.CHAPTERS_MAX_COLLECTIONS,
+          'Bab Koleksi Beranda'
+        ),
+        coverModelSlugs: coverModelSlugsSchema,
+      })
+      .strict(),
+    capsuleDrops: z
+      .object({
+        titleId: z
+          .string()
+          .trim()
+          .max(
+            HOMEPAGE_CONFIG_LIMITS.CAPSULE_TITLE_MAX_LEN,
+            `Judul Capsule Drops ID maksimal ${HOMEPAGE_CONFIG_LIMITS.CAPSULE_TITLE_MAX_LEN} karakter.`
+          ),
+        titleEn: z
+          .string()
+          .trim()
+          .max(
+            HOMEPAGE_CONFIG_LIMITS.CAPSULE_TITLE_MAX_LEN,
+            `Judul Capsule Drops EN maksimal ${HOMEPAGE_CONFIG_LIMITS.CAPSULE_TITLE_MAX_LEN} karakter.`
+          ),
+      })
+      .strict()
+      .optional()
+      .transform((val) => val ?? { titleId: '', titleEn: '' }),
+    catalogCallout: z
+      .object({
+        titleId: z
+          .string()
+          .trim()
+          .max(
+            HOMEPAGE_CONFIG_LIMITS.CALLOUT_TITLE_MAX_LEN,
+            `Judul pita katalog ID maksimal ${HOMEPAGE_CONFIG_LIMITS.CALLOUT_TITLE_MAX_LEN} karakter.`
+          ),
+        titleEn: z
+          .string()
+          .trim()
+          .max(
+            HOMEPAGE_CONFIG_LIMITS.CALLOUT_TITLE_MAX_LEN,
+            `Judul pita katalog EN maksimal ${HOMEPAGE_CONFIG_LIMITS.CALLOUT_TITLE_MAX_LEN} karakter.`
+          ),
+        subtitleId: z
+          .string()
+          .trim()
+          .max(
+            HOMEPAGE_CONFIG_LIMITS.CALLOUT_SUBTITLE_MAX_LEN,
+            `Subjudul pita katalog ID maksimal ${HOMEPAGE_CONFIG_LIMITS.CALLOUT_SUBTITLE_MAX_LEN} karakter.`
+          ),
+        subtitleEn: z
+          .string()
+          .trim()
+          .max(
+            HOMEPAGE_CONFIG_LIMITS.CALLOUT_SUBTITLE_MAX_LEN,
+            `Subjudul pita katalog EN maksimal ${HOMEPAGE_CONFIG_LIMITS.CALLOUT_SUBTITLE_MAX_LEN} karakter.`
+          ),
+      })
+      .strict(),
+  })
+  .strict();
+
+// ── Skema Zod 12 Kunci Resmi Pengaturan Aplikasi + Konfigurasi Beranda ─────
 export const updateSettingsBodySchema = nonEmptyPatch(
   z
     .object({
@@ -559,6 +733,7 @@ export const updateSettingsBodySchema = nonEmptyPatch(
       signed_url_expiry_seconds: z.number().int().min(60).max(86_400).optional(),
       temp_upload_ttl_hours: z.number().int().min(1).max(168).optional(),
       production_estimate_text: z.string().trim().min(1).max(200).optional(),
+      homepageConfig: homepageConfigBodySchema.optional(),
     })
     .strict()
 );

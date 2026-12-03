@@ -1,6 +1,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import {
+  DEFAULT_HOMEPAGE_CONFIG,
   PAYMENT_METHOD,
   PAYMENT_SCHEME,
   PRINT_POSITION,
@@ -585,6 +586,7 @@ describe('Tahap 2a — Endpoint Katalog Publik, Pricing Engine, & Validasi', () 
       dpMinQty: 12,
       productionEstimateText: '7-14 hari kerja',
       maxDesignFileMb: 20,
+      homepageConfig: DEFAULT_HOMEPAGE_CONFIG,
     });
     expect(typeof configBody.data.dpPercent).toBe('number');
     expect(typeof configBody.data.dpMinQty).toBe('number');

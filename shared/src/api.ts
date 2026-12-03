@@ -15,6 +15,7 @@ import type {
   UserRole,
 } from './enums.js';
 import type { CourierCode, CourierInfo } from './couriers.js';
+import type { HomepageConfigDto } from './homepageConfig.js';
 
 /**
  * Nilai uang dalam aplikasi YNG Apparel selalu memakai bilangan bulat rupiah (integer).
@@ -505,7 +506,8 @@ export type AppSettingKey =
   | 'max_design_file_mb'
   | 'signed_url_expiry_seconds'
   | 'temp_upload_ttl_hours'
-  | 'production_estimate_text';
+  | 'production_estimate_text'
+  | 'homepage_config';
 
 export interface AppSettingsMapDto {
   store_name: string;
@@ -532,9 +534,16 @@ export interface AppSettingItemDto {
 export interface AppSettingsResponseDto {
   settings: AppSettingsMapDto;
   items: AppSettingItemDto[];
+  homepageConfig: HomepageConfigDto;
 }
 
-export type UpdateAppSettingsDto = Partial<AppSettingsMapDto>;
+export type StoreSettingsDto = AppSettingsResponseDto;
+
+export type UpdateAppSettingsDto = Partial<AppSettingsMapDto> & {
+  homepageConfig?: HomepageConfigDto;
+};
+
+export type UpdateStoreSettingsDto = UpdateAppSettingsDto;
 
 export interface UpdateProfileRequestDto {
   fullName?: string;
@@ -647,7 +656,10 @@ export interface PublicCatalogConfigDto {
   dpMinQty: number;
   productionEstimateText: string;
   maxDesignFileMb: number;
+  homepageConfig: HomepageConfigDto;
 }
+
+export type PublicStoreSettingsDto = PublicCatalogConfigDto;
 
 export interface PublicPaymentAccountDto {
   id: number;
