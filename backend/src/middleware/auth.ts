@@ -1,5 +1,5 @@
 import type { AuthUserDto, UserRole } from '@yng/shared';
-import type { CookieOptions, RequestHandler, Response } from 'express';
+import type { CookieOptions, Request, RequestHandler, Response } from 'express';
 import jwt, { type JwtPayload, type SignOptions } from 'jsonwebtoken';
 import { query } from '../config/database.js';
 import { env } from '../config/env.js';
@@ -124,13 +124,13 @@ export async function defaultFindUserByUuid(userUuid: string): Promise<AuthDbUse
   return result.rows[0] ?? null;
 }
 
-type SessionResolution =
+export type SessionResolution =
   | { ok: true; user: AuthenticatedUser }
   | { ok: false; reason: 'invalid_token' | 'revoked_or_inactive' };
 
-async function resolveSessionUser(
+export async function resolveSessionUser(
   token: string,
-  findUserByUuid: FindUserByUuidFn
+  findUserByUuid: FindUserByUuidFn = defaultFindUserByUuid
 ): Promise<SessionResolution> {
   let decoded: AuthTokenPayload;
   try {
@@ -146,6 +146,27 @@ async function resolveSessionUser(
 
   // Role dan identitas selalu diambil dari DB (bukan klaim role di JWT).
   return { ok: true, user: toAuthenticatedUser(dbUser) };
+}
+
+export async function resolveRequestUser(
+  req: Pick<Request, 'cookies'>,
+  res: Response,
+  findUserByUuid: FindUserByUuidFn = defaultFindUserByUuid
+): Promise<AuthenticatedUser | null> {
+  const cookies = req.cookies as Record<string, string | undefined> | undefined;
+  const token = cookies?.[env.cookieName];
+
+  if (!token) {
+    return null;
+  }
+
+  const resolution = await resolveSessionUser(token, findUserByUuid);
+  if (!resolution.ok) {
+    clearAuthCookie(res);
+    return null;
+  }
+
+  return resolution.user;
 }
 
 export function createRequireAuth(
@@ -183,22 +204,8 @@ export function createOptionalAuth(
   findUserByUuid: FindUserByUuidFn = defaultFindUserByUuid
 ): RequestHandler {
   return asyncHandler(async (req, res, next) => {
-    const cookies = req.cookies as Record<string, string | undefined> | undefined;
-    const token = cookies?.[env.cookieName];
-
-    if (!token) {
-      req.user = undefined;
-      return next();
-    }
-
-    const resolution = await resolveSessionUser(token, findUserByUuid);
-    if (!resolution.ok) {
-      clearAuthCookie(res);
-      req.user = undefined;
-      return next();
-    }
-
-    req.user = resolution.user;
+    const user = await resolveRequestUser(req, res, findUserByUuid);
+    req.user = user ?? undefined;
     return next();
   });
 }

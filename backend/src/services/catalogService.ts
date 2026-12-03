@@ -39,6 +39,12 @@ export interface CatalogServiceDeps {
   getPublicCatalogUrl: (filePath: string | null) => string | null;
 }
 
+export interface CatalogModelsFilter {
+  categorySlug?: string | null;
+  collectionSlug?: string | null;
+  search?: string | null;
+}
+
 function toRupiahInt(value: number): Rupiah {
   return Math.round(Number(value));
 }
@@ -249,10 +255,10 @@ export function createCatalogService(deps: CatalogServiceDeps) {
       return rows.map(toPublicCollectionDto);
     },
 
-    async listModels(): Promise<PublicGarmentModelDto[]> {
+    async listModels(filter?: CatalogModelsFilter): Promise<PublicGarmentModelDto[]> {
       const { models, fabricIdsByModel, categoriesById, collectionsById, colorVariantsByModel } =
         await catalogRepo.listActiveModels();
-      return models.map((row) =>
+      const mapped = models.map((row) =>
         toPublicGarmentModelDto(
           row,
           fabricIdsByModel.get(row.id) ?? [],
@@ -261,6 +267,41 @@ export function createCatalogService(deps: CatalogServiceDeps) {
           colorVariantsByModel?.get(row.id) ?? []
         )
       );
+
+      if (!filter) {
+        return mapped;
+      }
+
+      const categorySlug = filter.categorySlug?.trim().toLowerCase() || '';
+      const collectionSlug = filter.collectionSlug?.trim().toLowerCase() || '';
+      const search = filter.search?.trim().toLowerCase() || '';
+
+      if (!categorySlug && !collectionSlug && !search) {
+        return mapped;
+      }
+
+      return mapped.filter((model) => {
+        if (categorySlug && (model.category?.slug.toLowerCase() ?? '') !== categorySlug) {
+          return false;
+        }
+        if (collectionSlug && (model.collection?.slug.toLowerCase() ?? '') !== collectionSlug) {
+          return false;
+        }
+        if (search) {
+          const haystacks = [
+            model.name,
+            model.slug,
+            model.description ?? '',
+            model.category?.name ?? '',
+            model.collection?.name ?? '',
+          ];
+          const matchesSearch = haystacks.some((value) => value.toLowerCase().includes(search));
+          if (!matchesSearch) {
+            return false;
+          }
+        }
+        return true;
+      });
     },
 
     async getModelBySlug(slug: string): Promise<PublicModelDetailDto> {

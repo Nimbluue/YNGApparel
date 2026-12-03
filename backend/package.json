@@ -19,6 +19,8 @@
     "seed:admin": "tsx scripts/seedAdmin.ts"
   },
   "dependencies": {
+    "@apollo/server": "^5.5.4",
+    "@as-integrations/express4": "^1.1.2",
     "@supabase/supabase-js": "^2.49.4",
     "@yng/shared": "*",
     "bcrypt": "^6.0.0",
@@ -28,6 +30,7 @@
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
     "file-type": "^19.6.0",
+    "graphql": "^16.15.0",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "multer": "^1.4.5-lts.2",
@@ -48,6 +51,8 @@
     "@types/node-cron": "^3.0.11",
     "@types/pdfkit": "^0.13.9",
     "@types/pg": "^8.11.14",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
     "tsx": "^4.19.4",
     "vitest": "^3.2.4"
   }

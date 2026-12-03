@@ -1,5 +1,4 @@
 import type {
-  ApiSuccessResponse,
   PublicCatalogCategoryDto,
   PublicCatalogCollectionDto,
   PublicCatalogConfigDto,
@@ -10,7 +9,7 @@ import type {
   PublicPrintSizeDto,
   PublicSizeDto,
 } from '@yng/shared';
-import api from './api';
+import { graphqlRequest } from './graphqlClient';
 
 export const catalogQueryKeys = {
   categories: ['catalog', 'categories'] as const,
@@ -24,52 +23,284 @@ export const catalogQueryKeys = {
   paymentAccounts: ['catalog', 'payment-accounts'] as const,
 };
 
+const FABRIC_COLOR_FIELDS = `
+  id
+  fabricId
+  colorName
+  colorHex
+  sortOrder
+`;
+
+const FABRIC_FIELDS = `
+  id
+  code
+  name
+  description
+  gsmWeight
+  thicknessLevel
+  comfortLevel
+  additionalPrice
+  imageUrl
+  macroImageUrl
+  sortOrder
+  colors {
+    ${FABRIC_COLOR_FIELDS}
+  }
+`;
+
+const MODEL_FIELDS = `
+  id
+  slug
+  name
+  description
+  basePrice
+  imageUrl
+  mockupTemplate
+  categoryId
+  collectionId
+  category {
+    id
+    name
+    slug
+    sizeChartImageUrl
+  }
+  collection {
+    id
+    name
+    slug
+    status
+  }
+  colorMode
+  defaultColorName
+  defaultColorHex
+  allowCustomColor
+  colorVariants {
+    id
+    name
+    hexCode
+    imagePath
+    imageUrl
+    sortOrder
+    isActive
+  }
+  sortOrder
+  fabricIds
+`;
+
+const CATALOG_CATEGORIES_QUERY = `
+  query CatalogCategories {
+    catalogCategories {
+      id
+      name
+      slug
+      description
+      sizeChartImageUrl
+      sortOrder
+      activeModelCount
+      collectionIds
+      collectionSlugs
+    }
+  }
+`;
+
+const CATALOG_COLLECTIONS_QUERY = `
+  query CatalogCollections {
+    catalogCollections {
+      id
+      name
+      slug
+      description
+      status
+      sortOrder
+      activeModelCount
+    }
+  }
+`;
+
+const CATALOG_MODELS_QUERY = `
+  query CatalogModels {
+    catalogModels {
+      ${MODEL_FIELDS}
+    }
+  }
+`;
+
+const CATALOG_MODEL_BY_SLUG_QUERY = `
+  query CatalogModelBySlug($slug: String!) {
+    catalogModel(slug: $slug) {
+      ${MODEL_FIELDS}
+      fabrics {
+        ${FABRIC_FIELDS}
+      }
+    }
+  }
+`;
+
+const CATALOG_FABRICS_QUERY = `
+  query CatalogFabrics {
+    catalogFabrics {
+      ${FABRIC_FIELDS}
+    }
+  }
+`;
+
+const CATALOG_SIZES_QUERY = `
+  query CatalogSizes {
+    catalogSizes {
+      id
+      code
+      sortOrder
+      extraCharge
+    }
+  }
+`;
+
+const CATALOG_PRINT_SIZES_QUERY = `
+  query CatalogPrintSizes {
+    catalogPrintSizes {
+      id
+      code
+      name
+      dimensionsCm
+      widthCm
+      heightCm
+      pricePerSpot
+      sortOrder
+    }
+  }
+`;
+
+const CATALOG_CONFIG_QUERY = `
+  query CatalogConfig {
+    catalogConfig {
+      storeName
+      adminWhatsapp
+      dpPercent
+      dpMinQty
+      productionEstimateText
+      maxDesignFileMb
+      homepageConfig {
+        sections {
+          id
+          enabled
+        }
+        hero {
+          mode
+          eyebrowId
+          eyebrowEn
+          headlineId
+          headlineEn
+          collectionSlugs
+          coverModelSlugs
+        }
+        categories {
+          mode
+          categorySlugs
+          coverModelSlugs
+        }
+        collectionChapters {
+          mode
+          collectionSlugs
+          coverModelSlugs
+        }
+        capsuleDrops {
+          titleId
+          titleEn
+        }
+        catalogCallout {
+          titleId
+          titleEn
+          subtitleId
+          subtitleEn
+        }
+      }
+    }
+  }
+`;
+
+const PUBLIC_PAYMENT_ACCOUNTS_QUERY = `
+  query PublicPaymentAccounts {
+    publicPaymentAccounts {
+      id
+      method
+      providerName
+      accountNumber
+      accountHolder
+      qrImageUrl
+      instructions
+    }
+  }
+`;
+
 export async function getCatalogCategories(): Promise<PublicCatalogCategoryDto[]> {
-  const response =
-    await api.get<ApiSuccessResponse<PublicCatalogCategoryDto[]>>('/catalog/categories');
-  return response.data.data;
+  const data = await graphqlRequest<{ catalogCategories: PublicCatalogCategoryDto[] }>({
+    operationName: 'CatalogCategories',
+    query: CATALOG_CATEGORIES_QUERY,
+  });
+  return data.catalogCategories;
 }
 
 export async function getCatalogCollections(): Promise<PublicCatalogCollectionDto[]> {
-  const response =
-    await api.get<ApiSuccessResponse<PublicCatalogCollectionDto[]>>('/catalog/collections');
-  return response.data.data;
+  const data = await graphqlRequest<{ catalogCollections: PublicCatalogCollectionDto[] }>({
+    operationName: 'CatalogCollections',
+    query: CATALOG_COLLECTIONS_QUERY,
+  });
+  return data.catalogCollections;
 }
 
 export async function getCatalogModels(): Promise<PublicGarmentModelDto[]> {
-  const response = await api.get<ApiSuccessResponse<PublicGarmentModelDto[]>>('/catalog/models');
-  return response.data.data;
+  const data = await graphqlRequest<{ catalogModels: PublicGarmentModelDto[] }>({
+    operationName: 'CatalogModels',
+    query: CATALOG_MODELS_QUERY,
+  });
+  return data.catalogModels;
 }
 
 export async function getCatalogModelBySlug(slug: string): Promise<PublicModelDetailDto> {
-  const response = await api.get<ApiSuccessResponse<PublicModelDetailDto>>(
-    `/catalog/models/${encodeURIComponent(slug)}`
-  );
-  return response.data.data;
+  const data = await graphqlRequest<{ catalogModel: PublicModelDetailDto }, { slug: string }>({
+    operationName: 'CatalogModelBySlug',
+    query: CATALOG_MODEL_BY_SLUG_QUERY,
+    variables: { slug },
+  });
+  return data.catalogModel;
 }
 
 export async function getCatalogFabrics(): Promise<PublicFabricDto[]> {
-  const response = await api.get<ApiSuccessResponse<PublicFabricDto[]>>('/catalog/fabrics');
-  return response.data.data;
+  const data = await graphqlRequest<{ catalogFabrics: PublicFabricDto[] }>({
+    operationName: 'CatalogFabrics',
+    query: CATALOG_FABRICS_QUERY,
+  });
+  return data.catalogFabrics;
 }
 
 export async function getCatalogSizes(): Promise<PublicSizeDto[]> {
-  const response = await api.get<ApiSuccessResponse<PublicSizeDto[]>>('/catalog/sizes');
-  return response.data.data;
+  const data = await graphqlRequest<{ catalogSizes: PublicSizeDto[] }>({
+    operationName: 'CatalogSizes',
+    query: CATALOG_SIZES_QUERY,
+  });
+  return data.catalogSizes;
 }
 
 export async function getCatalogPrintSizes(): Promise<PublicPrintSizeDto[]> {
-  const response = await api.get<ApiSuccessResponse<PublicPrintSizeDto[]>>('/catalog/print-sizes');
-  return response.data.data;
+  const data = await graphqlRequest<{ catalogPrintSizes: PublicPrintSizeDto[] }>({
+    operationName: 'CatalogPrintSizes',
+    query: CATALOG_PRINT_SIZES_QUERY,
+  });
+  return data.catalogPrintSizes;
 }
 
 export async function getCatalogConfig(): Promise<PublicCatalogConfigDto> {
-  const response = await api.get<ApiSuccessResponse<PublicCatalogConfigDto>>('/catalog/config');
-  return response.data.data;
+  const data = await graphqlRequest<{ catalogConfig: PublicCatalogConfigDto }>({
+    operationName: 'CatalogConfig',
+    query: CATALOG_CONFIG_QUERY,
+  });
+  return data.catalogConfig;
 }
 
 export async function getPaymentAccounts(): Promise<PublicPaymentAccountDto[]> {
-  const response =
-    await api.get<ApiSuccessResponse<PublicPaymentAccountDto[]>>('/payment-accounts');
-  return response.data.data;
+  const data = await graphqlRequest<{ publicPaymentAccounts: PublicPaymentAccountDto[] }>({
+    operationName: 'PublicPaymentAccounts',
+    query: PUBLIC_PAYMENT_ACCOUNTS_QUERY,
+  });
+  return data.publicPaymentAccounts;
 }

@@ -1,0 +1,342 @@
+import type {
+  PublicCatalogCategoryDto,
+  PublicCatalogCollectionDto,
+  PublicCatalogConfigDto,
+  PublicFabricDto,
+  PublicGarmentModelDto,
+  PublicModelDetailDto,
+  PublicPaymentAccountDto,
+  PublicPrintSizeDto,
+  PublicSizeDto,
+} from '@yng/shared';
+import { z } from 'zod';
+import { modelSlugParamSchema } from '../../controllers/catalogController.js';
+import catalogService, {
+  type CatalogModelsFilter,
+  type CatalogService,
+} from '../../services/catalogService.js';
+
+const catalogModelsFilterSchema = z
+  .object({
+    categorySlug: z
+      .string({ invalid_type_error: 'Slug kategori harus berupa teks.' })
+      .trim()
+      .max(120, 'Slug kategori maksimal 120 karakter.')
+      .nullable()
+      .optional(),
+    collectionSlug: z
+      .string({ invalid_type_error: 'Slug koleksi harus berupa teks.' })
+      .trim()
+      .max(120, 'Slug koleksi maksimal 120 karakter.')
+      .nullable()
+      .optional(),
+    search: z
+      .string({ invalid_type_error: 'Kata kunci pencarian harus berupa teks.' })
+      .trim()
+      .max(120, 'Kata kunci pencarian maksimal 120 karakter.')
+      .nullable()
+      .optional(),
+  })
+  .strict();
+
+export const catalogTypeDefs = `#graphql
+  enum CollectionStatus {
+    ACTIVE
+    SOLD_OUT
+    ARCHIVED
+  }
+
+  enum ModelColorMode {
+    FIXED
+    VARIANTS
+    FABRIC_PRESET
+  }
+
+  enum PaymentMethod {
+    QRIS
+    BANK_TRANSFER
+  }
+
+  enum HomepageSectionId {
+    hero
+    categories
+    collection_chapters
+    capsule_drops
+    catalog_callout
+    studio_process
+  }
+
+  enum HomepageCurationMode {
+    AUTO
+    MANUAL
+  }
+
+  type CatalogCategorySummary {
+    id: String!
+    name: String!
+    slug: String!
+    sizeChartImageUrl: String
+  }
+
+  type PublicCategory {
+    id: String!
+    name: String!
+    slug: String!
+    description: String
+    sizeChartImageUrl: String
+    sortOrder: Int!
+    activeModelCount: Int!
+    collectionIds: [String!]!
+    collectionSlugs: [String!]!
+  }
+
+  type CatalogCollectionSummary {
+    id: String!
+    name: String!
+    slug: String!
+    status: CollectionStatus!
+  }
+
+  type PublicCollection {
+    id: String!
+    name: String!
+    slug: String!
+    description: String
+    status: CollectionStatus!
+    sortOrder: Int!
+    activeModelCount: Int!
+  }
+
+  type ModelColorVariant {
+    id: String!
+    name: String!
+    hexCode: String!
+    imagePath: String
+    imageUrl: String
+    sortOrder: Int!
+    isActive: Boolean!
+  }
+
+  type PublicFabricColor {
+    id: SafeInt!
+    fabricId: SafeInt!
+    colorName: String!
+    colorHex: String!
+    sortOrder: Int!
+  }
+
+  type PublicFabric {
+    id: SafeInt!
+    code: String!
+    name: String!
+    description: String
+    gsmWeight: Int
+    thicknessLevel: Int!
+    comfortLevel: Int
+    additionalPrice: Rupiah!
+    imageUrl: String
+    macroImageUrl: String
+    sortOrder: Int!
+    colors: [PublicFabricColor!]!
+  }
+
+  type PublicGarmentModel {
+    id: SafeInt!
+    slug: String!
+    name: String!
+    description: String
+    basePrice: Rupiah!
+    imageUrl: String
+    mockupTemplate: String
+    categoryId: String
+    collectionId: String
+    category: CatalogCategorySummary
+    collection: CatalogCollectionSummary
+    colorMode: ModelColorMode!
+    defaultColorName: String
+    defaultColorHex: String
+    allowCustomColor: Boolean!
+    colorVariants: [ModelColorVariant!]!
+    sortOrder: Int!
+    fabricIds: [SafeInt!]!
+  }
+
+  type PublicModelDetail {
+    id: SafeInt!
+    slug: String!
+    name: String!
+    description: String
+    basePrice: Rupiah!
+    imageUrl: String
+    mockupTemplate: String
+    categoryId: String
+    collectionId: String
+    category: CatalogCategorySummary
+    collection: CatalogCollectionSummary
+    colorMode: ModelColorMode!
+    defaultColorName: String
+    defaultColorHex: String
+    allowCustomColor: Boolean!
+    colorVariants: [ModelColorVariant!]!
+    sortOrder: Int!
+    fabricIds: [SafeInt!]!
+    fabrics: [PublicFabric!]!
+  }
+
+  type PublicSize {
+    id: SafeInt!
+    code: String!
+    sortOrder: Int!
+    extraCharge: Rupiah!
+  }
+
+  type PublicPrintSize {
+    id: SafeInt!
+    code: String!
+    name: String!
+    dimensionsCm: String!
+    widthCm: Float!
+    heightCm: Float!
+    pricePerSpot: Rupiah!
+    sortOrder: Int!
+  }
+
+  type HomepageSectionConfig {
+    id: HomepageSectionId!
+    enabled: Boolean!
+  }
+
+  type HomepageHeroConfig {
+    mode: HomepageCurationMode!
+    eyebrowId: String!
+    eyebrowEn: String!
+    headlineId: String!
+    headlineEn: String!
+    collectionSlugs: [String!]!
+    coverModelSlugs: JSONObject!
+  }
+
+  type HomepageCategoriesConfig {
+    mode: HomepageCurationMode!
+    categorySlugs: [String!]!
+    coverModelSlugs: JSONObject!
+  }
+
+  type HomepageCollectionChaptersConfig {
+    mode: HomepageCurationMode!
+    collectionSlugs: [String!]!
+    coverModelSlugs: JSONObject!
+  }
+
+  type HomepageCapsuleDropsConfig {
+    titleId: String!
+    titleEn: String!
+  }
+
+  type HomepageCatalogCalloutConfig {
+    titleId: String!
+    titleEn: String!
+    subtitleId: String!
+    subtitleEn: String!
+  }
+
+  type HomepageConfig {
+    sections: [HomepageSectionConfig!]!
+    hero: HomepageHeroConfig!
+    categories: HomepageCategoriesConfig!
+    collectionChapters: HomepageCollectionChaptersConfig!
+    capsuleDrops: HomepageCapsuleDropsConfig!
+    catalogCallout: HomepageCatalogCalloutConfig!
+  }
+
+  type PublicCatalogConfig {
+    storeName: String!
+    adminWhatsapp: String!
+    dpPercent: Int!
+    dpMinQty: Int!
+    productionEstimateText: String!
+    maxDesignFileMb: Int!
+    homepageConfig: HomepageConfig!
+  }
+
+  type PublicPaymentAccount {
+    id: SafeInt!
+    method: PaymentMethod!
+    providerName: String!
+    accountNumber: String
+    accountHolder: String!
+    qrImageUrl: String
+    instructions: String
+  }
+
+  input CatalogModelsFilterInput {
+    categorySlug: String
+    collectionSlug: String
+    search: String
+  }
+
+  extend type Query {
+    catalogCategories: [PublicCategory!]!
+    catalogCollections: [PublicCollection!]!
+    catalogModels(filter: CatalogModelsFilterInput): [PublicGarmentModel!]!
+    catalogModel(slug: String!): PublicModelDetail
+    catalogFabrics: [PublicFabric!]!
+    catalogSizes: [PublicSize!]!
+    catalogPrintSizes: [PublicPrintSize!]!
+    catalogConfig: PublicCatalogConfig!
+    publicPaymentAccounts: [PublicPaymentAccount!]!
+  }
+`;
+
+export function createCatalogResolvers(service: CatalogService = catalogService) {
+  return {
+    Query: {
+      catalogCategories: async (): Promise<PublicCatalogCategoryDto[]> => {
+        return service.listCategories();
+      },
+
+      catalogCollections: async (): Promise<PublicCatalogCollectionDto[]> => {
+        return service.listCollections();
+      },
+
+      catalogModels: async (
+        _parent: unknown,
+        args: { filter?: CatalogModelsFilter | null }
+      ): Promise<PublicGarmentModelDto[]> => {
+        if (!args.filter) {
+          return service.listModels();
+        }
+        const parsedFilter = catalogModelsFilterSchema.parse({ ...args.filter });
+        return service.listModels(parsedFilter);
+      },
+
+      catalogModel: async (
+        _parent: unknown,
+        args: { slug: string }
+      ): Promise<PublicModelDetailDto> => {
+        const parsed = modelSlugParamSchema.parse({ slug: args.slug });
+        return service.getModelBySlug(parsed.slug);
+      },
+
+      catalogFabrics: async (): Promise<PublicFabricDto[]> => {
+        return service.listFabrics();
+      },
+
+      catalogSizes: async (): Promise<PublicSizeDto[]> => {
+        return service.listSizes();
+      },
+
+      catalogPrintSizes: async (): Promise<PublicPrintSizeDto[]> => {
+        return service.listPrintSizes();
+      },
+
+      catalogConfig: async (): Promise<PublicCatalogConfigDto> => {
+        return service.getConfig();
+      },
+
+      publicPaymentAccounts: async (): Promise<PublicPaymentAccountDto[]> => {
+        return service.listPaymentAccounts();
+      },
+    },
+  };
+}

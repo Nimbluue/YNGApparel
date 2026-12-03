@@ -1,0 +1,407 @@
+import { unwrapResolverError } from '@apollo/server/errors';
+import type { ValidationErrorItem } from '@yng/shared';
+import type { RequestHandler } from 'express';
+import {
+  GraphQLError,
+  Kind,
+  parse,
+  type ASTVisitor,
+  type FragmentDefinitionNode,
+  type GraphQLFormattedError,
+  type OperationDefinitionNode,
+  type SelectionSetNode,
+  type ValidationContext,
+  type ValidationRule,
+} from 'graphql';
+import { ZodError } from 'zod';
+import { env } from '../config/env.js';
+import { AppError } from '../middleware/errorHandler.js';
+import {
+  authLoginLimiter,
+  authPasswordLimiter,
+  authRegisterLimiter,
+} from '../middleware/rateLimiter.js';
+
+const INTROSPECTION_ROOT_FIELDS = new Set(['__schema', '__type']);
+const SENSITIVE_AUTH_MUTATIONS = new Set(['login', 'register', 'changePassword']);
+const CLIENT_GRAPHQL_CODES = new Set([
+  'GRAPHQL_PARSE_FAILED',
+  'GRAPHQL_VALIDATION_FAILED',
+  'BAD_USER_INPUT',
+  'DEPTH_LIMIT_EXCEEDED',
+  'INTROSPECTION_DISABLED',
+]);
+
+function getSelectionDepth(
+  selectionSet: SelectionSetNode | undefined,
+  currentDepth: number,
+  maxDepth: number,
+  context: ValidationContext,
+  visitedFragments: ReadonlySet<string>,
+  ignoreIntrospectionRoot = false
+): void {
+  if (!selectionSet) return;
+
+  for (const selection of selectionSet.selections) {
+    if (selection.kind === Kind.FIELD) {
+      if (ignoreIntrospectionRoot && INTROSPECTION_ROOT_FIELDS.has(selection.name.value)) {
+        continue;
+      }
+
+      const nextDepth = currentDepth + 1;
+      if (nextDepth > maxDepth) {
+        context.reportError(
+          new GraphQLError(`Kedalaman query GraphQL melebihi batas maksimum (${maxDepth}).`, {
+            nodes: [selection],
+            extensions: {
+              code: 'DEPTH_LIMIT_EXCEEDED',
+              httpStatus: 400,
+            },
+          })
+        );
+        continue;
+      }
+
+      getSelectionDepth(
+        selection.selectionSet,
+        nextDepth,
+        maxDepth,
+        context,
+        visitedFragments,
+        false
+      );
+      continue;
+    }
+
+    if (selection.kind === Kind.INLINE_FRAGMENT) {
+      const nextDepth = currentDepth + 1;
+      if (nextDepth > maxDepth) {
+        context.reportError(
+          new GraphQLError(`Kedalaman query GraphQL melebihi batas maksimum (${maxDepth}).`, {
+            nodes: [selection],
+            extensions: {
+              code: 'DEPTH_LIMIT_EXCEEDED',
+              httpStatus: 400,
+            },
+          })
+        );
+        continue;
+      }
+
+      getSelectionDepth(
+        selection.selectionSet,
+        nextDepth,
+        maxDepth,
+        context,
+        visitedFragments,
+        false
+      );
+      continue;
+    }
+
+    if (selection.kind === Kind.FRAGMENT_SPREAD) {
+      const fragmentName = selection.name.value;
+      if (visitedFragments.has(fragmentName)) {
+        continue;
+      }
+      const fragment = context.getFragment(fragmentName);
+      if (!fragment) {
+        continue;
+      }
+      const nextVisited = new Set(visitedFragments);
+      nextVisited.add(fragmentName);
+      getSelectionDepth(fragment.selectionSet, currentDepth, maxDepth, context, nextVisited, false);
+    }
+  }
+}
+
+/**
+ * AST Validation Rule untuk menolak query bersarang ekstrem (*nested DoS*)
+ * sebelum eksekusi resolver berlangsung.
+ */
+export function createDepthLimitRule(maxDepth = 8): ValidationRule {
+  return (context: ValidationContext): ASTVisitor => ({
+    OperationDefinition(operation) {
+      getSelectionDepth(operation.selectionSet, 0, maxDepth, context, new Set(), true);
+    },
+  });
+}
+
+function mapHttpStatusToGraphQLCode(status: number): string {
+  switch (status) {
+    case 400:
+      return 'BAD_USER_INPUT';
+    case 401:
+      return 'UNAUTHENTICATED';
+    case 403:
+      return 'FORBIDDEN';
+    case 404:
+      return 'NOT_FOUND';
+    case 409:
+      return 'CONFLICT';
+    case 429:
+      return 'TOO_MANY_REQUESTS';
+    default:
+      return 'INTERNAL_SERVER_ERROR';
+  }
+}
+
+function extractAppErrorDetails(data: unknown): unknown {
+  if (data === null || data === undefined) {
+    return undefined;
+  }
+  if (typeof data === 'object' && 'errors' in data) {
+    const nested = (data as { errors?: unknown }).errors;
+    return nested !== undefined ? nested : undefined;
+  }
+  return data;
+}
+
+function formatZodValidationDetails(error: ZodError): ValidationErrorItem[] {
+  return error.issues.map((issue) => ({
+    field: issue.path.length > 0 ? issue.path.join('.') : 'input',
+    message: issue.message,
+  }));
+}
+
+/**
+ * Custom `formatError` Apollo Server yang memetakan `AppError` & `ZodError` secara konsisten
+ * dan menyamarkan seluruh error internal / PostgreSQL mentah di non-development.
+ */
+export function createGraphQLFormatError(nodeEnv = env.nodeEnv) {
+  const isDev = nodeEnv === 'development';
+
+  return (formattedError: GraphQLFormattedError, error: unknown): GraphQLFormattedError => {
+    const unwrapped = unwrapResolverError(error);
+    const rawExtensions = formattedError.extensions ?? {};
+    const stacktrace =
+      isDev && Array.isArray(rawExtensions.stacktrace) ? rawExtensions.stacktrace : undefined;
+
+    if (unwrapped instanceof ZodError) {
+      const details = formatZodValidationDetails(unwrapped);
+      return {
+        message: details[0]?.message || 'Data permintaan tidak valid.',
+        locations: formattedError.locations,
+        path: formattedError.path,
+        extensions: {
+          code: 'BAD_USER_INPUT',
+          httpStatus: 400,
+          details,
+          ...(stacktrace ? { stacktrace } : {}),
+        },
+      };
+    }
+
+    if (unwrapped instanceof AppError) {
+      if (unwrapped.status >= 500) {
+        console.error('[GraphQL Error]', unwrapped.message);
+        return {
+          message: 'Terjadi kesalahan pada server.',
+          locations: formattedError.locations,
+          path: formattedError.path,
+          extensions: {
+            code: 'INTERNAL_SERVER_ERROR',
+            httpStatus: 500,
+            ...(stacktrace ? { stacktrace } : {}),
+          },
+        };
+      }
+
+      const details = extractAppErrorDetails(unwrapped.data);
+      return {
+        message: unwrapped.message,
+        locations: formattedError.locations,
+        path: formattedError.path,
+        extensions: {
+          code: mapHttpStatusToGraphQLCode(unwrapped.status),
+          httpStatus: unwrapped.status,
+          ...(details !== undefined ? { details } : {}),
+          ...(stacktrace ? { stacktrace } : {}),
+        },
+      };
+    }
+
+    const existingCode = typeof rawExtensions.code === 'string' ? rawExtensions.code : '';
+    const isClientGraphQLError =
+      CLIENT_GRAPHQL_CODES.has(existingCode) ||
+      (error instanceof GraphQLError &&
+        unwrapped === error &&
+        existingCode !== 'INTERNAL_SERVER_ERROR');
+
+    if (isClientGraphQLError) {
+      const resolvedCode =
+        existingCode === 'GRAPHQL_VALIDATION_FAILED' &&
+        formattedError.message.startsWith('Kedalaman query GraphQL melebihi batas maksimum')
+          ? 'DEPTH_LIMIT_EXCEEDED'
+          : existingCode || 'BAD_USER_INPUT';
+      const httpStatus =
+        typeof rawExtensions.httpStatus === 'number' ? rawExtensions.httpStatus : 400;
+      return {
+        message: formattedError.message,
+        locations: formattedError.locations,
+        path: formattedError.path,
+        extensions: {
+          code: resolvedCode,
+          httpStatus,
+          ...(rawExtensions.details !== undefined ? { details: rawExtensions.details } : {}),
+          ...(stacktrace ? { stacktrace } : {}),
+        },
+      };
+    }
+
+    if (isDev) {
+      console.error('[GraphQL Error]', unwrapped);
+    } else {
+      const safeLog = unwrapped instanceof Error ? unwrapped.message : 'Unknown GraphQL error';
+      console.error('[GraphQL Error]', safeLog);
+    }
+
+    return {
+      message: 'Terjadi kesalahan pada server.',
+      locations: formattedError.locations,
+      path: formattedError.path,
+      extensions: {
+        code: 'INTERNAL_SERVER_ERROR',
+        httpStatus: 500,
+        ...(stacktrace ? { stacktrace } : {}),
+      },
+    };
+  };
+}
+
+function collectRootFieldNames(
+  selectionSet: SelectionSetNode,
+  fragments: ReadonlyMap<string, FragmentDefinitionNode>,
+  visited: ReadonlySet<string>,
+  target: string[]
+): void {
+  for (const selection of selectionSet.selections) {
+    if (selection.kind === Kind.FIELD) {
+      target.push(selection.name.value);
+      continue;
+    }
+    if (selection.kind === Kind.INLINE_FRAGMENT) {
+      collectRootFieldNames(selection.selectionSet, fragments, visited, target);
+      continue;
+    }
+    if (selection.kind === Kind.FRAGMENT_SPREAD) {
+      const fragmentName = selection.name.value;
+      if (visited.has(fragmentName)) continue;
+      const fragment = fragments.get(fragmentName);
+      if (!fragment) continue;
+      const nextVisited = new Set(visited);
+      nextVisited.add(fragmentName);
+      collectRootFieldNames(fragment.selectionSet, fragments, nextVisited, target);
+    }
+  }
+}
+
+function resolveTargetOperation(
+  query: string,
+  operationName?: string
+): {
+  operation: OperationDefinitionNode;
+  fragments: ReadonlyMap<string, FragmentDefinitionNode>;
+} | null {
+  try {
+    const document = parse(query);
+    const operations: OperationDefinitionNode[] = [];
+    const fragments = new Map<string, FragmentDefinitionNode>();
+
+    for (const def of document.definitions) {
+      if (def.kind === Kind.OPERATION_DEFINITION) {
+        operations.push(def);
+      } else if (def.kind === Kind.FRAGMENT_DEFINITION) {
+        fragments.set(def.name.value, def);
+      }
+    }
+
+    if (operations.length === 0) return null;
+
+    if (operationName) {
+      const matched = operations.find((op) => op.name?.value === operationName);
+      return matched ? { operation: matched, fragments } : null;
+    }
+
+    if (operations.length === 1) {
+      return { operation: operations[0], fragments };
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export interface GraphQLOperationRateLimiterOptions {
+  loginLimiter?: RequestHandler;
+  registerLimiter?: RequestHandler;
+  passwordLimiter?: RequestHandler;
+}
+
+/**
+ * Middleware rate limiter proporsional khusus mutasi autentikasi sensitif (`login`, `register`,
+ * `changePassword`) agar query katalog normal dan `me`/`logout` tidak ikut terblokir.
+ */
+export function createGraphQLOperationRateLimiter(
+  options: GraphQLOperationRateLimiterOptions = {}
+): RequestHandler {
+  const loginLimiter = options.loginLimiter ?? authLoginLimiter;
+  const registerLimiter = options.registerLimiter ?? authRegisterLimiter;
+  const passwordLimiter = options.passwordLimiter ?? authPasswordLimiter;
+
+  return (req, res, next) => {
+    if (req.method !== 'POST' || !req.body || typeof req.body !== 'object') {
+      return next();
+    }
+
+    const body = req.body as { query?: unknown; operationName?: unknown };
+    if (typeof body.query !== 'string') {
+      return next();
+    }
+
+    const operationName = typeof body.operationName === 'string' ? body.operationName : undefined;
+    const resolved = resolveTargetOperation(body.query, operationName);
+    if (!resolved || resolved.operation.operation !== 'mutation') {
+      return next();
+    }
+
+    const rootFields: string[] = [];
+    collectRootFieldNames(
+      resolved.operation.selectionSet,
+      resolved.fragments,
+      new Set(),
+      rootFields
+    );
+
+    const sensitiveFields = rootFields.filter((name) => SENSITIVE_AUTH_MUTATIONS.has(name));
+    if (sensitiveFields.length === 0) {
+      return next();
+    }
+
+    // Cegah penggabungan/aliasing banyak mutasi autentikasi dalam satu request HTTP.
+    if (sensitiveFields.length > 1) {
+      return res.status(400).json({
+        errors: [
+          {
+            message: 'Operasi autentikasi sensitif tidak boleh digabung dalam satu permintaan.',
+            extensions: {
+              code: 'BAD_USER_INPUT',
+              httpStatus: 400,
+            },
+          },
+        ],
+        data: null,
+      });
+    }
+
+    const opField = sensitiveFields[0];
+    if (opField === 'login') {
+      return loginLimiter(req, res, next);
+    }
+    if (opField === 'register') {
+      return registerLimiter(req, res, next);
+    }
+    return passwordLimiter(req, res, next);
+  };
+}
