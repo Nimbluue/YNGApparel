@@ -1,0 +1,424 @@
+import type {
+  CustomerCancelOrderResponseDto,
+  OrderDetailDto,
+  OrderPaymentsResponseDto,
+  OrderSummaryDto,
+  PaginationMeta,
+} from '@yng/shared';
+import { z } from 'zod';
+import {
+  createOrderBodySchema,
+  customerCancelOrderBodySchema,
+  listOrdersQuerySchema,
+  orderUuidParamSchema,
+} from '../../controllers/orderController.js';
+import { AppError } from '../../middleware/errorHandler.js';
+import defaultOrderService, { type OrderService } from '../../services/orderService.js';
+import { requireGraphQLAuth, type GraphQLContext } from '../context.js';
+
+const idempotencyHeaderSchema = z.string().uuid('Header Idempotency-Key harus berupa UUID valid.');
+
+export const orderTypeDefs = `#graphql
+  enum OrderSource {
+    WEBSITE
+    WHATSAPP
+    INSTAGRAM
+    MANUAL
+  }
+
+  enum FulfillmentType {
+    SHIP
+    PICKUP
+  }
+
+  enum PaymentStage {
+    DP
+    SETTLEMENT
+    FULL
+    SHIPPING_FEE
+  }
+
+  enum PaymentStatus {
+    PENDING
+    VERIFIED
+    REJECTED
+  }
+
+  enum ProductionStatus {
+    NEW_ORDER
+    PRINT_QUEUE
+    PRESSING_QC
+    AWAITING_SETTLEMENT
+    SHIPPING
+    COMPLETED
+    CANCELLED
+  }
+
+  enum DesignStatus {
+    PENDING
+    NEED_REVISION
+    APPROVED
+  }
+
+  enum CancelRequestStatus {
+    NONE
+    PENDING
+    APPROVED
+    REJECTED
+  }
+
+  enum CancellationEligibility {
+    INSTANT
+    REQUEST
+    LOCKED
+  }
+
+  enum CustomerCancelAction {
+    INSTANT_CANCELLED
+    REQUEST_SUBMITTED
+  }
+
+  enum CourierCode {
+    JNE
+    JNT
+    SICEPAT
+    ANTERAJA
+    POS
+    NINJA
+    IDEXPRESS
+    LIONPARCEL
+    GOJEK
+    GRAB
+    OTHER
+  }
+
+  type CourierInfo {
+    code: CourierCode!
+    name: String!
+    trackingUrl: String
+    supportsDeepLink: Boolean!
+  }
+
+  type OrderPayment {
+    paymentUuid: String!
+    paymentStage: PaymentStage!
+    paymentStageLabel: String!
+    paymentMethod: PaymentMethod
+    paymentAccountId: SafeInt
+    amount: Rupiah!
+    status: PaymentStatus!
+    hasProof: Boolean!
+    proofImageUrl: String
+    rejectionReason: String
+    proofUploadedAt: String
+    verifiedAt: String
+    createdAt: String!
+  }
+
+  type OrderItemSize {
+    sizeCode: String!
+    qty: SafeInt!
+    lockedExtraCharge: Rupiah!
+  }
+
+  type OrderItemPrint {
+    printSizeCode: String!
+    printPosition: PrintPosition!
+    designFileName: String
+    hasDesignFile: Boolean!
+    lockedSpotPrice: Rupiah!
+  }
+
+  type OrderItem {
+    modelName: String!
+    fabricName: String!
+    isCustomColor: Boolean!
+    colorName: String!
+    colorHex: String
+    needsDesignHelp: Boolean!
+    productionNotes: String
+    lockedBasePrice: Rupiah!
+    lockedFabricPrice: Rupiah!
+    itemQty: SafeInt!
+    lineSubtotal: Rupiah!
+    sizes: [OrderItemSize!]!
+    prints: [OrderItemPrint!]!
+  }
+
+  type OrderQcPhoto {
+    photoUrl: String!
+    createdAt: String!
+  }
+
+  type OrderStatusHistory {
+    fromStatus: String
+    toStatus: String!
+    notes: String
+    createdAt: String!
+  }
+
+  type OrderCancelRequest {
+    status: CancelRequestStatus!
+    reason: String
+    refundInfo: String
+    requestedAt: String
+    resolvedAt: String
+    adminNote: String
+  }
+
+  type PaginationMeta {
+    page: Int!
+    limit: Int!
+    total: Int!
+    totalPages: Int!
+  }
+
+  type OrderSummary {
+    transactionUuid: String!
+    orderCode: String!
+    fulfillmentType: FulfillmentType!
+    totalQty: SafeInt!
+    primaryItemName: String
+    primaryItemImageUrl: String
+    itemCount: Int!
+    paymentScheme: PaymentScheme!
+    dpPercentSnapshot: Int
+    grandTotal: Rupiah!
+    dpRequiredAmount: Rupiah!
+    remainingBalance: Rupiah!
+    productionStatus: ProductionStatus!
+    designStatus: DesignStatus!
+    initialPaymentStatus: PaymentStatus
+    initialPaymentHasProof: Boolean!
+    cancelRequestStatus: CancelRequestStatus!
+    cancelRequest: OrderCancelRequest!
+    cancellationEligibility: CancellationEligibility!
+    paymentDueAt: String
+    createdAt: String!
+  }
+
+  type MyOrdersResponse {
+    items: [OrderSummary!]!
+    meta: PaginationMeta!
+  }
+
+  type OrderDetail {
+    transactionUuid: String!
+    orderCode: String!
+    source: OrderSource!
+    customerName: String!
+    customerWhatsapp: String!
+    fulfillmentType: FulfillmentType!
+    provinceName: String
+    cityName: String
+    districtName: String
+    postalCode: String
+    fullAddress: String
+    totalQty: SafeInt!
+    dpMinQtySnapshot: Int!
+    isDpEligible: Boolean!
+    paymentScheme: PaymentScheme!
+    dpPercentSnapshot: Int
+    subtotalAmount: Rupiah!
+    discountAmount: Rupiah!
+    discountNote: String
+    shippingCost: Rupiah!
+    grandTotal: Rupiah!
+    dpRequiredAmount: Rupiah!
+    remainingBalance: Rupiah!
+    productionStatus: ProductionStatus!
+    designStatus: DesignStatus!
+    designReviewNotes: String
+    estimatedFinishDate: String
+    shippingCourier: String
+    shippingService: String
+    trackingReceiptNumber: String
+    courierInfo: CourierInfo
+    trackingUrl: String
+    shippedAt: String
+    paymentDueAt: String
+    cancelledReason: String
+    cancelledAt: String
+    completedAt: String
+    cancelRequest: OrderCancelRequest!
+    cancellationEligibility: CancellationEligibility!
+    createdAt: String!
+    updatedAt: String!
+    items: [OrderItem!]!
+    payments: [OrderPayment!]!
+    paymentAccounts: [PublicPaymentAccount!]!
+    qcPhotos: [OrderQcPhoto!]!
+    statusHistory: [OrderStatusHistory!]!
+  }
+
+  type OrderPaymentsResponse {
+    transactionUuid: String!
+    orderCode: String!
+    productionStatus: ProductionStatus!
+    paymentScheme: PaymentScheme!
+    dpPercentSnapshot: Int
+    grandTotal: Rupiah!
+    remainingBalance: Rupiah!
+    paymentDueAt: String
+    payments: [OrderPayment!]!
+    paymentAccounts: [PublicPaymentAccount!]!
+  }
+
+  type CancelOrderResult {
+    action: CustomerCancelAction!
+    order: OrderDetail!
+  }
+
+  input CreateOrderShippingAddressInput {
+    recipientName: String!
+    recipientWhatsapp: String!
+    provinceName: String!
+    cityName: String!
+    districtName: String!
+    postalCode: String!
+    fullAddress: String!
+  }
+
+  input CreateOrderInput {
+    cartItemUuids: [String!]!
+    fulfillmentType: FulfillmentType!
+    addressUuid: String
+    address: CreateOrderShippingAddressInput
+    pickupName: String
+    pickupWhatsapp: String
+    paymentScheme: PaymentScheme!
+    idempotencyKey: String
+  }
+
+  input CancelOrderInput {
+    reason: String!
+    refundInfo: String
+  }
+
+  extend type Query {
+    myOrders(page: Int, limit: Int): MyOrdersResponse!
+    myOrder(uuid: String!): OrderDetail!
+    orderPayments(uuid: String!): OrderPaymentsResponse!
+  }
+
+  extend type Mutation {
+    createOrder(input: CreateOrderInput!): OrderDetail!
+    cancelOrder(uuid: String!, input: CancelOrderInput!): CancelOrderResult!
+  }
+`;
+
+function normalizeCreateOrderInput(rawInput: unknown): unknown {
+  if (!rawInput || typeof rawInput !== 'object' || Array.isArray(rawInput)) {
+    return rawInput;
+  }
+  const record = { ...(rawInput as Record<string, unknown>) };
+  if (Array.isArray(record.cartItemUuids)) {
+    record.cartItemUuids = [...record.cartItemUuids];
+  }
+  if (record.address && typeof record.address === 'object' && !Array.isArray(record.address)) {
+    record.address = { ...(record.address as Record<string, unknown>) };
+  }
+  return record;
+}
+
+export function createOrderResolvers(service: OrderService = defaultOrderService) {
+  return {
+    Query: {
+      myOrders: async (
+        _parent: unknown,
+        args: { page?: number | null; limit?: number | null },
+        ctx: GraphQLContext
+      ): Promise<{ items: OrderSummaryDto[]; meta: PaginationMeta }> => {
+        const user = requireGraphQLAuth(ctx);
+        ctx.res.setHeader('Cache-Control', 'no-store');
+        const { page, limit } = listOrdersQuerySchema.parse({
+          ...(args.page !== undefined && args.page !== null ? { page: args.page } : {}),
+          ...(args.limit !== undefined && args.limit !== null ? { limit: args.limit } : {}),
+        });
+        return service.listMyOrders({ userId: user.id, page, limit });
+      },
+
+      myOrder: async (
+        _parent: unknown,
+        args: { uuid: string },
+        ctx: GraphQLContext
+      ): Promise<OrderDetailDto> => {
+        const user = requireGraphQLAuth(ctx);
+        ctx.res.setHeader('Cache-Control', 'no-store');
+        const { uuid } = orderUuidParamSchema.parse({ uuid: args.uuid });
+        return service.getMyOrderDetail(user.id, uuid);
+      },
+
+      orderPayments: async (
+        _parent: unknown,
+        args: { uuid: string },
+        ctx: GraphQLContext
+      ): Promise<OrderPaymentsResponseDto> => {
+        ctx.res.setHeader('Cache-Control', 'no-store');
+        const { uuid } = orderUuidParamSchema.parse({ uuid: args.uuid });
+        return service.getOrderPayments(uuid);
+      },
+    },
+
+    Mutation: {
+      createOrder: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<OrderDetailDto> => {
+        const user = requireGraphQLAuth(ctx);
+        ctx.res.setHeader('Cache-Control', 'no-store');
+
+        const rawIdempotencyKey = ctx.req.get('Idempotency-Key')?.trim() ?? '';
+        let headerIdempotencyKey: string | null = null;
+        if (rawIdempotencyKey.length > 0) {
+          const parsedHeader = idempotencyHeaderSchema.safeParse(rawIdempotencyKey);
+          if (!parsedHeader.success) {
+            throw new AppError('Header Idempotency-Key harus berupa UUID yang valid.', 400);
+          }
+          headerIdempotencyKey = parsedHeader.data;
+        }
+
+        const payload = createOrderBodySchema.parse(normalizeCreateOrderInput(args.input));
+        const bodyIdempotencyKey = payload.idempotencyKey ?? null;
+        if (
+          headerIdempotencyKey &&
+          bodyIdempotencyKey &&
+          headerIdempotencyKey !== bodyIdempotencyKey
+        ) {
+          throw new AppError('Header Idempotency-Key dan field idempotencyKey tidak cocok.', 400);
+        }
+
+        const idempotencyKey = headerIdempotencyKey ?? bodyIdempotencyKey ?? null;
+        const result = await service.checkoutFromCart({
+          userId: user.id,
+          idempotencyKey,
+          payload,
+        });
+        return result.order;
+      },
+
+      cancelOrder: async (
+        _parent: unknown,
+        args: { uuid: string; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<CustomerCancelOrderResponseDto> => {
+        const user = requireGraphQLAuth(ctx);
+        ctx.res.setHeader('Cache-Control', 'no-store');
+        const { uuid } = orderUuidParamSchema.parse({ uuid: args.uuid });
+        const rawInput =
+          args.input && typeof args.input === 'object' && !Array.isArray(args.input)
+            ? { ...(args.input as Record<string, unknown>) }
+            : args.input;
+        const body = customerCancelOrderBodySchema.parse(rawInput);
+
+        return service.cancelMyOrder({
+          userId: user.id,
+          transactionUuid: uuid,
+          reason: body.reason,
+          refundInfo: body.refundInfo ?? null,
+        });
+      },
+    },
+  };
+}

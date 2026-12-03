@@ -76,6 +76,8 @@ export async function mountGraphQL(
       loginLimiter: deps.loginLimiter,
       registerLimiter: deps.registerLimiter,
       passwordLimiter: deps.passwordLimiter,
+      trackerLimiter: deps.trackerLimiter,
+      orderMutationLimiter: deps.orderMutationLimiter,
     })
   );
   router.use(

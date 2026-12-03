@@ -20,10 +20,20 @@ import {
   authLoginLimiter,
   authPasswordLimiter,
   authRegisterLimiter,
+  orderMutationLimiter,
+  trackerLimiter,
 } from '../middleware/rateLimiter.js';
 
 const INTROSPECTION_ROOT_FIELDS = new Set(['__schema', '__type']);
 const SENSITIVE_AUTH_MUTATIONS = new Set(['login', 'register', 'changePassword']);
+const SENSITIVE_TRACKER_QUERIES = new Set(['trackOrderLookup', 'orderPayments']);
+const SENSITIVE_TRACKER_MUTATIONS = new Set(['cancelTrackedOrder']);
+const SENSITIVE_ORDER_MUTATIONS = new Set(['createOrder', 'cancelOrder']);
+const ALL_SENSITIVE_MUTATIONS = new Set([
+  ...SENSITIVE_AUTH_MUTATIONS,
+  ...SENSITIVE_TRACKER_MUTATIONS,
+  ...SENSITIVE_ORDER_MUTATIONS,
+]);
 const CLIENT_GRAPHQL_CODES = new Set([
   'GRAPHQL_PARSE_FAILED',
   'GRAPHQL_VALIDATION_FAILED',
@@ -337,11 +347,14 @@ export interface GraphQLOperationRateLimiterOptions {
   loginLimiter?: RequestHandler;
   registerLimiter?: RequestHandler;
   passwordLimiter?: RequestHandler;
+  trackerLimiter?: RequestHandler;
+  orderMutationLimiter?: RequestHandler;
 }
 
 /**
- * Middleware rate limiter proporsional khusus mutasi autentikasi sensitif (`login`, `register`,
- * `changePassword`) agar query katalog normal dan `me`/`logout` tidak ikut terblokir.
+ * Middleware rate limiter proporsional khusus operasi sensitif (autentikasi, tracker, & mutasi order)
+ * berdasarkan field root AST agar tidak bisa dilewati dengan mengganti `operationName` maupun aliasing,
+ * sementara query katalog normal tetap bebas tanpa hambatan.
  */
 export function createGraphQLOperationRateLimiter(
   options: GraphQLOperationRateLimiterOptions = {}
@@ -349,6 +362,8 @@ export function createGraphQLOperationRateLimiter(
   const loginLimiter = options.loginLimiter ?? authLoginLimiter;
   const registerLimiter = options.registerLimiter ?? authRegisterLimiter;
   const passwordLimiter = options.passwordLimiter ?? authPasswordLimiter;
+  const activeTrackerLimiter = options.trackerLimiter ?? trackerLimiter;
+  const activeOrderMutationLimiter = options.orderMutationLimiter ?? orderMutationLimiter;
 
   return (req, res, next) => {
     if (req.method !== 'POST' || !req.body || typeof req.body !== 'object') {
@@ -362,7 +377,7 @@ export function createGraphQLOperationRateLimiter(
 
     const operationName = typeof body.operationName === 'string' ? body.operationName : undefined;
     const resolved = resolveTargetOperation(body.query, operationName);
-    if (!resolved || resolved.operation.operation !== 'mutation') {
+    if (!resolved) {
       return next();
     }
 
@@ -374,17 +389,45 @@ export function createGraphQLOperationRateLimiter(
       rootFields
     );
 
-    const sensitiveFields = rootFields.filter((name) => SENSITIVE_AUTH_MUTATIONS.has(name));
+    if (resolved.operation.operation === 'query') {
+      const sensitiveTrackerQueries = rootFields.filter((name) =>
+        SENSITIVE_TRACKER_QUERIES.has(name)
+      );
+      if (sensitiveTrackerQueries.length === 0) {
+        return next();
+      }
+      if (sensitiveTrackerQueries.length > 1) {
+        return res.status(400).json({
+          errors: [
+            {
+              message: 'Operasi pelacakan sensitif tidak boleh digabung dalam satu permintaan.',
+              extensions: {
+                code: 'BAD_USER_INPUT',
+                httpStatus: 400,
+              },
+            },
+          ],
+          data: null,
+        });
+      }
+      return activeTrackerLimiter(req, res, next);
+    }
+
+    if (resolved.operation.operation !== 'mutation') {
+      return next();
+    }
+
+    const sensitiveFields = rootFields.filter((name) => ALL_SENSITIVE_MUTATIONS.has(name));
     if (sensitiveFields.length === 0) {
       return next();
     }
 
-    // Cegah penggabungan/aliasing banyak mutasi autentikasi dalam satu request HTTP.
+    // Cegah penggabungan/aliasing banyak mutasi sensitif dalam satu request HTTP.
     if (sensitiveFields.length > 1) {
       return res.status(400).json({
         errors: [
           {
-            message: 'Operasi autentikasi sensitif tidak boleh digabung dalam satu permintaan.',
+            message: 'Operasi sensitif tidak boleh digabung dalam satu permintaan.',
             extensions: {
               code: 'BAD_USER_INPUT',
               httpStatus: 400,
@@ -402,6 +445,12 @@ export function createGraphQLOperationRateLimiter(
     if (opField === 'register') {
       return registerLimiter(req, res, next);
     }
-    return passwordLimiter(req, res, next);
+    if (opField === 'changePassword') {
+      return passwordLimiter(req, res, next);
+    }
+    if (SENSITIVE_TRACKER_MUTATIONS.has(opField)) {
+      return activeTrackerLimiter(req, res, next);
+    }
+    return activeOrderMutationLimiter(req, res, next);
   };
 }

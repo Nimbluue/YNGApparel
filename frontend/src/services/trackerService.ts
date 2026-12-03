@@ -8,36 +8,193 @@ import type {
   UploadPaymentProofResultDto,
 } from '@yng/shared';
 import api from './api';
+import { graphqlRequest } from './graphqlClient';
 
 export const trackerQueryKeys = {
   all: ['tracker'] as const,
   detail: (transactionUuid: string) => ['tracker', 'detail', transactionUuid] as const,
 };
 
+const TRACKER_ORDER_FIELDS = `
+  transactionUuid
+  orderCode
+  source
+  customerNameMasked
+  customerWhatsappMasked
+  fulfillmentType
+  cityName
+  provinceName
+  addressSummaryMasked
+  totalQty
+  dpMinQtySnapshot
+  isDpEligible
+  paymentScheme
+  dpPercentSnapshot
+  subtotalAmount
+  discountAmount
+  discountNote
+  shippingCost
+  grandTotal
+  dpRequiredAmount
+  remainingBalance
+  productionStatus
+  designStatus
+  designReviewNotes
+  estimatedFinishDate
+  shippingCourier
+  shippingService
+  trackingReceiptNumber
+  courierInfo {
+    code
+    name
+    trackingUrl
+    supportsDeepLink
+  }
+  trackingUrl
+  shippedAt
+  paymentDueAt
+  cancelledReason
+  cancelledAt
+  completedAt
+  cancelRequest {
+    status
+    reason
+    refundInfo
+    requestedAt
+    resolvedAt
+    adminNote
+  }
+  cancellationEligibility
+  createdAt
+  updatedAt
+  stages {
+    step
+    key
+    label
+    state
+  }
+  items {
+    modelName
+    fabricName
+    isCustomColor
+    colorName
+    colorHex
+    needsDesignHelp
+    productionNotes
+    lockedBasePrice
+    lockedFabricPrice
+    itemQty
+    lineSubtotal
+    sizes {
+      sizeCode
+      qty
+      lockedExtraCharge
+    }
+    prints {
+      printSizeCode
+      printPosition
+      designFileName
+      hasDesignFile
+      lockedSpotPrice
+    }
+  }
+  payments {
+    paymentUuid
+    paymentStage
+    paymentStageLabel
+    paymentMethod
+    paymentAccountId
+    amount
+    status
+    hasProof
+    proofImageUrl
+    rejectionReason
+    proofUploadedAt
+    verifiedAt
+    createdAt
+  }
+  paymentAccounts {
+    id
+    method
+    providerName
+    accountNumber
+    accountHolder
+    qrImageUrl
+    instructions
+  }
+  qcPhotos {
+    photoUrl
+    createdAt
+  }
+  statusHistory {
+    fromStatus
+    toStatus
+    notes
+    createdAt
+  }
+`;
+
+const TRACK_ORDER_LOOKUP_QUERY = `
+  query TrackOrderLookup($input: TrackOrderLookupInput!) {
+    trackOrderLookup(input: $input) {
+      ${TRACKER_ORDER_FIELDS}
+    }
+  }
+`;
+
+const TRACK_ORDER_QUERY = `
+  query TrackOrder($uuid: String!) {
+    trackOrder(uuid: $uuid) {
+      ${TRACKER_ORDER_FIELDS}
+    }
+  }
+`;
+
+const CANCEL_TRACKED_ORDER_MUTATION = `
+  mutation CancelTrackedOrder($identifier: String!, $input: TrackedCancelOrderInput!) {
+    cancelTrackedOrder(identifier: $identifier, input: $input) {
+      action
+      order {
+        ${TRACKER_ORDER_FIELDS}
+      }
+    }
+  }
+`;
+
 /**
  * Mencari status pesanan publik dengan kode pesanan (6 karakter / `YNG-XXXXXX`)
- * dan 4 digit terakhir nomor WhatsApp (`POST /api/track`).
+ * dan 4 digit terakhir nomor WhatsApp (`query trackOrderLookup`).
  */
 export async function lookupTrackOrder(
   payload: TrackOrderLookupRequestDto
 ): Promise<TrackerOrderDto> {
-  const response = await api.post<ApiSuccessResponse<TrackerOrderDto>>('/track', payload);
-  return response.data.data;
+  const data = await graphqlRequest<
+    { trackOrderLookup: TrackerOrderDto },
+    { input: TrackOrderLookupRequestDto }
+  >({
+    operationName: 'TrackOrderLookup',
+    query: TRACK_ORDER_LOOKUP_QUERY,
+    variables: { input: payload },
+  });
+  return data.trackOrderLookup;
 }
 
 /**
- * Mengambil detail Live Tracker publik melalui Magic Link (`GET /api/track/:uuid`).
+ * Mengambil detail Live Tracker publik melalui Magic Link (`query trackOrder`).
  */
 export async function getTrackOrderByUuid(transactionUuid: string): Promise<TrackerOrderDto> {
-  const response = await api.get<ApiSuccessResponse<TrackerOrderDto>>(
-    `/track/${encodeURIComponent(transactionUuid)}`
-  );
-  return response.data.data;
+  const data = await graphqlRequest<{ trackOrder: TrackerOrderDto }, { uuid: string }>({
+    operationName: 'TrackOrder',
+    query: TRACK_ORDER_QUERY,
+    variables: { uuid: transactionUuid },
+  });
+  return data.trackOrder;
 }
 
 /**
  * Mengunggah bukti pembayaran tagihan lanjutan melalui halaman tracker
  * (`POST /api/track/:uuid/payments/:paymentUuid/proof`).
+ * Tetap menggunakan REST multipart sesuai standar Apollo Server untuk unggahan biner.
  */
 export async function uploadTrackerPaymentProof(input: {
   transactionUuid: string;
@@ -72,15 +229,19 @@ export async function uploadTrackerPaymentProof(input: {
 }
 
 /**
- * Membatalkan atau mengajukan pembatalan pesanan melalui tracker publik (`POST /api/track/:identifier/cancel`).
+ * Membatalkan atau mengajukan pembatalan pesanan melalui tracker publik (`mutation cancelTrackedOrder`).
  */
 export async function cancelTrackerOrder(
   identifier: string,
   payload: TrackerCancelOrderRequestDto
 ): Promise<TrackerCancelOrderResponseDto> {
-  const response = await api.post<ApiSuccessResponse<TrackerCancelOrderResponseDto>>(
-    `/track/${encodeURIComponent(identifier)}/cancel`,
-    payload
-  );
-  return response.data.data;
+  const data = await graphqlRequest<
+    { cancelTrackedOrder: TrackerCancelOrderResponseDto },
+    { identifier: string; input: TrackerCancelOrderRequestDto }
+  >({
+    operationName: 'CancelTrackedOrder',
+    query: CANCEL_TRACKED_ORDER_MUTATION,
+    variables: { identifier, input: payload },
+  });
+  return data.cancelTrackedOrder;
 }

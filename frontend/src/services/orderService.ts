@@ -14,8 +14,9 @@ import {
   type Rupiah,
   type UploadPaymentProofResultDto,
 } from '@yng/shared';
-import api from './api';
 import { formatRupiah } from '../utils/formatRupiah';
+import api from './api';
+import { graphqlRequest } from './graphqlClient';
 
 export const CHECKOUT_SELECTION_STORAGE_KEY = 'yng_checkout_selection_v1';
 
@@ -24,6 +25,191 @@ export const orderQueryKeys = {
   list: (page: number, limit: number) => ['orders', 'list', page, limit] as const,
   detail: (transactionUuid: string) => ['orders', 'detail', transactionUuid] as const,
 };
+
+const ORDER_DETAIL_FIELDS = `
+  transactionUuid
+  orderCode
+  source
+  customerName
+  customerWhatsapp
+  fulfillmentType
+  provinceName
+  cityName
+  districtName
+  postalCode
+  fullAddress
+  totalQty
+  dpMinQtySnapshot
+  isDpEligible
+  paymentScheme
+  dpPercentSnapshot
+  subtotalAmount
+  discountAmount
+  discountNote
+  shippingCost
+  grandTotal
+  dpRequiredAmount
+  remainingBalance
+  productionStatus
+  designStatus
+  designReviewNotes
+  estimatedFinishDate
+  shippingCourier
+  shippingService
+  trackingReceiptNumber
+  courierInfo {
+    code
+    name
+    trackingUrl
+    supportsDeepLink
+  }
+  trackingUrl
+  shippedAt
+  paymentDueAt
+  cancelledReason
+  cancelledAt
+  completedAt
+  cancelRequest {
+    status
+    reason
+    refundInfo
+    requestedAt
+    resolvedAt
+    adminNote
+  }
+  cancellationEligibility
+  createdAt
+  updatedAt
+  items {
+    modelName
+    fabricName
+    isCustomColor
+    colorName
+    colorHex
+    needsDesignHelp
+    productionNotes
+    lockedBasePrice
+    lockedFabricPrice
+    itemQty
+    lineSubtotal
+    sizes {
+      sizeCode
+      qty
+      lockedExtraCharge
+    }
+    prints {
+      printSizeCode
+      printPosition
+      designFileName
+      hasDesignFile
+      lockedSpotPrice
+    }
+  }
+  payments {
+    paymentUuid
+    paymentStage
+    paymentStageLabel
+    paymentMethod
+    paymentAccountId
+    amount
+    status
+    hasProof
+    proofImageUrl
+    rejectionReason
+    proofUploadedAt
+    verifiedAt
+    createdAt
+  }
+  paymentAccounts {
+    id
+    method
+    providerName
+    accountNumber
+    accountHolder
+    qrImageUrl
+    instructions
+  }
+  qcPhotos {
+    photoUrl
+    createdAt
+  }
+  statusHistory {
+    fromStatus
+    toStatus
+    notes
+    createdAt
+  }
+`;
+
+const CREATE_ORDER_MUTATION = `
+  mutation CreateOrder($input: CreateOrderInput!) {
+    createOrder(input: $input) {
+      ${ORDER_DETAIL_FIELDS}
+    }
+  }
+`;
+
+const MY_ORDERS_QUERY = `
+  query MyOrders($page: Int, $limit: Int) {
+    myOrders(page: $page, limit: $limit) {
+      items {
+        transactionUuid
+        orderCode
+        fulfillmentType
+        totalQty
+        primaryItemName
+        primaryItemImageUrl
+        itemCount
+        paymentScheme
+        dpPercentSnapshot
+        grandTotal
+        dpRequiredAmount
+        remainingBalance
+        productionStatus
+        designStatus
+        initialPaymentStatus
+        initialPaymentHasProof
+        cancelRequestStatus
+        cancelRequest {
+          status
+          reason
+          refundInfo
+          requestedAt
+          resolvedAt
+          adminNote
+        }
+        cancellationEligibility
+        paymentDueAt
+        createdAt
+      }
+      meta {
+        page
+        limit
+        total
+        totalPages
+      }
+    }
+  }
+`;
+
+const MY_ORDER_DETAIL_QUERY = `
+  query MyOrder($uuid: String!) {
+    myOrder(uuid: $uuid) {
+      ${ORDER_DETAIL_FIELDS}
+    }
+  }
+`;
+
+const CANCEL_ORDER_MUTATION = `
+  mutation CancelOrder($uuid: String!, $input: CancelOrderInput!) {
+    cancelOrder(uuid: $uuid, input: $input) {
+      action
+      order {
+        ${ORDER_DETAIL_FIELDS}
+      }
+    }
+  }
+`;
 
 /**
  * Menyimpan daftar UUID item keranjang yang dipilih untuk checkout di `sessionStorage`.
@@ -122,52 +308,61 @@ export function formatOrderShippingCostLabel(input: {
 }
 
 /**
- * Membuat pesanan baru dari item keranjang tercentang (`POST /api/orders`).
+ * Membuat pesanan baru dari item keranjang tercentang (`mutation createOrder`).
  */
 export async function createOrder(
   payload: CreateOrderRequestDto,
   idempotencyKey: string
 ): Promise<OrderDetailDto> {
-  const response = await api.post<ApiSuccessResponse<OrderDetailDto>>('/orders', payload, {
-    headers: {
-      'Idempotency-Key': idempotencyKey,
+  const data = await graphqlRequest<
+    { createOrder: OrderDetailDto },
+    { input: CreateOrderRequestDto }
+  >({
+    operationName: 'CreateOrder',
+    query: CREATE_ORDER_MUTATION,
+    variables: {
+      input: {
+        ...payload,
+        idempotencyKey,
+      },
     },
   });
-  return response.data.data;
+  return data.createOrder;
 }
 
 /**
- * Mengambil daftar pesanan milik pengguna yang sedang login (`GET /api/orders`).
+ * Mengambil daftar pesanan milik pengguna yang sedang login (`query myOrders`).
  */
 export async function listMyOrders(
   page = 1,
   limit = 10
 ): Promise<{ items: OrderSummaryDto[]; meta: PaginationMeta }> {
-  const response = await api.get<ApiSuccessResponse<OrderSummaryDto[]>>('/orders', {
-    params: { page, limit },
+  const data = await graphqlRequest<
+    { myOrders: { items: OrderSummaryDto[]; meta: PaginationMeta } },
+    { page: number; limit: number }
+  >({
+    operationName: 'MyOrders',
+    query: MY_ORDERS_QUERY,
+    variables: { page, limit },
   });
-  const items = response.data.data;
-  const meta: PaginationMeta = response.data.meta ?? {
-    page,
-    limit,
-    total: items.length,
-    totalPages: 1,
-  };
-  return { items, meta };
+  return data.myOrders;
 }
 
 /**
- * Mengambil detail lengkap satu pesanan milik pengguna (`GET /api/orders/:uuid`).
+ * Mengambil detail lengkap satu pesanan milik pengguna (`query myOrder`).
  */
 export async function getMyOrderDetail(transactionUuid: string): Promise<OrderDetailDto> {
-  const response = await api.get<ApiSuccessResponse<OrderDetailDto>>(
-    `/orders/${encodeURIComponent(transactionUuid)}`
-  );
-  return response.data.data;
+  const data = await graphqlRequest<{ myOrder: OrderDetailDto }, { uuid: string }>({
+    operationName: 'MyOrder',
+    query: MY_ORDER_DETAIL_QUERY,
+    variables: { uuid: transactionUuid },
+  });
+  return data.myOrder;
 }
 
 /**
  * Mengunggah bukti pembayaran ke `POST /api/orders/:uuid/payments/:paymentUuid/proof`.
+ * Tetap menggunakan REST multipart sesuai standar Apollo Server untuk unggahan biner.
  */
 export async function uploadPaymentProof(input: {
   transactionUuid: string;
@@ -196,15 +391,19 @@ export async function uploadPaymentProof(input: {
 }
 
 /**
- * Membatalkan atau mengajukan pembatalan pesanan dari sisi pelanggan (`POST /api/orders/:uuid/cancel`).
+ * Membatalkan atau mengajukan pembatalan pesanan dari sisi pelanggan (`mutation cancelOrder`).
  */
 export async function cancelMyOrder(
   transactionUuid: string,
   payload: CustomerCancelOrderRequestDto
 ): Promise<CustomerCancelOrderResponseDto> {
-  const response = await api.post<ApiSuccessResponse<CustomerCancelOrderResponseDto>>(
-    `/orders/${encodeURIComponent(transactionUuid)}/cancel`,
-    payload
-  );
-  return response.data.data;
+  const data = await graphqlRequest<
+    { cancelOrder: CustomerCancelOrderResponseDto },
+    { uuid: string; input: CustomerCancelOrderRequestDto }
+  >({
+    operationName: 'CancelOrder',
+    query: CANCEL_ORDER_MUTATION,
+    variables: { uuid: transactionUuid, input: payload },
+  });
+  return data.cancelOrder;
 }
