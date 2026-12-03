@@ -1,4 +1,7 @@
 import type { AccountService } from '../services/accountService.js';
+import type { AdminMasterService } from '../services/adminMasterService.js';
+import type { AdminOrderService } from '../services/adminOrderService.js';
+import type { AdminReportService } from '../services/adminReportService.js';
 import type { AuthService } from '../services/authService.js';
 import type { CartService } from '../services/cartService.js';
 import type { CatalogService } from '../services/catalogService.js';
@@ -8,6 +11,9 @@ import type { RegionService } from '../services/regionService.js';
 import type { TrackerService } from '../services/trackerService.js';
 import type { WishlistService } from '../services/wishlistService.js';
 import { accountTypeDefs, createAccountResolvers } from './modules/account.graphql.js';
+import { adminMasterTypeDefs, createAdminMasterResolvers } from './modules/adminMaster.graphql.js';
+import { adminOrderTypeDefs, createAdminOrderResolvers } from './modules/adminOrder.graphql.js';
+import { adminReportTypeDefs, createAdminReportResolvers } from './modules/adminReport.graphql.js';
 import { authTypeDefs, createAuthResolvers } from './modules/auth.graphql.js';
 import { cartTypeDefs, createCartResolvers } from './modules/cart.graphql.js';
 import { catalogTypeDefs, createCatalogResolvers } from './modules/catalog.graphql.js';
@@ -43,6 +49,9 @@ export const typeDefs = [
   cartTypeDefs,
   orderTypeDefs,
   trackerTypeDefs,
+  adminMasterTypeDefs,
+  adminOrderTypeDefs,
+  adminReportTypeDefs,
 ];
 
 export interface GraphQLResolverDeps {
@@ -55,6 +64,9 @@ export interface GraphQLResolverDeps {
   cartService?: CartService;
   orderService?: OrderService;
   trackerService?: TrackerService;
+  adminMasterService?: AdminMasterService;
+  adminOrderService?: AdminOrderService;
+  adminReportService?: AdminReportService;
 }
 
 export function createGraphQLResolvers(deps: GraphQLResolverDeps = {}) {
@@ -67,6 +79,9 @@ export function createGraphQLResolvers(deps: GraphQLResolverDeps = {}) {
   const cartResolvers = createCartResolvers(deps.cartService);
   const orderResolvers = createOrderResolvers(deps.orderService);
   const trackerResolvers = createTrackerResolvers(deps.trackerService);
+  const adminMasterResolvers = createAdminMasterResolvers(deps.adminMasterService);
+  const adminOrderResolvers = createAdminOrderResolvers(deps.adminOrderService);
+  const adminReportResolvers = createAdminReportResolvers(deps.adminReportService);
 
   return {
     JSONObject: JSONObjectScalar,
@@ -83,6 +98,9 @@ export function createGraphQLResolvers(deps: GraphQLResolverDeps = {}) {
       ...cartResolvers.Query,
       ...orderResolvers.Query,
       ...trackerResolvers.Query,
+      ...adminMasterResolvers.Query,
+      ...adminOrderResolvers.Query,
+      ...adminReportResolvers.Query,
     },
     Mutation: {
       _empty: () => true,
@@ -92,6 +110,8 @@ export function createGraphQLResolvers(deps: GraphQLResolverDeps = {}) {
       ...cartResolvers.Mutation,
       ...orderResolvers.Mutation,
       ...trackerResolvers.Mutation,
+      ...adminMasterResolvers.Mutation,
+      ...adminOrderResolvers.Mutation,
     },
   };
 }

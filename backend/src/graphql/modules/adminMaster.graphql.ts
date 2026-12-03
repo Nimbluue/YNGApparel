@@ -1,0 +1,1235 @@
+import {
+  USER_ROLE,
+  type AppSettingsResponseDto,
+  type CatalogCategoryDto,
+  type CatalogCollectionDto,
+  type FabricColorDto,
+  type FabricDto,
+  type GarmentModelDto,
+  type HardDeleteMasterResultDto,
+  type ModelColorVariantDto,
+  type PaymentAccountDto,
+  type PrintSizeDto,
+  type SizeDto,
+  type UpdateAppSettingsDto,
+} from '@yng/shared';
+import {
+  createCategoryBodySchema,
+  createCollectionBodySchema,
+  createFabricBodySchema,
+  createFabricColorBodySchema,
+  createModelBodySchema,
+  createModelColorVariantBodySchema,
+  createPaymentAccountBodySchema,
+  createPrintSizeBodySchema,
+  createSizeBodySchema,
+  fabricColorParamsSchema,
+  idParamSchema,
+  modelColorVariantParamsSchema,
+  modelIdParamSchema,
+  reorderCatalogEntitiesBodySchema,
+  reorderModelColorVariantsBodySchema,
+  replaceCategoryCollectionsBodySchema,
+  replaceModelFabricsBodySchema,
+  updateCategoryBodySchema,
+  updateCollectionBodySchema,
+  updateFabricBodySchema,
+  updateFabricColorBodySchema,
+  updateModelBodySchema,
+  updateModelColorVariantBodySchema,
+  updatePaymentAccountBodySchema,
+  updatePrintSizeBodySchema,
+  updateSettingsBodySchema,
+  updateSizeBodySchema,
+  uuidParamSchema,
+} from '../../controllers/adminMasterController.js';
+import adminMasterService, { type AdminMasterService } from '../../services/adminMasterService.js';
+import { requireGraphQLRole, type GraphQLContext } from '../context.js';
+
+export const adminMasterTypeDefs = `#graphql
+  type CatalogCategory {
+    id: String!
+    name: String!
+    slug: String!
+    description: String
+    sizeChartImagePath: String
+    sizeChartImageUrl: String
+    sortOrder: Int!
+    isActive: Boolean!
+    activeModelCount: Int
+    collectionIds: [String!]!
+    canHardDelete: Boolean
+    hardDeleteBlockedReason: String
+    createdAt: String!
+    updatedAt: String!
+  }
+
+  type CatalogCollection {
+    id: String!
+    name: String!
+    slug: String!
+    description: String
+    status: CollectionStatus!
+    sortOrder: Int!
+    isActive: Boolean!
+    activeModelCount: Int
+    canHardDelete: Boolean
+    hardDeleteBlockedReason: String
+    createdAt: String!
+    updatedAt: String!
+  }
+
+  type AdminFabricColor {
+    id: SafeInt!
+    fabricId: SafeInt!
+    colorName: String!
+    colorHex: String!
+    sortOrder: Int!
+    isActive: Boolean!
+    orderUsageCount: Int
+    canHardDelete: Boolean
+    hardDeleteBlockedReason: String
+  }
+
+  type AdminFabric {
+    id: SafeInt!
+    code: String!
+    name: String!
+    description: String
+    gsmWeight: Int
+    thicknessLevel: Int!
+    comfortLevel: Int
+    additionalPrice: Rupiah!
+    imagePath: String
+    imageUrl: String
+    macroImagePath: String
+    macroImageUrl: String
+    sortOrder: Int!
+    isActive: Boolean!
+    colors: [AdminFabricColor!]!
+    orderUsageCount: Int
+    canHardDelete: Boolean
+    hardDeleteBlockedReason: String
+    createdAt: String!
+    updatedAt: String!
+  }
+
+  type AdminGarmentModel {
+    id: SafeInt!
+    slug: String!
+    name: String!
+    description: String
+    basePrice: Rupiah!
+    imagePath: String
+    imageUrl: String
+    mockupTemplate: String
+    categoryId: String
+    collectionId: String
+    category: CatalogCategorySummary
+    collection: CatalogCollectionSummary
+    colorMode: ModelColorMode!
+    defaultColorName: String
+    defaultColorHex: String
+    allowCustomColor: Boolean!
+    colorVariants: [ModelColorVariant!]!
+    sortOrder: Int!
+    isActive: Boolean!
+    fabricIds: [SafeInt!]!
+    orderUsageCount: Int
+    canHardDelete: Boolean
+    hardDeleteBlockedReason: String
+    createdAt: String!
+    updatedAt: String!
+  }
+
+  type AdminSize {
+    id: SafeInt!
+    code: String!
+    sortOrder: Int!
+    extraCharge: Rupiah!
+    isActive: Boolean!
+    orderUsageCount: Int
+    canHardDelete: Boolean
+    hardDeleteBlockedReason: String
+  }
+
+  type AdminPrintSize {
+    id: SafeInt!
+    code: String!
+    name: String!
+    dimensionsCm: String!
+    widthCm: Float!
+    heightCm: Float!
+    pricePerSpot: Rupiah!
+    sortOrder: Int!
+    isActive: Boolean!
+    orderUsageCount: Int
+    canHardDelete: Boolean
+    hardDeleteBlockedReason: String
+  }
+
+  type AdminPaymentAccount {
+    id: SafeInt!
+    method: PaymentMethod!
+    providerName: String!
+    accountNumber: String
+    accountHolder: String!
+    qrImagePath: String
+    qrImageUrl: String
+    instructions: String
+    isActive: Boolean!
+    createdAt: String!
+    updatedAt: String!
+  }
+
+  type HardDeleteMasterStringResult {
+    id: String!
+    deleted: Boolean!
+  }
+
+  type HardDeleteMasterIntResult {
+    id: SafeInt!
+    deleted: Boolean!
+  }
+
+  type AppSettingsMap {
+    store_name: String!
+    admin_whatsapp: String!
+    dp_percent: Int!
+    dp_min_qty: Int!
+    initial_payment_due_hours: Int!
+    auto_complete_days: Int!
+    dpi_ok_min: Int!
+    dpi_warn_min: Int!
+    max_design_file_mb: Int!
+    signed_url_expiry_seconds: Int!
+    temp_upload_ttl_hours: Int!
+    production_estimate_text: String!
+  }
+
+  type AppSettingItem {
+    key: String!
+    value: String!
+    description: String
+    updatedAt: String!
+  }
+
+  type AdminSettingsResponse {
+    settings: AppSettingsMap!
+    items: [AppSettingItem!]!
+    homepageConfig: HomepageConfig!
+  }
+
+  input CreateCatalogCategoryInput {
+    name: String!
+    slug: String!
+    description: String
+    sizeChartImagePath: String
+    sortOrder: Int
+    isActive: Boolean
+  }
+
+  input UpdateCatalogCategoryInput {
+    name: String
+    slug: String
+    description: String
+    sizeChartImagePath: String
+    sortOrder: Int
+    isActive: Boolean
+  }
+
+  input ReorderCatalogEntityItemInput {
+    id: String!
+    sortOrder: Int!
+  }
+
+  input ReorderCatalogEntitiesInput {
+    items: [ReorderCatalogEntityItemInput!]!
+  }
+
+  input ReplaceCategoryCollectionsInput {
+    collectionIds: [String!]!
+  }
+
+  input CreateCatalogCollectionInput {
+    name: String!
+    slug: String!
+    description: String
+    status: CollectionStatus
+    sortOrder: Int
+    isActive: Boolean
+  }
+
+  input UpdateCatalogCollectionInput {
+    name: String
+    slug: String
+    description: String
+    status: CollectionStatus
+    sortOrder: Int
+    isActive: Boolean
+  }
+
+  input CreateModelColorVariantInput {
+    name: String!
+    hexCode: String!
+    imagePath: String
+    sortOrder: Int
+    isActive: Boolean
+  }
+
+  input UpdateModelColorVariantInput {
+    name: String
+    hexCode: String
+    imagePath: String
+    sortOrder: Int
+    isActive: Boolean
+  }
+
+  input ReorderModelColorVariantsInput {
+    items: [ReorderCatalogEntityItemInput!]!
+  }
+
+  input CreateGarmentModelInput {
+    slug: String!
+    name: String!
+    description: String
+    basePrice: Rupiah!
+    imagePath: String
+    mockupTemplate: String
+    categoryId: String
+    collectionId: String
+    colorMode: ModelColorMode
+    defaultColorName: String
+    defaultColorHex: String
+    allowCustomColor: Boolean
+    colorVariants: [CreateModelColorVariantInput!]
+    sortOrder: Int
+    isActive: Boolean
+  }
+
+  input UpdateGarmentModelInput {
+    slug: String
+    name: String
+    description: String
+    basePrice: Rupiah
+    imagePath: String
+    mockupTemplate: String
+    categoryId: String
+    collectionId: String
+    colorMode: ModelColorMode
+    defaultColorName: String
+    defaultColorHex: String
+    allowCustomColor: Boolean
+    sortOrder: Int
+    isActive: Boolean
+  }
+
+  input ReplaceModelFabricsInput {
+    fabricIds: [SafeInt!]!
+  }
+
+  input CreateFabricInput {
+    code: String!
+    name: String!
+    description: String
+    gsmWeight: Int
+    thicknessLevel: Int
+    comfortLevel: Int
+    additionalPrice: Rupiah
+    imagePath: String
+    macroImagePath: String
+    sortOrder: Int
+    isActive: Boolean
+  }
+
+  input UpdateFabricInput {
+    code: String
+    name: String
+    description: String
+    gsmWeight: Int
+    thicknessLevel: Int
+    comfortLevel: Int
+    additionalPrice: Rupiah
+    imagePath: String
+    macroImagePath: String
+    sortOrder: Int
+    isActive: Boolean
+  }
+
+  input CreateFabricColorInput {
+    colorName: String!
+    colorHex: String!
+    sortOrder: Int
+    isActive: Boolean
+  }
+
+  input UpdateFabricColorInput {
+    colorName: String
+    colorHex: String
+    sortOrder: Int
+    isActive: Boolean
+  }
+
+  input CreateSizeInput {
+    code: String!
+    sortOrder: Int
+    extraCharge: Rupiah
+    isActive: Boolean
+  }
+
+  input UpdateSizeInput {
+    code: String
+    sortOrder: Int
+    extraCharge: Rupiah
+    isActive: Boolean
+  }
+
+  input CreatePrintSizeInput {
+    code: String!
+    name: String!
+    dimensionsCm: String!
+    widthCm: Float!
+    heightCm: Float!
+    pricePerSpot: Rupiah!
+    sortOrder: Int
+    isActive: Boolean
+  }
+
+  input UpdatePrintSizeInput {
+    code: String
+    name: String
+    dimensionsCm: String
+    widthCm: Float
+    heightCm: Float
+    pricePerSpot: Rupiah
+    sortOrder: Int
+    isActive: Boolean
+  }
+
+  input CreatePaymentAccountInput {
+    method: PaymentMethod!
+    providerName: String!
+    accountNumber: String
+    accountHolder: String!
+    qrImagePath: String
+    instructions: String
+    isActive: Boolean
+  }
+
+  input UpdatePaymentAccountInput {
+    method: PaymentMethod
+    providerName: String
+    accountNumber: String
+    accountHolder: String
+    qrImagePath: String
+    instructions: String
+    isActive: Boolean
+  }
+
+  input HomepageSectionConfigInput {
+    id: HomepageSectionId!
+    enabled: Boolean!
+  }
+
+  input HomepageHeroConfigInput {
+    mode: HomepageCurationMode!
+    eyebrowId: String!
+    eyebrowEn: String!
+    headlineId: String!
+    headlineEn: String!
+    collectionSlugs: [String!]!
+    coverModelSlugs: JSONObject!
+  }
+
+  input HomepageCategoriesConfigInput {
+    mode: HomepageCurationMode!
+    categorySlugs: [String!]!
+    coverModelSlugs: JSONObject!
+  }
+
+  input HomepageCollectionChaptersConfigInput {
+    mode: HomepageCurationMode!
+    collectionSlugs: [String!]!
+    coverModelSlugs: JSONObject!
+  }
+
+  input HomepageCapsuleDropsConfigInput {
+    titleId: String!
+    titleEn: String!
+  }
+
+  input HomepageCatalogCalloutConfigInput {
+    titleId: String!
+    titleEn: String!
+    subtitleId: String!
+    subtitleEn: String!
+  }
+
+  input HomepageConfigInput {
+    sections: [HomepageSectionConfigInput!]!
+    hero: HomepageHeroConfigInput!
+    categories: HomepageCategoriesConfigInput!
+    collectionChapters: HomepageCollectionChaptersConfigInput!
+    capsuleDrops: HomepageCapsuleDropsConfigInput
+    catalogCallout: HomepageCatalogCalloutConfigInput!
+  }
+
+  input UpdateAdminSettingsInput {
+    store_name: String
+    admin_whatsapp: String
+    dp_percent: Int
+    dp_min_qty: Int
+    initial_payment_due_hours: Int
+    auto_complete_days: Int
+    dpi_ok_min: Int
+    dpi_warn_min: Int
+    max_design_file_mb: Int
+    signed_url_expiry_seconds: Int
+    temp_upload_ttl_hours: Int
+    production_estimate_text: String
+    homepageConfig: HomepageConfigInput
+  }
+
+  extend type Query {
+    adminCategories(includeInactive: Boolean): [CatalogCategory!]!
+    adminCollections(includeInactive: Boolean): [CatalogCollection!]!
+    adminModels(includeInactive: Boolean): [AdminGarmentModel!]!
+    adminModelColorVariants(modelId: SafeInt!, includeInactive: Boolean): [ModelColorVariant!]!
+    adminFabrics(includeInactive: Boolean): [AdminFabric!]!
+    adminFabricColors(fabricId: SafeInt!, includeInactive: Boolean): [AdminFabricColor!]!
+    adminSizes(includeInactive: Boolean): [AdminSize!]!
+    adminPrintSizes(includeInactive: Boolean): [AdminPrintSize!]!
+    adminPaymentAccounts(includeInactive: Boolean): [AdminPaymentAccount!]!
+    adminSettings: AdminSettingsResponse!
+  }
+
+  extend type Mutation {
+    createAdminCategory(input: CreateCatalogCategoryInput!): CatalogCategory!
+    updateAdminCategory(id: String!, input: UpdateCatalogCategoryInput!): CatalogCategory!
+    deactivateAdminCategory(id: String!): CatalogCategory!
+    hardDeleteAdminCategory(id: String!): HardDeleteMasterStringResult!
+    reorderAdminCategories(input: ReorderCatalogEntitiesInput!): [CatalogCategory!]!
+    replaceAdminCategoryCollections(
+      id: String!
+      input: ReplaceCategoryCollectionsInput!
+    ): CatalogCategory!
+
+    createAdminCollection(input: CreateCatalogCollectionInput!): CatalogCollection!
+    updateAdminCollection(id: String!, input: UpdateCatalogCollectionInput!): CatalogCollection!
+    deactivateAdminCollection(id: String!): CatalogCollection!
+    hardDeleteAdminCollection(id: String!): HardDeleteMasterStringResult!
+    reorderAdminCollections(input: ReorderCatalogEntitiesInput!): [CatalogCollection!]!
+
+    createAdminModel(input: CreateGarmentModelInput!): AdminGarmentModel!
+    updateAdminModel(id: SafeInt!, input: UpdateGarmentModelInput!): AdminGarmentModel!
+    deactivateAdminModel(id: SafeInt!): AdminGarmentModel!
+    hardDeleteAdminModel(id: SafeInt!): HardDeleteMasterIntResult!
+    replaceAdminModelFabrics(id: SafeInt!, input: ReplaceModelFabricsInput!): AdminGarmentModel!
+
+    createAdminModelColorVariant(
+      modelId: SafeInt!
+      input: CreateModelColorVariantInput!
+    ): ModelColorVariant!
+    updateAdminModelColorVariant(
+      modelId: SafeInt!
+      variantId: String!
+      input: UpdateModelColorVariantInput!
+    ): ModelColorVariant!
+    deleteAdminModelColorVariant(modelId: SafeInt!, variantId: String!): ModelColorVariant!
+    reorderAdminModelColorVariants(
+      modelId: SafeInt!
+      input: ReorderModelColorVariantsInput!
+    ): [ModelColorVariant!]!
+
+    createAdminFabric(input: CreateFabricInput!): AdminFabric!
+    updateAdminFabric(id: SafeInt!, input: UpdateFabricInput!): AdminFabric!
+    deactivateAdminFabric(id: SafeInt!): AdminFabric!
+    hardDeleteAdminFabric(id: SafeInt!): HardDeleteMasterIntResult!
+
+    createAdminFabricColor(fabricId: SafeInt!, input: CreateFabricColorInput!): AdminFabricColor!
+    updateAdminFabricColor(
+      fabricId: SafeInt!
+      colorId: SafeInt!
+      input: UpdateFabricColorInput!
+    ): AdminFabricColor!
+    deactivateAdminFabricColor(fabricId: SafeInt!, colorId: SafeInt!): AdminFabricColor!
+    hardDeleteAdminFabricColor(fabricId: SafeInt!, colorId: SafeInt!): HardDeleteMasterIntResult!
+
+    createAdminSize(input: CreateSizeInput!): AdminSize!
+    updateAdminSize(id: SafeInt!, input: UpdateSizeInput!): AdminSize!
+    deactivateAdminSize(id: SafeInt!): AdminSize!
+    hardDeleteAdminSize(id: SafeInt!): HardDeleteMasterIntResult!
+
+    createAdminPrintSize(input: CreatePrintSizeInput!): AdminPrintSize!
+    updateAdminPrintSize(id: SafeInt!, input: UpdatePrintSizeInput!): AdminPrintSize!
+    deactivateAdminPrintSize(id: SafeInt!): AdminPrintSize!
+    hardDeleteAdminPrintSize(id: SafeInt!): HardDeleteMasterIntResult!
+
+    createAdminPaymentAccount(input: CreatePaymentAccountInput!): AdminPaymentAccount!
+    updateAdminPaymentAccount(id: SafeInt!, input: UpdatePaymentAccountInput!): AdminPaymentAccount!
+    deactivateAdminPaymentAccount(id: SafeInt!): AdminPaymentAccount!
+
+    updateAdminSettings(input: UpdateAdminSettingsInput!): AdminSettingsResponse!
+  }
+`;
+
+const CATEGORY_NULLABLE_KEYS = new Set(['description', 'sizeChartImagePath']);
+const COLLECTION_NULLABLE_KEYS = new Set(['description']);
+const MODEL_NULLABLE_KEYS = new Set([
+  'description',
+  'imagePath',
+  'mockupTemplate',
+  'categoryId',
+  'collectionId',
+  'defaultColorName',
+  'defaultColorHex',
+]);
+const MODEL_VARIANT_NULLABLE_KEYS = new Set(['imagePath']);
+const FABRIC_NULLABLE_KEYS = new Set([
+  'description',
+  'gsmWeight',
+  'comfortLevel',
+  'imagePath',
+  'macroImagePath',
+]);
+const PAYMENT_ACCOUNT_NULLABLE_KEYS = new Set(['accountNumber', 'qrImagePath', 'instructions']);
+
+function sanitizePlainObject(
+  raw: unknown,
+  nullableKeys: ReadonlySet<string> = new Set()
+): Record<string, unknown> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return {};
+  }
+
+  const clean: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (value === undefined) continue;
+    if (value === null && !nullableKeys.has(key)) continue;
+    clean[key] = value;
+  }
+  return clean;
+}
+
+function sanitizeHomepageConfig(raw: unknown): Record<string, unknown> | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  const obj = sanitizePlainObject(raw);
+  if (Array.isArray(obj.sections)) {
+    obj.sections = obj.sections.map((section) => sanitizePlainObject(section));
+  }
+  for (const nestedKey of [
+    'hero',
+    'categories',
+    'collectionChapters',
+    'capsuleDrops',
+    'catalogCallout',
+  ]) {
+    if (obj[nestedKey] !== undefined) {
+      obj[nestedKey] = sanitizePlainObject(obj[nestedKey]);
+    }
+  }
+  return obj;
+}
+
+function requireAdminAndNoStore(ctx: GraphQLContext): void {
+  requireGraphQLRole(ctx, USER_ROLE.ADMIN);
+  ctx.res.setHeader('Cache-Control', 'no-store');
+}
+
+function parseUuidId(rawId: unknown): string {
+  return uuidParamSchema.parse({ id: rawId }).id;
+}
+
+function parseNumericId(rawId: unknown): number {
+  return Number(idParamSchema.parse({ id: String(rawId) }).id);
+}
+
+function parseModelNumericId(rawModelId: unknown): number {
+  return Number(modelIdParamSchema.parse({ modelId: String(rawModelId) }).modelId);
+}
+
+export function createAdminMasterResolvers(service: AdminMasterService = adminMasterService) {
+  return {
+    Query: {
+      adminCategories: async (
+        _parent: unknown,
+        args: { includeInactive?: boolean | null },
+        ctx: GraphQLContext
+      ): Promise<CatalogCategoryDto[]> => {
+        requireAdminAndNoStore(ctx);
+        return service.listCategories(Boolean(args.includeInactive));
+      },
+
+      adminCollections: async (
+        _parent: unknown,
+        args: { includeInactive?: boolean | null },
+        ctx: GraphQLContext
+      ): Promise<CatalogCollectionDto[]> => {
+        requireAdminAndNoStore(ctx);
+        return service.listCollections(Boolean(args.includeInactive));
+      },
+
+      adminModels: async (
+        _parent: unknown,
+        args: { includeInactive?: boolean | null },
+        ctx: GraphQLContext
+      ): Promise<GarmentModelDto[]> => {
+        requireAdminAndNoStore(ctx);
+        return service.listModels(Boolean(args.includeInactive));
+      },
+
+      adminModelColorVariants: async (
+        _parent: unknown,
+        args: { modelId: number; includeInactive?: boolean | null },
+        ctx: GraphQLContext
+      ): Promise<ModelColorVariantDto[]> => {
+        requireAdminAndNoStore(ctx);
+        const modelId = parseModelNumericId(args.modelId);
+        return service.listModelColorVariants(modelId, Boolean(args.includeInactive));
+      },
+
+      adminFabrics: async (
+        _parent: unknown,
+        args: { includeInactive?: boolean | null },
+        ctx: GraphQLContext
+      ): Promise<FabricDto[]> => {
+        requireAdminAndNoStore(ctx);
+        return service.listFabrics(Boolean(args.includeInactive));
+      },
+
+      adminFabricColors: async (
+        _parent: unknown,
+        args: { fabricId: number; includeInactive?: boolean | null },
+        ctx: GraphQLContext
+      ): Promise<FabricColorDto[]> => {
+        requireAdminAndNoStore(ctx);
+        const fabricId = parseNumericId(args.fabricId);
+        return service.listFabricColors(fabricId, Boolean(args.includeInactive));
+      },
+
+      adminSizes: async (
+        _parent: unknown,
+        args: { includeInactive?: boolean | null },
+        ctx: GraphQLContext
+      ): Promise<SizeDto[]> => {
+        requireAdminAndNoStore(ctx);
+        return service.listSizes(Boolean(args.includeInactive));
+      },
+
+      adminPrintSizes: async (
+        _parent: unknown,
+        args: { includeInactive?: boolean | null },
+        ctx: GraphQLContext
+      ): Promise<PrintSizeDto[]> => {
+        requireAdminAndNoStore(ctx);
+        return service.listPrintSizes(Boolean(args.includeInactive));
+      },
+
+      adminPaymentAccounts: async (
+        _parent: unknown,
+        args: { includeInactive?: boolean | null },
+        ctx: GraphQLContext
+      ): Promise<PaymentAccountDto[]> => {
+        requireAdminAndNoStore(ctx);
+        return service.listPaymentAccounts(Boolean(args.includeInactive));
+      },
+
+      adminSettings: async (
+        _parent: unknown,
+        _args: unknown,
+        ctx: GraphQLContext
+      ): Promise<AppSettingsResponseDto> => {
+        requireAdminAndNoStore(ctx);
+        return service.getSettings();
+      },
+    },
+
+    Mutation: {
+      createAdminCategory: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<CatalogCategoryDto> => {
+        requireAdminAndNoStore(ctx);
+        const body = createCategoryBodySchema.parse(
+          sanitizePlainObject(args.input, CATEGORY_NULLABLE_KEYS)
+        );
+        return service.createCategory(body);
+      },
+
+      updateAdminCategory: async (
+        _parent: unknown,
+        args: { id: string; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<CatalogCategoryDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseUuidId(args.id);
+        const body = updateCategoryBodySchema.parse(
+          sanitizePlainObject(args.input, CATEGORY_NULLABLE_KEYS)
+        );
+        return service.updateCategory(id, body);
+      },
+
+      deactivateAdminCategory: async (
+        _parent: unknown,
+        args: { id: string },
+        ctx: GraphQLContext
+      ): Promise<CatalogCategoryDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseUuidId(args.id);
+        return service.deactivateCategory(id);
+      },
+
+      hardDeleteAdminCategory: async (
+        _parent: unknown,
+        args: { id: string },
+        ctx: GraphQLContext
+      ): Promise<HardDeleteMasterResultDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseUuidId(args.id);
+        return service.hardDeleteCategory(id);
+      },
+
+      reorderAdminCategories: async (
+        _parent: unknown,
+        args: { input: { items?: unknown[] } },
+        ctx: GraphQLContext
+      ): Promise<CatalogCategoryDto[]> => {
+        requireAdminAndNoStore(ctx);
+        const body = reorderCatalogEntitiesBodySchema.parse({
+          items: Array.isArray(args.input?.items)
+            ? args.input.items.map((item) => sanitizePlainObject(item))
+            : args.input?.items,
+        });
+        return service.reorderCategories(body.items);
+      },
+
+      replaceAdminCategoryCollections: async (
+        _parent: unknown,
+        args: { id: string; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<CatalogCategoryDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseUuidId(args.id);
+        const body = replaceCategoryCollectionsBodySchema.parse(sanitizePlainObject(args.input));
+        return service.replaceCategoryCollections(id, body.collectionIds);
+      },
+
+      createAdminCollection: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<CatalogCollectionDto> => {
+        requireAdminAndNoStore(ctx);
+        const body = createCollectionBodySchema.parse(
+          sanitizePlainObject(args.input, COLLECTION_NULLABLE_KEYS)
+        );
+        return service.createCollection(body);
+      },
+
+      updateAdminCollection: async (
+        _parent: unknown,
+        args: { id: string; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<CatalogCollectionDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseUuidId(args.id);
+        const body = updateCollectionBodySchema.parse(
+          sanitizePlainObject(args.input, COLLECTION_NULLABLE_KEYS)
+        );
+        return service.updateCollection(id, body);
+      },
+
+      deactivateAdminCollection: async (
+        _parent: unknown,
+        args: { id: string },
+        ctx: GraphQLContext
+      ): Promise<CatalogCollectionDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseUuidId(args.id);
+        return service.deactivateCollection(id);
+      },
+
+      hardDeleteAdminCollection: async (
+        _parent: unknown,
+        args: { id: string },
+        ctx: GraphQLContext
+      ): Promise<HardDeleteMasterResultDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseUuidId(args.id);
+        return service.hardDeleteCollection(id);
+      },
+
+      reorderAdminCollections: async (
+        _parent: unknown,
+        args: { input: { items?: unknown[] } },
+        ctx: GraphQLContext
+      ): Promise<CatalogCollectionDto[]> => {
+        requireAdminAndNoStore(ctx);
+        const body = reorderCatalogEntitiesBodySchema.parse({
+          items: Array.isArray(args.input?.items)
+            ? args.input.items.map((item) => sanitizePlainObject(item))
+            : args.input?.items,
+        });
+        return service.reorderCollections(body.items);
+      },
+
+      createAdminModel: async (
+        _parent: unknown,
+        args: { input: Record<string, unknown> },
+        ctx: GraphQLContext
+      ): Promise<GarmentModelDto> => {
+        requireAdminAndNoStore(ctx);
+        const payload = sanitizePlainObject(args.input, MODEL_NULLABLE_KEYS);
+        if (Array.isArray(payload.colorVariants)) {
+          payload.colorVariants = payload.colorVariants.map((variant) =>
+            sanitizePlainObject(variant, MODEL_VARIANT_NULLABLE_KEYS)
+          );
+        }
+        const body = createModelBodySchema.parse(payload);
+        return service.createModel(body);
+      },
+
+      updateAdminModel: async (
+        _parent: unknown,
+        args: { id: number; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<GarmentModelDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        const body = updateModelBodySchema.parse(
+          sanitizePlainObject(args.input, MODEL_NULLABLE_KEYS)
+        );
+        return service.updateModel(id, body);
+      },
+
+      deactivateAdminModel: async (
+        _parent: unknown,
+        args: { id: number },
+        ctx: GraphQLContext
+      ): Promise<GarmentModelDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        return service.deactivateModel(id);
+      },
+
+      hardDeleteAdminModel: async (
+        _parent: unknown,
+        args: { id: number },
+        ctx: GraphQLContext
+      ): Promise<HardDeleteMasterResultDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        return service.hardDeleteModel(id);
+      },
+
+      replaceAdminModelFabrics: async (
+        _parent: unknown,
+        args: { id: number; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<GarmentModelDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        const body = replaceModelFabricsBodySchema.parse(sanitizePlainObject(args.input));
+        return service.replaceModelFabrics(id, body.fabricIds);
+      },
+
+      createAdminModelColorVariant: async (
+        _parent: unknown,
+        args: { modelId: number; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<ModelColorVariantDto> => {
+        requireAdminAndNoStore(ctx);
+        const modelId = parseModelNumericId(args.modelId);
+        const body = createModelColorVariantBodySchema.parse(
+          sanitizePlainObject(args.input, MODEL_VARIANT_NULLABLE_KEYS)
+        );
+        return service.createModelColorVariant(modelId, body);
+      },
+
+      updateAdminModelColorVariant: async (
+        _parent: unknown,
+        args: { modelId: number; variantId: string; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<ModelColorVariantDto> => {
+        requireAdminAndNoStore(ctx);
+        const parsed = modelColorVariantParamsSchema.parse({
+          modelId: String(args.modelId),
+          variantId: args.variantId,
+        });
+        const body = updateModelColorVariantBodySchema.parse(
+          sanitizePlainObject(args.input, MODEL_VARIANT_NULLABLE_KEYS)
+        );
+        return service.updateModelColorVariant(Number(parsed.modelId), parsed.variantId, body);
+      },
+
+      deleteAdminModelColorVariant: async (
+        _parent: unknown,
+        args: { modelId: number; variantId: string },
+        ctx: GraphQLContext
+      ): Promise<ModelColorVariantDto> => {
+        requireAdminAndNoStore(ctx);
+        const parsed = modelColorVariantParamsSchema.parse({
+          modelId: String(args.modelId),
+          variantId: args.variantId,
+        });
+        return service.deleteModelColorVariant(Number(parsed.modelId), parsed.variantId);
+      },
+
+      reorderAdminModelColorVariants: async (
+        _parent: unknown,
+        args: { modelId: number; input: { items?: unknown[] } },
+        ctx: GraphQLContext
+      ): Promise<ModelColorVariantDto[]> => {
+        requireAdminAndNoStore(ctx);
+        const modelId = parseModelNumericId(args.modelId);
+        const body = reorderModelColorVariantsBodySchema.parse({
+          items: Array.isArray(args.input?.items)
+            ? args.input.items.map((item) => sanitizePlainObject(item))
+            : args.input?.items,
+        });
+        return service.reorderModelColorVariants(modelId, body.items);
+      },
+
+      createAdminFabric: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<FabricDto> => {
+        requireAdminAndNoStore(ctx);
+        const body = createFabricBodySchema.parse(
+          sanitizePlainObject(args.input, FABRIC_NULLABLE_KEYS)
+        );
+        return service.createFabric(body);
+      },
+
+      updateAdminFabric: async (
+        _parent: unknown,
+        args: { id: number; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<FabricDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        const body = updateFabricBodySchema.parse(
+          sanitizePlainObject(args.input, FABRIC_NULLABLE_KEYS)
+        );
+        return service.updateFabric(id, body);
+      },
+
+      deactivateAdminFabric: async (
+        _parent: unknown,
+        args: { id: number },
+        ctx: GraphQLContext
+      ): Promise<FabricDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        return service.deactivateFabric(id);
+      },
+
+      hardDeleteAdminFabric: async (
+        _parent: unknown,
+        args: { id: number },
+        ctx: GraphQLContext
+      ): Promise<HardDeleteMasterResultDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        return service.hardDeleteFabric(id);
+      },
+
+      createAdminFabricColor: async (
+        _parent: unknown,
+        args: { fabricId: number; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<FabricColorDto> => {
+        requireAdminAndNoStore(ctx);
+        const fabricId = parseNumericId(args.fabricId);
+        const body = createFabricColorBodySchema.parse(sanitizePlainObject(args.input));
+        return service.createFabricColor(fabricId, body);
+      },
+
+      updateAdminFabricColor: async (
+        _parent: unknown,
+        args: { fabricId: number; colorId: number; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<FabricColorDto> => {
+        requireAdminAndNoStore(ctx);
+        const parsed = fabricColorParamsSchema.parse({
+          id: String(args.fabricId),
+          colorId: String(args.colorId),
+        });
+        const body = updateFabricColorBodySchema.parse(sanitizePlainObject(args.input));
+        return service.updateFabricColor(Number(parsed.id), Number(parsed.colorId), body);
+      },
+
+      deactivateAdminFabricColor: async (
+        _parent: unknown,
+        args: { fabricId: number; colorId: number },
+        ctx: GraphQLContext
+      ): Promise<FabricColorDto> => {
+        requireAdminAndNoStore(ctx);
+        const parsed = fabricColorParamsSchema.parse({
+          id: String(args.fabricId),
+          colorId: String(args.colorId),
+        });
+        return service.deactivateFabricColor(Number(parsed.id), Number(parsed.colorId));
+      },
+
+      hardDeleteAdminFabricColor: async (
+        _parent: unknown,
+        args: { fabricId: number; colorId: number },
+        ctx: GraphQLContext
+      ): Promise<HardDeleteMasterResultDto> => {
+        requireAdminAndNoStore(ctx);
+        const parsed = fabricColorParamsSchema.parse({
+          id: String(args.fabricId),
+          colorId: String(args.colorId),
+        });
+        return service.hardDeleteFabricColor(Number(parsed.id), Number(parsed.colorId));
+      },
+
+      createAdminSize: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<SizeDto> => {
+        requireAdminAndNoStore(ctx);
+        const body = createSizeBodySchema.parse(sanitizePlainObject(args.input));
+        return service.createSize(body);
+      },
+
+      updateAdminSize: async (
+        _parent: unknown,
+        args: { id: number; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<SizeDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        const body = updateSizeBodySchema.parse(sanitizePlainObject(args.input));
+        return service.updateSize(id, body);
+      },
+
+      deactivateAdminSize: async (
+        _parent: unknown,
+        args: { id: number },
+        ctx: GraphQLContext
+      ): Promise<SizeDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        return service.deactivateSize(id);
+      },
+
+      hardDeleteAdminSize: async (
+        _parent: unknown,
+        args: { id: number },
+        ctx: GraphQLContext
+      ): Promise<HardDeleteMasterResultDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        return service.hardDeleteSize(id);
+      },
+
+      createAdminPrintSize: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<PrintSizeDto> => {
+        requireAdminAndNoStore(ctx);
+        const body = createPrintSizeBodySchema.parse(sanitizePlainObject(args.input));
+        return service.createPrintSize(body);
+      },
+
+      updateAdminPrintSize: async (
+        _parent: unknown,
+        args: { id: number; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<PrintSizeDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        const body = updatePrintSizeBodySchema.parse(sanitizePlainObject(args.input));
+        return service.updatePrintSize(id, body);
+      },
+
+      deactivateAdminPrintSize: async (
+        _parent: unknown,
+        args: { id: number },
+        ctx: GraphQLContext
+      ): Promise<PrintSizeDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        return service.deactivatePrintSize(id);
+      },
+
+      hardDeleteAdminPrintSize: async (
+        _parent: unknown,
+        args: { id: number },
+        ctx: GraphQLContext
+      ): Promise<HardDeleteMasterResultDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        return service.hardDeletePrintSize(id);
+      },
+
+      createAdminPaymentAccount: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<PaymentAccountDto> => {
+        requireAdminAndNoStore(ctx);
+        const body = createPaymentAccountBodySchema.parse(
+          sanitizePlainObject(args.input, PAYMENT_ACCOUNT_NULLABLE_KEYS)
+        );
+        return service.createPaymentAccount(body);
+      },
+
+      updateAdminPaymentAccount: async (
+        _parent: unknown,
+        args: { id: number; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<PaymentAccountDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        const body = updatePaymentAccountBodySchema.parse(
+          sanitizePlainObject(args.input, PAYMENT_ACCOUNT_NULLABLE_KEYS)
+        );
+        return service.updatePaymentAccount(id, body);
+      },
+
+      deactivateAdminPaymentAccount: async (
+        _parent: unknown,
+        args: { id: number },
+        ctx: GraphQLContext
+      ): Promise<PaymentAccountDto> => {
+        requireAdminAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        return service.deactivatePaymentAccount(id);
+      },
+
+      updateAdminSettings: async (
+        _parent: unknown,
+        args: { input: Record<string, unknown> },
+        ctx: GraphQLContext
+      ): Promise<AppSettingsResponseDto> => {
+        requireAdminAndNoStore(ctx);
+        const payload = sanitizePlainObject(args.input);
+        const homepageConfig = sanitizeHomepageConfig(payload.homepageConfig);
+        if (homepageConfig !== undefined) {
+          payload.homepageConfig = homepageConfig;
+        }
+        const body = updateSettingsBodySchema.parse(payload);
+        const updatePayload: UpdateAppSettingsDto = {
+          ...body,
+          homepageConfig: body.homepageConfig
+            ? {
+                ...body.homepageConfig,
+                capsuleDrops: body.homepageConfig.capsuleDrops ?? {
+                  titleId: '',
+                  titleEn: '',
+                },
+              }
+            : undefined,
+        };
+        return service.updateSettings(updatePayload);
+      },
+    },
+  };
+}

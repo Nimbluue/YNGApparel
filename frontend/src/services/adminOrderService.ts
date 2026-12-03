@@ -24,6 +24,7 @@ import type {
   ProductionStatus,
 } from '@yng/shared';
 import api, { ApiClientError } from './api';
+import { graphqlRequest } from './graphqlClient';
 
 export interface AdminOrdersQueryParams {
   status?: ProductionStatus;
@@ -51,203 +52,545 @@ export const adminOrderQueryKeys = {
   payments: (filters: AdminPaymentsQueryParams) => ['admin-payments', 'list', filters] as const,
 };
 
-function sanitizeOrderParams(params: AdminOrdersQueryParams): Record<string, string | number> {
-  const cleaned: Record<string, string | number> = {};
-  if (params.status) cleaned.status = params.status;
-  if (params.paymentStatus) cleaned.paymentStatus = params.paymentStatus;
-  if (params.fulfillmentType) cleaned.fulfillmentType = params.fulfillmentType;
-  if (params.cancelRequest) cleaned.cancelRequest = params.cancelRequest;
-  if (params.search && params.search.trim().length > 0) cleaned.search = params.search.trim();
-  if (typeof params.page === 'number' && params.page >= 1) cleaned.page = params.page;
-  if (typeof params.limit === 'number' && params.limit >= 1) cleaned.limit = params.limit;
-  return cleaned;
+const ADMIN_ORDER_CARD_FIELDS = /* GraphQL */ `
+  fragment AdminOrderCardFields on AdminOrderCard {
+    id
+    transactionUuid
+    orderCode
+    source
+    customerName
+    customerWhatsapp
+    fulfillmentType
+    totalQty
+    paymentScheme
+    dpPercentSnapshot
+    grandTotal
+    remainingBalance
+    productionStatus
+    designStatus
+    initialPaymentStatus
+    initialPaymentHasProof
+    hasPendingProof
+    readyToProcess
+    addressIncomplete
+    hasCustomColor
+    qcPhotoCount
+    shippingCourier
+    trackingReceiptNumber
+    paymentDueAt
+    estimatedFinishDate
+    cancelRequestStatus
+    cancelRequest {
+      status
+      reason
+      refundInfo
+      requestedAt
+      resolvedAt
+      adminNote
+    }
+    cancellationEligibility
+    createdAt
+  }
+`;
+
+const ADMIN_ORDER_DETAIL_FIELDS = /* GraphQL */ `
+  fragment AdminOrderDetailFields on AdminOrderDetail {
+    id
+    transactionUuid
+    orderCode
+    userId
+    source
+    customerName
+    customerWhatsapp
+    fulfillmentType
+    provinceName
+    cityName
+    districtName
+    postalCode
+    fullAddress
+    totalQty
+    dpMinQtySnapshot
+    isDpEligible
+    paymentScheme
+    dpPercentSnapshot
+    subtotalAmount
+    discountAmount
+    discountNote
+    shippingCost
+    grandTotal
+    dpRequiredAmount
+    remainingBalance
+    refundedAmount
+    productionStatus
+    designStatus
+    designReviewNotes
+    adminNotes
+    estimatedFinishDate
+    shippingCourier
+    shippingService
+    trackingReceiptNumber
+    courierInfo {
+      code
+      name
+      trackingUrl
+      supportsDeepLink
+    }
+    trackingUrl
+    shippedAt
+    paymentDueAt
+    cancelledReason
+    cancelledAt
+    completedAt
+    readyToProcess
+    addressIncomplete
+    cancelRequest {
+      status
+      reason
+      refundInfo
+      requestedAt
+      resolvedAt
+      adminNote
+    }
+    cancellationEligibility
+    createdAt
+    updatedAt
+    items {
+      id
+      modelId
+      fabricId
+      fabricColorId
+      modelName
+      fabricName
+      isCustomColor
+      colorName
+      colorHex
+      needsDesignHelp
+      productionNotes
+      lockedBasePrice
+      lockedFabricPrice
+      itemQty
+      lineSubtotal
+      sizes {
+        sizeCode
+        qty
+        lockedExtraCharge
+      }
+      prints {
+        id
+        printSizeCode
+        printPosition
+        designFileName
+        hasDesignFile
+        lockedSpotPrice
+        designFileUrl
+      }
+    }
+    payments {
+      paymentUuid
+      paymentStage
+      paymentStageLabel
+      paymentMethod
+      paymentAccountId
+      amount
+      status
+      hasProof
+      proofImageUrl
+      rejectionReason
+      proofUploadedAt
+      verifiedAt
+      createdAt
+    }
+    qcPhotos {
+      id
+      photoUrl
+      createdAt
+    }
+    statusHistory {
+      fromStatus
+      toStatus
+      notes
+      createdAt
+    }
+  }
+`;
+
+const ADMIN_PAYMENT_LIST_ITEM_FIELDS = /* GraphQL */ `
+  fragment AdminPaymentListItemFields on AdminPaymentListItem {
+    paymentUuid
+    orderTransactionUuid
+    orderCode
+    customerName
+    customerWhatsapp
+    productionStatus
+    paymentStage
+    paymentStageLabel
+    paymentMethod
+    paymentAccountId
+    amount
+    status
+    hasProof
+    proofImageUrl
+    rejectionReason
+    proofUploadedAt
+    verifiedAt
+    createdAt
+  }
+`;
+
+function sanitizeOrderFilter(params: AdminOrdersQueryParams): AdminOrdersQueryParams {
+  const filter: AdminOrdersQueryParams = {
+    page: typeof params.page === 'number' && params.page >= 1 ? params.page : 1,
+    limit: typeof params.limit === 'number' && params.limit >= 1 ? params.limit : 20,
+  };
+  if (params.status) filter.status = params.status;
+  if (params.paymentStatus) filter.paymentStatus = params.paymentStatus;
+  if (params.fulfillmentType) filter.fulfillmentType = params.fulfillmentType;
+  if (params.cancelRequest) filter.cancelRequest = params.cancelRequest;
+  if (params.search && params.search.trim().length > 0) filter.search = params.search.trim();
+  return filter;
 }
 
-function sanitizePaymentParams(params: AdminPaymentsQueryParams): Record<string, string | number> {
-  const cleaned: Record<string, string | number> = {};
-  if (params.status) cleaned.status = params.status;
-  if (typeof params.hasProof === 'boolean') {
-    cleaned.hasProof = params.hasProof ? 'true' : 'false';
-  }
-  if (typeof params.page === 'number' && params.page >= 1) cleaned.page = params.page;
-  if (typeof params.limit === 'number' && params.limit >= 1) cleaned.limit = params.limit;
-  return cleaned;
+function sanitizePaymentFilter(params: AdminPaymentsQueryParams): AdminPaymentsQueryParams {
+  const filter: AdminPaymentsQueryParams = {
+    page: typeof params.page === 'number' && params.page >= 1 ? params.page : 1,
+    limit: typeof params.limit === 'number' && params.limit >= 1 ? params.limit : 20,
+  };
+  if (params.status) filter.status = params.status;
+  if (typeof params.hasProof === 'boolean') filter.hasProof = params.hasProof;
+  return filter;
 }
 
 /**
- * Mengambil daftar pesanan admin beserta paginasi (`GET /api/admin/orders`).
+ * Mengambil daftar pesanan admin beserta paginasi melalui GraphQL.
  */
 export async function listAdminOrders(
   params: AdminOrdersQueryParams = {}
 ): Promise<{ items: AdminOrderCardDto[]; meta: PaginationMeta }> {
-  const page = params.page ?? 1;
-  const limit = params.limit ?? 20;
-  const response = await api.get<ApiSuccessResponse<AdminOrderCardDto[]>>('/admin/orders', {
-    params: sanitizeOrderParams({ ...params, page, limit }),
+  const filter = sanitizeOrderFilter(params);
+  const data = await graphqlRequest<
+    { adminOrders: { items: AdminOrderCardDto[]; meta: PaginationMeta } },
+    { filter: AdminOrdersQueryParams }
+  >({
+    operationName: 'AdminOrders',
+    query: `
+      query AdminOrders($filter: AdminOrderListFilterInput) {
+        adminOrders(filter: $filter) {
+          items {
+            ...AdminOrderCardFields
+          }
+          meta {
+            page
+            limit
+            total
+            totalPages
+          }
+        }
+      }
+      ${ADMIN_ORDER_CARD_FIELDS}
+    `,
+    variables: { filter },
   });
-  const items = response.data.data;
-  const meta: PaginationMeta = response.data.meta ?? {
-    page,
-    limit,
-    total: items.length,
-    totalPages: 1,
-  };
-  return { items, meta };
+  return data.adminOrders;
 }
 
 /**
- * Mengambil data board Kanban produksi aktif (`GET /api/admin/orders/kanban`).
+ * Mengambil data board Kanban produksi aktif melalui GraphQL.
  */
 export async function getAdminKanbanBoard(): Promise<AdminKanbanBoardDto> {
-  const response = await api.get<ApiSuccessResponse<AdminKanbanBoardDto>>('/admin/orders/kanban');
-  return response.data.data;
+  const data = await graphqlRequest<{ adminKanbanBoard: AdminKanbanBoardDto }>({
+    operationName: 'AdminKanbanBoard',
+    query: `
+      query AdminKanbanBoard {
+        adminKanbanBoard {
+          columns {
+            status
+            label
+            count
+            orders {
+              ...AdminOrderCardFields
+            }
+          }
+          archivedCounts {
+            completed
+            cancelled
+          }
+        }
+      }
+      ${ADMIN_ORDER_CARD_FIELDS}
+    `,
+  });
+  return data.adminKanbanBoard;
 }
 
 /**
- * Mengambil detail lengkap pesanan untuk Admin tanpa masking (`GET /api/admin/orders/:uuid`).
+ * Mengambil detail lengkap pesanan admin melalui GraphQL.
  */
 export async function getAdminOrderDetail(uuid: string): Promise<AdminOrderDetailDto> {
-  const response = await api.get<ApiSuccessResponse<AdminOrderDetailDto>>(`/admin/orders/${uuid}`);
-  return response.data.data;
+  const data = await graphqlRequest<{ adminOrder: AdminOrderDetailDto }, { uuid: string }>({
+    operationName: 'AdminOrderDetail',
+    query: `
+      query AdminOrderDetail($uuid: String!) {
+        adminOrder(uuid: $uuid) {
+          ...AdminOrderDetailFields
+        }
+      }
+      ${ADMIN_ORDER_DETAIL_FIELDS}
+    `,
+    variables: { uuid },
+  });
+  return data.adminOrder;
 }
 
 /**
- * Membuat order manual dari WhatsApp/Instagram/Walk-in (`POST /api/admin/orders/manual`).
+ * Membuat pesanan manual baru dari saluran WhatsApp / Instagram / Manual melalui GraphQL.
  */
 export async function createAdminManualOrder(
   payload: AdminCreateManualOrderRequestDto
 ): Promise<AdminOrderDetailDto> {
-  const response = await api.post<ApiSuccessResponse<AdminOrderDetailDto>>(
-    '/admin/orders/manual',
-    payload
-  );
-  return response.data.data;
+  const data = await graphqlRequest<
+    { createAdminManualOrder: AdminOrderDetailDto },
+    { input: AdminCreateManualOrderRequestDto }
+  >({
+    operationName: 'CreateAdminManualOrder',
+    query: `
+      mutation CreateAdminManualOrder($input: AdminCreateManualOrderInput!) {
+        createAdminManualOrder(input: $input) {
+          ...AdminOrderDetailFields
+        }
+      }
+      ${ADMIN_ORDER_DETAIL_FIELDS}
+    `,
+    variables: { input: payload },
+  });
+  return data.createAdminManualOrder;
 }
 
 /**
- * Mengubah status produksi pesanan melalui state machine (`PATCH /api/admin/orders/:uuid/status`).
+ * Mengubah status produksi pesanan melalui state machine via GraphQL.
  */
 export async function transitionAdminOrderStatus(
   uuid: string,
   payload: AdminTransitionStatusRequestDto
 ): Promise<AdminOrderDetailDto> {
-  const response = await api.patch<ApiSuccessResponse<AdminOrderDetailDto>>(
-    `/admin/orders/${uuid}/status`,
-    payload
-  );
-  return response.data.data;
+  const data = await graphqlRequest<
+    { updateAdminOrderStatus: AdminOrderDetailDto },
+    { uuid: string; input: AdminTransitionStatusRequestDto }
+  >({
+    operationName: 'UpdateAdminOrderStatus',
+    query: `
+      mutation UpdateAdminOrderStatus($uuid: String!, $input: AdminTransitionStatusInput!) {
+        updateAdminOrderStatus(uuid: $uuid, input: $input) {
+          ...AdminOrderDetailFields
+        }
+      }
+      ${ADMIN_ORDER_DETAIL_FIELDS}
+    `,
+    variables: { uuid, input: payload },
+  });
+  return data.updateAdminOrderStatus;
 }
 
 /**
- * Menyimpan hasil review desain pesanan (`PATCH /api/admin/orders/:uuid/design`).
+ * Menyimpan hasil review desain pesanan via GraphQL.
  */
 export async function reviewAdminOrderDesign(
   uuid: string,
   payload: AdminReviewDesignRequestDto
 ): Promise<AdminOrderDetailDto> {
-  const response = await api.patch<ApiSuccessResponse<AdminOrderDetailDto>>(
-    `/admin/orders/${uuid}/design`,
-    payload
-  );
-  return response.data.data;
+  const data = await graphqlRequest<
+    { reviewAdminOrderDesign: AdminOrderDetailDto },
+    { uuid: string; input: AdminReviewDesignRequestDto }
+  >({
+    operationName: 'ReviewAdminOrderDesign',
+    query: `
+      mutation ReviewAdminOrderDesign($uuid: String!, $input: AdminReviewDesignInput!) {
+        reviewAdminOrderDesign(uuid: $uuid, input: $input) {
+          ...AdminOrderDetailFields
+        }
+      }
+      ${ADMIN_ORDER_DETAIL_FIELDS}
+    `,
+    variables: { uuid, input: payload },
+  });
+  return data.reviewAdminOrderDesign;
 }
 
 /**
- * Membatalkan pesanan beserta pencatatan refund (`POST /api/admin/orders/:uuid/cancel`).
+ * Membatalkan pesanan beserta pencatatan refund via GraphQL.
  */
 export async function cancelAdminOrder(
   uuid: string,
   payload: AdminCancelOrderRequestDto
 ): Promise<AdminOrderDetailDto> {
-  const response = await api.post<ApiSuccessResponse<AdminOrderDetailDto>>(
-    `/admin/orders/${uuid}/cancel`,
-    payload
-  );
-  return response.data.data;
+  const data = await graphqlRequest<
+    { cancelAdminOrder: AdminOrderDetailDto },
+    { uuid: string; input: AdminCancelOrderRequestDto }
+  >({
+    operationName: 'CancelAdminOrder',
+    query: `
+      mutation CancelAdminOrder($uuid: String!, $input: AdminCancelOrderInput!) {
+        cancelAdminOrder(uuid: $uuid, input: $input) {
+          ...AdminOrderDetailFields
+        }
+      }
+      ${ADMIN_ORDER_DETAIL_FIELDS}
+    `,
+    variables: { uuid, input: payload },
+  });
+  return data.cancelAdminOrder;
 }
 
 /**
- * Menolak pengajuan pembatalan pelanggan (`POST /api/admin/orders/:uuid/cancel-request/reject`).
+ * Menolak pengajuan pembatalan pelanggan via GraphQL.
  */
 export async function rejectAdminOrderCancelRequest(
   uuid: string,
   payload: AdminRejectCancelRequestDto
 ): Promise<AdminOrderDetailDto> {
-  const response = await api.post<ApiSuccessResponse<AdminOrderDetailDto>>(
-    `/admin/orders/${uuid}/cancel-request/reject`,
-    payload
-  );
-  return response.data.data;
+  const data = await graphqlRequest<
+    { rejectAdminOrderCancelRequest: AdminOrderDetailDto },
+    { uuid: string; input: AdminRejectCancelRequestDto }
+  >({
+    operationName: 'RejectAdminOrderCancelRequest',
+    query: `
+      mutation RejectAdminOrderCancelRequest(
+        $uuid: String!
+        $input: AdminRejectCancelRequestInput!
+      ) {
+        rejectAdminOrderCancelRequest(uuid: $uuid, input: $input) {
+          ...AdminOrderDetailFields
+        }
+      }
+      ${ADMIN_ORDER_DETAIL_FIELDS}
+    `,
+    variables: { uuid, input: payload },
+  });
+  return data.rejectAdminOrderCancelRequest;
 }
 
 /**
- * Memperbarui nominal diskon pesanan (`PATCH /api/admin/orders/:uuid/discount`).
+ * Memperbarui nominal diskon pesanan via GraphQL.
  */
 export async function updateAdminOrderDiscount(
   uuid: string,
   payload: AdminUpdateDiscountRequestDto
 ): Promise<AdminOrderDetailDto> {
-  const response = await api.patch<ApiSuccessResponse<AdminOrderDetailDto>>(
-    `/admin/orders/${uuid}/discount`,
-    payload
-  );
-  return response.data.data;
+  const data = await graphqlRequest<
+    { updateAdminOrderDiscount: AdminOrderDetailDto },
+    { uuid: string; input: AdminUpdateDiscountRequestDto }
+  >({
+    operationName: 'UpdateAdminOrderDiscount',
+    query: `
+      mutation UpdateAdminOrderDiscount($uuid: String!, $input: AdminUpdateDiscountInput!) {
+        updateAdminOrderDiscount(uuid: $uuid, input: $input) {
+          ...AdminOrderDetailFields
+        }
+      }
+      ${ADMIN_ORDER_DETAIL_FIELDS}
+    `,
+    variables: { uuid, input: payload },
+  });
+  return data.updateAdminOrderDiscount;
 }
 
 /**
- * Memperbarui alamat atau data penerima pesanan (`PATCH /api/admin/orders/:uuid/address`).
+ * Memperbarui alamat atau data penerima pesanan via GraphQL.
  */
 export async function updateAdminOrderAddress(
   uuid: string,
   payload: AdminUpdateAddressRequestDto
 ): Promise<AdminOrderDetailDto> {
-  const response = await api.patch<ApiSuccessResponse<AdminOrderDetailDto>>(
-    `/admin/orders/${uuid}/address`,
-    payload
-  );
-  return response.data.data;
+  const data = await graphqlRequest<
+    { updateAdminOrderAddress: AdminOrderDetailDto },
+    { uuid: string; input: AdminUpdateAddressRequestDto }
+  >({
+    operationName: 'UpdateAdminOrderAddress',
+    query: `
+      mutation UpdateAdminOrderAddress($uuid: String!, $input: AdminUpdateAddressInput!) {
+        updateAdminOrderAddress(uuid: $uuid, input: $input) {
+          ...AdminOrderDetailFields
+        }
+      }
+      ${ADMIN_ORDER_DETAIL_FIELDS}
+    `,
+    variables: { uuid, input: payload },
+  });
+  return data.updateAdminOrderAddress;
 }
 
 /**
- * Memperbarui catatan internal admin & estimasi selesai (`PATCH /api/admin/orders/:uuid/notes`).
+ * Memperbarui catatan internal admin & estimasi selesai via GraphQL.
  */
 export async function updateAdminOrderNotes(
   uuid: string,
   payload: AdminUpdateNotesRequestDto
 ): Promise<AdminOrderDetailDto> {
-  const response = await api.patch<ApiSuccessResponse<AdminOrderDetailDto>>(
-    `/admin/orders/${uuid}/notes`,
-    payload
-  );
-  return response.data.data;
+  const data = await graphqlRequest<
+    { updateAdminOrderNotes: AdminOrderDetailDto },
+    { uuid: string; input: AdminUpdateNotesRequestDto }
+  >({
+    operationName: 'UpdateAdminOrderNotes',
+    query: `
+      mutation UpdateAdminOrderNotes($uuid: String!, $input: AdminUpdateNotesInput!) {
+        updateAdminOrderNotes(uuid: $uuid, input: $input) {
+          ...AdminOrderDetailFields
+        }
+      }
+      ${ADMIN_ORDER_DETAIL_FIELDS}
+    `,
+    variables: { uuid, input: payload },
+  });
+  return data.updateAdminOrderNotes;
 }
 
 /**
- * Menginput atau merevisi ongkos kirim pesanan secara atomik (`PATCH /api/admin/orders/:uuid/shipping-cost`).
+ * Menginput atau merevisi ongkos kirim pesanan secara atomik via GraphQL.
  */
 export async function updateAdminOrderShippingCost(
   uuid: string,
   payload: AdminUpdateShippingCostRequestDto
 ): Promise<AdminOrderDetailDto> {
-  const response = await api.patch<ApiSuccessResponse<AdminOrderDetailDto>>(
-    `/admin/orders/${uuid}/shipping-cost`,
-    payload
-  );
-  return response.data.data;
+  const data = await graphqlRequest<
+    { updateAdminOrderShippingFee: AdminOrderDetailDto },
+    { uuid: string; input: AdminUpdateShippingCostRequestDto }
+  >({
+    operationName: 'UpdateAdminOrderShippingFee',
+    query: `
+      mutation UpdateAdminOrderShippingFee($uuid: String!, $input: AdminUpdateShippingCostInput!) {
+        updateAdminOrderShippingFee(uuid: $uuid, input: $input) {
+          ...AdminOrderDetailFields
+        }
+      }
+      ${ADMIN_ORDER_DETAIL_FIELDS}
+    `,
+    variables: { uuid, input: payload },
+  });
+  return data.updateAdminOrderShippingFee;
 }
 
 /**
- * Menginput atau memperbarui kurir dan nomor resi resmi (`PATCH /api/admin/orders/:uuid/shipment`).
+ * Menginput atau memperbarui kurir dan nomor resi resmi via GraphQL.
  */
 export async function updateAdminOrderShipment(
   uuid: string,
   payload: AdminUpdateShipmentRequestDto
 ): Promise<AdminOrderDetailDto> {
-  const response = await api.patch<ApiSuccessResponse<AdminOrderDetailDto>>(
-    `/admin/orders/${uuid}/shipment`,
-    payload
-  );
-  return response.data.data;
+  const data = await graphqlRequest<
+    { updateAdminOrderTracking: AdminOrderDetailDto },
+    { uuid: string; input: AdminUpdateShipmentRequestDto }
+  >({
+    operationName: 'UpdateAdminOrderTracking',
+    query: `
+      mutation UpdateAdminOrderTracking($uuid: String!, $input: AdminUpdateShipmentInput!) {
+        updateAdminOrderTracking(uuid: $uuid, input: $input) {
+          ...AdminOrderDetailFields
+        }
+      }
+      ${ADMIN_ORDER_DETAIL_FIELDS}
+    `,
+    variables: { uuid, input: payload },
+  });
+  return data.updateAdminOrderTracking;
 }
 
 /**
@@ -275,16 +618,27 @@ export async function uploadAdminOrderQcPhotos(
 }
 
 /**
- * Menghapus foto QC pesanan (`DELETE /api/admin/orders/:uuid/qc-photos/:photoId`).
+ * Menghapus foto QC pesanan via GraphQL.
  */
 export async function deleteAdminOrderQcPhoto(
   uuid: string,
   photoId: number
 ): Promise<{ deletedId: number }> {
-  const response = await api.delete<ApiSuccessResponse<{ deletedId: number }>>(
-    `/admin/orders/${uuid}/qc-photos/${photoId}`
-  );
-  return response.data.data;
+  const data = await graphqlRequest<
+    { deleteAdminOrderQcPhoto: { deletedId: number } },
+    { uuid: string; photoId: number }
+  >({
+    operationName: 'DeleteAdminOrderQcPhoto',
+    query: `
+      mutation DeleteAdminOrderQcPhoto($uuid: String!, $photoId: SafeInt!) {
+        deleteAdminOrderQcPhoto(uuid: $uuid, photoId: $photoId) {
+          deletedId
+        }
+      }
+    `,
+    variables: { uuid, photoId },
+  });
+  return data.deleteAdminOrderQcPhoto;
 }
 
 /**
@@ -347,50 +701,84 @@ export async function downloadAdminOrderSpkPdf(uuid: string, orderCode: string):
 }
 
 /**
- * Mengambil daftar antrean pembayaran admin (`GET /api/admin/payments`).
+ * Mengambil daftar antrean pembayaran admin melalui GraphQL.
  */
 export async function listAdminPayments(
   params: AdminPaymentsQueryParams = {}
 ): Promise<{ items: AdminPaymentListItemDto[]; meta: PaginationMeta }> {
-  const page = params.page ?? 1;
-  const limit = params.limit ?? 20;
-  const response = await api.get<ApiSuccessResponse<AdminPaymentListItemDto[]>>('/admin/payments', {
-    params: sanitizePaymentParams({ ...params, page, limit }),
+  const filter = sanitizePaymentFilter(params);
+  const data = await graphqlRequest<
+    { adminPayments: { items: AdminPaymentListItemDto[]; meta: PaginationMeta } },
+    { filter: AdminPaymentsQueryParams }
+  >({
+    operationName: 'AdminPayments',
+    query: `
+      query AdminPayments($filter: AdminPaymentListFilterInput) {
+        adminPayments(filter: $filter) {
+          items {
+            ...AdminPaymentListItemFields
+          }
+          meta {
+            page
+            limit
+            total
+            totalPages
+          }
+        }
+      }
+      ${ADMIN_PAYMENT_LIST_ITEM_FIELDS}
+    `,
+    variables: { filter },
   });
-  const items = response.data.data;
-  const meta: PaginationMeta = response.data.meta ?? {
-    page,
-    limit,
-    total: items.length,
-    totalPages: 1,
-  };
-  return { items, meta };
+  return data.adminPayments;
 }
 
 /**
- * Memverifikasi atau menolak bukti pembayaran (`PATCH /api/admin/payments/:paymentUuid/verify`).
+ * Memverifikasi atau menolak bukti pembayaran via GraphQL.
  */
 export async function verifyAdminPayment(
   paymentUuid: string,
   payload: AdminVerifyPaymentRequestDto = { approve: true }
 ): Promise<AdminPaymentListItemDto> {
-  const response = await api.patch<ApiSuccessResponse<AdminPaymentListItemDto>>(
-    `/admin/payments/${paymentUuid}/verify`,
-    payload
-  );
-  return response.data.data;
+  const data = await graphqlRequest<
+    { verifyAdminPayment: AdminPaymentListItemDto },
+    { paymentUuid: string; input: AdminVerifyPaymentRequestDto }
+  >({
+    operationName: 'VerifyAdminPayment',
+    query: `
+      mutation VerifyAdminPayment($paymentUuid: String!, $input: AdminVerifyPaymentInput!) {
+        verifyAdminPayment(paymentUuid: $paymentUuid, input: $input) {
+          ...AdminPaymentListItemFields
+        }
+      }
+      ${ADMIN_PAYMENT_LIST_ITEM_FIELDS}
+    `,
+    variables: { paymentUuid, input: payload },
+  });
+  return data.verifyAdminPayment;
 }
 
 /**
- * Menolak bukti pembayaran dengan alasan wajib (`PATCH /api/admin/payments/:paymentUuid/reject`).
+ * Menolak bukti pembayaran dengan alasan wajib via GraphQL.
  */
 export async function rejectAdminPayment(
   paymentUuid: string,
   payload: AdminRejectPaymentRequestDto
 ): Promise<AdminPaymentListItemDto> {
-  const response = await api.patch<ApiSuccessResponse<AdminPaymentListItemDto>>(
-    `/admin/payments/${paymentUuid}/reject`,
-    payload
-  );
-  return response.data.data;
+  const data = await graphqlRequest<
+    { rejectAdminPayment: AdminPaymentListItemDto },
+    { paymentUuid: string; input: AdminRejectPaymentRequestDto }
+  >({
+    operationName: 'RejectAdminPayment',
+    query: `
+      mutation RejectAdminPayment($paymentUuid: String!, $input: AdminRejectPaymentInput!) {
+        rejectAdminPayment(paymentUuid: $paymentUuid, input: $input) {
+          ...AdminPaymentListItemFields
+        }
+      }
+      ${ADMIN_PAYMENT_LIST_ITEM_FIELDS}
+    `,
+    variables: { paymentUuid, input: payload },
+  });
+  return data.rejectAdminPayment;
 }

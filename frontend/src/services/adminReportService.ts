@@ -4,11 +4,11 @@ import type {
   AdminSalesReportDto,
   AdminTopCustomersReportDto,
   AdminTopModelsReportDto,
-  ApiSuccessResponse,
   ReportExportType,
   ReportGroupBy,
 } from '@yng/shared';
 import api, { ApiClientError } from './api';
+import { graphqlRequest } from './graphqlClient';
 
 export interface ReportFilterParams {
   startDate?: string;
@@ -27,6 +27,28 @@ export const adminReportQueryKeys = {
   customers: (filters: ReportFilterParams) => ['admin-reports', 'customers', filters] as const,
 };
 
+const REPORT_RANGE_FIELDS = /* GraphQL */ `
+  fragment ReportRangeFields on ReportDateRange {
+    startDate
+    endDate
+    allTime
+  }
+`;
+
+const REPORT_KPI_FIELDS = /* GraphQL */ `
+  fragment ReportKpiFields on AdminReportKpi {
+    verifiedRevenue
+    grossVerifiedPayments
+    refundedAmount
+    totalOrders
+    activeOrders
+    completedOrders
+    cancelledOrders
+    totalQty
+    outstandingBalance
+  }
+`;
+
 function serializeReportParams(filters: ReportFilterParams): Record<string, string | number> {
   const cleaned: Record<string, string | number> = {};
   if (filters.allTime) {
@@ -40,73 +62,231 @@ function serializeReportParams(filters: ReportFilterParams): Record<string, stri
   return cleaned;
 }
 
+function buildGraphQLReportFilter(filters: ReportFilterParams): ReportFilterParams {
+  const cleaned: ReportFilterParams = {};
+  if (filters.allTime) {
+    cleaned.allTime = true;
+  } else {
+    if (filters.startDate) cleaned.startDate = filters.startDate;
+    if (filters.endDate) cleaned.endDate = filters.endDate;
+  }
+  if (filters.groupBy) cleaned.groupBy = filters.groupBy;
+  if (typeof filters.limit === 'number' && filters.limit > 0) cleaned.limit = filters.limit;
+  return cleaned;
+}
+
 /**
- * Mengambil ringkasan KPI & snapshot operasional dashboard (`GET /api/admin/dashboard`).
+ * Mengambil ringkasan KPI & snapshot operasional dashboard melalui GraphQL.
  */
 export async function getAdminDashboard(
   filters: ReportFilterParams = {}
 ): Promise<AdminDashboardSummaryDto> {
-  const response = await api.get<ApiSuccessResponse<AdminDashboardSummaryDto>>('/admin/dashboard', {
-    params: serializeReportParams(filters),
+  const filter = buildGraphQLReportFilter(filters);
+  const data = await graphqlRequest<
+    { adminDashboard: AdminDashboardSummaryDto },
+    { filter: ReportFilterParams }
+  >({
+    operationName: 'AdminDashboard',
+    query: `
+      query AdminDashboard($filter: AdminReportFilterInput) {
+        adminDashboard(filter: $filter) {
+          range {
+            ...ReportRangeFields
+          }
+          kpi {
+            ...ReportKpiFields
+          }
+          operational {
+            newOrdersCount
+            pendingPaymentProofCount
+            readyToProcessCount
+            printQueueCount
+            awaitingSettlementCount
+            overdueOrdersCount
+            incompleteAddressCount
+          }
+        }
+      }
+      ${REPORT_RANGE_FIELDS}
+      ${REPORT_KPI_FIELDS}
+    `,
+    variables: { filter },
   });
-  return response.data.data;
+  return data.adminDashboard;
 }
 
 /**
- * Mengambil laporan penjualan harian/bulanan + distribusi sumber & status (`GET /api/admin/reports/sales`).
+ * Mengambil laporan penjualan harian/bulanan + distribusi sumber & status melalui GraphQL.
  */
 export async function getAdminSalesReport(
   filters: ReportFilterParams = {}
 ): Promise<AdminSalesReportDto> {
-  const response = await api.get<ApiSuccessResponse<AdminSalesReportDto>>('/admin/reports/sales', {
-    params: serializeReportParams(filters),
+  const filter = buildGraphQLReportFilter(filters);
+  const data = await graphqlRequest<
+    { adminSalesReport: AdminSalesReportDto },
+    { filter: ReportFilterParams }
+  >({
+    operationName: 'AdminSalesReport',
+    query: `
+      query AdminSalesReport($filter: AdminReportFilterInput) {
+        adminSalesReport(filter: $filter) {
+          range {
+            ...ReportRangeFields
+          }
+          groupBy
+          kpi {
+            ...ReportKpiFields
+          }
+          series {
+            period
+            orderCount
+            totalQty
+            grossVerified
+            refundedAmount
+            netRevenue
+          }
+          byStatus {
+            status
+            label
+            orderCount
+            totalQty
+            grandTotal
+          }
+          bySource {
+            source
+            orderCount
+            totalQty
+            grandTotal
+          }
+        }
+      }
+      ${REPORT_RANGE_FIELDS}
+      ${REPORT_KPI_FIELDS}
+    `,
+    variables: { filter },
   });
-  return response.data.data;
+  return data.adminSalesReport;
 }
 
 /**
- * Mengambil rincian daftar order per periode (`GET /api/admin/reports/orders`).
+ * Mengambil rincian daftar order per periode melalui GraphQL.
  */
 export async function getAdminOrdersReport(
   filters: ReportFilterParams = {}
 ): Promise<AdminOrdersReportDto> {
-  const response = await api.get<ApiSuccessResponse<AdminOrdersReportDto>>(
-    '/admin/reports/orders',
-    {
-      params: serializeReportParams(filters),
-    }
-  );
-  return response.data.data;
+  const filter = buildGraphQLReportFilter(filters);
+  const data = await graphqlRequest<
+    { adminOrdersReport: AdminOrdersReportDto },
+    { filter: ReportFilterParams }
+  >({
+    operationName: 'AdminOrdersReport',
+    query: `
+      query AdminOrdersReport($filter: AdminReportFilterInput) {
+        adminOrdersReport(filter: $filter) {
+          range {
+            ...ReportRangeFields
+          }
+          kpi {
+            ...ReportKpiFields
+          }
+          rows {
+            transactionUuid
+            orderCode
+            createdAt
+            source
+            customerName
+            customerWhatsapp
+            fulfillmentType
+            productionStatus
+            totalQty
+            grandTotal
+            verifiedPaid
+            refundedAmount
+            remainingBalance
+          }
+        }
+      }
+      ${REPORT_RANGE_FIELDS}
+      ${REPORT_KPI_FIELDS}
+    `,
+    variables: { filter },
+  });
+  return data.adminOrdersReport;
 }
 
 /**
- * Mengambil peringkat model pakaian terlaris (`GET /api/admin/reports/top-models`).
+ * Mengambil peringkat model pakaian terlaris melalui GraphQL.
  */
 export async function getAdminTopModelsReport(
   filters: ReportFilterParams = {}
 ): Promise<AdminTopModelsReportDto> {
-  const response = await api.get<ApiSuccessResponse<AdminTopModelsReportDto>>(
-    '/admin/reports/top-models',
-    {
-      params: serializeReportParams(filters),
-    }
-  );
-  return response.data.data;
+  const filter = buildGraphQLReportFilter(filters);
+  const data = await graphqlRequest<
+    { adminTopModelsReport: AdminTopModelsReportDto },
+    { filter: ReportFilterParams }
+  >({
+    operationName: 'AdminTopModelsReport',
+    query: `
+      query AdminTopModelsReport($filter: AdminReportFilterInput) {
+        adminTopModelsReport(filter: $filter) {
+          range {
+            ...ReportRangeFields
+          }
+          totalQty
+          totalRevenue
+          items {
+            modelId
+            modelName
+            orderCount
+            totalQty
+            totalRevenue
+            revenueSharePercent
+          }
+        }
+      }
+      ${REPORT_RANGE_FIELDS}
+    `,
+    variables: { filter },
+  });
+  return data.adminTopModelsReport;
 }
 
 /**
- * Mengambil peringkat pelanggan berdasarkan jumlah order & total belanja (`GET /api/admin/reports/customers`).
+ * Mengambil peringkat pelanggan berdasarkan jumlah order & total belanja melalui GraphQL.
  */
 export async function getAdminTopCustomersReport(
   filters: ReportFilterParams = {}
 ): Promise<AdminTopCustomersReportDto> {
-  const response = await api.get<ApiSuccessResponse<AdminTopCustomersReportDto>>(
-    '/admin/reports/customers',
-    {
-      params: serializeReportParams(filters),
-    }
-  );
-  return response.data.data;
+  const filter = buildGraphQLReportFilter(filters);
+  const data = await graphqlRequest<
+    { adminTopCustomersReport: AdminTopCustomersReportDto },
+    { filter: ReportFilterParams }
+  >({
+    operationName: 'AdminTopCustomersReport',
+    query: `
+      query AdminTopCustomersReport($filter: AdminReportFilterInput) {
+        adminTopCustomersReport(filter: $filter) {
+          range {
+            ...ReportRangeFields
+          }
+          items {
+            customerWhatsapp
+            customerName
+            hasAccount
+            orderCount
+            totalQty
+            totalSpent
+            verifiedPaid
+            outstandingBalance
+            lastOrderAt
+          }
+        }
+      }
+      ${REPORT_RANGE_FIELDS}
+    `,
+    variables: { filter },
+  });
+  return data.adminTopCustomersReport;
 }
 
 /**
