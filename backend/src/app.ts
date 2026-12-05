@@ -2,14 +2,18 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
-import { env, isAllowedOrigin } from './config/env.js';
+import { env } from './config/env.js';
 import {
   mountGraphQL,
   type GraphQLServerDependencies,
   type MountedGraphQLServer,
 } from './graphql/index.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
-import { originCheck } from './middleware/originCheck.js';
+import {
+  createOriginCheck,
+  getDevSandboxAllowedOrigins,
+  isAllowedRequestOrigin,
+} from './middleware/originCheck.js';
 import { generalLimiter } from './middleware/rateLimiter.js';
 import { type BinaryRouterOptions } from './routes/binaryRoutes.js';
 import { createApiRouter } from './routes/index.js';
@@ -31,7 +35,14 @@ export function createApp(options: CreateAppOptions = {}): AppInstance {
   const appInstance = express() as AppInstance;
 
   const activeNodeEnv = options.nodeEnv ?? env.nodeEnv;
+  const isDevelopment = activeNodeEnv === 'development';
   const isProduction = activeNodeEnv === 'production';
+  const extraAllowedOrigins = isDevelopment
+    ? getDevSandboxAllowedOrigins(activeNodeEnv, env.port)
+    : [];
+  const appOriginCheck =
+    options.originCheckMiddleware ??
+    createOriginCheck({ nodeEnv: activeNodeEnv, extraAllowedOrigins });
 
   // ASSUMPTION: backend berjalan di belakang reverse proxy (Railway/Render/Fly/Nginx/Vite dev proxy)
   appInstance.set('trust proxy', 1);
@@ -54,11 +65,20 @@ export function createApp(options: CreateAppOptions = {}): AppInstance {
           callback(null, true);
           return;
         }
-        callback(null, isAllowedOrigin(origin));
+        callback(
+          null,
+          isAllowedRequestOrigin(origin, { nodeEnv: activeNodeEnv, extraAllowedOrigins })
+        );
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Idempotency-Key', 'Apollo-Require-Preflight'],
+      allowedHeaders: [
+        'Content-Type',
+        'Idempotency-Key',
+        'Apollo-Require-Preflight',
+        'x-apollo-operation-name',
+        'x-apollo-operation-id',
+      ],
     })
   );
   appInstance.use(cookieParser());
@@ -73,7 +93,10 @@ export function createApp(options: CreateAppOptions = {}): AppInstance {
       return mountedGraphQL;
     }
     if (!graphQLStartPromise) {
-      graphQLStartPromise = mountGraphQL(undefined, options)
+      graphQLStartPromise = mountGraphQL(undefined, {
+        ...options,
+        originCheckMiddleware: appOriginCheck,
+      })
         .then((instance) => {
           mountedGraphQL = instance;
           return instance;
@@ -121,9 +144,9 @@ export function createApp(options: CreateAppOptions = {}): AppInstance {
   });
 
   if (options.enableGeneralLimiter !== false) {
-    appInstance.use('/api', originCheck, generalLimiter, apiRouter);
+    appInstance.use('/api', appOriginCheck, generalLimiter, apiRouter);
   } else {
-    appInstance.use('/api', originCheck, apiRouter);
+    appInstance.use('/api', appOriginCheck, apiRouter);
   }
 
   appInstance.use(notFoundHandler);

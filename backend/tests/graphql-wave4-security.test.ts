@@ -446,6 +446,7 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
   });
 
   let cutoverApp: ReturnType<typeof createApp>;
+  let devApp: ReturnType<typeof createApp>;
   let prodApp: ReturnType<typeof createApp>;
 
   beforeAll(async () => {
@@ -499,6 +500,22 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
       trackerLimiter: strictTrackerLimiter,
     });
 
+    devApp = createApp({
+      nodeEnv: 'development',
+      enableGeneralLimiter: false,
+      findUserByUuid,
+      authService: mockAuthService,
+      catalogService: mockCatalogService,
+      regionService,
+      orderService: mockOrderService,
+      trackerService: mockTrackerService,
+      designUploadService: mockDesignUploadService,
+      adminMasterService: mockAdminMasterService,
+      masterService: mockAdminMasterService,
+      adminOrderService: mockAdminOrderService,
+      adminReportService,
+    });
+
     prodApp = createApp({
       nodeEnv: 'production',
       enableGeneralLimiter: false,
@@ -515,11 +532,15 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
       adminReportService,
     });
 
-    await Promise.all([cutoverApp.ensureGraphQLStarted(), prodApp.ensureGraphQLStarted()]);
+    await Promise.all([
+      cutoverApp.ensureGraphQLStarted(),
+      devApp.ensureGraphQLStarted(),
+      prodApp.ensureGraphQLStarted(),
+    ]);
   });
 
   afterAll(async () => {
-    await Promise.all([cutoverApp.stopGraphQL(), prodApp.stopGraphQL()]);
+    await Promise.all([cutoverApp.stopGraphQL(), devApp.stopGraphQL(), prodApp.stopGraphQL()]);
   });
 
   beforeEach(() => {
@@ -738,7 +759,7 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
       expect(batchRes.status).toBe(400);
     });
 
-    it('menolak permintaan lintas-origin asing (CSRF originCheck -> 403) di /graphql dan endpoint biner', async () => {
+    it('menolak permintaan lintas-origin asing (CSRF originCheck -> 403) di /graphql dan endpoint biner, serta hanya mengizinkan Apollo Sandbox saat development', async () => {
       const gqlCsrf = await request(cutoverApp)
         .post('/graphql')
         .set('Origin', 'https://evil.example')
@@ -749,6 +770,65 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
         .post('/api/uploads/design')
         .set('Origin', 'https://evil.example');
       expect(apiCsrf.status).toBe(403);
+
+      // Mode development mengizinkan origin Apollo Sandbox lokal & embed, tetap menolak evil.example
+      const devLocalhost = await request(devApp)
+        .post('/graphql')
+        .set('Origin', `http://localhost:${env.port}`)
+        .send({ query: '{ catalogSizes { id } }' });
+      expect(devLocalhost.status).toBe(200);
+      expect(devLocalhost.headers['access-control-allow-origin']).toBe(
+        `http://localhost:${env.port}`
+      );
+
+      const devLoopback = await request(devApp)
+        .post('/graphql')
+        .set('Origin', `http://127.0.0.1:${env.port}`)
+        .send({ query: '{ catalogSizes { id } }' });
+      expect(devLoopback.status).toBe(200);
+      expect(devLoopback.headers['access-control-allow-origin']).toBe(
+        `http://127.0.0.1:${env.port}`
+      );
+
+      const devSandbox = await request(devApp)
+        .post('/graphql')
+        .set('Origin', 'https://sandbox.embed.apollographql.com')
+        .send({ query: '{ catalogSizes { id } }' });
+      expect(devSandbox.status).toBe(200);
+      expect(devSandbox.headers['access-control-allow-origin']).toBe(
+        'https://sandbox.embed.apollographql.com'
+      );
+
+      const devEvil = await request(devApp)
+        .post('/graphql')
+        .set('Origin', 'https://evil.example')
+        .send({ query: '{ catalogSizes { id } }' });
+      expect(devEvil.status).toBe(403);
+
+      // Mode production & test tetap menolak Apollo Sandbox dan origin backend lokal (403)
+      const prodSandbox = await request(prodApp)
+        .post('/graphql')
+        .set('Origin', 'https://sandbox.embed.apollographql.com')
+        .send({ query: '{ catalogSizes { id } }' });
+      expect(prodSandbox.status).toBe(403);
+
+      const prodLocalBackend = await request(prodApp)
+        .post('/graphql')
+        .set('Origin', `http://localhost:${env.port}`)
+        .send({ query: '{ catalogSizes { id } }' });
+      expect(prodLocalBackend.status).toBe(403);
+
+      const prodEvil = await request(prodApp)
+        .post('/graphql')
+        .set('Origin', 'https://evil.example')
+        .send({ query: '{ catalogSizes { id } }' });
+      expect(prodEvil.status).toBe(403);
+
+      const testSandbox = await request(cutoverApp)
+        .post('/graphql')
+        .set('Origin', 'https://sandbox.embed.apollographql.com')
+        .send({ query: '{ catalogSizes { id } }' });
+      expect(testSandbox.status).toBe(403);
     });
 
     it('aman terhadap payload SQLi pada variabel katalog/tracker dan memblokir SSRF traversal pada proxy wilayah (400)', async () => {

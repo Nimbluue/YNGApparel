@@ -5,9 +5,9 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { Router, type Express, type RequestHandler } from 'express';
 import helmet from 'helmet';
-import { env, isAllowedOrigin } from '../config/env.js';
+import { env } from '../config/env.js';
 import { errorHandler, notFoundHandler } from '../middleware/errorHandler.js';
-import { originCheck } from '../middleware/originCheck.js';
+import { createOriginCheck, isAllowedRequestOrigin } from '../middleware/originCheck.js';
 import { generalLimiter } from '../middleware/rateLimiter.js';
 import type { FindUserByUuidFn } from '../types/auth.js';
 import { createGraphQLContextFactory, type GraphQLContext } from './context.js';
@@ -25,6 +25,7 @@ export interface GraphQLServerDependencies
   nodeEnv?: string;
   maxDepth?: number;
   enableGeneralLimiter?: boolean;
+  originCheckMiddleware?: RequestHandler;
 }
 
 export interface MountedGraphQLServer {
@@ -66,8 +67,9 @@ export async function mountGraphQL(
   const apolloServer = createApolloGraphQLServer(deps);
   await apolloServer.start();
 
+  const activeNodeEnv = deps.nodeEnv ?? env.nodeEnv;
   const router = Router();
-  router.use(originCheck);
+  router.use(deps.originCheckMiddleware ?? createOriginCheck({ nodeEnv: activeNodeEnv }));
   if (deps.enableGeneralLimiter !== false) {
     router.use(generalLimiter);
   }
@@ -113,7 +115,7 @@ export async function createGraphQLTestApp(deps: GraphQLServerDependencies = {})
           callback(null, true);
           return;
         }
-        callback(null, isAllowedOrigin(origin));
+        callback(null, isAllowedRequestOrigin(origin, { nodeEnv: deps.nodeEnv ?? env.nodeEnv }));
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
