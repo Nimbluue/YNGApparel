@@ -670,6 +670,15 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
         .send({ query: '{ __type(name: "Query") { name } }' });
       expect(typeRes.status).toBe(400);
       expect(typeRes.body.errors).toBeDefined();
+      expect(schemaRes.headers['content-security-policy']).toBeTruthy();
+      expect(schemaRes.headers['x-content-type-options']).toBe('nosniff');
+
+      const devHeaderRes = await request(cutoverApp)
+        .post('/graphql')
+        .send({ query: '{ catalogSizes { id } }' });
+      expect(devHeaderRes.status).toBe(200);
+      expect(devHeaderRes.headers['content-security-policy']).toBeUndefined();
+      expect(devHeaderRes.headers['x-content-type-options']).toBe('nosniff');
     });
 
     it('mencegah bypass rate limiter via spoofing operationName maupun operasi anonim dan memblokir array batching', async () => {

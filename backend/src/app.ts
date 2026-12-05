@@ -2,7 +2,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
-import { isAllowedOrigin } from './config/env.js';
+import { env, isAllowedOrigin } from './config/env.js';
 import {
   mountGraphQL,
   type GraphQLServerDependencies,
@@ -30,10 +30,22 @@ export interface AppInstance extends Express {
 export function createApp(options: CreateAppOptions = {}): AppInstance {
   const appInstance = express() as AppInstance;
 
+  const activeNodeEnv = options.nodeEnv ?? env.nodeEnv;
+  const isProduction = activeNodeEnv === 'production';
+
   // ASSUMPTION: backend berjalan di belakang reverse proxy (Railway/Render/Fly/Nginx/Vite dev proxy)
   appInstance.set('trust proxy', 1);
 
-  appInstance.use(helmet());
+  // Non-production melonggarkan CSP & COEP agar Apollo Sandbox pada /graphql termuat di browser lokal;
+  // di production tetap memakai konfigurasi helmet() penuh (introspection & landing page mati).
+  appInstance.use(
+    isProduction
+      ? helmet()
+      : helmet({
+          contentSecurityPolicy: false,
+          crossOriginEmbedderPolicy: false,
+        })
+  );
   appInstance.use(
     cors({
       origin(origin, callback) {
