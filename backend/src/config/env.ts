@@ -164,6 +164,9 @@ export interface AppEnv {
   adminPassword: string;
   telegramBotToken: string;
   telegramChatId: string;
+  shippingApiKey: string;
+  shippingApiBaseUrl: string;
+  shippingApiTimeoutMs: number;
 }
 
 export const env: AppEnv = {
@@ -197,6 +200,16 @@ export const env: AppEnv = {
 
   telegramBotToken: String(process.env.TELEGRAM_BOT_TOKEN || '').trim(),
   telegramChatId: String(process.env.TELEGRAM_CHAT_ID || '').trim(),
+
+  shippingApiKey: String(
+    process.env.SHIPPING_API_KEY || process.env.RAJAONGKIR_API_KEY || ''
+  ).trim(),
+  shippingApiBaseUrl: String(
+    process.env.SHIPPING_API_BASE_URL || 'https://rajaongkir.komerce.id/api/v1'
+  )
+    .trim()
+    .replace(/\/+$/, ''),
+  shippingApiTimeoutMs: parsePositiveInt(process.env.SHIPPING_API_TIMEOUT_MS, 3000, 500, 15000),
 };
 
 /**

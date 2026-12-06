@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   DEFAULT_HOMEPAGE_CONFIG,
+  DEFAULT_SHIPPING_CONFIG,
   MODEL_COLOR_MODE,
   PAYMENT_SCHEME,
   PRINT_POSITION,
+  toPublicShippingConfig,
   type PaymentScheme,
   type PricingQuoteRequestDto,
   type PricingQuoteResponseDto,
@@ -122,6 +124,7 @@ const FALLBACK_CONFIG: PublicCatalogConfigDto = {
   productionEstimateText: '7-14 hari kerja',
   maxDesignFileMb: 20,
   homepageConfig: DEFAULT_HOMEPAGE_CONFIG,
+  shippingConfig: toPublicShippingConfig(DEFAULT_SHIPPING_CONFIG),
 };
 
 function readInitialDraft(): CustomLabDraft {

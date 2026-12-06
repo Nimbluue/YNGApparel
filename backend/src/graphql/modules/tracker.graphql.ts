@@ -39,10 +39,12 @@ export const trackerTypeDefs = `#graphql
     customerNameMasked: String!
     customerWhatsappMasked: String!
     fulfillmentType: FulfillmentType!
+    shippingMethod: ShippingMethod!
     cityName: String
     provinceName: String
     addressSummaryMasked: String
     totalQty: SafeInt!
+    totalWeightGram: Int!
     dpMinQtySnapshot: Int!
     isDpEligible: Boolean!
     paymentScheme: PaymentScheme!
@@ -51,6 +53,7 @@ export const trackerTypeDefs = `#graphql
     discountAmount: Rupiah!
     discountNote: String
     shippingCost: Rupiah!
+    shippingFee: Rupiah!
     grandTotal: Rupiah!
     dpRequiredAmount: Rupiah!
     remainingBalance: Rupiah!
@@ -58,8 +61,10 @@ export const trackerTypeDefs = `#graphql
     designStatus: DesignStatus!
     designReviewNotes: String
     estimatedFinishDate: String
+    courierCode: String
     shippingCourier: String
     shippingService: String
+    shippingEtd: String
     trackingReceiptNumber: String
     courierInfo: CourierInfo
     trackingUrl: String

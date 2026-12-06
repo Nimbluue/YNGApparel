@@ -202,10 +202,10 @@ function createManualOrderTestEnv() {
 
       if (normalized.startsWith('INSERT INTO orders (')) {
         nextId += 1;
-        const subtotal = Number(params[15]);
-        const discount = Number(params[16]);
-        const shipping = Number(params[18]);
-        const dueHours = params[25] as number | null;
+        const subtotal = Number(params[17]);
+        const discount = Number(params[18]);
+        const shipping = Number(params[20]);
+        const dueHours = params[27] as number | null;
         const row: OrderRow = {
           id: nextId,
           transaction_uuid: createdTxUuid,
@@ -216,29 +216,31 @@ function createManualOrderTestEnv() {
           customer_name: String(params[3]),
           customer_whatsapp: String(params[4]),
           fulfillment_type: params[5] as OrderRow['fulfillment_type'],
-          province_name: (params[6] as string | null) ?? null,
-          city_name: (params[7] as string | null) ?? null,
-          district_name: (params[8] as string | null) ?? null,
-          postal_code: (params[9] as string | null) ?? null,
-          full_address: (params[10] as string | null) ?? null,
-          total_qty: Number(params[11]),
-          dp_min_qty_snapshot: Number(params[12]),
-          is_dp_eligible: Number(params[11]) >= Number(params[12]),
-          payment_scheme: params[13] as OrderRow['payment_scheme'],
-          dp_percent_snapshot: (params[14] as number | null) ?? null,
+          shipping_method: params[6] as OrderRow['shipping_method'],
+          province_name: (params[7] as string | null) ?? null,
+          city_name: (params[8] as string | null) ?? null,
+          district_name: (params[9] as string | null) ?? null,
+          postal_code: (params[10] as string | null) ?? null,
+          full_address: (params[11] as string | null) ?? null,
+          total_qty: Number(params[12]),
+          total_weight_gram: Number(params[13]),
+          dp_min_qty_snapshot: Number(params[14]),
+          is_dp_eligible: Number(params[12]) >= Number(params[14]),
+          payment_scheme: params[15] as OrderRow['payment_scheme'],
+          dp_percent_snapshot: (params[16] as number | null) ?? null,
           subtotal_amount: subtotal,
           discount_amount: discount,
-          discount_note: (params[17] as string | null) ?? null,
+          discount_note: (params[19] as string | null) ?? null,
           shipping_cost: shipping,
           grand_total: subtotal - discount + shipping,
-          dp_required_amount: Number(params[19]),
-          remaining_balance: Number(params[20]),
+          dp_required_amount: Number(params[21]),
+          remaining_balance: Number(params[22]),
           refunded_amount: 0,
-          production_status: params[21] as OrderRow['production_status'],
-          design_status: params[22] as OrderRow['design_status'],
+          production_status: params[23] as OrderRow['production_status'],
+          design_status: params[24] as OrderRow['design_status'],
           design_review_notes: null,
-          admin_notes: (params[23] as string | null) ?? null,
-          estimated_finish_date: (params[24] as string | null) ?? null,
+          admin_notes: (params[25] as string | null) ?? null,
+          estimated_finish_date: (params[26] as string | null) ?? null,
           shipping_courier: null,
           shipping_service: null,
           tracking_receipt_number: null,

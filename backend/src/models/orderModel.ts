@@ -5,9 +5,13 @@ import {
   FULFILLMENT_TYPE,
   ORDER_SOURCE,
   PAYMENT_METHOD,
+  PAYMENT_SCHEME,
   PAYMENT_STAGE,
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
+  SHIPPING_CONFIG_LIMITS,
+  SHIPPING_METHOD,
+  normalizeShippingConfig,
   type CancelRequestStatus,
   type CancellationEligibility,
   type CreateOrderRequestDto,
@@ -23,6 +27,7 @@ import {
   type PrintPosition,
   type ProductionStatus,
   type Rupiah,
+  type ShippingMethod,
 } from '@yng/shared';
 import path from 'node:path';
 import { query, withTransaction } from '../config/database.js';
@@ -33,6 +38,11 @@ import {
   calculateQuoteFromReferenceData,
   resolveInitialPaymentRequirement,
 } from '../services/pricingService.js';
+import shippingService, {
+  buildPickupShippingOption,
+  calculateOrderWeightGram,
+  type AuthoritativeShippingResolution,
+} from '../services/shippingService.js';
 import { generateOrderCode } from '../utils/orderCode.js';
 import { normalizeWhatsApp } from '../utils/phone.js';
 
@@ -46,12 +56,14 @@ export interface OrderRow {
   customer_name: string;
   customer_whatsapp: string;
   fulfillment_type: FulfillmentType;
+  shipping_method?: ShippingMethod;
   province_name: string | null;
   city_name: string | null;
   district_name: string | null;
   postal_code: string | null;
   full_address: string | null;
   total_qty: number;
+  total_weight_gram?: number;
   dp_min_qty_snapshot: number;
   is_dp_eligible: boolean;
   payment_scheme: PaymentScheme;
@@ -71,6 +83,7 @@ export interface OrderRow {
   estimated_finish_date: Date | string | null;
   shipping_courier: string | null;
   shipping_service: string | null;
+  shipping_etd?: string | null;
   tracking_receipt_number: string | null;
   shipped_at: Date | string | null;
   payment_due_at: Date | string | null;
@@ -162,6 +175,12 @@ export interface OrderSummaryRow {
   transaction_uuid: string;
   order_code: string;
   fulfillment_type: FulfillmentType;
+  shipping_method?: ShippingMethod;
+  shipping_courier?: string | null;
+  shipping_service?: string | null;
+  shipping_etd?: string | null;
+  total_weight_gram?: number;
+  shipping_cost?: Rupiah;
   total_qty: number;
   primary_item_name: string | null;
   primary_item_image_path: string | null;
@@ -208,6 +227,7 @@ export interface OrderRepository {
     userId: number;
     idempotencyKey: string | null;
     payload: CreateOrderRequestDto;
+    authoritativeShipping?: AuthoritativeShippingResolution;
     catalogRepo: Pick<CatalogRepository, 'loadPricingReferenceData'>;
     executeDesignTransfers: (transfers: DesignFileTransferPlan[]) => Promise<void>;
   }): Promise<{ transactionUuid: string; deduplicated: boolean }>;
@@ -219,6 +239,9 @@ export interface OrderRepository {
     transactionUuid: string,
     userId?: number
   ): Promise<OrderDetailRecord | null>;
+  findOrderByIdempotencyKey?(
+    idempotencyKey: string
+  ): Promise<{ transactionUuid: string; userId: number | null } | null>;
   findOrderPaymentsByTransactionUuid(
     transactionUuid: string
   ): Promise<{ order: OrderRow; payments: OrderPaymentRow[] } | null>;
@@ -249,12 +272,15 @@ export interface TrackerRepository {
     transactionUuid: string,
     userId?: number
   ): Promise<OrderDetailRecord | null>;
+  findOrderByIdempotencyKey?(
+    idempotencyKey: string
+  ): Promise<{ transactionUuid: string; userId: number | null } | null>;
   findOrderDetailByOrderCode(orderCode: string): Promise<OrderDetailRecord | null>;
   getSignedUrlExpirySeconds(): Promise<number>;
 }
 
 const ORDER_COLUMNS =
-  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, province_name, city_name, district_name, postal_code, full_address, total_qty, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, tracking_receipt_number, shipped_at, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, created_at, updated_at';
+  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, shipping_method, province_name, city_name, district_name, postal_code, full_address, total_qty, total_weight_gram, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, shipping_etd, tracking_receipt_number, shipped_at, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, created_at, updated_at';
 
 const PAYMENT_COLUMNS =
   'id, payment_uuid, order_id, payment_stage, payment_method, payment_account_id, amount, proof_image_path, status, rejection_reason, proof_uploaded_at, verified_at, created_at';
@@ -496,6 +522,7 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
       userId,
       idempotencyKey,
       payload,
+      authoritativeShipping,
       catalogRepo,
       executeDesignTransfers,
     }) {
@@ -559,6 +586,13 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
           );
         }
 
+        const effectiveFulfillmentType: FulfillmentType =
+          authoritativeShipping?.fulfillmentType ??
+          (payload.shippingMethod === SHIPPING_METHOD.PICKUP ||
+          payload.fulfillmentType === FULFILLMENT_TYPE.PICKUP
+            ? FULFILLMENT_TYPE.PICKUP
+            : FULFILLMENT_TYPE.SHIP);
+
         // Resolusi & validasi alamat / penerima sebelum kalkulasi
         let customerName: string;
         let customerWhatsapp: string;
@@ -568,7 +602,7 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
         let postalCode: string | null = null;
         let fullAddress: string | null = null;
 
-        if (payload.fulfillmentType === FULFILLMENT_TYPE.SHIP) {
+        if (effectiveFulfillmentType === FULFILLMENT_TYPE.SHIP) {
           if (payload.addressUuid) {
             const addrRes = await client.query<{
               recipient_name: string;
@@ -661,6 +695,92 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
 
         const paymentReq = resolveInitialPaymentRequirement(quote, payload.paymentScheme);
 
+        let shippingResolved = authoritativeShipping;
+        if (!shippingResolved) {
+          const shippingCfgRes = await client.query<{ shipping_config: unknown }>(
+            `SELECT shipping_config
+             FROM app_settings
+             WHERE setting_key = 'shipping_config'
+             LIMIT 1`
+          );
+          const shippingConfig = normalizeShippingConfig(shippingCfgRes.rows[0]?.shipping_config);
+          const weightStats = calculateOrderWeightGram(
+            quote.items.map((item) => {
+              const modelRow = refData.modelsById.get(item.modelId);
+              return {
+                weightGram:
+                  typeof modelRow?.weight_gram === 'number'
+                    ? modelRow.weight_gram
+                    : SHIPPING_CONFIG_LIMITS.DEFAULT_MODEL_WEIGHT_GRAM,
+                quantity: item.itemQty,
+              };
+            }),
+            shippingConfig.packagingWeightGram
+          );
+
+          if (effectiveFulfillmentType === FULFILLMENT_TYPE.PICKUP) {
+            if (!shippingConfig.enablePickup) {
+              throw new AppError('Pengambilan langsung di workshop sedang dinonaktifkan.', 400);
+            }
+            const pickupOpt = buildPickupShippingOption();
+            shippingResolved = {
+              fulfillmentType: FULFILLMENT_TYPE.PICKUP,
+              shippingMethod: SHIPPING_METHOD.PICKUP,
+              courierCode: pickupOpt.courierCode,
+              shippingService: pickupOpt.serviceCode,
+              shippingEtd: pickupOpt.etd,
+              shippingFee: 0,
+              totalWeightGram: weightStats.totalWeightGram,
+              chargeableWeightKg: weightStats.chargeableWeightKg,
+            };
+          } else {
+            const rawCourier = payload.courierCode?.trim().toUpperCase() || '';
+            const rawService =
+              (payload.serviceCode ?? payload.shippingService)?.trim().toUpperCase() || '';
+            if (!rawCourier || !rawService) {
+              throw new AppError('Pilihan kurir dan layanan pengiriman wajib dipilih.', 400);
+            }
+            const calc = await shippingService.getShippingOptions({
+              itemsWeightGram: weightStats.itemsWeightGram,
+              packagingWeightGram: weightStats.packagingWeightGram,
+              provinceId: payload.provinceId ?? payload.address?.provinceId ?? null,
+              provinceName,
+              regencyId: payload.regencyId ?? payload.address?.regencyId ?? null,
+              districtId: payload.districtId ?? payload.address?.districtId ?? null,
+              shippingConfig,
+            });
+            const matched = calc.options.find(
+              (opt) =>
+                opt.method === SHIPPING_METHOD.COURIER &&
+                opt.courierCode.toUpperCase() === rawCourier &&
+                opt.serviceCode.toUpperCase() === rawService
+            );
+            if (!matched) {
+              throw new AppError(
+                'Layanan kurir yang dipilih tidak tersedia untuk tujuan tersebut.',
+                400
+              );
+            }
+            shippingResolved = {
+              fulfillmentType: FULFILLMENT_TYPE.SHIP,
+              shippingMethod: SHIPPING_METHOD.COURIER,
+              courierCode: matched.courierCode,
+              shippingService: matched.serviceCode,
+              shippingEtd: matched.etd,
+              shippingFee: matched.cost,
+              totalWeightGram: calc.totalWeightGram,
+              chargeableWeightKg: calc.chargeableWeightKg,
+            };
+          }
+        }
+
+        const lockedShippingFee = shippingResolved.shippingFee;
+        const lockedGrandTotal = quote.subtotalAmount + lockedShippingFee;
+        const lockedDpRequiredAmount =
+          paymentReq.paymentScheme === PAYMENT_SCHEME.FULL
+            ? lockedGrandTotal
+            : paymentReq.dpRequiredAmount;
+
         const dueHoursRes = await client.query<{ setting_value: string }>(
           `SELECT setting_value FROM app_settings WHERE setting_key = 'initial_payment_due_hours' LIMIT 1`
         );
@@ -683,18 +803,20 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
               `INSERT INTO orders (
                order_code, user_id, source, idempotency_key,
                customer_name, customer_whatsapp,
-               fulfillment_type, province_name, city_name, district_name, postal_code, full_address,
-               total_qty, dp_min_qty_snapshot, payment_scheme, dp_percent_snapshot,
+               fulfillment_type, shipping_method, province_name, city_name, district_name, postal_code, full_address,
+               total_qty, total_weight_gram, dp_min_qty_snapshot, payment_scheme, dp_percent_snapshot,
                subtotal_amount, discount_amount, shipping_cost, dp_required_amount, remaining_balance,
+               shipping_courier, shipping_service, shipping_etd,
                production_status, design_status, payment_due_at
              )
              VALUES (
                $1, $2, $3, $4,
                $5, $6,
-               $7, $8, $9, $10, $11, $12,
-               $13, $14, $15, $16,
-               $17, 0, 0, $18, $19,
-               $20, $21, NOW() + ($22::int * INTERVAL '1 hour')
+               $7, $8, $9, $10, $11, $12, $13,
+               $14, $15, $16, $17, $18,
+               $19, 0, $20, $21, $22,
+               $23, $24, $25,
+               $26, $27, NOW() + ($28::int * INTERVAL '1 hour')
              )
              RETURNING id, transaction_uuid, order_code`,
               [
@@ -704,19 +826,25 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
                 idempotencyKey,
                 customerName,
                 customerWhatsapp,
-                payload.fulfillmentType,
+                shippingResolved.fulfillmentType,
+                shippingResolved.shippingMethod,
                 provinceName,
                 cityName,
                 districtName,
                 postalCode,
                 fullAddress,
                 quote.totalQty,
+                shippingResolved.totalWeightGram,
                 quote.dpMinQty,
                 paymentReq.paymentScheme,
                 paymentReq.dpPercentSnapshot,
                 quote.subtotalAmount,
-                paymentReq.dpRequiredAmount,
-                quote.subtotalAmount,
+                lockedShippingFee,
+                lockedDpRequiredAmount,
+                lockedGrandTotal,
+                shippingResolved.courierCode,
+                shippingResolved.shippingService,
+                shippingResolved.shippingEtd,
                 PRODUCTION_STATUS.NEW_ORDER,
                 DESIGN_STATUS.PENDING,
                 paymentDueHours,
@@ -862,12 +990,23 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
         }
 
         const initialStage =
-          paymentReq.paymentScheme === 'DP' ? PAYMENT_STAGE.DP : PAYMENT_STAGE.FULL;
+          paymentReq.paymentScheme === PAYMENT_SCHEME.DP ? PAYMENT_STAGE.DP : PAYMENT_STAGE.FULL;
         await client.query(
           `INSERT INTO payments (order_id, payment_stage, amount, status)
          VALUES ($1, $2, $3, $4)`,
-          [insertedOrder.id, initialStage, paymentReq.dpRequiredAmount, PAYMENT_STATUS.PENDING]
+          [insertedOrder.id, initialStage, lockedDpRequiredAmount, PAYMENT_STATUS.PENDING]
         );
+
+        if (paymentReq.paymentScheme === PAYMENT_SCHEME.DP) {
+          const settlementAmount = Math.max(0, lockedGrandTotal - lockedDpRequiredAmount);
+          if (settlementAmount > 0) {
+            await client.query(
+              `INSERT INTO payments (order_id, payment_stage, amount, status)
+               VALUES ($1, $2, $3, $4)`,
+              [insertedOrder.id, PAYMENT_STAGE.SETTLEMENT, settlementAmount, PAYMENT_STATUS.PENDING]
+            );
+          }
+        }
 
         await client.query(
           `INSERT INTO order_status_history (order_id, from_status, to_status, notes)
@@ -919,6 +1058,12 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
         `SELECT o.transaction_uuid,
               o.order_code,
               o.fulfillment_type,
+              o.shipping_method,
+              o.shipping_courier,
+              o.shipping_service,
+              o.shipping_etd,
+              o.total_weight_gram,
+              o.shipping_cost,
               o.total_qty,
               first_item.primary_item_name,
               first_item.primary_item_image_path,
@@ -991,6 +1136,22 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
 
     async findOrderDetailByUuid(transactionUuid, userId) {
       return loadOrderDetailWithExecutor({ query: dbQuery }, transactionUuid, userId);
+    },
+
+    async findOrderByIdempotencyKey(idempotencyKey) {
+      const res = await dbQuery<{ transaction_uuid: string; user_id: number | null }>(
+        `SELECT transaction_uuid, user_id
+         FROM orders
+         WHERE idempotency_key = $1
+         LIMIT 1`,
+        [idempotencyKey]
+      );
+      const row = res.rows[0];
+      if (!row) return null;
+      return {
+        transactionUuid: row.transaction_uuid,
+        userId: row.user_id !== null ? Number(row.user_id) : null,
+      };
     },
 
     async findOrderDetailByOrderCode(orderCode) {

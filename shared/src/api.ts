@@ -12,10 +12,13 @@ import type {
   PaymentStatus,
   PrintPosition,
   ProductionStatus,
+  ShippingMethod,
+  ShippingRateSource,
   UserRole,
 } from './enums.js';
 import type { CourierCode, CourierInfo } from './couriers.js';
 import type { HomepageConfigDto } from './homepageConfig.js';
+import type { PublicShippingConfigDto, ShippingConfigDto } from './shippingConfig.js';
 
 /**
  * Nilai uang dalam aplikasi YNG Apparel selalu memakai bilangan bulat rupiah (integer).
@@ -335,6 +338,7 @@ export interface GarmentModelDto {
   name: string;
   description: string | null;
   basePrice: Rupiah;
+  weightGram: number;
   imagePath: string | null;
   imageUrl: string | null;
   mockupTemplate: string | null;
@@ -358,12 +362,14 @@ export interface GarmentModelDto {
 }
 
 export type AdminGarmentModelDto = GarmentModelDto;
+export type AdminModelDto = GarmentModelDto;
 
 export interface CreateGarmentModelDto {
   slug: string;
   name: string;
   description?: string | null;
   basePrice: Rupiah;
+  weightGram?: number;
   imagePath?: string | null;
   mockupTemplate?: string | null;
   categoryId?: string | null;
@@ -382,6 +388,7 @@ export interface UpdateGarmentModelDto {
   name?: string;
   description?: string | null;
   basePrice?: Rupiah;
+  weightGram?: number;
   imagePath?: string | null;
   mockupTemplate?: string | null;
   categoryId?: string | null;
@@ -507,7 +514,8 @@ export type AppSettingKey =
   | 'signed_url_expiry_seconds'
   | 'temp_upload_ttl_hours'
   | 'production_estimate_text'
-  | 'homepage_config';
+  | 'homepage_config'
+  | 'shipping_config';
 
 export interface AppSettingsMapDto {
   store_name: string;
@@ -535,12 +543,15 @@ export interface AppSettingsResponseDto {
   settings: AppSettingsMapDto;
   items: AppSettingItemDto[];
   homepageConfig: HomepageConfigDto;
+  shippingConfig: ShippingConfigDto;
 }
 
 export type StoreSettingsDto = AppSettingsResponseDto;
+export type AdminSettingsDto = AppSettingsResponseDto;
 
 export type UpdateAppSettingsDto = Partial<AppSettingsMapDto> & {
   homepageConfig?: HomepageConfigDto;
+  shippingConfig?: ShippingConfigDto;
 };
 
 export type UpdateStoreSettingsDto = UpdateAppSettingsDto;
@@ -612,6 +623,7 @@ export interface PublicGarmentModelDto {
   name: string;
   description: string | null;
   basePrice: Rupiah;
+  weightGram: number;
   imageUrl: string | null;
   mockupTemplate: string | null;
   categoryId: string | null;
@@ -626,6 +638,8 @@ export interface PublicGarmentModelDto {
   sortOrder: number;
   fabricIds: number[];
 }
+
+export type CatalogModelDto = PublicGarmentModelDto;
 
 export interface PublicModelDetailDto extends PublicGarmentModelDto {
   fabrics: PublicFabricDto[];
@@ -657,7 +671,10 @@ export interface PublicCatalogConfigDto {
   productionEstimateText: string;
   maxDesignFileMb: number;
   homepageConfig: HomepageConfigDto;
+  shippingConfig: PublicShippingConfigDto;
 }
+
+export type CatalogConfigDto = PublicCatalogConfigDto;
 
 export type PublicStoreSettingsDto = PublicCatalogConfigDto;
 
@@ -840,6 +857,37 @@ export interface CartListResponseDto {
   summary: CartSummaryDto;
 }
 
+export interface ShippingRatesInputDto {
+  cartItemUuids?: string[];
+  addressUuid?: string | null;
+  provinceId?: string | null;
+  provinceName?: string | null;
+  regencyId?: string | null;
+  districtId?: string | null;
+}
+
+export interface ShippingRateOptionDto {
+  method: ShippingMethod;
+  courierCode: string;
+  courierName: string;
+  serviceCode: string;
+  serviceName: string;
+  cost: Rupiah;
+  etd: string;
+  source: ShippingRateSource;
+}
+
+export interface ShippingCalculationResultDto {
+  itemsWeightGram: number;
+  packagingWeightGram: number;
+  totalWeightGram: number;
+  chargeableWeightKg: number;
+  originLabel: string;
+  pickupAddress: string | null;
+  pickupHours: string | null;
+  options: ShippingRateOptionDto[];
+}
+
 export interface CreateOrderShippingAddressDto {
   recipientName: string;
   recipientWhatsapp: string;
@@ -848,18 +896,30 @@ export interface CreateOrderShippingAddressDto {
   districtName: string;
   postalCode: string;
   fullAddress: string;
+  provinceId?: string | null;
+  regencyId?: string | null;
+  districtId?: string | null;
 }
 
 export interface CreateOrderRequestDto {
   cartItemUuids: string[];
-  fulfillmentType: FulfillmentType;
+  fulfillmentType?: FulfillmentType;
+  shippingMethod?: ShippingMethod;
+  courierCode?: string | null;
+  serviceCode?: string | null;
+  shippingService?: string | null;
   addressUuid?: string | null;
   address?: CreateOrderShippingAddressDto | null;
+  provinceId?: string | null;
+  regencyId?: string | null;
+  districtId?: string | null;
   pickupName?: string | null;
   pickupWhatsapp?: string | null;
   paymentScheme: PaymentScheme;
   idempotencyKey?: string | null;
 }
+
+export type CreateOrderInput = CreateOrderRequestDto;
 
 export interface OrderPaymentDto {
   paymentUuid: string;
@@ -978,6 +1038,12 @@ export interface OrderSummaryDto {
   transactionUuid: string;
   orderCode: string;
   fulfillmentType: FulfillmentType;
+  shippingMethod: ShippingMethod;
+  courierCode: string | null;
+  shippingService: string | null;
+  shippingEtd: string | null;
+  totalWeightGram: number;
+  shippingFee: Rupiah;
   totalQty: number;
   primaryItemName: string | null;
   primaryItemImageUrl: string | null;
@@ -1005,12 +1071,14 @@ export interface OrderDetailDto {
   customerName: string;
   customerWhatsapp: string;
   fulfillmentType: FulfillmentType;
+  shippingMethod: ShippingMethod;
   provinceName: string | null;
   cityName: string | null;
   districtName: string | null;
   postalCode: string | null;
   fullAddress: string | null;
   totalQty: number;
+  totalWeightGram: number;
   dpMinQtySnapshot: number;
   isDpEligible: boolean;
   paymentScheme: PaymentScheme;
@@ -1019,6 +1087,7 @@ export interface OrderDetailDto {
   discountAmount: Rupiah;
   discountNote: string | null;
   shippingCost: Rupiah;
+  shippingFee: Rupiah;
   grandTotal: Rupiah;
   dpRequiredAmount: Rupiah;
   remainingBalance: Rupiah;
@@ -1026,8 +1095,10 @@ export interface OrderDetailDto {
   designStatus: DesignStatus;
   designReviewNotes: string | null;
   estimatedFinishDate: string | null;
+  courierCode: string | null;
   shippingCourier: string | null;
   shippingService: string | null;
+  shippingEtd: string | null;
   trackingReceiptNumber: string | null;
   courierInfo: CourierInfo | null;
   trackingUrl: string | null;
@@ -1055,9 +1126,12 @@ export interface AdminOrderCardDto {
   customerName: string;
   customerWhatsapp: string;
   fulfillmentType: FulfillmentType;
+  shippingMethod: ShippingMethod;
   totalQty: number;
+  totalWeightGram: number;
   paymentScheme: PaymentScheme;
   dpPercentSnapshot: number | null;
+  shippingFee: Rupiah;
   grandTotal: Rupiah;
   remainingBalance: Rupiah;
   productionStatus: ProductionStatus;
@@ -1069,7 +1143,10 @@ export interface AdminOrderCardDto {
   addressIncomplete: boolean;
   hasCustomColor: boolean;
   qcPhotoCount: number;
+  courierCode: string | null;
   shippingCourier: string | null;
+  shippingService: string | null;
+  shippingEtd: string | null;
   trackingReceiptNumber: string | null;
   paymentDueAt: string | null;
   estimatedFinishDate: string | null;
@@ -1134,12 +1211,14 @@ export interface AdminOrderDetailDto {
   customerName: string;
   customerWhatsapp: string;
   fulfillmentType: FulfillmentType;
+  shippingMethod: ShippingMethod;
   provinceName: string | null;
   cityName: string | null;
   districtName: string | null;
   postalCode: string | null;
   fullAddress: string | null;
   totalQty: number;
+  totalWeightGram: number;
   dpMinQtySnapshot: number;
   isDpEligible: boolean;
   paymentScheme: PaymentScheme;
@@ -1148,6 +1227,7 @@ export interface AdminOrderDetailDto {
   discountAmount: Rupiah;
   discountNote: string | null;
   shippingCost: Rupiah;
+  shippingFee: Rupiah;
   grandTotal: Rupiah;
   dpRequiredAmount: Rupiah;
   remainingBalance: Rupiah;
@@ -1157,8 +1237,10 @@ export interface AdminOrderDetailDto {
   designReviewNotes: string | null;
   adminNotes: string | null;
   estimatedFinishDate: string | null;
+  courierCode: string | null;
   shippingCourier: string | null;
   shippingService: string | null;
+  shippingEtd: string | null;
   trackingReceiptNumber: string | null;
   courierInfo: CourierInfo | null;
   trackingUrl: string | null;
@@ -1280,10 +1362,12 @@ export interface TrackerOrderDto {
   customerNameMasked: string;
   customerWhatsappMasked: string;
   fulfillmentType: FulfillmentType;
+  shippingMethod: ShippingMethod;
   cityName: string | null;
   provinceName: string | null;
   addressSummaryMasked: string | null;
   totalQty: number;
+  totalWeightGram: number;
   dpMinQtySnapshot: number;
   isDpEligible: boolean;
   paymentScheme: PaymentScheme;
@@ -1292,6 +1376,7 @@ export interface TrackerOrderDto {
   discountAmount: Rupiah;
   discountNote: string | null;
   shippingCost: Rupiah;
+  shippingFee: Rupiah;
   grandTotal: Rupiah;
   dpRequiredAmount: Rupiah;
   remainingBalance: Rupiah;
@@ -1299,8 +1384,10 @@ export interface TrackerOrderDto {
   designStatus: DesignStatus;
   designReviewNotes: string | null;
   estimatedFinishDate: string | null;
+  courierCode: string | null;
   shippingCourier: string | null;
   shippingService: string | null;
+  shippingEtd: string | null;
   trackingReceiptNumber: string | null;
   courierInfo: CourierInfo | null;
   trackingUrl: string | null;

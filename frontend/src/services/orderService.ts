@@ -33,12 +33,14 @@ const ORDER_DETAIL_FIELDS = `
   customerName
   customerWhatsapp
   fulfillmentType
+  shippingMethod
   provinceName
   cityName
   districtName
   postalCode
   fullAddress
   totalQty
+  totalWeightGram
   dpMinQtySnapshot
   isDpEligible
   paymentScheme
@@ -47,6 +49,7 @@ const ORDER_DETAIL_FIELDS = `
   discountAmount
   discountNote
   shippingCost
+  shippingFee
   grandTotal
   dpRequiredAmount
   remainingBalance
@@ -54,8 +57,10 @@ const ORDER_DETAIL_FIELDS = `
   designStatus
   designReviewNotes
   estimatedFinishDate
+  courierCode
   shippingCourier
   shippingService
+  shippingEtd
   trackingReceiptNumber
   courierInfo {
     code
@@ -156,6 +161,12 @@ const MY_ORDERS_QUERY = `
         transactionUuid
         orderCode
         fulfillmentType
+        shippingMethod
+        courierCode
+        shippingService
+        shippingEtd
+        totalWeightGram
+        shippingFee
         totalQty
         primaryItemName
         primaryItemImageUrl

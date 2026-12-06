@@ -61,9 +61,12 @@ const ADMIN_ORDER_CARD_FIELDS = /* GraphQL */ `
     customerName
     customerWhatsapp
     fulfillmentType
+    shippingMethod
     totalQty
+    totalWeightGram
     paymentScheme
     dpPercentSnapshot
+    shippingFee
     grandTotal
     remainingBalance
     productionStatus
@@ -75,7 +78,10 @@ const ADMIN_ORDER_CARD_FIELDS = /* GraphQL */ `
     addressIncomplete
     hasCustomColor
     qcPhotoCount
+    courierCode
     shippingCourier
+    shippingService
+    shippingEtd
     trackingReceiptNumber
     paymentDueAt
     estimatedFinishDate
@@ -103,12 +109,14 @@ const ADMIN_ORDER_DETAIL_FIELDS = /* GraphQL */ `
     customerName
     customerWhatsapp
     fulfillmentType
+    shippingMethod
     provinceName
     cityName
     districtName
     postalCode
     fullAddress
     totalQty
+    totalWeightGram
     dpMinQtySnapshot
     isDpEligible
     paymentScheme
@@ -117,6 +125,7 @@ const ADMIN_ORDER_DETAIL_FIELDS = /* GraphQL */ `
     discountAmount
     discountNote
     shippingCost
+    shippingFee
     grandTotal
     dpRequiredAmount
     remainingBalance
@@ -126,8 +135,10 @@ const ADMIN_ORDER_DETAIL_FIELDS = /* GraphQL */ `
     designReviewNotes
     adminNotes
     estimatedFinishDate
+    courierCode
     shippingCourier
     shippingService
+    shippingEtd
     trackingReceiptNumber
     courierInfo {
       code

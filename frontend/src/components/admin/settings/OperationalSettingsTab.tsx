@@ -5,7 +5,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useToast } from '../../ui/toastContext';
 import { ACCORDION_TRANSITION } from '../../../utils/motion';
 
-type OperationalSettingKey = Exclude<AppSettingKey, 'homepage_config'>;
+type OperationalSettingKey = Exclude<AppSettingKey, 'homepage_config' | 'shipping_config'>;
 type SettingsFormStrings = Record<OperationalSettingKey, string>;
 
 const NUMERIC_KEYS: ReadonlyArray<

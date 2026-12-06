@@ -2,18 +2,24 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   FULFILLMENT_TYPE,
   PAYMENT_SCHEME,
+  SHIPPING_METHOD,
   type CreateOrderRequestDto,
-  type FulfillmentType,
   type PaymentScheme,
   type PublicGarmentModelDto,
+  type ShippingMethod,
+  type ShippingRateOptionDto,
+  type ShippingRatesInputDto,
   type UserAddressDto,
 } from '@yng/shared';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
-import { IndonesiaRegionFields } from '../../components/ui/IndonesiaRegionFields';
+import {
+  IndonesiaRegionFields,
+  type IndonesiaRegionIds,
+} from '../../components/ui/IndonesiaRegionFields';
 import { CardSkeleton, Skeleton } from '../../components/ui/Skeleton';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
 import { useToast } from '../../components/ui/toastContext';
@@ -35,8 +41,9 @@ import {
   readCheckoutSelection,
   saveCheckoutSelection,
 } from '../../services/orderService';
+import { getShippingRates, shippingQueryKeys } from '../../services/shippingService';
 import { extractApiError } from '../../utils/apiError';
-import { formatRupiah } from '../../utils/formatRupiah';
+import { formatRupiah, formatWeightGram } from '../../utils/formatRupiah';
 import { generateIdempotencyKey } from '../../utils/idempotency';
 import {
   getLocalizedPaymentSchemeLabel,
@@ -126,14 +133,39 @@ export default function Checkout() {
     return map;
   }, [modelsQuery.data]);
 
-  const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType>(FULFILLMENT_TYPE.SHIP);
+  const [shippingMethod, setShippingMethod] = useState<ShippingMethod>(SHIPPING_METHOD.COURIER);
   const [addressMode, setAddressMode] = useState<'saved' | 'new'>('saved');
   const [selectedAddressUuid, setSelectedAddressUuid] = useState<string | null>(null);
   const [shippingForm, setShippingForm] = useState<ShippingAddressFormState>(EMPTY_SHIPPING_FORM);
+  const [manualRegionIds, setManualRegionIds] = useState<IndonesiaRegionIds>({
+    provinceId: null,
+    regencyId: null,
+    districtId: null,
+  });
+  const [selectedRateKey, setSelectedRateKey] = useState<string | null>(null);
   const [pickupName, setPickupName] = useState('');
   const [pickupWhatsapp, setPickupWhatsapp] = useState('');
   const [paymentScheme, setPaymentScheme] = useState<PaymentScheme>(PAYMENT_SCHEME.FULL);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const handleRegionIdsChange = useCallback((ids: IndonesiaRegionIds) => {
+    setManualRegionIds((prev) =>
+      prev.provinceId === ids.provinceId &&
+      prev.regencyId === ids.regencyId &&
+      prev.districtId === ids.districtId
+        ? prev
+        : ids
+    );
+  }, []);
+
+  const publicShippingConfig = configQuery.data?.shippingConfig;
+  const enablePickup = publicShippingConfig?.enablePickup ?? true;
+
+  useEffect(() => {
+    if (!enablePickup && shippingMethod === SHIPPING_METHOD.PICKUP) {
+      setShippingMethod(SHIPPING_METHOD.COURIER);
+    }
+  }, [enablePickup, shippingMethod]);
 
   const selectionSignature = targetUuids.join(',');
   const idempotencyKeyRef = useRef<string>(generateIdempotencyKey());
@@ -187,6 +219,121 @@ export default function Checkout() {
     return allItems.filter((item) => targetSet.has(item.cartItemUuid));
   }, [cartQuery.data?.items, targetUuids]);
 
+  const savedDestinationReady =
+    addressMode === 'saved' && addresses.length > 0 && Boolean(selectedAddressUuid);
+  const manualDestinationReady =
+    (addressMode === 'new' || addresses.length === 0) &&
+    shippingForm.provinceName.trim().length >= 2;
+  const hasCourierDestination = savedDestinationReady || manualDestinationReady;
+
+  const shippingRatesInput: ShippingRatesInputDto = useMemo(() => {
+    const cartItemUuids = selectedItems.map((item) => item.cartItemUuid);
+    if (shippingMethod === SHIPPING_METHOD.PICKUP) {
+      return { cartItemUuids };
+    }
+    if (savedDestinationReady && selectedAddressUuid) {
+      return {
+        cartItemUuids,
+        addressUuid: selectedAddressUuid,
+      };
+    }
+    if (manualDestinationReady) {
+      return {
+        cartItemUuids,
+        provinceId: manualRegionIds.provinceId,
+        provinceName: shippingForm.provinceName.trim(),
+        regencyId: manualRegionIds.regencyId,
+        districtId: manualRegionIds.districtId,
+      };
+    }
+    return { cartItemUuids };
+  }, [
+    manualDestinationReady,
+    manualRegionIds.districtId,
+    manualRegionIds.provinceId,
+    manualRegionIds.regencyId,
+    savedDestinationReady,
+    selectedAddressUuid,
+    selectedItems,
+    shippingForm.provinceName,
+    shippingMethod,
+  ]);
+
+  const shippingRatesEnabled =
+    Boolean(user) &&
+    selectedItems.length > 0 &&
+    (shippingMethod === SHIPPING_METHOD.PICKUP || hasCourierDestination);
+
+  const shippingRatesQuery = useQuery({
+    queryKey: shippingQueryKeys.rates(shippingRatesInput),
+    queryFn: () => getShippingRates(shippingRatesInput),
+    enabled: shippingRatesEnabled,
+    staleTime: 60_000,
+    retry: 1,
+  });
+
+  const courierOptions: ShippingRateOptionDto[] = useMemo(
+    () =>
+      (shippingRatesQuery.data?.options ?? []).filter(
+        (opt) => opt.method === SHIPPING_METHOD.COURIER
+      ),
+    [shippingRatesQuery.data?.options]
+  );
+
+  const pickupOption: ShippingRateOptionDto | undefined = useMemo(
+    () =>
+      (shippingRatesQuery.data?.options ?? []).find((opt) => opt.method === SHIPPING_METHOD.PICKUP),
+    [shippingRatesQuery.data?.options]
+  );
+
+  useEffect(() => {
+    if (shippingMethod === SHIPPING_METHOD.PICKUP) {
+      setSelectedRateKey(
+        pickupOption
+          ? `${pickupOption.courierCode}:${pickupOption.serviceCode}`
+          : 'PICKUP:SELF_PICKUP'
+      );
+      return;
+    }
+
+    if (courierOptions.length === 0) {
+      setSelectedRateKey(null);
+      return;
+    }
+
+    const stillAvailable =
+      selectedRateKey !== null &&
+      courierOptions.some((opt) => `${opt.courierCode}:${opt.serviceCode}` === selectedRateKey);
+    if (!stillAvailable) {
+      const first = courierOptions[0]!;
+      setSelectedRateKey(`${first.courierCode}:${first.serviceCode}`);
+    }
+  }, [courierOptions, pickupOption, selectedRateKey, shippingMethod]);
+
+  const selectedShippingOption: ShippingRateOptionDto | null = useMemo(() => {
+    if (shippingMethod === SHIPPING_METHOD.PICKUP) {
+      return (
+        pickupOption ?? {
+          method: SHIPPING_METHOD.PICKUP,
+          courierCode: 'PICKUP',
+          courierName: 'Ambil di Workshop',
+          serviceCode: 'SELF_PICKUP',
+          serviceName: 'Ambil Sendiri di Workshop',
+          cost: 0,
+          etd: 'Siap diambil setelah QC selesai',
+          source: 'PICKUP',
+        }
+      );
+    }
+    if (!hasCourierDestination || !selectedRateKey) {
+      return null;
+    }
+    return (
+      courierOptions.find((opt) => `${opt.courierCode}:${opt.serviceCode}` === selectedRateKey) ??
+      null
+    );
+  }, [courierOptions, hasCourierDestination, pickupOption, selectedRateKey, shippingMethod]);
+
   const checkoutSummary = useMemo(() => {
     const dpMinQty = cartQuery.data?.summary.dpMinQty ?? configQuery.data?.dpMinQty ?? 12;
     const dpPercent = cartQuery.data?.summary.dpPercent ?? configQuery.data?.dpPercent ?? 70;
@@ -199,19 +346,29 @@ export default function Checkout() {
       .reduce((sum, item) => sum + item.lineSubtotal, 0);
     const dpEligible = !hasUnavailable && totalQty >= dpMinQty;
     const dpAmount = Math.round((subtotalAmount * dpPercent) / 100);
-    const settlementAmount = subtotalAmount - dpAmount;
+    const shippingFeeResolved =
+      shippingMethod === SHIPPING_METHOD.PICKUP
+        ? 0
+        : selectedShippingOption
+          ? selectedShippingOption.cost
+          : null;
+    const effectiveShippingFee = shippingFeeResolved ?? 0;
+    const grandTotal = subtotalAmount + effectiveShippingFee;
+    const settlementAmount = Math.max(0, grandTotal - dpAmount);
 
     return {
       hasUnavailable,
       totalQty,
       subtotalAmount,
+      shippingFeeResolved,
+      grandTotal,
       dpMinQty,
       dpPercent,
       dpEligible,
       dpAmount,
       settlementAmount,
       missingForDp: Math.max(0, dpMinQty - totalQty),
-      payableNow: paymentScheme === PAYMENT_SCHEME.DP && dpEligible ? dpAmount : subtotalAmount,
+      payableNow: paymentScheme === PAYMENT_SCHEME.DP && dpEligible ? dpAmount : grandTotal,
     };
   }, [
     cartQuery.data?.summary.dpMinQty,
@@ -220,6 +377,8 @@ export default function Checkout() {
     configQuery.data?.dpPercent,
     paymentScheme,
     selectedItems,
+    selectedShippingOption,
+    shippingMethod,
   ]);
 
   // Turunkan ke skema LUNAS bila total qty item terpilih tidak lagi memenuhi DP
@@ -313,7 +472,17 @@ export default function Checkout() {
 
     const cartItemUuids = selectedItems.map((item) => item.cartItemUuid);
 
-    if (fulfillmentType === FULFILLMENT_TYPE.SHIP) {
+    if (shippingMethod === SHIPPING_METHOD.COURIER) {
+      if (!selectedShippingOption || selectedShippingOption.method !== SHIPPING_METHOD.COURIER) {
+        setFormError(
+          pick(
+            'Pilih tujuan pengiriman serta layanan kurir terlebih dahulu.',
+            'Please choose a shipping destination and courier service first.'
+          )
+        );
+        return;
+      }
+
       if (addressMode === 'saved' && addresses.length > 0) {
         if (!selectedAddressUuid) {
           setFormError(
@@ -329,6 +498,9 @@ export default function Checkout() {
           payload: {
             cartItemUuids,
             fulfillmentType: FULFILLMENT_TYPE.SHIP,
+            shippingMethod: SHIPPING_METHOD.COURIER,
+            courierCode: selectedShippingOption.courierCode,
+            serviceCode: selectedShippingOption.serviceCode,
             addressUuid: selectedAddressUuid,
             paymentScheme: effectiveScheme,
           },
@@ -389,6 +561,12 @@ export default function Checkout() {
         payload: {
           cartItemUuids,
           fulfillmentType: FULFILLMENT_TYPE.SHIP,
+          shippingMethod: SHIPPING_METHOD.COURIER,
+          courierCode: selectedShippingOption.courierCode,
+          serviceCode: selectedShippingOption.serviceCode,
+          provinceId: manualRegionIds.provinceId,
+          regencyId: manualRegionIds.regencyId,
+          districtId: manualRegionIds.districtId,
           address: {
             recipientName,
             recipientWhatsapp: normalizedWa,
@@ -397,6 +575,9 @@ export default function Checkout() {
             districtName,
             postalCode,
             fullAddress,
+            provinceId: manualRegionIds.provinceId,
+            regencyId: manualRegionIds.regencyId,
+            districtId: manualRegionIds.districtId,
           },
           paymentScheme: effectiveScheme,
         },
@@ -430,6 +611,9 @@ export default function Checkout() {
       payload: {
         cartItemUuids,
         fulfillmentType: FULFILLMENT_TYPE.PICKUP,
+        shippingMethod: SHIPPING_METHOD.PICKUP,
+        courierCode: 'PICKUP',
+        serviceCode: 'SELF_PICKUP',
         pickupName: trimmedPickupName,
         pickupWhatsapp: normalizedPickupWa,
         paymentScheme: effectiveScheme,
@@ -570,58 +754,63 @@ export default function Checkout() {
             <div className="mt-4 grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
               <button
                 type="button"
-                onClick={() => setFulfillmentType(FULFILLMENT_TYPE.SHIP)}
+                onClick={() => setShippingMethod(SHIPPING_METHOD.COURIER)}
                 className={`flex min-h-touch w-full flex-col items-start rounded-sm border p-4 text-left transition-colors duration-[180ms] ${
-                  fulfillmentType === FULFILLMENT_TYPE.SHIP
+                  shippingMethod === SHIPPING_METHOD.COURIER
                     ? 'border-ink bg-ink text-white'
                     : 'border-line bg-parchment text-ink hover:border-ink'
                 }`}
               >
                 <span className="font-display text-sm font-semibold">
-                  {pick('Kirim ke Alamat', 'Ship to Address')}
+                  {pick('Kirim via Ekspedisi', 'Courier Delivery')}
                 </span>
                 <span
                   className={`mt-1 text-xs ${
-                    fulfillmentType === FULFILLMENT_TYPE.SHIP
+                    shippingMethod === SHIPPING_METHOD.COURIER
                       ? 'text-neutral-300'
                       : 'text-ink-muted'
                   }`}
                 >
                   {pick(
-                    'Dikirim via kurir dari Batam. Ongkir diinput admin setelah QC selesai.',
-                    'Shipped via courier from Batam. Shipping fee is added by admin after QC.'
+                    'Ongkir dihitung otomatis dari berat produk & tujuan (cukup 1x bayar).',
+                    'Shipping calculated automatically from product weight & destination (single payment).'
                   )}
                 </span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => setFulfillmentType(FULFILLMENT_TYPE.PICKUP)}
-                className={`flex min-h-touch w-full flex-col items-start rounded-sm border p-4 text-left transition-colors duration-[180ms] ${
-                  fulfillmentType === FULFILLMENT_TYPE.PICKUP
-                    ? 'border-ink bg-ink text-white'
-                    : 'border-line bg-parchment text-ink hover:border-ink'
-                }`}
-              >
-                <span className="font-display text-sm font-semibold">
-                  {pick('Ambil di Workshop', 'Workshop Pickup')}
-                </span>
-                <span
-                  className={`mt-1 text-xs ${
-                    fulfillmentType === FULFILLMENT_TYPE.PICKUP
-                      ? 'text-neutral-300'
-                      : 'text-ink-muted'
+              {enablePickup ? (
+                <button
+                  type="button"
+                  onClick={() => setShippingMethod(SHIPPING_METHOD.PICKUP)}
+                  className={`flex min-h-touch w-full flex-col items-start rounded-sm border p-4 text-left transition-colors duration-[180ms] ${
+                    shippingMethod === SHIPPING_METHOD.PICKUP
+                      ? 'border-ink bg-ink text-white'
+                      : 'border-line bg-parchment text-ink hover:border-ink'
                   }`}
                 >
-                  {pick(
-                    'Ambil langsung di studio YNG Apparel Batam tanpa biaya ongkos kirim.',
-                    'Pick up directly at YNG Apparel Batam studio with zero shipping fee.'
-                  )}
-                </span>
-              </button>
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="font-display text-sm font-semibold">
+                      {pick('Ambil di Workshop', 'Workshop Pickup')}
+                    </span>
+                    <span className="tabular-price font-mono text-xs font-bold">Rp 0</span>
+                  </div>
+                  <span
+                    className={`mt-1 text-xs ${
+                      shippingMethod === SHIPPING_METHOD.PICKUP
+                        ? 'text-neutral-300'
+                        : 'text-ink-muted'
+                    }`}
+                  >
+                    {pick(
+                      'Ambil langsung di workshop tanpa biaya ongkos kirim.',
+                      'Pick up directly at workshop with zero shipping fee.'
+                    )}
+                  </span>
+                </button>
+              ) : null}
             </div>
 
-            {fulfillmentType === FULFILLMENT_TYPE.SHIP ? (
+            {shippingMethod === SHIPPING_METHOD.COURIER ? (
               <div className="mt-5 space-y-4">
                 {addresses.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
@@ -765,6 +954,7 @@ export default function Checkout() {
                           districtName: shippingForm.districtName,
                           postalCode: shippingForm.postalCode,
                         }}
+                        onRegionIdsChange={handleRegionIdsChange}
                         onChange={(region) =>
                           setShippingForm((prev) => ({
                             ...prev,
@@ -802,22 +992,122 @@ export default function Checkout() {
                     </div>
                   </div>
                 )}
+
+                {/* Pilihan Kurir & Layanan Otomatis */}
+                <div className="border-t border-line pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="eyebrow">{pick('Layanan Ekspedisi', 'Courier Options')}</p>
+                      <h3 className="mt-0.5 font-display text-sm font-semibold text-ink">
+                        {pick('Pilih Kurir & Paket Pengiriman', 'Select Courier & Service')}
+                      </h3>
+                    </div>
+                    {shippingRatesQuery.data ? (
+                      <span className="tabular-price rounded-sm border border-line bg-parchment px-2.5 py-1 font-mono text-xs font-medium text-ink">
+                        {pick('Estimasi berat:', 'Est. weight:')}{' '}
+                        {formatWeightGram(shippingRatesQuery.data.totalWeightGram)} &rarr;{' '}
+                        {pick('dibulatkan', 'chargeable')}{' '}
+                        <strong>{shippingRatesQuery.data.chargeableWeightKg} kg</strong>
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {!hasCourierDestination ? (
+                    <p className="mt-3 rounded-sm border border-line bg-parchment px-3.5 py-3 text-xs text-ink-muted">
+                      {pick(
+                        'Pilih alamat tersimpan atau isi provinsi tujuan di atas untuk melihat estimasi berat dan tarif ongkir otomatis.',
+                        'Select a saved address or enter destination province above to calculate shipping rates.'
+                      )}
+                    </p>
+                  ) : shippingRatesQuery.isLoading ? (
+                    <div className="mt-3 space-y-2.5">
+                      <Skeleton className="h-14 w-full" />
+                      <Skeleton className="h-14 w-full" />
+                    </div>
+                  ) : shippingRatesQuery.isError ? (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-sm border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-status-err">
+                      <span>
+                        {pick(
+                          'Gagal menghitung ongkos kirim untuk tujuan tersebut.',
+                          'Failed to calculate shipping rates for this destination.'
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void shippingRatesQuery.refetch()}
+                        className="font-semibold underline"
+                      >
+                        {t('common.retry')}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="mt-3 space-y-2">
+                      {courierOptions.map((option) => {
+                        const rateKey = `${option.courierCode}:${option.serviceCode}`;
+                        const active = selectedRateKey === rateKey;
+                        return (
+                          <button
+                            key={rateKey}
+                            type="button"
+                            onClick={() => setSelectedRateKey(rateKey)}
+                            className={`flex w-full items-center justify-between gap-3 rounded-sm border p-3.5 text-left transition-colors duration-[180ms] ${
+                              active
+                                ? 'border-ink bg-ink text-white'
+                                : 'border-line bg-parchment text-ink hover:border-ink'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <p className="font-display text-sm font-semibold">
+                                {option.courierName} · {option.serviceName}
+                              </p>
+                              <p
+                                className={`mt-0.5 text-xs ${
+                                  active ? 'text-neutral-300' : 'text-ink-muted'
+                                }`}
+                              >
+                                {pick('Estimasi tiba', 'Est. delivery')}: {option.etd}
+                              </p>
+                            </div>
+                            <span className="tabular-price shrink-0 text-sm font-bold">
+                              {formatRupiah(option.cost)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               </div>
             ) : (
               <div className="mt-5 space-y-4">
                 <div className="rounded-sm border border-line bg-parchment p-4 text-xs leading-relaxed text-ink-muted">
-                  <p className="font-semibold text-ink">
-                    {pick('Pengambilan Langsung di Studio Batam', 'Direct Pickup at Batam Studio')}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-semibold text-ink">
+                      {pick('Pengambilan Langsung di Workshop', 'Direct Workshop Pickup')}
+                    </p>
+                    <span className="tabular-price font-mono font-semibold text-ink">Rp 0</span>
+                  </div>
+                  <p className="mt-1.5">
+                    {publicShippingConfig?.pickupAddress ??
+                      'Workshop YNG Apparel, Batam, Kepulauan Riau'}
                   </p>
-                  <p className="mt-1">
+                  {publicShippingConfig?.pickupHours ? (
+                    <p className="mt-1 text-ink-muted">
+                      {pick('Jam operasional:', 'Hours:')}{' '}
+                      <span className="font-medium text-ink">
+                        {publicShippingConfig.pickupHours}
+                      </span>
+                    </p>
+                  ) : null}
+                  <p className="mt-2">
                     {pick(
                       <>
-                        Anda akan mendapat notifikasi status <strong>Siap Diambil</strong> pada
-                        halaman detail pesanan setelah proses pressing &amp; QC selesai.
+                        Status pesanan akan berubah menjadi <strong>Siap Diambil</strong> pada
+                        halaman detail pesanan setelah pressing &amp; QC selesai.
                       </>,
                       <>
-                        Your order status will update to <strong>Ready for Pickup</strong> on the
-                        order detail page once pressing &amp; QC are completed.
+                        Your order status will update to <strong>Ready for Pickup</strong> once
+                        pressing &amp; QC are completed.
                       </>
                     )}
                   </p>
@@ -888,10 +1178,10 @@ export default function Checkout() {
                 <div className="w-full">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-display text-sm font-semibold">
-                      {pick('Lunas (100%)', 'Full Payment (100%)')}
+                      {pick('Lunas (100%) · 1x Bayar', 'Full Payment (100%) · Single Pay')}
                     </span>
                     <span className="tabular-price text-sm font-bold">
-                      {formatRupiah(checkoutSummary.subtotalAmount)}
+                      {formatRupiah(checkoutSummary.grandTotal)}
                     </span>
                   </div>
                   <p
@@ -900,8 +1190,8 @@ export default function Checkout() {
                     }`}
                   >
                     {pick(
-                      'Bayar penuh biaya produksi di awal. Ongkir (jika kirim) ditagihkan setelah QC.',
-                      'Pay 100% production cost upfront. Shipping (if delivered) is billed after QC.'
+                      'Sudah termasuk biaya produksi + ongkos kirim — cukup 1x transfer & upload bukti.',
+                      'Includes production + shipping — only 1 bank transfer & proof upload required.'
                     )}
                   </p>
                 </div>
@@ -1155,12 +1445,23 @@ export default function Checkout() {
               </div>
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-neutral-400">{pick('Metode terima', 'Fulfillment')}</dt>
-                <dd className="font-medium text-[#F5F3EF]">
-                  {fulfillmentType === FULFILLMENT_TYPE.SHIP
-                    ? pick('Kirim ke Alamat', 'Ship to Address')
-                    : pick('Ambil di Workshop', 'Workshop Pickup')}
+                <dd className="text-right font-medium text-[#F5F3EF]">
+                  {shippingMethod === SHIPPING_METHOD.PICKUP
+                    ? pick('Ambil di Workshop', 'Workshop Pickup')
+                    : selectedShippingOption
+                      ? `${selectedShippingOption.courierCode} ${selectedShippingOption.serviceCode}`
+                      : pick('Kirim via Ekspedisi', 'Courier Delivery')}
                 </dd>
               </div>
+              {shippingRatesQuery.data ? (
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-neutral-400">{pick('Estimasi berat', 'Total weight')}</dt>
+                  <dd className="tabular-price font-medium text-neutral-300">
+                    {formatWeightGram(shippingRatesQuery.data.totalWeightGram)} (
+                    {shippingRatesQuery.data.chargeableWeightKg} kg)
+                  </dd>
+                </div>
+              ) : null}
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-neutral-400">
                   {pick('Subtotal produksi', 'Production subtotal')}
@@ -1171,23 +1472,29 @@ export default function Checkout() {
               </div>
               <div className="flex items-center justify-between gap-2">
                 <dt className="text-neutral-400">{pick('Ongkos kirim', 'Shipping fee')}</dt>
-                <dd className="text-xs font-medium text-neutral-300">
-                  {fulfillmentType === FULFILLMENT_TYPE.PICKUP
-                    ? pick('Rp 0 (Ambil di tempat)', 'Rp 0 (Workshop pickup)')
-                    : pick('Diinput admin setelah QC', 'Added by admin after QC')}
+                <dd className="tabular-price font-semibold text-[#F5F3EF]">
+                  {shippingMethod === SHIPPING_METHOD.PICKUP
+                    ? pick('Rp 0 (Ambil di Workshop)', 'Rp 0 (Workshop Pickup)')
+                    : checkoutSummary.shippingFeeResolved !== null
+                      ? formatRupiah(checkoutSummary.shippingFeeResolved)
+                      : pick('Pilih tujuan dulu', 'Select destination first')}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                <dt className="text-neutral-300">{pick('Total pesanan', 'Order total')}</dt>
+                <dd className="tabular-price font-semibold text-white">
+                  {formatRupiah(checkoutSummary.grandTotal)}
                 </dd>
               </div>
               <div className="flex items-baseline justify-between gap-2 border-t border-white/10 pt-3">
                 <dt className="font-display font-semibold text-[#F5F3EF]">
-                  {pick('Tagihan awal', 'Initial bill')} (
                   {paymentScheme === PAYMENT_SCHEME.DP && checkoutSummary.dpEligible
-                    ? getLocalizedPaymentSchemeLabel(
+                    ? `${pick('Tagihan awal', 'Initial bill')} (${getLocalizedPaymentSchemeLabel(
                         PAYMENT_SCHEME.DP,
                         checkoutSummary.dpPercent,
                         locale
-                      )
-                    : getLocalizedPaymentSchemeLabel(PAYMENT_SCHEME.FULL, null, locale)}
-                  )
+                      )})`
+                    : pick('Total Bayar (1x Transfer)', 'Total Due (Single Pay)')}
                 </dt>
                 <dd className="tabular-price text-2xl font-bold tracking-tight text-white">
                   {formatRupiah(checkoutSummary.payableNow)}
@@ -1195,7 +1502,12 @@ export default function Checkout() {
               </div>
               {paymentScheme === PAYMENT_SCHEME.DP && checkoutSummary.dpEligible ? (
                 <div className="flex items-center justify-between gap-2 text-xs text-neutral-400">
-                  <dt>{pick('Sisa pelunasan setelah QC', 'Remaining balance after QC')}</dt>
+                  <dt>
+                    {pick(
+                      'Sisa pelunasan (termasuk ongkir)',
+                      'Remaining settlement (incl. shipping)'
+                    )}
+                  </dt>
                   <dd className="tabular-price font-semibold text-neutral-200">
                     {formatRupiah(checkoutSummary.settlementAmount)}
                   </dd>
@@ -1204,7 +1516,18 @@ export default function Checkout() {
             </dl>
 
             <div className="rounded-sm border border-white/10 bg-obsidian-elevated p-4 text-xs leading-relaxed text-neutral-300">
-              <p>
+              <p className="font-medium text-white">
+                {paymentScheme === PAYMENT_SCHEME.DP && checkoutSummary.dpEligible
+                  ? pick(
+                      'Ongkir sudah terkunci ke dalam sisa pelunasan (tidak ada tagihan ongkir terpisah).',
+                      'Shipping fee is locked into the final settlement (no separate shipping bill).'
+                    )
+                  : pick(
+                      'Pembayaran Lunas sudah termasuk ongkos kirim — cukup 1x transfer & upload bukti bayar.',
+                      'Full payment already includes shipping — only 1 transfer & proof upload needed.'
+                    )}
+              </p>
+              <p className="mt-2">
                 {pick(
                   'Rekening bank/QRIS dan unggah bukti pembayaran tersedia pada halaman detail pesanan.',
                   'Studio bank/QRIS accounts and payment proof upload appear on the order detail page.'
@@ -1216,12 +1539,26 @@ export default function Checkout() {
                   <strong className="text-white">{configQuery.data.productionEstimateText}</strong>
                 </p>
               ) : null}
+              <p className="mt-2 border-t border-white/10 pt-2 text-[11px] text-neutral-400">
+                {pick(
+                  'Catatan ekspedisi: Risiko keterlambatan atau kerusakan selama perjalanan mengikuti ketentuan pihak ekspedisi setelah paket diserahkan & resi terbit.',
+                  'Expedition note: Transit delays or handling risks follow the courier’s terms once the parcel is handed over and waybill is issued.'
+                )}
+              </p>
             </div>
 
             <button
               type="submit"
-              disabled={createOrderMutation.isPending || checkoutSummary.hasUnavailable}
-              className="btn-crimson w-full"
+              disabled={
+                createOrderMutation.isPending ||
+                checkoutSummary.hasUnavailable ||
+                (shippingMethod === SHIPPING_METHOD.PICKUP && !enablePickup) ||
+                (shippingMethod === SHIPPING_METHOD.COURIER &&
+                  (!hasCourierDestination ||
+                    shippingRatesQuery.isLoading ||
+                    !selectedShippingOption))
+              }
+              className="btn-crimson w-full disabled:cursor-not-allowed disabled:opacity-50"
             >
               {createOrderMutation.isPending
                 ? pick('Memproses Pesanan...', 'Placing Order...')

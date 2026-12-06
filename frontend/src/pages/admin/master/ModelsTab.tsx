@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   COLLECTION_STATUS,
   MODEL_COLOR_MODE,
+  SHIPPING_CONFIG_LIMITS,
   type CatalogCategoryDto,
   type CatalogCollectionDto,
   type FabricDto,
@@ -76,6 +77,7 @@ interface ModelFormState {
   categoryId: string;
   collectionId: string;
   basePrice: string;
+  weightGram: string;
   mockupTemplate: string;
   description: string;
   imagePath: string | null;
@@ -113,6 +115,7 @@ const INITIAL_FORM: ModelFormState = {
   categoryId: '',
   collectionId: '',
   basePrice: '0',
+  weightGram: String(SHIPPING_CONFIG_LIMITS.DEFAULT_MODEL_WEIGHT_GRAM),
   mockupTemplate: '',
   description: '',
   imagePath: null,
@@ -757,6 +760,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
       categoryId: model.categoryId ?? '',
       collectionId: model.collectionId ?? '',
       basePrice: String(model.basePrice),
+      weightGram: String(model.weightGram ?? SHIPPING_CONFIG_LIMITS.DEFAULT_MODEL_WEIGHT_GRAM),
       mockupTemplate: model.mockupTemplate ?? '',
       description: model.description ?? '',
       imagePath: model.imagePath,
@@ -803,6 +807,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
     const name = form.name.trim();
     const slug = form.slug.trim();
     const basePrice = parseNonNegativeInt(form.basePrice);
+    const weightGram = parseNonNegativeInt(form.weightGram);
 
     if (name.length < 2) {
       toast('Nama model minimal 2 karakter.', 'err');
@@ -822,6 +827,18 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
       return;
     }
 
+    if (
+      weightGram === null ||
+      weightGram < SHIPPING_CONFIG_LIMITS.MIN_MODEL_WEIGHT_GRAM ||
+      weightGram > SHIPPING_CONFIG_LIMITS.MAX_MODEL_WEIGHT_GRAM
+    ) {
+      toast(
+        `Berat produk harus berupa bilangan bulat antara ${SHIPPING_CONFIG_LIMITS.MIN_MODEL_WEIGHT_GRAM} sampai ${SHIPPING_CONFIG_LIMITS.MAX_MODEL_WEIGHT_GRAM} gram.`,
+        'err'
+      );
+      return;
+    }
+
     const trimmedDefaultHex = form.defaultColorHex.trim().toUpperCase();
     if (
       form.colorMode === MODEL_COLOR_MODE.FIXED &&
@@ -838,6 +855,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
         name,
         slug,
         basePrice,
+        weightGram,
         categoryId: form.categoryId || null,
         collectionId: form.collectionId || null,
         mockupTemplate: form.mockupTemplate.trim() || null,
@@ -1267,7 +1285,10 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                       </td>
 
                       <td className="tabular-price px-4 py-3 text-right font-semibold text-ink">
-                        {formatRupiah(model.basePrice)}
+                        <div>{formatRupiah(model.basePrice)}</div>
+                        <div className="font-mono text-[11px] font-normal text-muted">
+                          {model.weightGram} g
+                        </div>
                       </td>
 
                       <td className="px-4 py-3">
@@ -1437,7 +1458,10 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                       </div>
 
                       <p className="font-mono text-sm font-semibold text-ink tabular-nums">
-                        {formatRupiah(model.basePrice)}
+                        {formatRupiah(model.basePrice)}{' '}
+                        <span className="text-xs font-normal text-muted">
+                          · {model.weightGram} g
+                        </span>
                       </p>
 
                       <p className="truncate font-sans text-xs text-ink-muted">
@@ -1799,23 +1823,47 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
 
                     <div>
                       <label
-                        htmlFor="model-template"
+                        htmlFor="model-weight-gram"
                         className="block text-sm font-medium text-ink"
                       >
-                        Template Mockup (Opsional)
+                        Berat Produk (gram)
                       </label>
                       <input
-                        id="model-template"
-                        type="text"
-                        value={form.mockupTemplate}
+                        id="model-weight-gram"
+                        type="number"
+                        inputMode="numeric"
+                        min={SHIPPING_CONFIG_LIMITS.MIN_MODEL_WEIGHT_GRAM}
+                        max={SHIPPING_CONFIG_LIMITS.MAX_MODEL_WEIGHT_GRAM}
+                        step={1}
+                        value={form.weightGram}
                         onChange={(event) =>
-                          setForm((prev) => ({ ...prev, mockupTemplate: event.target.value }))
+                          setForm((prev) => ({ ...prev, weightGram: event.target.value }))
                         }
-                        placeholder="tee-short"
-                        className="input-sharp mt-1.5 font-mono"
+                        className="input-sharp tabular-price mt-1.5"
                         disabled={submitting}
                       />
+                      <p className="mt-1 text-[11px] text-muted">
+                        Rentang {SHIPPING_CONFIG_LIMITS.MIN_MODEL_WEIGHT_GRAM}–10.000 g/pcs (kaos
+                        ~250 g, hoodie ~600 g).
+                      </p>
                     </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="model-template" className="block text-sm font-medium text-ink">
+                      Template Mockup (Opsional)
+                    </label>
+                    <input
+                      id="model-template"
+                      type="text"
+                      value={form.mockupTemplate}
+                      onChange={(event) =>
+                        setForm((prev) => ({ ...prev, mockupTemplate: event.target.value }))
+                      }
+                      placeholder="tee-short"
+                      className="input-sharp mt-1.5 font-mono"
+                      disabled={submitting}
+                    />
                   </div>
 
                   <div>

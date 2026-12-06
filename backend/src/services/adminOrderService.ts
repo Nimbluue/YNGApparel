@@ -3,6 +3,7 @@ import {
   FULFILLMENT_TYPE,
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
+  SHIPPING_METHOD,
   buildTrackingUrl,
   getCourierByCode,
   getPaymentStageLabel,
@@ -114,9 +115,16 @@ function mapAdminOrderCard(row: AdminOrderListRow): AdminOrderCardDto {
     customerName: row.customer_name,
     customerWhatsapp: row.customer_whatsapp,
     fulfillmentType: row.fulfillment_type,
+    shippingMethod:
+      row.shipping_method ??
+      (row.fulfillment_type === FULFILLMENT_TYPE.PICKUP
+        ? SHIPPING_METHOD.PICKUP
+        : SHIPPING_METHOD.COURIER),
     totalQty: Number(row.total_qty),
+    totalWeightGram: Number(row.total_weight_gram ?? 0),
     paymentScheme: row.payment_scheme,
     dpPercentSnapshot: row.dp_percent_snapshot !== null ? Number(row.dp_percent_snapshot) : null,
+    shippingFee: Number(row.shipping_cost ?? 0),
     grandTotal: Number(row.grand_total),
     remainingBalance: Number(row.remaining_balance),
     productionStatus: row.production_status,
@@ -131,7 +139,10 @@ function mapAdminOrderCard(row: AdminOrderListRow): AdminOrderCardDto {
     addressIncomplete: row.fulfillment_type === FULFILLMENT_TYPE.SHIP && !hasCompleteAddress(row),
     hasCustomColor: Boolean(row.has_custom_color),
     qcPhotoCount: Number(row.qc_photo_count),
+    courierCode: row.shipping_courier,
     shippingCourier: row.shipping_courier,
+    shippingService: row.shipping_service ?? null,
+    shippingEtd: row.shipping_etd ?? null,
     trackingReceiptNumber: row.tracking_receipt_number,
     paymentDueAt: toNullableIsoString(row.payment_due_at),
     estimatedFinishDate: toNullableIsoString(row.estimated_finish_date),
@@ -268,12 +279,18 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       customerName: order.customer_name,
       customerWhatsapp: order.customer_whatsapp,
       fulfillmentType: order.fulfillment_type,
+      shippingMethod:
+        order.shipping_method ??
+        (order.fulfillment_type === FULFILLMENT_TYPE.PICKUP
+          ? SHIPPING_METHOD.PICKUP
+          : SHIPPING_METHOD.COURIER),
       provinceName: order.province_name,
       cityName: order.city_name,
       districtName: order.district_name,
       postalCode: order.postal_code,
       fullAddress: order.full_address,
       totalQty: Number(order.total_qty),
+      totalWeightGram: Number(order.total_weight_gram ?? 0),
       dpMinQtySnapshot: Number(order.dp_min_qty_snapshot),
       isDpEligible: Boolean(order.is_dp_eligible),
       paymentScheme: order.payment_scheme,
@@ -283,6 +300,7 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       discountAmount: Number(order.discount_amount),
       discountNote: order.discount_note,
       shippingCost: Number(order.shipping_cost),
+      shippingFee: Number(order.shipping_cost),
       grandTotal: Number(order.grand_total),
       dpRequiredAmount: Number(order.dp_required_amount),
       remainingBalance: Number(order.remaining_balance),
@@ -292,8 +310,10 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       designReviewNotes: order.design_review_notes,
       adminNotes: order.admin_notes,
       estimatedFinishDate: toNullableIsoString(order.estimated_finish_date),
+      courierCode: order.shipping_courier,
       shippingCourier: order.shipping_courier,
       shippingService: order.shipping_service,
+      shippingEtd: order.shipping_etd ?? null,
       trackingReceiptNumber: order.tracking_receipt_number,
       courierInfo,
       trackingUrl,

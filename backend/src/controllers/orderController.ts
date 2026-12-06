@@ -2,6 +2,7 @@ import {
   FULFILLMENT_TYPE,
   PAYMENT_METHOD,
   PAYMENT_SCHEME,
+  SHIPPING_METHOD,
   type CreateOrderRequestDto,
   type CustomerCancelOrderRequestDto,
   type CustomerCancelOrderResponseDto,
@@ -11,6 +12,7 @@ import {
   type OrderSummaryDto,
   type PaymentMethod,
   type PaymentScheme,
+  type ShippingMethod,
   type UploadPaymentProofResultDto,
 } from '@yng/shared';
 import type { RequestHandler } from 'express';
@@ -23,6 +25,11 @@ import { sendSuccess } from '../utils/response.js';
 const FULFILLMENT_VALUES: readonly [FulfillmentType, ...FulfillmentType[]] = [
   FULFILLMENT_TYPE.SHIP,
   FULFILLMENT_TYPE.PICKUP,
+];
+
+const SHIPPING_METHOD_VALUES: readonly [ShippingMethod, ...ShippingMethod[]] = [
+  SHIPPING_METHOD.COURIER,
+  SHIPPING_METHOD.PICKUP,
 ];
 
 const PAYMENT_SCHEME_VALUES: readonly [PaymentScheme, ...PaymentScheme[]] = [
@@ -91,6 +98,9 @@ const shippingAddressSchema = z
       .trim()
       .min(5, 'Alamat lengkap minimal 5 karakter.')
       .max(500, 'Alamat lengkap maksimal 500 karakter.'),
+    provinceId: z.string().trim().max(40).nullable().optional(),
+    regencyId: z.string().trim().max(40).nullable().optional(),
+    districtId: z.string().trim().max(40).nullable().optional(),
   })
   .strict();
 
@@ -102,12 +112,24 @@ export const createOrderBodySchema: z.ZodType<CreateOrderRequestDto> = z
       })
       .min(1, 'Pilih minimal satu item keranjang untuk checkout.')
       .max(20, 'Maksimal 20 item per checkout.'),
-    fulfillmentType: z.enum(FULFILLMENT_VALUES, {
-      required_error: 'Jenis pengambilan/pengiriman wajib dipilih.',
-      invalid_type_error: 'Jenis pengiriman tidak valid.',
-    }),
+    fulfillmentType: z
+      .enum(FULFILLMENT_VALUES, {
+        invalid_type_error: 'Jenis pengiriman tidak valid.',
+      })
+      .optional(),
+    shippingMethod: z
+      .enum(SHIPPING_METHOD_VALUES, {
+        invalid_type_error: 'Metode pengiriman harus COURIER atau PICKUP.',
+      })
+      .optional(),
+    courierCode: z.string().trim().min(2).max(40).nullable().optional(),
+    serviceCode: z.string().trim().min(1).max(60).nullable().optional(),
+    shippingService: z.string().trim().min(1).max(60).nullable().optional(),
     addressUuid: z.string().uuid('Format UUID alamat tidak valid.').nullable().optional(),
     address: shippingAddressSchema.nullable().optional(),
+    provinceId: z.string().trim().max(40).nullable().optional(),
+    regencyId: z.string().trim().max(40).nullable().optional(),
+    districtId: z.string().trim().max(40).nullable().optional(),
     pickupName: z.string().trim().min(2).max(150).nullable().optional(),
     pickupWhatsapp: z.string().trim().min(8).max(25).nullable().optional(),
     paymentScheme: z.enum(PAYMENT_SCHEME_VALUES, {
@@ -118,12 +140,43 @@ export const createOrderBodySchema: z.ZodType<CreateOrderRequestDto> = z
   })
   .strict()
   .superRefine((data, ctx) => {
-    if (data.fulfillmentType === FULFILLMENT_TYPE.SHIP) {
+    if (!data.shippingMethod && !data.fulfillmentType) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['shippingMethod'],
+        message: 'Metode pengiriman wajib dipilih.',
+      });
+      return;
+    }
+
+    if (
+      data.shippingMethod &&
+      data.fulfillmentType &&
+      ((data.shippingMethod === SHIPPING_METHOD.PICKUP &&
+        data.fulfillmentType !== FULFILLMENT_TYPE.PICKUP) ||
+        (data.shippingMethod === SHIPPING_METHOD.COURIER &&
+          data.fulfillmentType !== FULFILLMENT_TYPE.SHIP))
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['shippingMethod'],
+        message: 'Metode pengiriman dan jenis pemenuhan pesanan tidak konsisten.',
+      });
+      return;
+    }
+
+    const effectiveMethod: ShippingMethod =
+      data.shippingMethod ??
+      (data.fulfillmentType === FULFILLMENT_TYPE.PICKUP
+        ? SHIPPING_METHOD.PICKUP
+        : SHIPPING_METHOD.COURIER);
+
+    if (effectiveMethod === SHIPPING_METHOD.COURIER) {
       if (!data.addressUuid && !data.address) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['address'],
-          message: 'Alamat pengiriman wajib dipilih atau diisi untuk metode kirim.',
+          message: 'Alamat pengiriman wajib dipilih atau diisi untuk metode kurir.',
         });
       }
       if (data.addressUuid && data.address) {
@@ -131,6 +184,14 @@ export const createOrderBodySchema: z.ZodType<CreateOrderRequestDto> = z
           code: z.ZodIssueCode.custom,
           path: ['addressUuid'],
           message: 'Pilih salah satu: addressUuid tersimpan atau objek address baru.',
+        });
+      }
+      const chosenService = data.serviceCode ?? data.shippingService;
+      if (!data.courierCode || !chosenService) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['courierCode'],
+          message: 'Pilihan kurir dan layanan pengiriman wajib dipilih.',
         });
       }
     }

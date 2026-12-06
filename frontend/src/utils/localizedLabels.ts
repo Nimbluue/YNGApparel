@@ -193,16 +193,19 @@ export function formatLocalizedWibDate(
 export function formatLocalizedShippingCostLabel(
   input: {
     fulfillmentType: FulfillmentType;
+    shippingMethod?: string | null;
+    shippingCourier?: string | null;
+    shippingService?: string | null;
     shippingCost: Rupiah | null | undefined;
     productionStatus: ProductionStatus;
   },
   locale: Locale = 'id'
 ): string {
-  if (input.fulfillmentType === FULFILLMENT_TYPE.PICKUP) {
-    return locale === 'en' ? 'Free (Workshop Pickup)' : 'Gratis (Ambil di Workshop)';
+  if (input.fulfillmentType === FULFILLMENT_TYPE.PICKUP || input.shippingMethod === 'PICKUP') {
+    return locale === 'en' ? 'Rp 0 (Workshop Pickup)' : 'Rp 0 (Ambil di Workshop)';
   }
   const cost = Number(input.shippingCost ?? 0);
-  if (cost > 0) {
+  if (cost > 0 || Boolean(input.shippingCourier || input.shippingService)) {
     return formatRupiah(cost);
   }
   if (

@@ -35,7 +35,7 @@ import {
 } from '../../services/adminOrderService';
 import { formatWibDate, formatWibDateTime } from '../../services/orderService';
 import { extractApiError } from '../../utils/apiError';
-import { formatRupiah } from '../../utils/formatRupiah';
+import { formatRupiah, formatWeightGram } from '../../utils/formatRupiah';
 
 const MAX_QC_FILES = 10;
 const MAX_QC_FILE_BYTES = 5 * 1024 * 1024;
@@ -443,10 +443,25 @@ export default function AdminOrderDetail() {
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs text-muted">Metode Pemenuhan</p>
+                <p className="text-xs text-muted">Metode &amp; Berat Pengiriman</p>
                 <p className="text-sm font-medium text-ink">
-                  {getFulfillmentLabel(order.fulfillmentType)}
+                  {order.shippingMethod === 'PICKUP'
+                    ? 'Ambil di Workshop (Rp 0)'
+                    : `${getFulfillmentLabel(order.fulfillmentType)} (${
+                        order.shippingCourier
+                          ? `${order.courierInfo?.name ?? order.shippingCourier}${
+                              order.shippingService ? ` ${order.shippingService}` : ''
+                            }`
+                          : 'Kurir'
+                      })`}
                 </p>
+                {order.totalWeightGram > 0 || order.shippingEtd ? (
+                  <p className="font-mono text-xs text-muted tabular-nums">
+                    {order.totalWeightGram > 0 ? formatWeightGram(order.totalWeightGram) : ''}
+                    {order.totalWeightGram > 0 && order.shippingEtd ? ' · ' : ''}
+                    {order.shippingEtd ? `ETD: ${order.shippingEtd}` : ''}
+                  </p>
+                ) : null}
               </div>
 
               {order.fulfillmentType === FULFILLMENT_TYPE.SHIP ? (
@@ -486,12 +501,18 @@ export default function AdminOrderDetail() {
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs text-muted">Kurir &amp; Resi</p>
+                <p className="text-xs text-muted">Kurir, Layanan &amp; Resi</p>
                 {order.trackingReceiptNumber ? (
                   <p className="font-mono text-sm font-semibold text-ink tabular-nums">
                     {order.courierInfo?.name ?? order.shippingCourier ?? '-'}
                     {order.shippingService ? ` (${order.shippingService})` : ''} ·{' '}
                     {order.trackingReceiptNumber}
+                  </p>
+                ) : order.shippingCourier || order.shippingService ? (
+                  <p className="text-sm text-ink">
+                    {order.courierInfo?.name ?? order.shippingCourier ?? '-'}
+                    {order.shippingService ? ` (${order.shippingService})` : ''} ·{' '}
+                    <span className="text-muted">Resi belum diinput</span>
                   </p>
                 ) : (
                   <p className="text-sm text-muted">Belum diinput</p>

@@ -120,6 +120,7 @@ export const adminMasterTypeDefs = `#graphql
     name: String!
     description: String
     basePrice: Rupiah!
+    weightGram: Int!
     imagePath: String
     imageUrl: String
     mockupTemplate: String
@@ -214,10 +215,31 @@ export const adminMasterTypeDefs = `#graphql
     updatedAt: String!
   }
 
+  type ShippingZoneRate {
+    provinceId: String!
+    provinceName: String!
+    regRatePerKg: Rupiah!
+    expressRatePerKg: Rupiah!
+    etdReg: String!
+    etdExpress: String!
+  }
+
+  type ShippingConfig {
+    originLabel: String!
+    originCityId: String
+    packagingWeightGram: Int!
+    enablePickup: Boolean!
+    pickupAddress: String!
+    pickupHours: String!
+    defaultRatePerKg: Rupiah!
+    zoneRates: [ShippingZoneRate!]!
+  }
+
   type AdminSettingsResponse {
     settings: AppSettingsMap!
     items: [AppSettingItem!]!
     homepageConfig: HomepageConfig!
+    shippingConfig: ShippingConfig!
   }
 
   input CreateCatalogCategoryInput {
@@ -294,6 +316,7 @@ export const adminMasterTypeDefs = `#graphql
     name: String!
     description: String
     basePrice: Rupiah!
+    weightGram: Int
     imagePath: String
     mockupTemplate: String
     categoryId: String
@@ -312,6 +335,7 @@ export const adminMasterTypeDefs = `#graphql
     name: String
     description: String
     basePrice: Rupiah
+    weightGram: Int
     imagePath: String
     mockupTemplate: String
     categoryId: String
@@ -474,6 +498,26 @@ export const adminMasterTypeDefs = `#graphql
     catalogCallout: HomepageCatalogCalloutConfigInput!
   }
 
+  input ShippingZoneRateInput {
+    provinceId: String!
+    provinceName: String!
+    regRatePerKg: Rupiah!
+    expressRatePerKg: Rupiah!
+    etdReg: String!
+    etdExpress: String!
+  }
+
+  input ShippingConfigInput {
+    originLabel: String!
+    originCityId: String
+    packagingWeightGram: Int!
+    enablePickup: Boolean!
+    pickupAddress: String!
+    pickupHours: String!
+    defaultRatePerKg: Rupiah!
+    zoneRates: [ShippingZoneRateInput!]!
+  }
+
   input UpdateAdminSettingsInput {
     store_name: String
     admin_whatsapp: String
@@ -488,6 +532,7 @@ export const adminMasterTypeDefs = `#graphql
     temp_upload_ttl_hours: Int
     production_estimate_text: String
     homepageConfig: HomepageConfigInput
+    shippingConfig: ShippingConfigInput
   }
 
   extend type Query {
@@ -627,6 +672,15 @@ function sanitizeHomepageConfig(raw: unknown): Record<string, unknown> | undefin
     if (obj[nestedKey] !== undefined) {
       obj[nestedKey] = sanitizePlainObject(obj[nestedKey]);
     }
+  }
+  return obj;
+}
+
+function sanitizeShippingConfig(raw: unknown): Record<string, unknown> | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  const obj = sanitizePlainObject(raw, new Set(['originCityId']));
+  if (Array.isArray(obj.zoneRates)) {
+    obj.zoneRates = obj.zoneRates.map((item) => sanitizePlainObject(item));
   }
   return obj;
 }
@@ -1215,6 +1269,10 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         if (homepageConfig !== undefined) {
           payload.homepageConfig = homepageConfig;
         }
+        const shippingConfig = sanitizeShippingConfig(payload.shippingConfig);
+        if (shippingConfig !== undefined) {
+          payload.shippingConfig = shippingConfig;
+        }
         const body = updateSettingsBodySchema.parse(payload);
         const updatePayload: UpdateAppSettingsDto = {
           ...body,
@@ -1225,6 +1283,12 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
                   titleId: '',
                   titleEn: '',
                 },
+              }
+            : undefined,
+          shippingConfig: body.shippingConfig
+            ? {
+                ...body.shippingConfig,
+                originCityId: body.shippingConfig.originCityId ?? null,
               }
             : undefined,
         };

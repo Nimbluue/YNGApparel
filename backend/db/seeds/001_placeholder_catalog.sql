@@ -16,13 +16,13 @@ INSERT INTO print_sizes (code, name, dimensions_cm, width_cm, height_cm, price_p
 ('A3',   'A3',    '29.7 x 42',   29.70, 42.00, 35000, 4)
 ON CONFLICT (code) DO NOTHING;
 
-INSERT INTO garment_models (slug, name, base_price, sort_order, mockup_template) VALUES
-('kaos-lengan-pendek', 'Kaos Lengan Pendek',  65000, 1, 'tee-short'),
-('kaos-lengan-panjang','Kaos Lengan Panjang', 75000, 2, 'tee-long'),
-('polo',               'Polo',                95000, 3, 'polo'),
-('sweatshirt',         'Sweatshirt',         140000, 4, 'sweatshirt'),
-('hoodie',             'Hoodie',             160000, 5, 'hoodie'),
-('jacket-zipper',      'Jacket Zipper',      175000, 6, 'jacket-zip')
+INSERT INTO garment_models (slug, name, base_price, weight_gram, sort_order, mockup_template) VALUES
+('kaos-lengan-pendek', 'Kaos Lengan Pendek',  65000, 250, 1, 'tee-short'),
+('kaos-lengan-panjang','Kaos Lengan Panjang', 75000, 280, 2, 'tee-long'),
+('polo',               'Polo',                95000, 300, 3, 'polo'),
+('sweatshirt',         'Sweatshirt',         140000, 500, 4, 'sweatshirt'),
+('hoodie',             'Hoodie',             160000, 600, 5, 'hoodie'),
+('jacket-zipper',      'Jacket Zipper',      175000, 600, 6, 'jacket-zip')
 ON CONFLICT (slug) DO NOTHING;
 
 INSERT INTO fabrics (code, name, gsm_weight, thickness_level, comfort_level, additional_price, sort_order) VALUES

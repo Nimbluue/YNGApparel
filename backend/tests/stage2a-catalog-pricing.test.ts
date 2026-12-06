@@ -2,9 +2,11 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import {
   DEFAULT_HOMEPAGE_CONFIG,
+  DEFAULT_SHIPPING_CONFIG,
   PAYMENT_METHOD,
   PAYMENT_SCHEME,
   PRINT_POSITION,
+  toPublicShippingConfig,
   type AppSettingKey,
   type PricingQuoteResponseDto,
   type PublicCatalogConfigDto,
@@ -587,6 +589,7 @@ describe('Tahap 2a — Endpoint Katalog Publik, Pricing Engine, & Validasi', () 
       productionEstimateText: '7-14 hari kerja',
       maxDesignFileMb: 20,
       homepageConfig: DEFAULT_HOMEPAGE_CONFIG,
+      shippingConfig: toPublicShippingConfig(DEFAULT_SHIPPING_CONFIG),
     });
     expect(typeof configBody.data.dpPercent).toBe('number');
     expect(typeof configBody.data.dpMinQty).toBe('number');

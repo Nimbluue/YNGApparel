@@ -3,6 +3,7 @@ import {
   CANCELLATION_ELIGIBILITY,
   COLLECTION_STATUS,
   DEFAULT_HOMEPAGE_CONFIG,
+  DEFAULT_SHIPPING_CONFIG,
   DESIGN_STATUS,
   FULFILLMENT_TYPE,
   MODEL_COLOR_MODE,
@@ -13,11 +14,13 @@ import {
   PAYMENT_STATUS,
   PRINT_POSITION,
   PRODUCTION_STATUS,
+  SHIPPING_METHOD,
   USER_ROLE,
   getCourierByCode,
   getPaymentStageLabel,
   getProductionStatusLabel,
   normalizeHomepageConfig,
+  normalizeShippingConfig,
   type AdminKanbanBoardDto,
   type AdminOrderCardDto,
   type AdminOrderDetailDto,
@@ -109,12 +112,14 @@ function createSampleOrderDetail(): AdminOrderDetailDto {
     customerName: 'Budi Santoso',
     customerWhatsapp: '6281234567890',
     fulfillmentType: FULFILLMENT_TYPE.SHIP,
+    shippingMethod: SHIPPING_METHOD.COURIER,
     provinceName: 'DKI Jakarta',
     cityName: 'Jakarta Selatan',
     districtName: 'Kebayoran Baru',
     postalCode: '12110',
     fullAddress: 'Jl. Senopati No. 10',
     totalQty: 12,
+    totalWeightGram: 3150,
     dpMinQtySnapshot: 6,
     isDpEligible: true,
     paymentScheme: PAYMENT_SCHEME.DP,
@@ -123,6 +128,7 @@ function createSampleOrderDetail(): AdminOrderDetailDto {
     discountAmount: 0,
     discountNote: null,
     shippingCost: 0,
+    shippingFee: 0,
     grandTotal: 1_200_000,
     dpRequiredAmount: 600_000,
     remainingBalance: 600_000,
@@ -132,8 +138,10 @@ function createSampleOrderDetail(): AdminOrderDetailDto {
     designReviewNotes: null,
     adminNotes: null,
     estimatedFinishDate: null,
+    courierCode: null,
     shippingCourier: null,
     shippingService: null,
+    shippingEtd: null,
     trackingReceiptNumber: null,
     courierInfo: null,
     trackingUrl: null,
@@ -349,6 +357,7 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 3 (Admin Panel)', () => 
           name: input.name,
           description: input.description ?? null,
           basePrice: input.basePrice,
+          weightGram: input.weightGram ?? 250,
           imagePath: input.imagePath ?? null,
           imageUrl: null,
           mockupTemplate: input.mockupTemplate ?? null,
@@ -632,7 +641,7 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 3 (Admin Panel)', () => 
         return settingsState;
       },
       async updateSettings(patch) {
-        const { homepageConfig, ...scalarPatch } = patch;
+        const { homepageConfig, shippingConfig, ...scalarPatch } = patch;
         settingsState = {
           ...settingsState,
           settings: {
@@ -642,6 +651,9 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 3 (Admin Panel)', () => 
           homepageConfig: homepageConfig
             ? normalizeHomepageConfig(homepageConfig)
             : settingsState.homepageConfig,
+          shippingConfig: shippingConfig
+            ? normalizeShippingConfig(shippingConfig)
+            : settingsState.shippingConfig,
         };
         return settingsState;
       },
@@ -657,9 +669,12 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 3 (Admin Panel)', () => 
           customerName: orderDetailState.customerName,
           customerWhatsapp: orderDetailState.customerWhatsapp,
           fulfillmentType: orderDetailState.fulfillmentType,
+          shippingMethod: orderDetailState.shippingMethod,
           totalQty: orderDetailState.totalQty,
+          totalWeightGram: orderDetailState.totalWeightGram,
           paymentScheme: orderDetailState.paymentScheme,
           dpPercentSnapshot: orderDetailState.dpPercentSnapshot,
+          shippingFee: orderDetailState.shippingFee,
           grandTotal: orderDetailState.grandTotal,
           remainingBalance: orderDetailState.remainingBalance,
           productionStatus: orderDetailState.productionStatus,
@@ -671,7 +686,10 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 3 (Admin Panel)', () => 
           addressIncomplete: orderDetailState.addressIncomplete,
           hasCustomColor: false,
           qcPhotoCount: orderDetailState.qcPhotos.length,
+          courierCode: orderDetailState.courierCode,
           shippingCourier: orderDetailState.shippingCourier,
+          shippingService: orderDetailState.shippingService,
+          shippingEtd: orderDetailState.shippingEtd,
           trackingReceiptNumber: orderDetailState.trackingReceiptNumber,
           paymentDueAt: orderDetailState.paymentDueAt,
           estimatedFinishDate: orderDetailState.estimatedFinishDate,
@@ -1038,6 +1056,7 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 3 (Admin Panel)', () => 
         name: 'Heavyweight Boxy Tee',
         description: null,
         basePrice: 85_000,
+        weightGram: 250,
         imagePath: null,
         imageUrl: null,
         mockupTemplate: null,
@@ -1117,6 +1136,7 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 3 (Admin Panel)', () => 
         },
       ],
       homepageConfig: DEFAULT_HOMEPAGE_CONFIG,
+      shippingConfig: DEFAULT_SHIPPING_CONFIG,
     };
     orderDetailState = createSampleOrderDetail();
     paymentItemState = {

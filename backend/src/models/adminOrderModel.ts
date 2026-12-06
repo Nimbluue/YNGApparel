@@ -7,6 +7,8 @@ import {
   PAYMENT_STAGE,
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
+  SHIPPING_CONFIG_LIMITS,
+  SHIPPING_METHOD,
   type AdminCreateManualOrderRequestDto,
   type AdminUpdateAddressRequestDto,
   type CancelRequestStatus,
@@ -18,6 +20,7 @@ import {
   type PricingQuotePrintInputDto,
   type ProductionStatus,
   type Rupiah,
+  type ShippingMethod,
 } from '@yng/shared';
 import { query, withTransaction } from '../config/database.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -45,14 +48,17 @@ export interface AdminOrderListRow {
   customer_name: string;
   customer_whatsapp: string;
   fulfillment_type: FulfillmentType;
+  shipping_method?: ShippingMethod;
   province_name: string | null;
   city_name: string | null;
   district_name: string | null;
   postal_code: string | null;
   full_address: string | null;
   total_qty: number;
+  total_weight_gram?: number;
   payment_scheme: OrderRow['payment_scheme'];
   dp_percent_snapshot: number | null;
+  shipping_cost?: Rupiah;
   grand_total: Rupiah;
   remaining_balance: Rupiah;
   production_status: ProductionStatus;
@@ -64,6 +70,8 @@ export interface AdminOrderListRow {
   has_custom_color: boolean;
   qc_photo_count: number;
   shipping_courier: string | null;
+  shipping_service?: string | null;
+  shipping_etd?: string | null;
   tracking_receipt_number: string | null;
   payment_due_at: Date | string | null;
   estimated_finish_date: Date | string | null;
@@ -199,7 +207,7 @@ export interface AdminOrderModelDeps {
 }
 
 const ORDER_COLUMNS =
-  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, province_name, city_name, district_name, postal_code, full_address, total_qty, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, tracking_receipt_number, shipped_at, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, created_at, updated_at';
+  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, shipping_method, province_name, city_name, district_name, postal_code, full_address, total_qty, total_weight_gram, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, shipping_etd, tracking_receipt_number, shipped_at, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, created_at, updated_at';
 
 const PAYMENT_COLUMNS =
   'id, payment_uuid, order_id, payment_stage, payment_method, payment_account_id, amount, proof_image_path, status, rejection_reason, proof_uploaded_at, verified_at, created_at';
@@ -212,14 +220,17 @@ const ADMIN_ORDER_LIST_SELECT = `
          o.customer_name,
          o.customer_whatsapp,
          o.fulfillment_type,
+         o.shipping_method,
          o.province_name,
          o.city_name,
          o.district_name,
          o.postal_code,
          o.full_address,
          o.total_qty,
+         o.total_weight_gram,
          o.payment_scheme,
          o.dp_percent_snapshot,
+         o.shipping_cost,
          o.grand_total,
          o.remaining_balance,
          o.production_status,
@@ -250,6 +261,8 @@ const ADMIN_ORDER_LIST_SELECT = `
          ) AS has_custom_color,
          (SELECT COUNT(*)::int FROM order_qc_photos qp WHERE qp.order_id = o.id) AS qc_photo_count,
          o.shipping_courier,
+         o.shipping_service,
+         o.shipping_etd,
          o.tracking_receipt_number,
          o.payment_due_at,
          o.estimated_finish_date,
@@ -831,11 +844,27 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
         }
 
         const netSubtotal = subtotal - discountAmount;
+        const currentShippingCost = Math.round(Number(order.shipping_cost));
+        const newRemainingBalance = netSubtotal + currentShippingCost;
         const dpRequiredAmount =
           order.payment_scheme === PAYMENT_SCHEME.DP
             ? Math.round((netSubtotal * Number(order.dp_percent_snapshot ?? 70)) / 100)
-            : netSubtotal;
-        const newRemainingBalance = netSubtotal + Math.round(Number(order.shipping_cost));
+            : newRemainingBalance;
+
+        const existingSettlement =
+          order.payment_scheme === PAYMENT_SCHEME.DP
+            ? paymentsRes.rows.find((p) => p.payment_stage === PAYMENT_STAGE.SETTLEMENT)
+            : undefined;
+        if (
+          existingSettlement &&
+          existingSettlement.status === PAYMENT_STATUS.PENDING &&
+          existingSettlement.proof_image_path !== null
+        ) {
+          throw new AppError(
+            'Tolak bukti pelunasan yang menunggu verifikasi sebelum mengubah diskon.',
+            409
+          );
+        }
 
         await client.query(
           `UPDATE orders
@@ -852,6 +881,18 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
             dpRequiredAmount,
             initialPayment.id,
           ]);
+        }
+
+        if (order.payment_scheme === PAYMENT_SCHEME.DP && existingSettlement) {
+          const newSettlementAmount = Math.max(0, newRemainingBalance - dpRequiredAmount);
+          if (newSettlementAmount > 0) {
+            await client.query(`UPDATE payments SET amount = $1 WHERE id = $2`, [
+              newSettlementAmount,
+              existingSettlement.id,
+            ]);
+          } else {
+            await client.query(`DELETE FROM payments WHERE id = $1`, [existingSettlement.id]);
+          }
         }
 
         await client.query(
@@ -1296,30 +1337,6 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
           [order.id]
         );
 
-        const finalStage: PaymentStage =
-          order.payment_scheme === PAYMENT_SCHEME.DP
-            ? PAYMENT_STAGE.SETTLEMENT
-            : PAYMENT_STAGE.SHIPPING_FEE;
-        const existingFinalPayment = paymentsRes.rows.find((p) => p.payment_stage === finalStage);
-
-        if (existingFinalPayment) {
-          if (existingFinalPayment.status === PAYMENT_STATUS.VERIFIED) {
-            throw new AppError(
-              'Ongkir tidak dapat diubah karena pembayaran tahap akhir sudah terverifikasi.',
-              409
-            );
-          }
-          if (
-            existingFinalPayment.status === PAYMENT_STATUS.PENDING &&
-            existingFinalPayment.proof_image_path !== null
-          ) {
-            throw new AppError(
-              'Tolak bukti pembayaran tahap akhir yang menunggu verifikasi sebelum merevisi ongkir.',
-              409
-            );
-          }
-        }
-
         const verifiedSum = paymentsRes.rows
           .filter((p) => p.status === PAYMENT_STATUS.VERIFIED)
           .reduce((sum, p) => sum + Math.round(Number(p.amount)), 0);
@@ -1331,41 +1348,94 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
         const newGrandTotal = netSubtotal + shippingCost;
         const newRemainingBalance = Math.max(0, newGrandTotal - verifiedSum);
 
-        const targetFinalAmount =
-          order.payment_scheme === PAYMENT_SCHEME.DP
-            ? Math.max(0, newGrandTotal - verifiedSum)
-            : shippingCost;
+        const existingFullPayment =
+          order.payment_scheme === PAYMENT_SCHEME.FULL
+            ? paymentsRes.rows.find((p) => p.payment_stage === PAYMENT_STAGE.FULL)
+            : undefined;
+        const canUpdateUnverifiedFullDirectly =
+          order.payment_scheme === PAYMENT_SCHEME.FULL &&
+          existingFullPayment !== undefined &&
+          existingFullPayment.status !== PAYMENT_STATUS.VERIFIED &&
+          existingFullPayment.proof_image_path === null;
 
-        if (targetFinalAmount > 0) {
-          const upsertRes = await client.query<{ id: number }>(
-            `INSERT INTO payments (order_id, payment_stage, amount, status)
-             VALUES ($1, $2, $3, 'PENDING')
-             ON CONFLICT (order_id, payment_stage) DO UPDATE
-               SET amount = EXCLUDED.amount,
-                   status = 'PENDING',
-                   rejection_reason = NULL
-               WHERE payments.status <> 'VERIFIED'
-                 AND (payments.status = 'REJECTED' OR payments.proof_image_path IS NULL)
-             RETURNING id`,
-            [order.id, finalStage, targetFinalAmount]
+        if (canUpdateUnverifiedFullDirectly) {
+          await client.query(
+            `UPDATE payments
+             SET amount = $1,
+                 status = 'PENDING',
+                 rejection_reason = NULL
+             WHERE id = $2`,
+            [newGrandTotal, existingFullPayment.id]
           );
-          if (upsertRes.rows.length === 0) {
-            throw new AppError(
-              'Gagal memperbarui tagihan tahap akhir karena sudah ada bukti/terverifikasi.',
-              409
-            );
-          }
-        } else if (existingFinalPayment) {
-          await client.query(`DELETE FROM payments WHERE id = $1`, [existingFinalPayment.id]);
-        }
+          await client.query(
+            `UPDATE orders
+             SET shipping_cost = $1,
+                 dp_required_amount = $2,
+                 remaining_balance = $3
+             WHERE id = $4`,
+            [shippingCost, newGrandTotal, newRemainingBalance, order.id]
+          );
+        } else {
+          const finalStage: PaymentStage =
+            order.payment_scheme === PAYMENT_SCHEME.DP
+              ? PAYMENT_STAGE.SETTLEMENT
+              : PAYMENT_STAGE.SHIPPING_FEE;
+          const existingFinalPayment = paymentsRes.rows.find((p) => p.payment_stage === finalStage);
 
-        await client.query(
-          `UPDATE orders
-           SET shipping_cost = $1,
-               remaining_balance = $2
-           WHERE id = $3`,
-          [shippingCost, newRemainingBalance, order.id]
-        );
+          if (existingFinalPayment) {
+            if (existingFinalPayment.status === PAYMENT_STATUS.VERIFIED) {
+              throw new AppError(
+                'Ongkir tidak dapat diubah karena pembayaran tahap akhir sudah terverifikasi.',
+                409
+              );
+            }
+            if (
+              existingFinalPayment.status === PAYMENT_STATUS.PENDING &&
+              existingFinalPayment.proof_image_path !== null
+            ) {
+              throw new AppError(
+                'Tolak bukti pembayaran tahap akhir yang menunggu verifikasi sebelum merevisi ongkir.',
+                409
+              );
+            }
+          }
+
+          const targetFinalAmount =
+            order.payment_scheme === PAYMENT_SCHEME.DP
+              ? Math.max(0, newGrandTotal - verifiedSum)
+              : shippingCost;
+
+          if (targetFinalAmount > 0) {
+            const upsertRes = await client.query<{ id: number }>(
+              `INSERT INTO payments (order_id, payment_stage, amount, status)
+               VALUES ($1, $2, $3, 'PENDING')
+               ON CONFLICT (order_id, payment_stage) DO UPDATE
+                 SET amount = EXCLUDED.amount,
+                     status = 'PENDING',
+                     rejection_reason = NULL
+                 WHERE payments.status <> 'VERIFIED'
+                   AND (payments.status = 'REJECTED' OR payments.proof_image_path IS NULL)
+               RETURNING id`,
+              [order.id, finalStage, targetFinalAmount]
+            );
+            if (upsertRes.rows.length === 0) {
+              throw new AppError(
+                'Gagal memperbarui tagihan tahap akhir karena sudah ada bukti/terverifikasi.',
+                409
+              );
+            }
+          } else if (existingFinalPayment) {
+            await client.query(`DELETE FROM payments WHERE id = $1`, [existingFinalPayment.id]);
+          }
+
+          await client.query(
+            `UPDATE orders
+             SET shipping_cost = $1,
+                 remaining_balance = $2
+             WHERE id = $3`,
+            [shippingCost, newRemainingBalance, order.id]
+          );
+        }
 
         await client.query(
           `INSERT INTO order_status_history (order_id, from_status, to_status, notes, changed_by)
@@ -1598,6 +1668,19 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
             ? payload.fullAddress?.trim() || null
             : null;
 
+        const manualTotalWeightGram = quote.items.reduce((sum, item) => {
+          const modelRow = refData.modelsById.get(item.modelId);
+          const perUnit =
+            typeof modelRow?.weight_gram === 'number'
+              ? modelRow.weight_gram
+              : SHIPPING_CONFIG_LIMITS.DEFAULT_MODEL_WEIGHT_GRAM;
+          return sum + perUnit * item.itemQty;
+        }, 0);
+        const manualShippingMethod: ShippingMethod =
+          payload.fulfillmentType === FULFILLMENT_TYPE.PICKUP
+            ? SHIPPING_METHOD.PICKUP
+            : SHIPPING_METHOD.COURIER;
+
         let insertedOrder: { id: number; transaction_uuid: string; order_code: string } | null =
           null;
         for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -1612,8 +1695,8 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
               `INSERT INTO orders (
                  order_code, user_id, source,
                  customer_name, customer_whatsapp,
-                 fulfillment_type, province_name, city_name, district_name, postal_code, full_address,
-                 total_qty, dp_min_qty_snapshot, payment_scheme, dp_percent_snapshot,
+                 fulfillment_type, shipping_method, province_name, city_name, district_name, postal_code, full_address,
+                 total_qty, total_weight_gram, dp_min_qty_snapshot, payment_scheme, dp_percent_snapshot,
                  subtotal_amount, discount_amount, discount_note, shipping_cost,
                  dp_required_amount, remaining_balance,
                  production_status, design_status, admin_notes, estimated_finish_date,
@@ -1622,12 +1705,12 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
                VALUES (
                  $1, $2, $3,
                  $4, $5,
-                 $6, $7, $8, $9, $10, $11,
-                 $12, $13, $14, $15,
-                 $16, $17, $18, $19,
-                 $20, $21,
-                 $22, $23, $24, $25,
-                 CASE WHEN $26::int IS NULL THEN NULL ELSE NOW() + ($26::int * INTERVAL '1 hour') END
+                 $6, $7, $8, $9, $10, $11, $12,
+                 $13, $14, $15, $16, $17,
+                 $18, $19, $20, $21,
+                 $22, $23,
+                 $24, $25, $26, $27,
+                 CASE WHEN $28::int IS NULL THEN NULL ELSE NOW() + ($28::int * INTERVAL '1 hour') END
                )
                RETURNING id, transaction_uuid, order_code`,
               [
@@ -1637,12 +1720,14 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
                 payload.customerName.trim(),
                 normalizedWa,
                 payload.fulfillmentType,
+                manualShippingMethod,
                 provinceName,
                 cityName,
                 districtName,
                 postalCode,
                 fullAddress,
                 quote.totalQty,
+                manualTotalWeightGram,
                 quote.dpMinQty,
                 paymentReq.paymentScheme,
                 paymentReq.dpPercentSnapshot,

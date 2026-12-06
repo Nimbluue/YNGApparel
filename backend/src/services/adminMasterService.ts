@@ -1,7 +1,9 @@
 import {
   MODEL_COLOR_MODE,
   PAYMENT_METHOD,
+  SHIPPING_CONFIG_LIMITS,
   normalizeHomepageConfig,
+  normalizeShippingConfig,
   type AppSettingItemDto,
   type AppSettingKey,
   type AppSettingsMapDto,
@@ -31,6 +33,7 @@ import {
   type PrintSizeDto,
   type ReorderCatalogEntitiesDto,
   type ReorderModelColorVariantsDto,
+  type ShippingConfigDto,
   type SizeDto,
   type UpdateAppSettingsDto,
   type UpdateCatalogCategoryDto,
@@ -112,6 +115,11 @@ function toSettingItems(rows: readonly AppSettingRow[]): AppSettingItemDto[] {
 function extractHomepageConfig(rows: readonly AppSettingRow[]): HomepageConfigDto {
   const row = rows.find((item) => item.setting_key === 'homepage_config');
   return normalizeHomepageConfig(row?.homepage_config);
+}
+
+function extractShippingConfig(rows: readonly AppSettingRow[]): ShippingConfigDto {
+  const row = rows.find((item) => item.setting_key === 'shipping_config');
+  return normalizeShippingConfig(row?.shipping_config);
 }
 
 interface HardDeleteMeta {
@@ -304,6 +312,10 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
       name: row.name,
       description: row.description,
       basePrice: row.base_price,
+      weightGram:
+        typeof row.weight_gram === 'number'
+          ? row.weight_gram
+          : SHIPPING_CONFIG_LIMITS.DEFAULT_MODEL_WEIGHT_GRAM,
       imagePath: row.image_path,
       imageUrl: getPublicCatalogUrl(row.image_path),
       mockupTemplate: row.mockup_template,
@@ -1028,6 +1040,7 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
         settings: buildSettingsMap(rows),
         items: toSettingItems(rows),
         homepageConfig: extractHomepageConfig(rows),
+        shippingConfig: extractShippingConfig(rows),
       };
     },
 
@@ -1065,6 +1078,14 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
           });
         }
 
+        if (patch.shippingConfig !== undefined) {
+          updates.push({
+            key: 'shipping_config',
+            value: '{}',
+            shippingConfig: normalizeShippingConfig(patch.shippingConfig),
+          });
+        }
+
         return updates;
       });
 
@@ -1072,6 +1093,7 @@ export function createAdminMasterService(deps: AdminMasterServiceDeps) {
         settings: buildSettingsMap(rows),
         items: toSettingItems(rows),
         homepageConfig: extractHomepageConfig(rows),
+        shippingConfig: extractShippingConfig(rows),
       };
     },
   };

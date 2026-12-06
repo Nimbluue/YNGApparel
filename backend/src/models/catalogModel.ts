@@ -22,6 +22,7 @@ export const PUBLIC_CATALOG_SETTING_KEYS: readonly AppSettingKey[] = [
   'production_estimate_text',
   'max_design_file_mb',
   'homepage_config',
+  'shipping_config',
 ];
 
 export interface SqlQueryExecutor {
@@ -92,7 +93,7 @@ const CATEGORY_COLUMNS =
 const COLLECTION_COLUMNS =
   'id, name, slug, description, status, sort_order, is_active, created_at, updated_at';
 const MODEL_COLUMNS =
-  'id, slug, name, description, base_price, image_path, mockup_template, category_id, collection_id, color_mode, default_color_name, default_color_hex, allow_custom_color, sort_order, is_active, created_at, updated_at';
+  'id, slug, name, description, base_price, weight_gram, image_path, mockup_template, category_id, collection_id, color_mode, default_color_name, default_color_hex, allow_custom_color, sort_order, is_active, created_at, updated_at';
 const MODEL_COLOR_VARIANT_COLUMNS =
   'id, model_id, name, hex_code, image_path, sort_order, is_active, created_at, updated_at';
 const FABRIC_COLUMNS =
@@ -393,7 +394,7 @@ export const catalogModel: CatalogRepository = {
 
   async listPublicSettings() {
     const result = await query<AppSettingRow>(
-      `SELECT setting_key, setting_value, homepage_config, description, updated_at
+      `SELECT setting_key, setting_value, homepage_config, shipping_config, description, updated_at
        FROM app_settings
        WHERE setting_key = ANY($1::text[])
        ORDER BY setting_key ASC`,

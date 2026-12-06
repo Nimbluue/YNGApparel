@@ -1,4 +1,6 @@
 import {
+  FULFILLMENT_TYPE,
+  SHIPPING_METHOD,
   buildTrackingUrl,
   getCourierByCode,
   getPaymentStageLabel,
@@ -31,10 +33,12 @@ import orderModel, {
 import { processPaymentProofImage } from './imageService.js';
 import * as storageService from './storageService.js';
 import defaultTelegramService, { type TelegramService } from './telegramService.js';
+import defaultShippingService, { type ShippingService } from './shippingService.js';
 
 export interface OrderServiceDeps {
   orderRepo?: OrderRepository;
   catalogRepo?: Pick<CatalogRepository, 'loadPricingReferenceData' | 'listActivePaymentAccounts'>;
+  shippingService?: Pick<ShippingService, 'resolveAuthoritativeShippingSelection'>;
   storage?: {
     upload: typeof storageService.upload;
     download: typeof storageService.download;
@@ -173,12 +177,18 @@ async function mapOrderDetailRecordToDto(
     customerName: order.customer_name,
     customerWhatsapp: order.customer_whatsapp,
     fulfillmentType: order.fulfillment_type,
+    shippingMethod:
+      order.shipping_method ??
+      (order.fulfillment_type === FULFILLMENT_TYPE.PICKUP
+        ? SHIPPING_METHOD.PICKUP
+        : SHIPPING_METHOD.COURIER),
     provinceName: order.province_name,
     cityName: order.city_name,
     districtName: order.district_name,
     postalCode: order.postal_code,
     fullAddress: order.full_address,
     totalQty: Number(order.total_qty),
+    totalWeightGram: Number(order.total_weight_gram ?? 0),
     dpMinQtySnapshot: Number(order.dp_min_qty_snapshot),
     isDpEligible: Boolean(order.is_dp_eligible),
     paymentScheme: order.payment_scheme,
@@ -188,6 +198,7 @@ async function mapOrderDetailRecordToDto(
     discountAmount: Number(order.discount_amount),
     discountNote: order.discount_note,
     shippingCost: Number(order.shipping_cost),
+    shippingFee: Number(order.shipping_cost),
     grandTotal: Number(order.grand_total),
     dpRequiredAmount: Number(order.dp_required_amount),
     remainingBalance: Number(order.remaining_balance),
@@ -195,8 +206,10 @@ async function mapOrderDetailRecordToDto(
     designStatus: order.design_status,
     designReviewNotes: order.design_review_notes,
     estimatedFinishDate: toNullableIsoString(order.estimated_finish_date),
+    courierCode: order.shipping_courier,
     shippingCourier: order.shipping_courier,
     shippingService: order.shipping_service,
+    shippingEtd: order.shipping_etd ?? null,
     trackingReceiptNumber: order.tracking_receipt_number,
     courierInfo,
     trackingUrl,
@@ -272,6 +285,7 @@ function buildOrderPaymentsResponse(
 export function createOrderService(deps: OrderServiceDeps = {}) {
   const orderRepo = deps.orderRepo ?? orderModel;
   const catalogRepo = deps.catalogRepo ?? catalogModel;
+  const shippingSvc = deps.shippingService ?? (deps.orderRepo ? null : defaultShippingService);
   const storage = deps.storage ?? {
     upload: storageService.upload,
     download: storageService.download,
@@ -308,10 +322,64 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
       idempotencyKey: string | null;
       payload: CreateOrderRequestDto;
     }): Promise<{ order: OrderDetailDto; deduplicated: boolean }> {
+      if (input.idempotencyKey && orderRepo.findOrderByIdempotencyKey) {
+        const existingIdem = await orderRepo.findOrderByIdempotencyKey(input.idempotencyKey);
+        if (existingIdem) {
+          if (existingIdem.userId !== input.userId) {
+            throw new AppError('Idempotency-Key sudah digunakan.', 409);
+          }
+          const [detail, paymentAccounts] = await Promise.all([
+            orderRepo.findOrderDetailByUuid(existingIdem.transactionUuid, input.userId),
+            loadActivePaymentAccountDtos(),
+          ]);
+          if (detail) {
+            const orderDto = await mapOrderDetailRecordToDto(
+              detail,
+              paymentAccounts,
+              storage.getSignedUrl
+            );
+            return {
+              order: orderDto,
+              deduplicated: true,
+            };
+          }
+        }
+      }
+
+      const authoritativeShipping = shippingSvc
+        ? await shippingSvc.resolveAuthoritativeShippingSelection({
+            userId: input.userId,
+            payload: input.payload,
+          })
+        : undefined;
+
+      const fallbackFulfillment =
+        input.payload.fulfillmentType ??
+        (input.payload.shippingMethod === SHIPPING_METHOD.PICKUP
+          ? FULFILLMENT_TYPE.PICKUP
+          : FULFILLMENT_TYPE.SHIP);
+
+      const normalizedPayload: CreateOrderRequestDto = {
+        ...input.payload,
+        fulfillmentType: authoritativeShipping?.fulfillmentType ?? fallbackFulfillment,
+        shippingMethod:
+          authoritativeShipping?.shippingMethod ??
+          input.payload.shippingMethod ??
+          (fallbackFulfillment === FULFILLMENT_TYPE.PICKUP
+            ? SHIPPING_METHOD.PICKUP
+            : SHIPPING_METHOD.COURIER),
+        courierCode: authoritativeShipping?.courierCode ?? input.payload.courierCode,
+        serviceCode:
+          authoritativeShipping?.shippingService ??
+          input.payload.serviceCode ??
+          input.payload.shippingService,
+      };
+
       const created = await orderRepo.createWebsiteOrderAtomic({
         userId: input.userId,
         idempotencyKey: input.idempotencyKey,
-        payload: input.payload,
+        payload: normalizedPayload,
+        authoritativeShipping,
         catalogRepo,
         executeDesignTransfers,
       });
@@ -368,6 +436,16 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
           transactionUuid: row.transaction_uuid,
           orderCode: row.order_code,
           fulfillmentType: row.fulfillment_type,
+          shippingMethod:
+            row.shipping_method ??
+            (row.fulfillment_type === FULFILLMENT_TYPE.PICKUP
+              ? SHIPPING_METHOD.PICKUP
+              : SHIPPING_METHOD.COURIER),
+          courierCode: row.shipping_courier ?? null,
+          shippingService: row.shipping_service ?? null,
+          shippingEtd: row.shipping_etd ?? null,
+          totalWeightGram: Number(row.total_weight_gram ?? 0),
+          shippingFee: Number(row.shipping_cost ?? 0),
           totalQty: Number(row.total_qty),
           primaryItemName: row.primary_item_name ?? null,
           primaryItemImageUrl: getPublicCatalogUrl(row.primary_item_image_path ?? null),

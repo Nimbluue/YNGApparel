@@ -146,6 +146,7 @@ export const catalogTypeDefs = `#graphql
     name: String!
     description: String
     basePrice: Rupiah!
+    weightGram: Int!
     imageUrl: String
     mockupTemplate: String
     categoryId: String
@@ -167,6 +168,7 @@ export const catalogTypeDefs = `#graphql
     name: String!
     description: String
     basePrice: Rupiah!
+    weightGram: Int!
     imageUrl: String
     mockupTemplate: String
     categoryId: String
@@ -249,6 +251,14 @@ export const catalogTypeDefs = `#graphql
     catalogCallout: HomepageCatalogCalloutConfig!
   }
 
+  type PublicShippingConfig {
+    originLabel: String!
+    packagingWeightGram: Int!
+    enablePickup: Boolean!
+    pickupAddress: String!
+    pickupHours: String!
+  }
+
   type PublicCatalogConfig {
     storeName: String!
     adminWhatsapp: String!
@@ -257,6 +267,7 @@ export const catalogTypeDefs = `#graphql
     productionEstimateText: String!
     maxDesignFileMb: Int!
     homepageConfig: HomepageConfig!
+    shippingConfig: PublicShippingConfig!
   }
 
   type PublicPaymentAccount {

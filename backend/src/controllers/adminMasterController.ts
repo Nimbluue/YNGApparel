@@ -4,6 +4,7 @@ import {
   HOMEPAGE_SECTION_IDS,
   MODEL_COLOR_MODE,
   PAYMENT_METHOD,
+  SHIPPING_CONFIG_LIMITS,
   normalizeHomepageSections,
   type AppSettingsResponseDto,
   type CatalogCategoryDto,
@@ -317,6 +318,20 @@ const baseModelBodyShape = {
     .max(150, 'Nama model maksimal 150 karakter.'),
   description: z.string().trim().max(2000).nullable().optional(),
   basePrice: rupiahSchema('Harga dasar model'),
+  weightGram: z
+    .number({
+      invalid_type_error: 'Berat model harus berupa angka (gram).',
+    })
+    .int('Berat model harus bilangan bulat gram.')
+    .min(
+      SHIPPING_CONFIG_LIMITS.MIN_MODEL_WEIGHT_GRAM,
+      `Berat model minimal ${SHIPPING_CONFIG_LIMITS.MIN_MODEL_WEIGHT_GRAM} gram.`
+    )
+    .max(
+      SHIPPING_CONFIG_LIMITS.MAX_MODEL_WEIGHT_GRAM,
+      `Berat model maksimal ${SHIPPING_CONFIG_LIMITS.MAX_MODEL_WEIGHT_GRAM} gram.`
+    )
+    .optional(),
   imagePath: catalogImagePathSchema('models').nullable().optional(),
   mockupTemplate: z.string().trim().min(1).max(100).nullable().optional(),
   categoryId: z.string().uuid('ID kategori tidak valid.').nullable().optional(),
@@ -702,6 +717,148 @@ export const homepageConfigBodySchema = z
   })
   .strict();
 
+const shippingZoneRateBodySchema = z
+  .object({
+    provinceId: z
+      .string({
+        required_error: 'ID provinsi wajib diisi.',
+        invalid_type_error: 'ID provinsi harus berupa teks.',
+      })
+      .trim()
+      .min(1, 'ID provinsi tidak boleh kosong.')
+      .max(20, 'ID provinsi maksimal 20 karakter.'),
+    provinceName: z
+      .string({
+        required_error: 'Nama provinsi wajib diisi.',
+        invalid_type_error: 'Nama provinsi harus berupa teks.',
+      })
+      .trim()
+      .min(2, 'Nama provinsi minimal 2 karakter.')
+      .max(
+        SHIPPING_CONFIG_LIMITS.PROVINCE_NAME_MAX_LEN,
+        `Nama provinsi maksimal ${SHIPPING_CONFIG_LIMITS.PROVINCE_NAME_MAX_LEN} karakter.`
+      ),
+    regRatePerKg: z
+      .number({ invalid_type_error: 'Tarif reguler per kg harus berupa angka.' })
+      .int('Tarif reguler harus bilangan bulat rupiah.')
+      .min(
+        SHIPPING_CONFIG_LIMITS.MIN_RATE_PER_KG,
+        `Tarif reguler minimal Rp ${SHIPPING_CONFIG_LIMITS.MIN_RATE_PER_KG}.`
+      )
+      .max(
+        SHIPPING_CONFIG_LIMITS.MAX_RATE_PER_KG,
+        `Tarif reguler maksimal Rp ${SHIPPING_CONFIG_LIMITS.MAX_RATE_PER_KG}.`
+      ),
+    expressRatePerKg: z
+      .number({ invalid_type_error: 'Tarif express per kg harus berupa angka.' })
+      .int('Tarif express harus bilangan bulat rupiah.')
+      .min(
+        SHIPPING_CONFIG_LIMITS.MIN_RATE_PER_KG,
+        `Tarif express minimal Rp ${SHIPPING_CONFIG_LIMITS.MIN_RATE_PER_KG}.`
+      )
+      .max(
+        SHIPPING_CONFIG_LIMITS.MAX_RATE_PER_KG,
+        `Tarif express maksimal Rp ${SHIPPING_CONFIG_LIMITS.MAX_RATE_PER_KG}.`
+      ),
+    etdReg: z
+      .string({ invalid_type_error: 'Estimasi reguler harus berupa teks.' })
+      .trim()
+      .min(1, 'Estimasi waktu reguler wajib diisi.')
+      .max(SHIPPING_CONFIG_LIMITS.ETD_MAX_LEN),
+    etdExpress: z
+      .string({ invalid_type_error: 'Estimasi express harus berupa teks.' })
+      .trim()
+      .min(1, 'Estimasi waktu express wajib diisi.')
+      .max(SHIPPING_CONFIG_LIMITS.ETD_MAX_LEN),
+  })
+  .strict()
+  .superRefine((zone, ctx) => {
+    if (zone.expressRatePerKg < zone.regRatePerKg) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['expressRatePerKg'],
+        message: 'Tarif express tidak boleh lebih murah daripada tarif reguler.',
+      });
+    }
+  });
+
+export const shippingConfigBodySchema = z
+  .object({
+    originLabel: z
+      .string({ invalid_type_error: 'Label kota asal harus berupa teks.' })
+      .trim()
+      .min(2, 'Label kota asal minimal 2 karakter.')
+      .max(SHIPPING_CONFIG_LIMITS.ORIGIN_LABEL_MAX_LEN),
+    originCityId: z
+      .string({ invalid_type_error: 'ID kota asal harus berupa teks.' })
+      .trim()
+      .max(SHIPPING_CONFIG_LIMITS.ORIGIN_CITY_ID_MAX_LEN)
+      .nullable()
+      .optional()
+      .transform((val) => (val && val.length > 0 ? val : null)),
+    packagingWeightGram: z
+      .number({ invalid_type_error: 'Berat kemasan harus berupa angka.' })
+      .int('Berat kemasan harus bilangan bulat gram.')
+      .min(SHIPPING_CONFIG_LIMITS.MIN_PACKAGING_WEIGHT_GRAM)
+      .max(
+        SHIPPING_CONFIG_LIMITS.MAX_PACKAGING_WEIGHT_GRAM,
+        `Berat kemasan maksimal ${SHIPPING_CONFIG_LIMITS.MAX_PACKAGING_WEIGHT_GRAM} gram.`
+      ),
+    enablePickup: z.boolean(),
+    pickupAddress: z
+      .string({ invalid_type_error: 'Alamat workshop pickup harus berupa teks.' })
+      .trim()
+      .max(SHIPPING_CONFIG_LIMITS.PICKUP_ADDRESS_MAX_LEN),
+    pickupHours: z
+      .string({ invalid_type_error: 'Jam operasional pickup harus berupa teks.' })
+      .trim()
+      .max(SHIPPING_CONFIG_LIMITS.PICKUP_HOURS_MAX_LEN),
+    defaultRatePerKg: z
+      .number({ invalid_type_error: 'Tarif default per kg harus berupa angka.' })
+      .int('Tarif default harus bilangan bulat rupiah.')
+      .min(
+        SHIPPING_CONFIG_LIMITS.MIN_RATE_PER_KG,
+        `Tarif default minimal Rp ${SHIPPING_CONFIG_LIMITS.MIN_RATE_PER_KG}.`
+      )
+      .max(
+        SHIPPING_CONFIG_LIMITS.MAX_RATE_PER_KG,
+        `Tarif default maksimal Rp ${SHIPPING_CONFIG_LIMITS.MAX_RATE_PER_KG}.`
+      ),
+    zoneRates: z
+      .array(shippingZoneRateBodySchema)
+      .min(1, 'Minimal satu tarif zona provinsi wajib tersedia.')
+      .max(SHIPPING_CONFIG_LIMITS.MAX_ZONE_RATES),
+  })
+  .strict()
+  .superRefine((cfg, ctx) => {
+    if (cfg.enablePickup && cfg.pickupAddress.length < 5) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['pickupAddress'],
+        message: 'Alamat pickup wajib diisi minimal 5 karakter saat Self-Pickup aktif.',
+      });
+    }
+    if (cfg.enablePickup && cfg.pickupHours.length < 3) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['pickupHours'],
+        message: 'Jam operasional pickup wajib diisi saat Self-Pickup aktif.',
+      });
+    }
+    const seenProvinces = new Set<string>();
+    cfg.zoneRates.forEach((zone, idx) => {
+      const key = zone.provinceId.toLowerCase();
+      if (seenProvinces.has(key)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['zoneRates', idx, 'provinceId'],
+          message: `ID provinsi "${zone.provinceId}" duplikat pada daftar tarif zona.`,
+        });
+      }
+      seenProvinces.add(key);
+    });
+  });
+
 // ── Skema Zod 12 Kunci Resmi Pengaturan Aplikasi + Konfigurasi Beranda ─────
 export const updateSettingsBodySchema = nonEmptyPatch(
   z
@@ -734,6 +891,7 @@ export const updateSettingsBodySchema = nonEmptyPatch(
       temp_upload_ttl_hours: z.number().int().min(1).max(168).optional(),
       production_estimate_text: z.string().trim().min(1).max(200).optional(),
       homepageConfig: homepageConfigBodySchema.optional(),
+      shippingConfig: shippingConfigBodySchema.optional(),
     })
     .strict()
 );

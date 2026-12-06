@@ -1,5 +1,6 @@
 import {
   MODEL_COLOR_MODE,
+  SHIPPING_CONFIG_LIMITS,
   type AppSettingKey,
   type CollectionStatus,
   type CreateCatalogCategoryDto,
@@ -16,6 +17,7 @@ import {
   type PaymentMethod,
   type ReorderCatalogEntitiesDto,
   type ReorderModelColorVariantsDto,
+  type ShippingConfigDto,
   type UpdateCatalogCategoryDto,
   type UpdateCatalogCollectionDto,
   type UpdateFabricColorDto,
@@ -75,6 +77,7 @@ export interface GarmentModelRow {
   name: string;
   description: string | null;
   base_price: number;
+  weight_gram?: number;
   image_path: string | null;
   mockup_template: string | null;
   category_id: string | null;
@@ -157,6 +160,7 @@ export interface AppSettingRow {
   setting_key: AppSettingKey;
   setting_value: string;
   homepage_config?: unknown;
+  shipping_config?: unknown;
   description: string | null;
   updated_at: Date | string;
 }
@@ -165,6 +169,7 @@ export interface AppSettingUpdateItem {
   key: AppSettingKey;
   value: string;
   homepageConfig?: HomepageConfigDto;
+  shippingConfig?: ShippingConfigDto;
 }
 
 export interface MasterRepository {
@@ -309,7 +314,7 @@ const CATEGORY_COLUMNS =
 const COLLECTION_COLUMNS =
   'id, name, slug, description, status, sort_order, is_active, created_at, updated_at';
 const MODEL_COLUMNS =
-  'id, slug, name, description, base_price, image_path, mockup_template, category_id, collection_id, color_mode, default_color_name, default_color_hex, allow_custom_color, sort_order, is_active, created_at, updated_at';
+  'id, slug, name, description, base_price, weight_gram, image_path, mockup_template, category_id, collection_id, color_mode, default_color_name, default_color_hex, allow_custom_color, sort_order, is_active, created_at, updated_at';
 const MODEL_COLOR_VARIANT_COLUMNS =
   'id, model_id, name, hex_code, image_path, sort_order, is_active, created_at, updated_at';
 const FABRIC_COLUMNS =
@@ -800,20 +805,22 @@ export const masterModel: MasterRepository = {
 
   async createModel(input: CreateGarmentModelDto) {
     const initialVariants = input.colorVariants ?? [];
+    const weightGram = input.weightGram ?? SHIPPING_CONFIG_LIMITS.DEFAULT_MODEL_WEIGHT_GRAM;
     if (initialVariants.length === 0) {
       const result = await query<GarmentModelRow>(
         `INSERT INTO garment_models (
-           slug, name, description, base_price, image_path, mockup_template,
+           slug, name, description, base_price, weight_gram, image_path, mockup_template,
            category_id, collection_id, color_mode, default_color_name, default_color_hex,
            allow_custom_color, sort_order, is_active
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
          RETURNING ${MODEL_COLUMNS}`,
         [
           input.slug,
           input.name,
           input.description ?? null,
           input.basePrice,
+          weightGram,
           input.imagePath ?? null,
           input.mockupTemplate ?? null,
           input.categoryId ?? null,
@@ -832,17 +839,18 @@ export const masterModel: MasterRepository = {
     return withTransaction(async (client) => {
       const result = await client.query<GarmentModelRow>(
         `INSERT INTO garment_models (
-           slug, name, description, base_price, image_path, mockup_template,
+           slug, name, description, base_price, weight_gram, image_path, mockup_template,
            category_id, collection_id, color_mode, default_color_name, default_color_hex,
            allow_custom_color, sort_order, is_active
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
          RETURNING ${MODEL_COLUMNS}`,
         [
           input.slug,
           input.name,
           input.description ?? null,
           input.basePrice,
+          weightGram,
           input.imagePath ?? null,
           input.mockupTemplate ?? null,
           input.categoryId ?? null,
@@ -885,6 +893,7 @@ export const masterModel: MasterRepository = {
       ['name', patch.name],
       ['description', patch.description],
       ['base_price', patch.basePrice],
+      ['weight_gram', patch.weightGram],
       ['image_path', patch.imagePath],
       ['mockup_template', patch.mockupTemplate],
       ['category_id', patch.categoryId],
@@ -1779,7 +1788,7 @@ export const masterModel: MasterRepository = {
 
   async listSettings() {
     const result = await query<AppSettingRow>(
-      `SELECT setting_key, setting_value, homepage_config, description, updated_at
+      `SELECT setting_key, setting_value, homepage_config, shipping_config, description, updated_at
        FROM app_settings
        ORDER BY setting_key ASC`
     );
@@ -1791,7 +1800,7 @@ export const masterModel: MasterRepository = {
   ) {
     return withTransaction(async (client) => {
       const currentResult = await client.query<AppSettingRow>(
-        `SELECT setting_key, setting_value, homepage_config, description, updated_at
+        `SELECT setting_key, setting_value, homepage_config, shipping_config, description, updated_at
          FROM app_settings
          ORDER BY setting_key ASC
          FOR UPDATE`
@@ -1814,6 +1823,21 @@ export const masterModel: MasterRepository = {
           );
           continue;
         }
+        if (item.key === 'shipping_config' && item.shippingConfig !== undefined) {
+          await client.query(
+            `INSERT INTO app_settings (setting_key, setting_value, description, shipping_config)
+             VALUES (
+               'shipping_config',
+               '{}',
+               'Konfigurasi pengiriman, berat kemasan, self-pickup, dan tarif zona per provinsi (JSONB)',
+               $1::jsonb
+             )
+             ON CONFLICT (setting_key)
+             DO UPDATE SET shipping_config = EXCLUDED.shipping_config`,
+            [JSON.stringify(item.shippingConfig)]
+          );
+          continue;
+        }
         await client.query(
           `UPDATE app_settings
            SET setting_value = $1
@@ -1823,7 +1847,7 @@ export const masterModel: MasterRepository = {
       }
 
       const refreshedResult = await client.query<AppSettingRow>(
-        `SELECT setting_key, setting_value, homepage_config, description, updated_at
+        `SELECT setting_key, setting_value, homepage_config, shipping_config, description, updated_at
          FROM app_settings
          ORDER BY setting_key ASC`
       );

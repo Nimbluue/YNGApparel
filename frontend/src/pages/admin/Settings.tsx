@@ -1,18 +1,22 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
   DEFAULT_HOMEPAGE_CONFIG,
+  DEFAULT_SHIPPING_CONFIG,
   normalizeHomepageConfig,
+  normalizeShippingConfig,
   type AppSettingsMapDto,
   type CatalogCategoryDto,
   type CatalogCollectionDto,
   type GarmentModelDto,
   type HomepageConfigDto,
+  type ShippingConfigDto,
   type UpdateAppSettingsDto,
 } from '@yng/shared';
 import { motion } from 'framer-motion';
 import { useCallback, useEffect, useState } from 'react';
 import { HomepageLayoutTab } from '../../components/admin/settings/HomepageLayoutTab';
 import { OperationalSettingsTab } from '../../components/admin/settings/OperationalSettingsTab';
+import { ShippingSettingsTab } from '../../components/admin/settings/ShippingSettingsTab';
 import { useToast } from '../../components/ui/toastContext';
 import {
   getSettings,
@@ -25,10 +29,11 @@ import { catalogQueryKeys } from '../../services/catalogService';
 import { extractApiError } from '../../utils/apiError';
 import { TAB_SPRING } from '../../utils/motion';
 
-type SettingsTabKey = 'homepage' | 'operational';
+type SettingsTabKey = 'homepage' | 'operational' | 'shipping';
 
 const SETTINGS_TABS: ReadonlyArray<{ key: SettingsTabKey; label: string }> = [
   { key: 'homepage', label: 'Tata Letak Beranda' },
+  { key: 'shipping', label: 'Pengiriman & Tarif Zona' },
   { key: 'operational', label: 'Operasional & Sistem' },
 ];
 
@@ -39,6 +44,7 @@ export default function Settings() {
   const [activeTab, setActiveTab] = useState<SettingsTabKey>('homepage');
   const [initialSettings, setInitialSettings] = useState<AppSettingsMapDto | null>(null);
   const [homepageConfig, setHomepageConfig] = useState<HomepageConfigDto>(DEFAULT_HOMEPAGE_CONFIG);
+  const [shippingConfig, setShippingConfig] = useState<ShippingConfigDto>(DEFAULT_SHIPPING_CONFIG);
   const [categories, setCategories] = useState<CatalogCategoryDto[]>([]);
   const [collections, setCollections] = useState<CatalogCollectionDto[]>([]);
   const [models, setModels] = useState<GarmentModelDto[]>([]);
@@ -50,10 +56,12 @@ export default function Settings() {
     (
       settings: AppSettingsMapDto,
       nextHomepageConfig: HomepageConfigDto | undefined,
+      nextShippingConfig: ShippingConfigDto | undefined,
       updatedList: string[]
     ) => {
       setInitialSettings(settings);
       setHomepageConfig(normalizeHomepageConfig(nextHomepageConfig));
+      setShippingConfig(normalizeShippingConfig(nextShippingConfig));
       if (updatedList.length > 0) {
         const latest = updatedList
           .map((ts) => new Date(ts).getTime())
@@ -85,6 +93,7 @@ export default function Settings() {
       applySettingsResponse(
         settingsRes.settings,
         settingsRes.homepageConfig,
+        settingsRes.shippingConfig,
         settingsRes.items.map((item) => item.updatedAt)
       );
       setCategories(categoriesRes);
@@ -109,6 +118,7 @@ export default function Settings() {
       applySettingsResponse(
         updated.settings,
         updated.homepageConfig,
+        updated.shippingConfig,
         updated.items.map((item) => item.updatedAt)
       );
       await queryClient.invalidateQueries({ queryKey: catalogQueryKeys.config });
@@ -123,6 +133,28 @@ export default function Settings() {
     }
   }
 
+  async function handleSaveShippingConfig(nextConfig: ShippingConfigDto): Promise<boolean> {
+    setSubmitting(true);
+    try {
+      const updated = await updateSettings({ shippingConfig: nextConfig });
+      applySettingsResponse(
+        updated.settings,
+        updated.homepageConfig,
+        updated.shippingConfig,
+        updated.items.map((item) => item.updatedAt)
+      );
+      await queryClient.invalidateQueries({ queryKey: catalogQueryKeys.config });
+      toast('Pengaturan pengiriman & tarif zona berhasil disimpan.', 'ok');
+      return true;
+    } catch (err: unknown) {
+      const parsed = extractApiError(err, 'Gagal menyimpan konfigurasi pengiriman.');
+      toast(parsed.message, 'err', { details: parsed.details });
+      return false;
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function handleSaveOperational(patch: UpdateAppSettingsDto): Promise<boolean> {
     setSubmitting(true);
     try {
@@ -130,6 +162,7 @@ export default function Settings() {
       applySettingsResponse(
         updated.settings,
         updated.homepageConfig,
+        updated.shippingConfig,
         updated.items.map((item) => item.updatedAt)
       );
       await queryClient.invalidateQueries({ queryKey: catalogQueryKeys.config });
@@ -211,6 +244,12 @@ export default function Settings() {
           models={models}
           saving={submitting}
           onSave={handleSaveHomepageConfig}
+        />
+      ) : activeTab === 'shipping' ? (
+        <ShippingSettingsTab
+          savedConfig={shippingConfig}
+          submitting={submitting}
+          onSave={handleSaveShippingConfig}
         />
       ) : (
         <OperationalSettingsTab

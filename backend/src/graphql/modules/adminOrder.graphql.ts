@@ -43,9 +43,12 @@ export const adminOrderTypeDefs = `#graphql
     customerName: String!
     customerWhatsapp: String!
     fulfillmentType: FulfillmentType!
+    shippingMethod: ShippingMethod!
     totalQty: SafeInt!
+    totalWeightGram: Int!
     paymentScheme: PaymentScheme!
     dpPercentSnapshot: Int
+    shippingFee: Rupiah!
     grandTotal: Rupiah!
     remainingBalance: Rupiah!
     productionStatus: ProductionStatus!
@@ -57,7 +60,10 @@ export const adminOrderTypeDefs = `#graphql
     addressIncomplete: Boolean!
     hasCustomColor: Boolean!
     qcPhotoCount: Int!
+    courierCode: String
     shippingCourier: String
+    shippingService: String
+    shippingEtd: String
     trackingReceiptNumber: String
     paymentDueAt: String
     estimatedFinishDate: String
@@ -134,12 +140,14 @@ export const adminOrderTypeDefs = `#graphql
     customerName: String!
     customerWhatsapp: String!
     fulfillmentType: FulfillmentType!
+    shippingMethod: ShippingMethod!
     provinceName: String
     cityName: String
     districtName: String
     postalCode: String
     fullAddress: String
     totalQty: SafeInt!
+    totalWeightGram: Int!
     dpMinQtySnapshot: SafeInt!
     isDpEligible: Boolean!
     paymentScheme: PaymentScheme!
@@ -148,6 +156,7 @@ export const adminOrderTypeDefs = `#graphql
     discountAmount: Rupiah!
     discountNote: String
     shippingCost: Rupiah!
+    shippingFee: Rupiah!
     grandTotal: Rupiah!
     dpRequiredAmount: Rupiah!
     remainingBalance: Rupiah!
@@ -157,8 +166,10 @@ export const adminOrderTypeDefs = `#graphql
     designReviewNotes: String
     adminNotes: String
     estimatedFinishDate: String
+    courierCode: String
     shippingCourier: String
     shippingService: String
+    shippingEtd: String
     trackingReceiptNumber: String
     courierInfo: CourierInfo
     trackingUrl: String

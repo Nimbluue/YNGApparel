@@ -54,6 +54,7 @@ const MODEL_FIELDS = `
   name
   description
   basePrice
+  weightGram
   imageUrl
   mockupTemplate
   categoryId
@@ -179,6 +180,13 @@ const CATALOG_CONFIG_QUERY = `
       dpMinQty
       productionEstimateText
       maxDesignFileMb
+      shippingConfig {
+        originLabel
+        packagingWeightGram
+        enablePickup
+        pickupAddress
+        pickupHours
+      }
       homepageConfig {
         sections {
           id

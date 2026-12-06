@@ -17,10 +17,17 @@ export interface IndonesiaRegionValue {
   postalCode: string;
 }
 
+export interface IndonesiaRegionIds {
+  provinceId: string | null;
+  regencyId: string | null;
+  districtId: string | null;
+}
+
 export interface IndonesiaRegionFieldsProps {
   idPrefix: string;
   value: IndonesiaRegionValue;
   onChange: (next: IndonesiaRegionValue) => void;
+  onRegionIdsChange?: (ids: IndonesiaRegionIds) => void;
   disabled?: boolean;
   required?: boolean;
   enabled?: boolean;
@@ -235,6 +242,7 @@ export function IndonesiaRegionFields({
   idPrefix,
   value,
   onChange,
+  onRegionIdsChange,
   disabled = false,
   required = true,
   enabled = true,
@@ -285,6 +293,14 @@ export function IndonesiaRegionFields({
     () => findMatchingRegionOption(value.districtName, districts),
     [districts, value.districtName]
   );
+
+  useEffect(() => {
+    onRegionIdsChange?.({
+      provinceId: matchedProvince?.id ?? null,
+      regencyId: matchedRegency?.id ?? null,
+      districtId: matchedDistrict?.id ?? null,
+    });
+  }, [matchedProvince?.id, matchedRegency?.id, matchedDistrict?.id, onRegionIdsChange]);
 
   const hasRegionApiError =
     !userManualMode && (provincesQuery.isError || regenciesQuery.isError || districtsQuery.isError);

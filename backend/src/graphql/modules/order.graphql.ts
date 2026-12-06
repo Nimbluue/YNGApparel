@@ -177,6 +177,12 @@ export const orderTypeDefs = `#graphql
     transactionUuid: String!
     orderCode: String!
     fulfillmentType: FulfillmentType!
+    shippingMethod: ShippingMethod!
+    courierCode: String
+    shippingService: String
+    shippingEtd: String
+    totalWeightGram: Int!
+    shippingFee: Rupiah!
     totalQty: SafeInt!
     primaryItemName: String
     primaryItemImageUrl: String
@@ -209,12 +215,14 @@ export const orderTypeDefs = `#graphql
     customerName: String!
     customerWhatsapp: String!
     fulfillmentType: FulfillmentType!
+    shippingMethod: ShippingMethod!
     provinceName: String
     cityName: String
     districtName: String
     postalCode: String
     fullAddress: String
     totalQty: SafeInt!
+    totalWeightGram: Int!
     dpMinQtySnapshot: Int!
     isDpEligible: Boolean!
     paymentScheme: PaymentScheme!
@@ -223,6 +231,7 @@ export const orderTypeDefs = `#graphql
     discountAmount: Rupiah!
     discountNote: String
     shippingCost: Rupiah!
+    shippingFee: Rupiah!
     grandTotal: Rupiah!
     dpRequiredAmount: Rupiah!
     remainingBalance: Rupiah!
@@ -230,8 +239,10 @@ export const orderTypeDefs = `#graphql
     designStatus: DesignStatus!
     designReviewNotes: String
     estimatedFinishDate: String
+    courierCode: String
     shippingCourier: String
     shippingService: String
+    shippingEtd: String
     trackingReceiptNumber: String
     courierInfo: CourierInfo
     trackingUrl: String
@@ -277,13 +288,23 @@ export const orderTypeDefs = `#graphql
     districtName: String!
     postalCode: String!
     fullAddress: String!
+    provinceId: String
+    regencyId: String
+    districtId: String
   }
 
   input CreateOrderInput {
     cartItemUuids: [String!]!
-    fulfillmentType: FulfillmentType!
+    fulfillmentType: FulfillmentType
+    shippingMethod: ShippingMethod
+    courierCode: String
+    serviceCode: String
+    shippingService: String
     addressUuid: String
     address: CreateOrderShippingAddressInput
+    provinceId: String
+    regencyId: String
+    districtId: String
     pickupName: String
     pickupWhatsapp: String
     paymentScheme: PaymentScheme!

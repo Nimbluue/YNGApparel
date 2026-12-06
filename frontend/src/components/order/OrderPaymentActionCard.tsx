@@ -72,10 +72,16 @@ export function OrderPaymentActionCard({
   const { locale, t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const unverifiedPayments = useMemo(
-    () => payments.filter((p) => p.status !== PAYMENT_STATUS.VERIFIED),
-    [payments]
-  );
+  const unverifiedPayments = useMemo(() => {
+    const hasUnverifiedDp = payments.some(
+      (p) => p.paymentStage === 'DP' && p.status !== PAYMENT_STATUS.VERIFIED
+    );
+    return payments.filter(
+      (p) =>
+        p.status !== PAYMENT_STATUS.VERIFIED &&
+        !(hasUnverifiedDp && p.paymentStage === 'SETTLEMENT')
+    );
+  }, [payments]);
 
   // Urutkan QRIS terlebih dahulu, diikuti Transfer Bank
   const sortedAccounts = useMemo(() => {

@@ -1,12 +1,14 @@
 import crypto from 'node:crypto';
 import {
   buildTrackingUrl,
+  FULFILLMENT_TYPE,
   getCourierByCode,
   getPaymentStageLabel,
   getProductionStatusLabel,
   PAYMENT_STAGE,
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
+  SHIPPING_METHOD,
   type FulfillmentType,
   type OrderPaymentDto,
   type PaymentMethod,
@@ -319,10 +321,16 @@ export function createTrackerService(deps: TrackerServiceDeps = {}) {
       customerNameMasked: maskCustomerName(order.customer_name),
       customerWhatsappMasked: maskWhatsApp(order.customer_whatsapp),
       fulfillmentType: order.fulfillment_type,
+      shippingMethod:
+        order.shipping_method ??
+        (order.fulfillment_type === FULFILLMENT_TYPE.PICKUP
+          ? SHIPPING_METHOD.PICKUP
+          : SHIPPING_METHOD.COURIER),
       cityName: order.city_name,
       provinceName: order.province_name,
       addressSummaryMasked: maskLocationSummary(order.city_name, order.province_name),
       totalQty: Number(order.total_qty),
+      totalWeightGram: Number(order.total_weight_gram ?? 0),
       dpMinQtySnapshot: Number(order.dp_min_qty_snapshot),
       isDpEligible: Boolean(order.is_dp_eligible),
       paymentScheme: order.payment_scheme,
@@ -332,6 +340,7 @@ export function createTrackerService(deps: TrackerServiceDeps = {}) {
       discountAmount: Number(order.discount_amount),
       discountNote: order.discount_note,
       shippingCost: Number(order.shipping_cost),
+      shippingFee: Number(order.shipping_cost),
       grandTotal: Number(order.grand_total),
       dpRequiredAmount: Number(order.dp_required_amount),
       remainingBalance: Number(order.remaining_balance),
@@ -339,8 +348,10 @@ export function createTrackerService(deps: TrackerServiceDeps = {}) {
       designStatus: order.design_status,
       designReviewNotes: order.design_review_notes,
       estimatedFinishDate: toNullableIsoString(order.estimated_finish_date),
+      courierCode: order.shipping_courier,
       shippingCourier: order.shipping_courier,
       shippingService: order.shipping_service,
+      shippingEtd: order.shipping_etd ?? null,
       trackingReceiptNumber: order.tracking_receipt_number,
       courierInfo,
       trackingUrl,

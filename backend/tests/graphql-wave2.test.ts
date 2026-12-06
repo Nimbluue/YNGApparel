@@ -575,7 +575,10 @@ describe('GraphQL & Apollo Server — Gelombang 2 (Alur Pelanggan & Live Tracker
           idempotency_key: input.idempotencyKey,
           customer_name: input.payload.address?.recipientName ?? user.full_name,
           customer_whatsapp: user.whatsapp ?? '6281234567890',
-          fulfillment_type: input.payload.fulfillmentType,
+          fulfillment_type: input.payload.fulfillmentType ?? FULFILLMENT_TYPE.PICKUP,
+          shipping_method:
+            input.payload.shippingMethod ??
+            (input.payload.fulfillmentType === FULFILLMENT_TYPE.SHIP ? 'COURIER' : 'PICKUP'),
           province_name: input.payload.address?.provinceName ?? null,
           city_name: input.payload.address?.cityName ?? null,
           district_name: input.payload.address?.districtName ?? null,

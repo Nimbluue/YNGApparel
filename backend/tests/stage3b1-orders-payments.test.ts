@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import {
+  DEFAULT_SHIPPING_CONFIG,
   DESIGN_STATUS,
   FULFILLMENT_TYPE,
   ORDER_SOURCE,
@@ -11,6 +12,8 @@ import {
   PAYMENT_STATUS,
   PRINT_POSITION,
   PRODUCTION_STATUS,
+  SHIPPING_CONFIG_LIMITS,
+  SHIPPING_METHOD,
   USER_ROLE,
   type CreateOrderRequestDto,
   type OrderDetailDto,
@@ -56,6 +59,7 @@ const { createOrderModel, buildDesignTransferPlans } = await import('../src/mode
 const { createAccountRouter } = await import('../src/routes/accountRoutes.js');
 const { createOrderRouter } = await import('../src/routes/orderRoutes.js');
 const { createOrderService } = await import('../src/services/orderService.js');
+const { createShippingService } = await import('../src/services/shippingService.js');
 const { calculateQuoteFromReferenceData, resolveInitialPaymentRequirement } =
   await import('../src/services/pricingService.js');
 const { generateOrderCode } = await import('../src/utils/orderCode.js');
@@ -115,6 +119,7 @@ function createTestEnvironment() {
         name: 'Kaos Lengan Pendek',
         description: null,
         base_price: 65000,
+        weight_gram: 250,
         image_path: 'models/kaos-lengan-pendek.png',
         mockup_template: 'tee-short',
         category_id: null,
@@ -231,6 +236,7 @@ function createTestEnvironment() {
       userId,
       idempotencyKey,
       payload,
+      authoritativeShipping,
       catalogRepo: repo,
       executeDesignTransfers,
     }) {
@@ -260,6 +266,13 @@ function createTestEnvironment() {
         );
       }
 
+      const effectiveFulfillment =
+        authoritativeShipping?.fulfillmentType ??
+        (payload.fulfillmentType === FULFILLMENT_TYPE.PICKUP ||
+        payload.shippingMethod === SHIPPING_METHOD.PICKUP
+          ? FULFILLMENT_TYPE.PICKUP
+          : FULFILLMENT_TYPE.SHIP);
+
       let customerName = user.fullName;
       let customerWhatsapp = user.whatsapp;
       let provinceName: string | null = null;
@@ -268,7 +281,7 @@ function createTestEnvironment() {
       let postalCode: string | null = null;
       let fullAddress: string | null = null;
 
-      if (payload.fulfillmentType === FULFILLMENT_TYPE.SHIP) {
+      if (effectiveFulfillment === FULFILLMENT_TYPE.SHIP) {
         if (payload.addressUuid) {
           const addr = addresses.find(
             (a) => a.address_uuid === payload.addressUuid && a.user_id === userId
@@ -341,6 +354,12 @@ function createTestEnvironment() {
       );
 
       const paymentReq = resolveInitialPaymentRequirement(quote, payload.paymentScheme);
+      const lockedShippingFee = authoritativeShipping?.shippingFee ?? 0;
+      const lockedGrandTotal = quote.subtotalAmount + lockedShippingFee;
+      const lockedDpRequiredAmount =
+        paymentReq.paymentScheme === PAYMENT_SCHEME.FULL
+          ? lockedGrandTotal
+          : paymentReq.dpRequiredAmount;
       const orderId = nextId++;
       const transactionUuid = crypto.randomUUID();
       const orderCode = generateOrderCode();
@@ -356,13 +375,19 @@ function createTestEnvironment() {
         idempotency_key: idempotencyKey,
         customer_name: customerName,
         customer_whatsapp: customerWhatsapp,
-        fulfillment_type: payload.fulfillmentType,
+        fulfillment_type: effectiveFulfillment,
+        shipping_method:
+          authoritativeShipping?.shippingMethod ??
+          (effectiveFulfillment === FULFILLMENT_TYPE.PICKUP
+            ? SHIPPING_METHOD.PICKUP
+            : SHIPPING_METHOD.COURIER),
         province_name: provinceName,
         city_name: cityName,
         district_name: districtName,
         postal_code: postalCode,
         full_address: fullAddress,
         total_qty: quote.totalQty,
+        total_weight_gram: authoritativeShipping?.totalWeightGram ?? quote.totalQty * 250,
         dp_min_qty_snapshot: quote.dpMinQty,
         is_dp_eligible: quote.dpEligible,
         payment_scheme: paymentReq.paymentScheme,
@@ -370,18 +395,19 @@ function createTestEnvironment() {
         subtotal_amount: quote.subtotalAmount,
         discount_amount: 0,
         discount_note: null,
-        shipping_cost: 0,
-        grand_total: quote.subtotalAmount,
-        dp_required_amount: paymentReq.dpRequiredAmount,
-        remaining_balance: quote.subtotalAmount,
+        shipping_cost: lockedShippingFee,
+        grand_total: lockedGrandTotal,
+        dp_required_amount: lockedDpRequiredAmount,
+        remaining_balance: lockedGrandTotal,
         refunded_amount: 0,
         production_status: PRODUCTION_STATUS.NEW_ORDER,
         design_status: DESIGN_STATUS.PENDING,
         design_review_notes: null,
         admin_notes: null,
         estimated_finish_date: null,
-        shipping_courier: null,
-        shipping_service: null,
+        shipping_courier: authoritativeShipping?.courierCode ?? null,
+        shipping_service: authoritativeShipping?.shippingService ?? null,
+        shipping_etd: authoritativeShipping?.shippingEtd ?? null,
         tracking_receipt_number: null,
         shipped_at: null,
         payment_due_at: dueAt,
@@ -492,7 +518,7 @@ function createTestEnvironment() {
           paymentReq.paymentScheme === PAYMENT_SCHEME.DP ? PAYMENT_STAGE.DP : PAYMENT_STAGE.FULL,
         payment_method: null,
         payment_account_id: null,
-        amount: paymentReq.dpRequiredAmount,
+        amount: lockedDpRequiredAmount,
         proof_image_path: null,
         status: PAYMENT_STATUS.PENDING,
         rejection_reason: null,
@@ -500,6 +526,26 @@ function createTestEnvironment() {
         verified_at: null,
         created_at: createdAt,
       });
+      if (paymentReq.paymentScheme === PAYMENT_SCHEME.DP) {
+        const settlementAmt = Math.max(0, lockedGrandTotal - lockedDpRequiredAmount);
+        if (settlementAmt > 0) {
+          payments.push({
+            id: nextId++,
+            payment_uuid: crypto.randomUUID(),
+            order_id: orderId,
+            payment_stage: PAYMENT_STAGE.SETTLEMENT,
+            payment_method: null,
+            payment_account_id: null,
+            amount: settlementAmt,
+            proof_image_path: null,
+            status: PAYMENT_STATUS.PENDING,
+            rejection_reason: null,
+            proof_uploaded_at: null,
+            verified_at: null,
+            created_at: createdAt,
+          });
+        }
+      }
       statusHistory.push({
         id: nextId++,
         order_id: orderId,
@@ -511,6 +557,12 @@ function createTestEnvironment() {
       cartRows = remainingCarts;
 
       return { transactionUuid, deduplicated: false };
+    },
+
+    async findOrderByIdempotencyKey(idempotencyKey) {
+      const existing = orders.find((o) => o.idempotency_key === idempotencyKey);
+      if (!existing) return null;
+      return { transactionUuid: existing.transaction_uuid, userId: existing.user_id };
     },
 
     async listOrdersByUser(userId, { page, limit }) {
@@ -653,9 +705,49 @@ function createTestEnvironment() {
   const getBucketMap = (bucket: string) =>
     bucket === STORAGE_BUCKETS.PAYMENT_PROOFS ? proofFiles : designFiles;
 
+  const mockShippingService = createShippingService({
+    shippingRepo: {
+      async getShippingConfig() {
+        return DEFAULT_SHIPPING_CONFIG;
+      },
+      async getCartItemsWeightsForUser(userId, cartItemUuids) {
+        const filterSet = cartItemUuids && cartItemUuids.length > 0 ? new Set(cartItemUuids) : null;
+        return cartRows
+          .filter(
+            (row) => row.user_id === userId && (!filterSet || filterSet.has(row.cart_item_uuid))
+          )
+          .map((row) => {
+            const modelRow = models.get(row.model_id);
+            const qty = (row.config.sizes ?? []).reduce((s, x) => s + x.qty, 0);
+            return {
+              cartItemUuid: row.cart_item_uuid,
+              modelId: row.model_id,
+              modelName: modelRow?.name ?? 'Model',
+              weightGram:
+                typeof modelRow?.weight_gram === 'number'
+                  ? modelRow.weight_gram
+                  : SHIPPING_CONFIG_LIMITS.DEFAULT_MODEL_WEIGHT_GRAM,
+              totalQuantity: qty,
+            };
+          });
+      },
+      async findUserAddressByUuid(userId, addressUuid) {
+        const found = addresses.find((a) => a.address_uuid === addressUuid && a.user_id === userId);
+        if (!found) return null;
+        return {
+          addressUuid: found.address_uuid,
+          provinceName: found.province_name,
+          cityName: found.city_name,
+          districtName: found.district_name,
+        };
+      },
+    },
+  });
+
   const orderService = createOrderService({
     orderRepo,
     catalogRepo,
+    shippingService: mockShippingService,
     storage: {
       upload: async (bucket, filePath, buffer) => {
         getBucketMap(bucket).set(filePath, buffer);
@@ -1065,14 +1157,16 @@ describe('Tahap 3b-1 — Backend Order dari Keranjang & Pembayaran Awal', () => 
       expect(orderInsertAttempts).toBe(2);
 
       // Pastikan query app_settings memakai kolom setting_key & setting_value (bukan key/value)
-      const settingsQuery = executedQueries.find((q) => q.sql.includes('FROM app_settings'));
+      const settingsQuery = executedQueries.find(
+        (q) => q.sql.includes('FROM app_settings') && q.sql.includes('initial_payment_due_hours')
+      );
       expect(settingsQuery?.sql).toContain('SELECT setting_value FROM app_settings');
       expect(settingsQuery?.sql).toContain("WHERE setting_key = 'initial_payment_due_hours'");
-      // Parameter ke-22 (paymentDueHours) berasal dari setting_value = '48'
+      // Parameter ke-28 (paymentDueHours) berasal dari setting_value = '48'
       const secondInsertOrder = executedQueries.filter((q) =>
         q.sql.includes('INSERT INTO orders')
       )[1];
-      expect(secondInsertOrder?.params[21]).toBe(48);
+      expect(secondInsertOrder?.params[27]).toBe(48);
 
       // Pastikan fileRef kembar pada 2 titik sablon hanya ditransfer sekali (mode move)
       expect(recordedTransfers).toEqual([
@@ -1274,6 +1368,9 @@ describe('Tahap 3b-1 — Backend Order dari Keranjang & Pembayaran Awal', () => 
       const payload: CreateOrderRequestDto = {
         cartItemUuids: [checkedItem1.cart_item_uuid, checkedItem2.cart_item_uuid],
         fulfillmentType: FULFILLMENT_TYPE.SHIP,
+        shippingMethod: SHIPPING_METHOD.COURIER,
+        courierCode: 'JNE',
+        serviceCode: 'REG',
         addressUuid: savedAddress.address_uuid,
         paymentScheme: PAYMENT_SCHEME.FULL,
       };
@@ -1295,15 +1392,16 @@ describe('Tahap 3b-1 — Backend Order dari Keranjang & Pembayaran Awal', () => 
       expect(body.data.orderCode).toMatch(/^YNG-[A-HJ-NP-Z2-9]{6}$/);
       expect(body.data.totalQty).toBe(6);
       expect(body.data.subtotalAmount).toBe(550000);
-      expect(body.data.grandTotal).toBe(550000);
-      expect(body.data.dpRequiredAmount).toBe(550000);
+      expect(body.data.shippingFee).toBe(24000);
+      expect(body.data.grandTotal).toBe(574000);
+      expect(body.data.dpRequiredAmount).toBe(574000);
       expect(body.data.paymentScheme).toBe(PAYMENT_SCHEME.FULL);
       expect(body.data.dpPercentSnapshot).toBeNull();
       expect(body.data.customerName).toBe(savedAddress.recipient_name);
       expect(body.data.cityName).toBe(savedAddress.city_name);
       expect(body.data.payments).toHaveLength(1);
       expect(body.data.payments[0]?.paymentStage).toBe(PAYMENT_STAGE.FULL);
-      expect(body.data.payments[0]?.amount).toBe(550000);
+      expect(body.data.payments[0]?.amount).toBe(574000);
       expect(body.data.payments[0]?.status).toBe(PAYMENT_STATUS.PENDING);
       expect(body.data.paymentAccounts).toHaveLength(2);
 
@@ -1425,6 +1523,9 @@ describe('Tahap 3b-1 — Backend Order dari Keranjang & Pembayaran Awal', () => 
         body: JSON.stringify({
           cartItemUuids: [itemA.cart_item_uuid],
           fulfillmentType: FULFILLMENT_TYPE.SHIP,
+          shippingMethod: SHIPPING_METHOD.COURIER,
+          courierCode: 'JNE',
+          serviceCode: 'REG',
           addressUuid: addrB.address_uuid,
           paymentScheme: PAYMENT_SCHEME.FULL,
         }),
@@ -1452,6 +1553,9 @@ describe('Tahap 3b-1 — Backend Order dari Keranjang & Pembayaran Awal', () => 
         body: JSON.stringify({
           cartItemUuids: [itemA.cart_item_uuid],
           fulfillmentType: FULFILLMENT_TYPE.SHIP,
+          shippingMethod: SHIPPING_METHOD.COURIER,
+          courierCode: 'JNE',
+          serviceCode: 'REG',
           address: {
             recipientName: 'Siti Aminah',
             recipientWhatsapp: '08123450000',
@@ -1480,6 +1584,9 @@ describe('Tahap 3b-1 — Backend Order dari Keranjang & Pembayaran Awal', () => 
         body: JSON.stringify({
           cartItemUuids: [itemA.cart_item_uuid],
           fulfillmentType: FULFILLMENT_TYPE.SHIP,
+          shippingMethod: SHIPPING_METHOD.COURIER,
+          courierCode: 'JNE',
+          serviceCode: 'REG',
           address: {
             recipientName: 'Siti Aminah',
             recipientWhatsapp: '08123450000',

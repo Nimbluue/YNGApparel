@@ -67,6 +67,7 @@ const CHECK_CONSTRAINT_MESSAGES: Readonly<Record<string, string>> = {
     'Nomor WhatsApp penerima harus berformat 62xxxxxxxxxx (diawali 62, 9–17 digit).',
   chk_cart_config_object: 'Konfigurasi item keranjang harus berupa objek JSON yang valid.',
   chk_gm_price: 'Harga dasar model tidak boleh negatif.',
+  chk_gm_weight_gram: 'Berat model pakaian harus di antara 50 hingga 10.000 gram.',
   chk_gm_color_mode: 'Mode warna model harus FIXED, VARIANTS, atau FABRIC_PRESET.',
   chk_gm_default_color_hex: 'Format kode warna bawaan harus #RRGGBB.',
   chk_gm_default_color_name_len: 'Nama warna bawaan harus 1–50 karakter.',
@@ -83,9 +84,12 @@ const CHECK_CONSTRAINT_MESSAGES: Readonly<Record<string, string>> = {
   chk_orders_amounts:
     'Nominal harga, diskon, ongkir, DP, sisa tagihan, dan refund tidak boleh negatif.',
   chk_orders_discount: 'Nominal diskon tidak boleh melebihi subtotal pesanan.',
-  chk_orders_dp_amount: 'Nominal DP tidak boleh melebihi subtotal bersih.',
+  chk_orders_dp_amount:
+    'Nominal tagihan awal / DP tidak boleh melebihi total tagihan (termasuk ongkos kirim).',
   chk_orders_dp_rule: 'Total kuantitas belum memenuhi minimal syarat pembayaran DP.',
   chk_orders_dp_pct: 'Pengaturan persentase DP tidak valid untuk skema pembayaran yang dipilih.',
+  chk_orders_shipping_method: 'Metode pengiriman harus COURIER atau PICKUP.',
+  chk_orders_total_weight_gram: 'Total berat pesanan tidak boleh negatif.',
   chk_orders_wa_format: 'Nomor WhatsApp harus berformat 62xxxxxxxxxx (diawali 62, 9–17 digit).',
   chk_orders_addr_web:
     'Alamat lengkap (provinsi, kota, kecamatan, kode pos, alamat) wajib diisi untuk pengiriman order website.',

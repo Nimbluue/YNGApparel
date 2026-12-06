@@ -24,6 +24,19 @@ export const FULFILLMENT_TYPE = {
 } as const;
 export type FulfillmentType = (typeof FULFILLMENT_TYPE)[keyof typeof FULFILLMENT_TYPE];
 
+export const SHIPPING_METHOD = {
+  COURIER: 'COURIER',
+  PICKUP: 'PICKUP',
+} as const;
+export type ShippingMethod = (typeof SHIPPING_METHOD)[keyof typeof SHIPPING_METHOD];
+
+export const SHIPPING_RATE_SOURCE = {
+  API: 'API',
+  ZONE_TABLE: 'ZONE_TABLE',
+  PICKUP: 'PICKUP',
+} as const;
+export type ShippingRateSource = (typeof SHIPPING_RATE_SOURCE)[keyof typeof SHIPPING_RATE_SOURCE];
+
 export const PAYMENT_SCHEME = {
   FULL: 'FULL',
   DP: 'DP',

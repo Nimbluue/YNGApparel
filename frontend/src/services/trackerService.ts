@@ -22,10 +22,12 @@ const TRACKER_ORDER_FIELDS = `
   customerNameMasked
   customerWhatsappMasked
   fulfillmentType
+  shippingMethod
   cityName
   provinceName
   addressSummaryMasked
   totalQty
+  totalWeightGram
   dpMinQtySnapshot
   isDpEligible
   paymentScheme
@@ -34,6 +36,7 @@ const TRACKER_ORDER_FIELDS = `
   discountAmount
   discountNote
   shippingCost
+  shippingFee
   grandTotal
   dpRequiredAmount
   remainingBalance
@@ -41,8 +44,10 @@ const TRACKER_ORDER_FIELDS = `
   designStatus
   designReviewNotes
   estimatedFinishDate
+  courierCode
   shippingCourier
   shippingService
+  shippingEtd
   trackingReceiptNumber
   courierInfo {
     code

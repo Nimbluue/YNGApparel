@@ -95,6 +95,7 @@ const ADMIN_GARMENT_MODEL_FIELDS = /* GraphQL */ `
     name
     description
     basePrice
+    weightGram
     imagePath
     imageUrl
     mockupTemplate
@@ -274,6 +275,23 @@ const ADMIN_SETTINGS_FIELDS = /* GraphQL */ `
         titleEn
         subtitleId
         subtitleEn
+      }
+    }
+    shippingConfig {
+      originLabel
+      originCityId
+      packagingWeightGram
+      enablePickup
+      pickupAddress
+      pickupHours
+      defaultRatePerKg
+      zoneRates {
+        provinceId
+        provinceName
+        regRatePerKg
+        expressRatePerKg
+        etdReg
+        etdExpress
       }
     }
   }

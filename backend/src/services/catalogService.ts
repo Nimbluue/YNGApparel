@@ -1,6 +1,9 @@
 import {
   MODEL_COLOR_MODE,
+  SHIPPING_CONFIG_LIMITS,
   normalizeHomepageConfig,
+  normalizeShippingConfig,
+  toPublicShippingConfig,
   type AppSettingKey,
   type CatalogCategorySummaryDto,
   type CatalogCollectionSummaryDto,
@@ -93,10 +96,13 @@ function toPublicPrintSizeDto(row: PrintSizeRow): PublicPrintSizeDto {
 function toPublicCatalogConfigDto(rows: readonly AppSettingRow[]): PublicCatalogConfigDto {
   const raw = new Map<AppSettingKey, string>();
   let homepageRaw: unknown;
+  let shippingRaw: unknown;
   for (const row of rows) {
     raw.set(row.setting_key, row.setting_value);
     if (row.setting_key === 'homepage_config') {
       homepageRaw = row.homepage_config;
+    } else if (row.setting_key === 'shipping_config') {
+      shippingRaw = row.shipping_config;
     }
   }
 
@@ -108,6 +114,7 @@ function toPublicCatalogConfigDto(rows: readonly AppSettingRow[]): PublicCatalog
     productionEstimateText: raw.get('production_estimate_text') ?? '7-14 hari kerja',
     maxDesignFileMb: parseIntSetting(raw.get('max_design_file_mb'), 20),
     homepageConfig: normalizeHomepageConfig(homepageRaw),
+    shippingConfig: toPublicShippingConfig(normalizeShippingConfig(shippingRaw)),
   };
 }
 
@@ -199,6 +206,10 @@ export function createCatalogService(deps: CatalogServiceDeps) {
       name: row.name,
       description: row.description,
       basePrice: toRupiahInt(row.base_price),
+      weightGram:
+        typeof row.weight_gram === 'number'
+          ? toNumber(row.weight_gram)
+          : SHIPPING_CONFIG_LIMITS.DEFAULT_MODEL_WEIGHT_GRAM,
       imageUrl: getPublicCatalogUrl(row.image_path),
       mockupTemplate: row.mockup_template,
       categoryId: resolvedCategory ? resolvedCategory.id : null,

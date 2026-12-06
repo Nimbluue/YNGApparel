@@ -35,7 +35,7 @@ import {
   uploadTrackerPaymentProof,
 } from '../../services/trackerService';
 import { extractApiError } from '../../utils/apiError';
-import { formatRupiah } from '../../utils/formatRupiah';
+import { formatRupiah, formatWeightGram } from '../../utils/formatRupiah';
 import {
   formatLocalizedShippingCostLabel,
   formatLocalizedWibDate,
@@ -707,7 +707,11 @@ export default function TrackDetail() {
                     </span>
                   </p>
 
-                  {order.shippingCourier || order.trackingReceiptNumber ? (
+                  {order.shippingCourier ||
+                  order.shippingService ||
+                  order.shippingEtd ||
+                  order.totalWeightGram > 0 ||
+                  order.trackingReceiptNumber ? (
                     <div className="space-y-3 rounded-sm border border-line bg-parchment p-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
@@ -720,6 +724,17 @@ export default function TrackDetail() {
                               pick('Kurir', 'Courier')}
                             {order.shippingService ? ` · ${order.shippingService}` : ''}
                           </p>
+                          {order.shippingEtd || order.totalWeightGram > 0 ? (
+                            <p className="mt-0.5 text-xs text-ink-muted">
+                              {order.shippingEtd
+                                ? `${pick('Estimasi', 'ETD')}: ${order.shippingEtd}`
+                                : ''}
+                              {order.shippingEtd && order.totalWeightGram > 0 ? ' · ' : ''}
+                              {order.totalWeightGram > 0
+                                ? `${pick('Berat', 'Weight')}: ${formatWeightGram(order.totalWeightGram)}`
+                                : ''}
+                            </p>
+                          ) : null}
                         </div>
                         {order.shippedAt ? (
                           <span className="tabular-price text-xs text-ink-muted">
