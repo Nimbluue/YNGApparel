@@ -148,3 +148,25 @@ export async function processRefundProofImage(
 ): Promise<ProcessedCatalogImage> {
   return processRasterImageBuffer(inputBuffer, `refunds/${transactionUuid}`);
 }
+
+/**
+ * Memvalidasi dan mengompres gambar bukti penerimaan barang pelanggan
+ * (maks 5 MB, PNG/JPG/WEBP asli, tanpa EXIF) pada prefix `delivery-proofs/<transactionUuid>/`.
+ */
+export async function processDeliveryProofImage(
+  inputBuffer: Buffer,
+  transactionUuid: string
+): Promise<ProcessedCatalogImage> {
+  return processRasterImageBuffer(inputBuffer, `delivery-proofs/${transactionUuid}`);
+}
+
+/**
+ * Memvalidasi dan mengompres gambar foto ulasan produk pembeli terverifikasi
+ * (maks 5 MB, PNG/JPG/WEBP asli, tanpa EXIF) pada prefix `reviews/<transactionUuid>/`.
+ */
+export async function processReviewPhotoImage(
+  inputBuffer: Buffer,
+  transactionUuid: string
+): Promise<ProcessedCatalogImage> {
+  return processRasterImageBuffer(inputBuffer, `reviews/${transactionUuid}`);
+}

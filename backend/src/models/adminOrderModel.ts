@@ -7,6 +7,7 @@ import {
   PAYMENT_STAGE,
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
+  RECEIVED_BY_ROLE,
   REFUND_STATUS,
   SHIPPING_CONFIG_LIMITS,
   SHIPPING_METHOD,
@@ -222,7 +223,7 @@ export interface AdminOrderModelDeps {
 }
 
 const ORDER_COLUMNS =
-  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, shipping_method, province_name, city_name, district_name, postal_code, full_address, total_qty, total_weight_gram, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, shipping_etd, tracking_receipt_number, shipped_at, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, refund_required, refund_amount, refund_status, refund_bank_name, refund_account_number, refund_account_holder, refund_proof_storage_path, refund_reference, refunded_by, refunded_at, created_at, updated_at';
+  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, shipping_method, province_name, city_name, district_name, postal_code, full_address, total_qty, total_weight_gram, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, shipping_etd, tracking_receipt_number, shipped_at, received_at, received_by_role, delivery_proof_storage_path, delivery_note, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, refund_required, refund_amount, refund_status, refund_bank_name, refund_account_number, refund_account_holder, refund_proof_storage_path, refund_reference, refunded_by, refunded_at, created_at, updated_at';
 
 const PAYMENT_COLUMNS =
   'id, payment_uuid, order_id, payment_stage, payment_method, payment_account_id, amount, proof_image_path, status, rejection_reason, proof_uploaded_at, verified_at, created_at';
@@ -564,6 +565,7 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
           qcPhotoCount: qcCountRes.rows[0]?.cnt ?? 0,
         });
 
+        let historyNotes = notes;
         if (toStatus === PRODUCTION_STATUS.SHIPPING) {
           await client.query(
             `UPDATE orders
@@ -573,13 +575,28 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
             [toStatus, order.id]
           );
         } else if (toStatus === PRODUCTION_STATUS.COMPLETED) {
+          const cleanOverrideNote = notes?.trim() ?? '';
+          if (
+            order.production_status === PRODUCTION_STATUS.SHIPPING &&
+            cleanOverrideNote.length < 10
+          ) {
+            throw new AppError(
+              'Catatan override darurat minimal 10 karakter wajib diisi untuk menyelesaikan pesanan secara manual oleh Admin.',
+              400
+            );
+          }
           await client.query(
             `UPDATE orders
              SET production_status = $1,
-                 completed_at = COALESCE(completed_at, NOW())
-             WHERE id = $2`,
-            [toStatus, order.id]
+                 completed_at = COALESCE(completed_at, NOW()),
+                 received_at = COALESCE(received_at, NOW()),
+                 received_by_role = COALESCE(received_by_role, $2)
+             WHERE id = $3`,
+            [toStatus, RECEIVED_BY_ROLE.ADMIN, order.id]
           );
+          if (cleanOverrideNote) {
+            historyNotes = `Override selesai darurat oleh Admin: ${cleanOverrideNote}`;
+          }
         } else {
           await client.query(`UPDATE orders SET production_status = $1 WHERE id = $2`, [
             toStatus,
@@ -590,7 +607,7 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
         await client.query(
           `INSERT INTO order_status_history (order_id, from_status, to_status, notes, changed_by)
            VALUES ($1, $2, $3, $4, $5)`,
-          [order.id, order.production_status, toStatus, notes, adminUserId]
+          [order.id, order.production_status, toStatus, historyNotes, adminUserId]
         );
 
         return order.transaction_uuid;

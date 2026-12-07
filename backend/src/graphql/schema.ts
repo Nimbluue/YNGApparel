@@ -8,6 +8,7 @@ import type { CatalogService } from '../services/catalogService.js';
 import type { OrderService } from '../services/orderService.js';
 import type { PricingService } from '../services/pricingService.js';
 import type { RegionService } from '../services/regionService.js';
+import type { ReviewService } from '../services/reviewService.js';
 import type { ShippingService } from '../services/shippingService.js';
 import type { TrackerService } from '../services/trackerService.js';
 import type { WishlistService } from '../services/wishlistService.js';
@@ -21,6 +22,7 @@ import { catalogTypeDefs, createCatalogResolvers } from './modules/catalog.graph
 import { createOrderResolvers, orderTypeDefs } from './modules/order.graphql.js';
 import { createPricingResolvers, pricingTypeDefs } from './modules/pricing.graphql.js';
 import { createRegionResolvers, regionTypeDefs } from './modules/region.graphql.js';
+import { createReviewResolvers, reviewTypeDefs } from './modules/review.graphql.js';
 import { createShippingResolvers, shippingTypeDefs } from './modules/shipping.graphql.js';
 import { createTrackerResolvers, trackerTypeDefs } from './modules/tracker.graphql.js';
 import { createWishlistResolvers, wishlistTypeDefs } from './modules/wishlist.graphql.js';
@@ -51,6 +53,7 @@ export const typeDefs = [
   cartTypeDefs,
   shippingTypeDefs,
   orderTypeDefs,
+  reviewTypeDefs,
   trackerTypeDefs,
   adminMasterTypeDefs,
   adminOrderTypeDefs,
@@ -67,6 +70,7 @@ export interface GraphQLResolverDeps {
   cartService?: CartService;
   shippingService?: ShippingService;
   orderService?: OrderService;
+  reviewService?: ReviewService;
   trackerService?: TrackerService;
   adminMasterService?: AdminMasterService;
   adminOrderService?: AdminOrderService;
@@ -83,6 +87,7 @@ export function createGraphQLResolvers(deps: GraphQLResolverDeps = {}) {
   const cartResolvers = createCartResolvers(deps.cartService);
   const shippingResolvers = createShippingResolvers(deps.shippingService);
   const orderResolvers = createOrderResolvers(deps.orderService);
+  const reviewResolvers = createReviewResolvers(deps.reviewService);
   const trackerResolvers = createTrackerResolvers(deps.trackerService);
   const adminMasterResolvers = createAdminMasterResolvers(deps.adminMasterService);
   const adminOrderResolvers = createAdminOrderResolvers(deps.adminOrderService);
@@ -103,6 +108,7 @@ export function createGraphQLResolvers(deps: GraphQLResolverDeps = {}) {
       ...cartResolvers.Query,
       ...shippingResolvers.Query,
       ...orderResolvers.Query,
+      ...reviewResolvers.Query,
       ...trackerResolvers.Query,
       ...adminMasterResolvers.Query,
       ...adminOrderResolvers.Query,
@@ -115,6 +121,7 @@ export function createGraphQLResolvers(deps: GraphQLResolverDeps = {}) {
       ...wishlistResolvers.Mutation,
       ...cartResolvers.Mutation,
       ...orderResolvers.Mutation,
+      ...reviewResolvers.Mutation,
       ...trackerResolvers.Mutation,
       ...adminMasterResolvers.Mutation,
       ...adminOrderResolvers.Mutation,

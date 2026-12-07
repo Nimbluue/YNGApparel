@@ -133,6 +133,7 @@ export function createApp(options: CreateAppOptions = {}): AppInstance {
   const apiRouter = createApiRouter({
     designUploadService: options.designUploadService,
     orderService: options.orderService,
+    reviewService: options.reviewService,
     trackerService: options.trackerService,
     masterService: options.masterService ?? options.adminMasterService,
     adminOrderService: options.adminOrderService,

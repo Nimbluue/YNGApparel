@@ -28,7 +28,12 @@ const INTROSPECTION_ROOT_FIELDS = new Set(['__schema', '__type']);
 const SENSITIVE_AUTH_MUTATIONS = new Set(['login', 'register', 'changePassword']);
 const SENSITIVE_TRACKER_QUERIES = new Set(['trackOrderLookup', 'orderPayments']);
 const SENSITIVE_TRACKER_MUTATIONS = new Set(['cancelTrackedOrder']);
-const SENSITIVE_ORDER_MUTATIONS = new Set(['createOrder', 'cancelOrder']);
+const SENSITIVE_ORDER_MUTATIONS = new Set([
+  'createOrder',
+  'cancelOrder',
+  'confirmOrderReceived',
+  'createOrderReview',
+]);
 const ALL_SENSITIVE_MUTATIONS = new Set([
   ...SENSITIVE_AUTH_MUTATIONS,
   ...SENSITIVE_TRACKER_MUTATIONS,

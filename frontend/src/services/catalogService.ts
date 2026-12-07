@@ -84,6 +84,8 @@ const MODEL_FIELDS = `
     sortOrder
     isActive
   }
+  averageRating
+  reviewCount
   sortOrder
   fabricIds
 `;

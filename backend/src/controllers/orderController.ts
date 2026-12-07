@@ -3,6 +3,7 @@ import {
   PAYMENT_METHOD,
   PAYMENT_SCHEME,
   SHIPPING_METHOD,
+  type ConfirmOrderReceivedInput,
   type CreateOrderRequestDto,
   type CustomerCancelOrderRequestDto,
   type CustomerCancelOrderResponseDto,
@@ -13,6 +14,7 @@ import {
   type PaymentMethod,
   type PaymentScheme,
   type ShippingMethod,
+  type UploadDeliveryProofResultDto,
   type UploadPaymentProofResultDto,
 } from '@yng/shared';
 import type { RequestHandler } from 'express';
@@ -298,6 +300,24 @@ export const customerCancelOrderBodySchema: z.ZodType<
   })
   .strict();
 
+export const confirmOrderReceivedBodySchema: z.ZodType<
+  ConfirmOrderReceivedInput,
+  z.ZodTypeDef,
+  unknown
+> = z
+  .object({
+    deliveryNote: z.preprocess(
+      emptyStringToNull,
+      z
+        .string({ invalid_type_error: 'Catatan penerimaan harus berupa teks.' })
+        .trim()
+        .max(500, 'Catatan penerimaan maksimal 500 karakter.')
+        .nullable()
+        .optional()
+    ),
+  })
+  .strict();
+
 /**
  * Membangun controller checkout pesanan dan pembayaran pelanggan.
  */
@@ -308,6 +328,7 @@ export function createOrderController(service: OrderService = defaultOrderServic
   getOrderPayments: RequestHandler;
   uploadPaymentProof: RequestHandler;
   cancelMyOrder: RequestHandler;
+  uploadDeliveryProof: RequestHandler;
 } {
   return {
     listMyOrders: asyncHandler(async (req, res) => {
@@ -445,6 +466,28 @@ export function createOrderController(service: OrderService = defaultOrderServic
             ? 'Pesanan berhasil dibatalkan.'
             : 'Pengajuan pembatalan berhasil dikirim dan menunggu peninjauan admin.',
         data: result,
+      });
+    }),
+
+    uploadDeliveryProof: asyncHandler(async (req, res) => {
+      if (!req.user) {
+        throw new AppError('Silakan login terlebih dahulu.', 401);
+      }
+      if (!req.file) {
+        throw new AppError('File foto bukti penerimaan wajib diunggah pada field "file".', 400);
+      }
+
+      const { uuid } = req.params as { uuid: string };
+      const data = await service.uploadDeliveryProof({
+        userId: req.user.id,
+        transactionUuid: uuid,
+        buffer: req.file.buffer,
+      });
+
+      res.setHeader('Cache-Control', 'no-store');
+      return sendSuccess<UploadDeliveryProofResultDto>(res, {
+        message: 'Foto bukti penerimaan pesanan berhasil diunggah.',
+        data,
       });
     }),
   };

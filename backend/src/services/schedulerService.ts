@@ -429,8 +429,7 @@ export async function autoCompleteShippedOrders(
            FROM orders o
            WHERE o.production_status = 'SHIPPING'
              AND o.remaining_balance = 0
-             AND o.shipped_at IS NOT NULL
-             AND o.shipped_at < NOW() - ($1::int * INTERVAL '1 day')
+             AND COALESCE(o.shipped_at, o.updated_at) <= NOW() - ($1::int * INTERVAL '1 day')
            ORDER BY o.id ASC
            FOR UPDATE SKIP LOCKED`,
           [days]
@@ -442,12 +441,14 @@ export async function autoCompleteShippedOrders(
         }
 
         const eligibleIds = eligibleRes.rows.map((row) => Number(row.id));
-        const notes = 'Pesanan diselesaikan otomatis setelah melewati batas hari penyelesaian.';
+        const notes = `Diselesaikan otomatis oleh sistem setelah ${days} hari pengiriman tanpa kendala.`;
 
         await client.query(
           `UPDATE orders
            SET production_status = 'COMPLETED',
-               completed_at = NOW(),
+               completed_at = COALESCE(completed_at, NOW()),
+               received_at = COALESCE(received_at, NOW()),
+               received_by_role = COALESCE(received_by_role, 'SYSTEM'),
                updated_at = NOW()
            WHERE id = ANY($1::bigint[])`,
           [eligibleIds]

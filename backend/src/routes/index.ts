@@ -6,7 +6,7 @@ import { createBinaryRouter, type BinaryRouterOptions } from './binaryRoutes.js'
 
 /**
  * Router `/api` pasca-cutover Gelombang 4:
- * hanya memasang healthcheck dan 7 endpoint file biner REST, sedangkan seluruh operasi JSON berada di `/graphql`.
+ * hanya memasang healthcheck dan 10 endpoint file biner REST, sedangkan seluruh operasi JSON berada di `/graphql`.
  */
 export function createApiRouter(options: BinaryRouterOptions = {}): Router {
   const router = Router();

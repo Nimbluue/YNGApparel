@@ -175,6 +175,12 @@ export const adminOrderTypeDefs = `#graphql
     courierInfo: CourierInfo
     trackingUrl: String
     shippedAt: String
+    receivedAt: String
+    receivedByRole: ReceivedByRole
+    deliveryProofUrl: String
+    deliveryNote: String
+    canConfirmReceived: Boolean!
+    autoCompleteAt: String
     paymentDueAt: String
     cancelledReason: String
     cancelledAt: String

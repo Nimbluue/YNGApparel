@@ -12,6 +12,7 @@ import type {
   PaymentStatus,
   PrintPosition,
   ProductionStatus,
+  ReceivedByRole,
   RefundStatus,
   ShippingMethod,
   ShippingRateSource,
@@ -638,6 +639,8 @@ export interface PublicGarmentModelDto {
   colorVariants: ModelColorVariantDto[];
   sortOrder: number;
   fabricIds: number[];
+  averageRating: number;
+  reviewCount: number;
 }
 
 export type CatalogModelDto = PublicGarmentModelDto;
@@ -1081,8 +1084,100 @@ export interface OrderSummaryDto {
   cancelRequestStatus: CancelRequestStatus;
   cancelRequest: OrderCancelRequestDto;
   cancellationEligibility: CancellationEligibility;
+  shippedAt: string | null;
+  receivedAt: string | null;
+  receivedByRole: ReceivedByRole | null;
+  canConfirmReceived: boolean;
+  autoCompleteAt: string | null;
   paymentDueAt: string | null;
   createdAt: string;
+}
+
+export interface OrderReviewSummaryDto {
+  uuid: string;
+  garmentModelId: number;
+  modelSlug: string;
+  modelName: string;
+  rating: number;
+  comment: string;
+  photoUrl: string | null;
+  isHidden: boolean;
+  createdAt: string;
+}
+
+export interface OrderReviewableModelDto {
+  modelId: number;
+  modelSlug: string;
+  modelName: string;
+  modelImageUrl: string | null;
+  alreadyReviewed: boolean;
+}
+
+export interface PublicProductReviewDto {
+  uuid: string;
+  reviewerDisplayName: string;
+  rating: number;
+  comment: string;
+  photoUrl: string | null;
+  verifiedPurchase: true;
+  createdAt: string;
+}
+
+export interface RatingCountBucketDto {
+  rating: number;
+  count: number;
+}
+
+export interface ModelReviewsResponseDto {
+  averageRating: number;
+  reviewCount: number;
+  ratingCounts: RatingCountBucketDto[];
+  items: PublicProductReviewDto[];
+  pagination: PaginationMeta;
+}
+
+export interface AdminProductReviewDto {
+  uuid: string;
+  orderCode: string;
+  orderTransactionUuid: string;
+  garmentModelId: number;
+  modelName: string;
+  modelSlug: string;
+  customerName: string;
+  rating: number;
+  comment: string;
+  photoUrl: string | null;
+  isHidden: boolean;
+  hiddenReason: string | null;
+  moderatedAt: string | null;
+  createdAt: string;
+}
+
+export interface UploadDeliveryProofResultDto {
+  transactionUuid: string;
+  deliveryProofUrl: string;
+}
+
+export interface UploadReviewPhotoResultDto {
+  storagePath: string;
+  photoUrl: string;
+}
+
+export interface ConfirmOrderReceivedInput {
+  deliveryNote?: string | null;
+}
+
+export interface CreateOrderReviewInput {
+  orderUuid: string;
+  garmentModelId: number;
+  rating: number;
+  comment?: string | null;
+  photoStoragePath?: string | null;
+}
+
+export interface ModerateAdminReviewInput {
+  isHidden: boolean;
+  reason?: string | null;
 }
 
 export interface OrderDetailDto {
@@ -1124,6 +1219,12 @@ export interface OrderDetailDto {
   courierInfo: CourierInfo | null;
   trackingUrl: string | null;
   shippedAt: string | null;
+  receivedAt: string | null;
+  receivedByRole: ReceivedByRole | null;
+  deliveryProofUrl: string | null;
+  deliveryNote: string | null;
+  canConfirmReceived: boolean;
+  autoCompleteAt: string | null;
   paymentDueAt: string | null;
   cancelledReason: string | null;
   cancelledAt: string | null;
@@ -1138,6 +1239,8 @@ export interface OrderDetailDto {
   paymentAccounts: PublicPaymentAccountDto[];
   qcPhotos: OrderQcPhotoDto[];
   statusHistory: OrderStatusHistoryDto[];
+  reviews: OrderReviewSummaryDto[];
+  reviewableModels: OrderReviewableModelDto[];
 }
 
 export interface AdminOrderCardDto {
@@ -1267,6 +1370,12 @@ export interface AdminOrderDetailDto {
   courierInfo: CourierInfo | null;
   trackingUrl: string | null;
   shippedAt: string | null;
+  receivedAt: string | null;
+  receivedByRole: ReceivedByRole | null;
+  deliveryProofUrl: string | null;
+  deliveryNote: string | null;
+  canConfirmReceived: boolean;
+  autoCompleteAt: string | null;
   paymentDueAt: string | null;
   cancelledReason: string | null;
   cancelledAt: string | null;

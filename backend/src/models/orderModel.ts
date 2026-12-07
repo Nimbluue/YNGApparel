@@ -9,6 +9,7 @@ import {
   PAYMENT_STAGE,
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
+  RECEIVED_BY_ROLE,
   REFUND_STATUS,
   SHIPPING_CONFIG_LIMITS,
   SHIPPING_METHOD,
@@ -28,6 +29,7 @@ import {
   type PaymentStatus,
   type PrintPosition,
   type ProductionStatus,
+  type ReceivedByRole,
   type RefundStatus,
   type Rupiah,
   type ShippingMethod,
@@ -90,6 +92,10 @@ export interface OrderRow {
   shipping_etd?: string | null;
   tracking_receipt_number: string | null;
   shipped_at: Date | string | null;
+  received_at?: Date | string | null;
+  received_by_role?: ReceivedByRole | null;
+  delivery_proof_storage_path?: string | null;
+  delivery_note?: string | null;
   payment_due_at: Date | string | null;
   cancelled_reason: string | null;
   cancelled_at: Date | string | null;
@@ -225,7 +231,23 @@ export interface OrderSummaryRow {
   refund_proof_storage_path?: string | null;
   refund_reference?: string | null;
   refunded_at?: Date | string | null;
+  shipped_at?: Date | string | null;
+  received_at?: Date | string | null;
+  received_by_role?: ReceivedByRole | null;
   payment_due_at: Date | string | null;
+  created_at: Date | string;
+}
+
+export interface OrderReviewSummaryRow {
+  uuid: string;
+  garment_model_id: number;
+  model_slug: string;
+  model_name: string;
+  rating: number;
+  comment: string;
+  photo_storage_path: string | null;
+  photo_url: string | null;
+  is_hidden: boolean;
   created_at: Date | string;
 }
 
@@ -304,6 +326,23 @@ export interface OrderRepository {
     refundInfo: string | null;
     refundDetails?: CustomerCancelRefundDetails | null;
   }): Promise<{ action: CustomerCancelAction; transactionUuid: string } | null>;
+  setDeliveryProofAtomic?(input: {
+    transactionUuid: string;
+    userId: number;
+    proofPath: string;
+  }): Promise<{ order: OrderRow; previousProofPath: string | null } | null>;
+  confirmOrderReceivedAtomic?(input: {
+    transactionUuid: string;
+    userId: number;
+    deliveryNote: string | null;
+  }): Promise<{ transactionUuid: string } | null>;
+  findOrderReviewsAndModels?(
+    orderId: number,
+    modelIds: readonly number[]
+  ): Promise<{
+    reviews: OrderReviewSummaryRow[];
+    modelMetaById: Map<number, { slug: string; image_path: string | null }>;
+  }>;
 }
 
 export interface TrackerRepository {
@@ -319,10 +358,27 @@ export interface TrackerRepository {
 }
 
 const ORDER_COLUMNS =
-  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, shipping_method, province_name, city_name, district_name, postal_code, full_address, total_qty, total_weight_gram, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, shipping_etd, tracking_receipt_number, shipped_at, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, refund_required, refund_amount, refund_status, refund_bank_name, refund_account_number, refund_account_holder, refund_proof_storage_path, refund_reference, refunded_by, refunded_at, created_at, updated_at';
+  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, shipping_method, province_name, city_name, district_name, postal_code, full_address, total_qty, total_weight_gram, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, shipping_etd, tracking_receipt_number, shipped_at, received_at, received_by_role, delivery_proof_storage_path, delivery_note, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, refund_required, refund_amount, refund_status, refund_bank_name, refund_account_number, refund_account_holder, refund_proof_storage_path, refund_reference, refunded_by, refunded_at, created_at, updated_at';
 
 const PAYMENT_COLUMNS =
   'id, payment_uuid, order_id, payment_stage, payment_method, payment_account_id, amount, proof_image_path, status, rejection_reason, proof_uploaded_at, verified_at, created_at';
+
+const AUTO_COMPLETE_MS_PER_DAY = 86_400_000;
+
+export function computeAutoCompleteAt(
+  productionStatus: ProductionStatus,
+  shippedAt: Date | string | null | undefined,
+  days = 7
+): string | null {
+  if (productionStatus !== PRODUCTION_STATUS.SHIPPING || !shippedAt) {
+    return null;
+  }
+  const parsed = shippedAt instanceof Date ? shippedAt.getTime() : Date.parse(shippedAt);
+  if (Number.isNaN(parsed)) {
+    return null;
+  }
+  return new Date(parsed + days * AUTO_COMPLETE_MS_PER_DAY).toISOString();
+}
 
 export function resolveCancellationEligibilityFromFlags(input: {
   productionStatus: ProductionStatus;
@@ -1221,6 +1277,9 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
               o.refund_proof_storage_path,
               o.refund_reference,
               o.refunded_at,
+              o.shipped_at,
+              o.received_at,
+              o.received_by_role,
               o.payment_due_at,
               o.created_at
        FROM orders o
@@ -1583,6 +1642,137 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
           transactionUuid: order.transaction_uuid,
         };
       });
+    },
+
+    async setDeliveryProofAtomic({ transactionUuid, userId, proofPath }) {
+      return runInTransaction(async (client) => {
+        const orderRes = await client.query<OrderRow>(
+          `SELECT ${ORDER_COLUMNS}
+           FROM orders
+           WHERE transaction_uuid = $1
+             AND user_id = $2
+           FOR UPDATE`,
+          [transactionUuid, userId]
+        );
+        const order = orderRes.rows[0];
+        if (!order) return null;
+
+        if (order.production_status !== PRODUCTION_STATUS.SHIPPING) {
+          throw new AppError(
+            'Foto bukti penerimaan hanya dapat diunggah saat pesanan dalam status Pengiriman / Siap Diambil.',
+            409
+          );
+        }
+
+        const previousProofPath = order.delivery_proof_storage_path ?? null;
+        const updatedRes = await client.query<OrderRow>(
+          `UPDATE orders
+           SET delivery_proof_storage_path = $1
+           WHERE id = $2
+           RETURNING ${ORDER_COLUMNS}`,
+          [proofPath, order.id]
+        );
+
+        return {
+          order: updatedRes.rows[0] ?? order,
+          previousProofPath,
+        };
+      });
+    },
+
+    async confirmOrderReceivedAtomic({ transactionUuid, userId, deliveryNote }) {
+      return runInTransaction(async (client) => {
+        const orderRes = await client.query<OrderRow>(
+          `SELECT ${ORDER_COLUMNS}
+           FROM orders
+           WHERE transaction_uuid = $1
+             AND user_id = $2
+           FOR UPDATE`,
+          [transactionUuid, userId]
+        );
+        const order = orderRes.rows[0];
+        if (!order) return null;
+
+        if (order.production_status !== PRODUCTION_STATUS.SHIPPING) {
+          throw new AppError(
+            'Pesanan hanya dapat dikonfirmasi diterima saat berstatus Pengiriman / Siap Diambil.',
+            409
+          );
+        }
+
+        const cleanNote = deliveryNote?.trim() || null;
+        await client.query(
+          `UPDATE orders
+           SET production_status = $1,
+               completed_at = COALESCE(completed_at, NOW()),
+               received_at = NOW(),
+               received_by_role = $2,
+               delivery_note = COALESCE($3, delivery_note)
+           WHERE id = $4`,
+          [PRODUCTION_STATUS.COMPLETED, RECEIVED_BY_ROLE.USER, cleanNote, order.id]
+        );
+
+        await client.query(
+          `INSERT INTO order_status_history (order_id, from_status, to_status, notes, changed_by)
+           VALUES ($1, $2, $3, $4, NULL)`,
+          [
+            order.id,
+            PRODUCTION_STATUS.SHIPPING,
+            PRODUCTION_STATUS.COMPLETED,
+            cleanNote
+              ? `Pesanan dikonfirmasi diterima oleh pelanggan: ${cleanNote}`
+              : 'Pesanan dikonfirmasi diterima oleh pelanggan.',
+          ]
+        );
+
+        return { transactionUuid: order.transaction_uuid };
+      });
+    },
+
+    async findOrderReviewsAndModels(orderId, modelIds) {
+      const uniqueModelIds = [...new Set(modelIds.map((id) => Number(id)).filter((id) => id > 0))];
+      const [reviewsRes, modelsRes] = await Promise.all([
+        dbQuery<OrderReviewSummaryRow>(
+          `SELECT pr.uuid,
+                  pr.garment_model_id,
+                  gm.slug AS model_slug,
+                  gm.name AS model_name,
+                  pr.rating,
+                  pr.comment,
+                  pr.photo_storage_path,
+                  pr.photo_url,
+                  pr.is_hidden,
+                  pr.created_at
+           FROM product_reviews pr
+           INNER JOIN garment_models gm ON gm.id = pr.garment_model_id
+           WHERE pr.order_id = $1
+           ORDER BY pr.created_at ASC, pr.id ASC`,
+          [orderId]
+        ),
+        uniqueModelIds.length > 0
+          ? dbQuery<{ id: number; slug: string; image_path: string | null }>(
+              `SELECT id, slug, image_path
+               FROM garment_models
+               WHERE id = ANY($1::bigint[])`,
+              [uniqueModelIds]
+            )
+          : Promise.resolve({
+              rows: [] as Array<{ id: number; slug: string; image_path: string | null }>,
+            }),
+      ]);
+
+      const modelMetaById = new Map<number, { slug: string; image_path: string | null }>();
+      for (const row of modelsRes.rows) {
+        modelMetaById.set(Number(row.id), {
+          slug: row.slug,
+          image_path: row.image_path,
+        });
+      }
+
+      return {
+        reviews: reviewsRes.rows,
+        modelMetaById,
+      };
     },
   };
 }

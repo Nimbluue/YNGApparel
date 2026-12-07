@@ -9,6 +9,7 @@ import { Clock, Copy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { OrderCancellationSection } from '../../components/order/OrderCancellationSection';
+import { OrderDeliveryReviewSection } from '../../components/order/OrderDeliveryReviewSection';
 import {
   OrderPaymentActionCard,
   type SubmitPaymentProofInput,
@@ -736,6 +737,19 @@ export default function MyOrderDetail() {
               )}
             </div>
           </section>
+
+          {/* Konfirmasi Penerimaan & Ulasan Produk (State-Driven) */}
+          <OrderDeliveryReviewSection
+            order={order}
+            onOrderUpdated={async () => {
+              await Promise.all([
+                queryClient.invalidateQueries({
+                  queryKey: orderQueryKeys.detail(order.transactionUuid),
+                }),
+                queryClient.invalidateQueries({ queryKey: orderQueryKeys.all }),
+              ]);
+            }}
+          />
 
           {/* Riwayat Status */}
           <OrderStatusTimeline

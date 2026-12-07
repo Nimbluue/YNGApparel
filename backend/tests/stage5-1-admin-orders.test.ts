@@ -1069,7 +1069,10 @@ describe('Tahap 5-1 — Backend Operasional Order Admin, Verifikasi Bayar, Foto 
           await fetch(`${baseUrl}/orders/${env.orderUuid}/status`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json', 'x-test-role': 'ADMIN' },
-            body: JSON.stringify({ toStatus: PRODUCTION_STATUS.COMPLETED }),
+            body: JSON.stringify({
+              toStatus: PRODUCTION_STATUS.COMPLETED,
+              notes: 'Override darurat admin: paket dikonfirmasi diterima pelanggan via WhatsApp.',
+            }),
           })
         ).status
       ).toBe(200);

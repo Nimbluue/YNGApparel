@@ -58,6 +58,10 @@ const UNIQUE_CONSTRAINT_MESSAGES: Readonly<Record<string, MappedHttpError>> = {
   ready_products_slug_key: { status: 409, message: 'Slug produk sudah digunakan.' },
   ready_product_variants_sku_key: { status: 409, message: 'SKU varian sudah digunakan.' },
   uq_rpv_combo: { status: 409, message: 'Kombinasi ukuran dan warna varian sudah ada.' },
+  uq_product_reviews_order_model: {
+    status: 409,
+    message: 'Anda sudah memberikan ulasan untuk produk ini pada pesanan tersebut.',
+  },
 };
 
 const CHECK_CONSTRAINT_MESSAGES: Readonly<Record<string, string>> = {
@@ -104,6 +108,9 @@ const CHECK_CONSTRAINT_MESSAGES: Readonly<Record<string, string>> = {
     'Status refund tidak konsisten dengan status kewajiban refund pesanan.',
   chk_orders_refund_completed:
     'Bukti transfer refund dan waktu penyelesaian wajib terisi sebelum menandai refund selesai.',
+  chk_orders_received_by_role: 'Role konfirmasi penerimaan harus USER, ADMIN, atau SYSTEM.',
+  chk_product_reviews_rating: 'Rating ulasan harus bilangan bulat antara 1 sampai 5.',
+  chk_product_reviews_comment_len: 'Komentar ulasan maksimal 1.000 karakter.',
   chk_oi_qty: 'Kuantitas item harus lebih dari 0.',
   chk_oi_hex: 'Format kode warna hex item harus #RRGGBB.',
   chk_oi_color: 'Pilih warna preset bahan atau tandai sebagai warna custom.',

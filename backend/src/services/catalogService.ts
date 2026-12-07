@@ -191,7 +191,8 @@ export function createCatalogService(deps: CatalogServiceDeps) {
     fabricIds: number[],
     categoryRow?: CatalogCategoryRow | null,
     collectionRow?: CatalogCollectionRow | null,
-    colorVariants: readonly ModelColorVariantRow[] = []
+    colorVariants: readonly ModelColorVariantRow[] = [],
+    reviewStats?: { averageRating: number | null; reviewCount: number } | null
   ): PublicGarmentModelDto {
     const resolvedCategory = toCategorySummaryDto(categoryRow);
     const resolvedCollection = toCollectionSummaryDto(collectionRow);
@@ -221,6 +222,8 @@ export function createCatalogService(deps: CatalogServiceDeps) {
       defaultColorHex: row.default_color_hex ?? null,
       allowCustomColor: row.allow_custom_color ?? false,
       colorVariants: activeVariants,
+      averageRating: reviewStats?.averageRating ?? 0,
+      reviewCount: reviewStats?.reviewCount ?? 0,
       sortOrder: toNumber(row.sort_order),
       fabricIds: fabricIds.map(toNumber),
     };
@@ -267,15 +270,22 @@ export function createCatalogService(deps: CatalogServiceDeps) {
     },
 
     async listModels(filter?: CatalogModelsFilter): Promise<PublicGarmentModelDto[]> {
-      const { models, fabricIdsByModel, categoriesById, collectionsById, colorVariantsByModel } =
-        await catalogRepo.listActiveModels();
+      const {
+        models,
+        fabricIdsByModel,
+        categoriesById,
+        collectionsById,
+        colorVariantsByModel,
+        reviewStatsByModel,
+      } = await catalogRepo.listActiveModels();
       const mapped = models.map((row) =>
         toPublicGarmentModelDto(
           row,
           fabricIdsByModel.get(row.id) ?? [],
           row.category_id ? categoriesById.get(row.category_id) : null,
           row.collection_id ? collectionsById.get(row.collection_id) : null,
-          colorVariantsByModel?.get(row.id) ?? []
+          colorVariantsByModel?.get(row.id) ?? [],
+          reviewStatsByModel?.get(row.id) ?? null
         )
       );
 
@@ -331,7 +341,8 @@ export function createCatalogService(deps: CatalogServiceDeps) {
           fabrics.map((fabric) => fabric.id),
           detail.category,
           detail.collection,
-          detail.colorVariants ?? []
+          detail.colorVariants ?? [],
+          detail.reviewStats ?? null
         ),
         fabrics,
       };

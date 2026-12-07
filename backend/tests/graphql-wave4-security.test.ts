@@ -147,6 +147,12 @@ function createUserOrderDetailB(): OrderDetailDto {
     courierInfo: null,
     trackingUrl: null,
     shippedAt: null,
+    receivedAt: null,
+    receivedByRole: null,
+    deliveryProofUrl: null,
+    deliveryNote: null,
+    canConfirmReceived: false,
+    autoCompleteAt: null,
     paymentDueAt: null,
     cancelledReason: null,
     cancelledAt: null,
@@ -183,6 +189,8 @@ function createUserOrderDetailB(): OrderDetailDto {
     paymentAccounts: [],
     qcPhotos: [],
     statusHistory: [],
+    reviews: [],
+    reviewableModels: [],
   };
 }
 
@@ -267,6 +275,8 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
           defaultColorHex: '#111111',
           allowCustomColor: false,
           colorVariants: [],
+          averageRating: 0,
+          reviewCount: 0,
           sortOrder: 1,
           fabricIds: [1],
         },
@@ -324,6 +334,12 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
       throw new AppError('Pesanan tidak ditemukan.', 404);
     },
     async cancelOrderByTracker() {
+      throw new AppError('Pesanan tidak ditemukan.', 404);
+    },
+    async uploadDeliveryProof() {
+      throw new AppError('Pesanan tidak ditemukan.', 404);
+    },
+    async confirmOrderReceived() {
       throw new AppError('Pesanan tidak ditemukan.', 404);
     },
   };
@@ -582,7 +598,7 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
     regionService.clearCache();
   });
 
-  describe('1. Cutover Permukaan HTTP (REST JSON -> 404, Health + 8 Endpoint Biner Hidup)', () => {
+  describe('1. Cutover Permukaan HTTP (REST JSON -> 404, Health + 10 Endpoint Biner Hidup)', () => {
     it('mengembalikan 404 untuk seluruh rute REST JSON lama pada live createApp()', async () => {
       const legacyRoutes: Array<{ method: 'get' | 'post'; path: string }> = [
         { method: 'post', path: '/api/auth/login' },
@@ -606,7 +622,7 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
       }
     });
 
-    it('mempertahankan GET /api/health (200) dan seluruh 8 endpoint file biner (+ alias /csv) beserta guard auth/RBAC & no-store', async () => {
+    it('mempertahankan GET /api/health (200) dan seluruh 10 endpoint file biner (+ alias /csv) beserta guard auth/RBAC & no-store', async () => {
       const healthRes = await request(cutoverApp).get('/api/health');
       expect(healthRes.status).toBe(200);
       expect(healthRes.headers['cache-control']).toBe('no-store');
@@ -697,6 +713,30 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
         .set('Cookie', [adminCookie]);
       expect(refundProofAdminNoFile.status).toBe(400);
       expect(refundProofAdminNoFile.headers['cache-control']).toBe('no-store');
+
+      // 9. POST /api/orders/:uuid/delivery-proof -> 401 Guest + no-store, terpasang untuk customer auth
+      const deliveryProofGuest = await request(cutoverApp).post(
+        `/api/orders/${ORDER_B_UUID}/delivery-proof`
+      );
+      expect(deliveryProofGuest.status).toBe(401);
+      expect(deliveryProofGuest.headers['cache-control']).toBe('no-store');
+      const deliveryProofUserNoFile = await request(cutoverApp)
+        .post(`/api/orders/${ORDER_B_UUID}/delivery-proof`)
+        .set('Cookie', [userACookie]);
+      expect(deliveryProofUserNoFile.status).toBe(400);
+      expect(deliveryProofUserNoFile.headers['cache-control']).toBe('no-store');
+
+      // 10. POST /api/orders/:uuid/reviews/photo -> 401 Guest + no-store, terpasang untuk customer auth
+      const reviewPhotoGuest = await request(cutoverApp).post(
+        `/api/orders/${ORDER_B_UUID}/reviews/photo`
+      );
+      expect(reviewPhotoGuest.status).toBe(401);
+      expect(reviewPhotoGuest.headers['cache-control']).toBe('no-store');
+      const reviewPhotoUserNoFile = await request(cutoverApp)
+        .post(`/api/orders/${ORDER_B_UUID}/reviews/photo`)
+        .set('Cookie', [userACookie]);
+      expect(reviewPhotoUserNoFile.status).toBe(400);
+      expect(reviewPhotoUserNoFile.headers['cache-control']).toBe('no-store');
     });
   });
 

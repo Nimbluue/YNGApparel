@@ -135,6 +135,13 @@ export const REFUND_STATUS = {
 } as const;
 export type RefundStatus = (typeof REFUND_STATUS)[keyof typeof REFUND_STATUS];
 
+export const RECEIVED_BY_ROLE = {
+  USER: 'USER',
+  ADMIN: 'ADMIN',
+  SYSTEM: 'SYSTEM',
+} as const;
+export type ReceivedByRole = (typeof RECEIVED_BY_ROLE)[keyof typeof RECEIVED_BY_ROLE];
+
 export const MODEL_COLOR_MODE = {
   FIXED: 'FIXED',
   VARIANTS: 'VARIANTS',

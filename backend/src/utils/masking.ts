@@ -56,6 +56,26 @@ export function maskAccountNumber(accountNumber: string | null | undefined): str
 }
 
 /**
+ * Menyamarkan nama pengulas secara sopan untuk daftar ulasan publik
+ * (mis. `"Fahd Kurniawan"` -> `"Fahd K."`, `"Fahd"` -> `"Fa***"`).
+ */
+export function maskReviewerName(name: string | null | undefined): string {
+  const trimmed = typeof name === 'string' ? name.trim() : '';
+  if (!trimmed) {
+    return 'Pelanggan';
+  }
+  const words = trimmed.split(/\s+/).filter((w) => w.length > 0);
+  if (words.length >= 2) {
+    return `${words[0]} ${words[1]!.charAt(0).toUpperCase()}.`;
+  }
+  const single = words[0]!;
+  if (single.length <= 2) {
+    return `${single.charAt(0)}*`;
+  }
+  return `${single.slice(0, 2)}***`;
+}
+
+/**
  * Menyusun ringkasan lokasi tersamarkan hanya dari kota & provinsi (tanpa alamat jalan,
  * kecamatan, atau kode pos). Mengembalikan `null` bila keduanya belum terisi.
  */

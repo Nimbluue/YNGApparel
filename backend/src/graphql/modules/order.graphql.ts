@@ -7,6 +7,7 @@ import type {
 } from '@yng/shared';
 import { z } from 'zod';
 import {
+  confirmOrderReceivedBodySchema,
   createOrderBodySchema,
   customerCancelOrderBodySchema,
   extractCustomerCancelRefundDetails,
@@ -78,6 +79,12 @@ export const orderTypeDefs = `#graphql
     NOT_REQUIRED
     PENDING_TRANSFER
     REFUNDED
+  }
+
+  enum ReceivedByRole {
+    USER
+    ADMIN
+    SYSTEM
   }
 
   enum CustomerCancelAction {
@@ -223,8 +230,33 @@ export const orderTypeDefs = `#graphql
     cancelRequestStatus: CancelRequestStatus!
     cancelRequest: OrderCancelRequest!
     cancellationEligibility: CancellationEligibility!
+    shippedAt: String
+    receivedAt: String
+    receivedByRole: ReceivedByRole
+    canConfirmReceived: Boolean!
+    autoCompleteAt: String
     paymentDueAt: String
     createdAt: String!
+  }
+
+  type OrderReviewSummary {
+    uuid: String!
+    garmentModelId: SafeInt!
+    modelSlug: String!
+    modelName: String!
+    rating: Int!
+    comment: String!
+    photoUrl: String
+    isHidden: Boolean!
+    createdAt: String!
+  }
+
+  type OrderReviewableModel {
+    modelId: SafeInt!
+    modelSlug: String!
+    modelName: String!
+    modelImageUrl: String
+    alreadyReviewed: Boolean!
   }
 
   type MyOrdersResponse {
@@ -271,6 +303,12 @@ export const orderTypeDefs = `#graphql
     courierInfo: CourierInfo
     trackingUrl: String
     shippedAt: String
+    receivedAt: String
+    receivedByRole: ReceivedByRole
+    deliveryProofUrl: String
+    deliveryNote: String
+    canConfirmReceived: Boolean!
+    autoCompleteAt: String
     paymentDueAt: String
     cancelledReason: String
     cancelledAt: String
@@ -285,6 +323,8 @@ export const orderTypeDefs = `#graphql
     paymentAccounts: [PublicPaymentAccount!]!
     qcPhotos: [OrderQcPhoto!]!
     statusHistory: [OrderStatusHistory!]!
+    reviews: [OrderReviewSummary!]!
+    reviewableModels: [OrderReviewableModel!]!
   }
 
   type OrderPaymentsResponse {
@@ -344,6 +384,10 @@ export const orderTypeDefs = `#graphql
     refundAccountHolder: String
   }
 
+  input ConfirmOrderReceivedInput {
+    deliveryNote: String
+  }
+
   extend type Query {
     myOrders(page: Int, limit: Int): MyOrdersResponse!
     myOrder(uuid: String!): OrderDetail!
@@ -353,6 +397,7 @@ export const orderTypeDefs = `#graphql
   extend type Mutation {
     createOrder(input: CreateOrderInput!): OrderDetail!
     cancelOrder(uuid: String!, input: CancelOrderInput!): CancelOrderResult!
+    confirmOrderReceived(uuid: String!, input: ConfirmOrderReceivedInput): OrderDetail!
   }
 `;
 
@@ -467,6 +512,27 @@ export function createOrderResolvers(service: OrderService = defaultOrderService
           reason: body.reason,
           refundInfo: body.refundInfo ?? null,
           refundDetails: extractCustomerCancelRefundDetails(body),
+        });
+      },
+
+      confirmOrderReceived: async (
+        _parent: unknown,
+        args: { uuid: string; input?: unknown },
+        ctx: GraphQLContext
+      ): Promise<OrderDetailDto> => {
+        const user = requireGraphQLAuth(ctx);
+        ctx.res.setHeader('Cache-Control', 'no-store');
+        const { uuid } = orderUuidParamSchema.parse({ uuid: args.uuid });
+        const rawInput =
+          args.input && typeof args.input === 'object' && !Array.isArray(args.input)
+            ? { ...(args.input as Record<string, unknown>) }
+            : {};
+        const body = confirmOrderReceivedBodySchema.parse(rawInput);
+
+        return service.confirmOrderReceived({
+          userId: user.id,
+          transactionUuid: uuid,
+          deliveryNote: body.deliveryNote ?? null,
         });
       },
     },

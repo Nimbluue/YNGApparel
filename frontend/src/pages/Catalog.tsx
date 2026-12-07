@@ -6,7 +6,7 @@ import {
   type PublicGarmentModelDto,
 } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronDown, RotateCcw, Search, SlidersHorizontal, Star, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ProductColorSwatches } from '../components/catalog/ProductColorSwatches';
@@ -149,9 +149,21 @@ function CatalogModelCard({ model }: { model: PublicGarmentModelDto }) {
                 : t('catalog.fabricsCount', { count: model.fabricIds.length })}
             </span>
           </div>
-          <p className="tabular-price text-xs font-semibold text-ink sm:text-sm">
-            {t('catalog.startingFrom', { price: formatRupiah(model.basePrice) })}
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="tabular-price text-xs font-semibold text-ink sm:text-sm">
+              {t('catalog.startingFrom', { price: formatRupiah(model.basePrice) })}
+            </p>
+            {model.reviewCount > 0 ? (
+              <span
+                className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-semibold text-ink tabular-nums"
+                aria-label={`${model.averageRating.toFixed(1)} (${model.reviewCount})`}
+              >
+                <Star size={12} className="fill-amber-400 text-amber-500" aria-hidden="true" />
+                <span>{model.averageRating.toFixed(1)}</span>
+                <span className="text-ink-muted">({model.reviewCount})</span>
+              </span>
+            ) : null}
+          </div>
         </div>
       </Link>
 

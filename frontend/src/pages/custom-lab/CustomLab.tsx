@@ -14,9 +14,10 @@ import {
   type UpsertCartItemRequestDto,
 } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Check, Ruler, Search, Shirt, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowRight, Check, Ruler, Search, Shirt, SlidersHorizontal, Star, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ModelReviewsSection } from '../../components/catalog/ModelReviewsSection';
 import { ColorPicker } from '../../components/custom-lab/ColorPicker';
 import { PriceSummary } from '../../components/custom-lab/PriceSummary';
 import { PrintSpotPicker } from '../../components/custom-lab/PrintSpotPicker';
@@ -1824,6 +1825,15 @@ export default function CustomLab() {
                     estimate: localizeProductionEstimate(config.productionEstimateText, locale),
                   })}
                 </span>
+                {selectedModel && selectedModel.reviewCount > 0 ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-parchment px-2.5 py-1 font-mono text-xs font-semibold text-ink tabular-nums">
+                    <Star size={13} className="fill-amber-400 text-amber-500" aria-hidden="true" />
+                    <span>{selectedModel.averageRating.toFixed(1)}</span>
+                    <span className="font-sans text-[11px] font-medium text-ink-muted">
+                      ({selectedModel.reviewCount} {pick('ulasan', 'reviews')})
+                    </span>
+                  </span>
+                ) : null}
               </div>
 
               {selectedModel?.description ? (
@@ -2243,6 +2253,8 @@ export default function CustomLab() {
           />
         </div>
       </div>
+
+      {selectedModel ? <ModelReviewsSection modelSlug={selectedModel.slug} /> : null}
 
       {/* Slide-Over Quick-Switcher Drawer dari Kanan (Ganti Model Tanpa Meninggalkan Custom Lab) */}
       <AnimatePresence>

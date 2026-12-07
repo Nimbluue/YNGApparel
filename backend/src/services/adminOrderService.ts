@@ -36,6 +36,7 @@ import adminOrderModel, {
 import catalogModel, { type CatalogRepository } from '../models/catalogModel.js';
 import {
   buildCancellationInfo,
+  computeAutoCompleteAt,
   evaluateCancellationEligibility,
   mapOrderCancelRequest,
   resolveCancellationEligibilityFromFlags,
@@ -217,7 +218,7 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       })
     );
 
-    const [paymentDtos, qcPhotoDtos, refundProofUrl] = await Promise.all([
+    const [paymentDtos, qcPhotoDtos, refundProofUrl, deliveryProofUrl] = await Promise.all([
       Promise.all(
         payments.map(async (payment) => {
           const proofImageUrl = await resolveSignedUrlSafe(
@@ -267,6 +268,12 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
         storage.getSignedUrl,
         STORAGE_BUCKETS.PAYMENT_PROOFS,
         order.refund_proof_storage_path ?? null,
+        expirySeconds
+      ),
+      resolveSignedUrlSafe(
+        storage.getSignedUrl,
+        STORAGE_BUCKETS.QC_PHOTOS,
+        order.delivery_proof_storage_path ?? null,
         expirySeconds
       ),
     ]);
@@ -329,6 +336,12 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       courierInfo,
       trackingUrl,
       shippedAt: toNullableIsoString(order.shipped_at),
+      receivedAt: toNullableIsoString(order.received_at ?? null),
+      receivedByRole: order.received_by_role ?? null,
+      deliveryProofUrl,
+      deliveryNote: order.delivery_note ?? null,
+      canConfirmReceived: order.production_status === PRODUCTION_STATUS.SHIPPING,
+      autoCompleteAt: computeAutoCompleteAt(order.production_status, order.shipped_at ?? null),
       paymentDueAt: toNullableIsoString(order.payment_due_at),
       cancelledReason: order.cancelled_reason,
       cancelledAt: toNullableIsoString(order.cancelled_at),

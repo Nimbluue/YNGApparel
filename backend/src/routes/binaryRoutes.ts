@@ -15,9 +15,11 @@ import {
 } from '../controllers/adminReportController.js';
 import {
   createOrderController,
+  orderUuidParamSchema,
   paymentProofParamsSchema,
   uploadProofBodySchema,
 } from '../controllers/orderController.js';
+import { createReviewController } from '../controllers/reviewController.js';
 import {
   createTrackerController,
   trackPaymentProofParamsSchema,
@@ -38,12 +40,14 @@ import type { AdminOrderService } from '../services/adminOrderService.js';
 import type { AdminReportService } from '../services/adminReportService.js';
 import type { DesignUploadService } from '../services/designUploadService.js';
 import type { OrderService } from '../services/orderService.js';
+import type { ReviewService } from '../services/reviewService.js';
 import type { TrackerService } from '../services/trackerService.js';
 import type { FindUserByUuidFn } from '../types/auth.js';
 
 export interface BinaryRouterOptions {
   designUploadService?: DesignUploadService;
   orderService?: OrderService;
+  reviewService?: ReviewService;
   trackerService?: TrackerService;
   masterService?: AdminMasterService;
   adminOrderService?: AdminOrderService;
@@ -60,7 +64,7 @@ const setNoStoreHeader: RequestHandler = (_req, res, next) => {
 };
 
 /**
- * Router khusus 8 endpoint file biner REST (6 upload multipart + 2 download PDF/CSV)
+ * Router khusus 10 endpoint file biner REST (8 upload multipart + 2 download PDF/CSV)
  * sesuai standar Apollo Server setelah cutover penuh seluruh operasi data JSON ke `/graphql`.
  */
 export function createBinaryRouter(options: BinaryRouterOptions = {}): Router {
@@ -73,6 +77,7 @@ export function createBinaryRouter(options: BinaryRouterOptions = {}): Router {
 
   const uploadController = createUploadController(options.designUploadService);
   const orderController = createOrderController(options.orderService);
+  const reviewController = createReviewController(options.reviewService);
   const trackerController = createTrackerController(options.trackerService);
   const masterController = createAdminMasterController(options.masterService);
   const adminOrderController = createAdminOrderController(options.adminOrderService);
@@ -171,6 +176,28 @@ export function createBinaryRouter(options: BinaryRouterOptions = {}): Router {
     paymentProofUploadMiddleware,
     validate({ params: adminOrderUuidParamSchema }),
     adminOrderController.uploadRefundProof
+  );
+
+  // 9. Upload foto bukti penerimaan barang pelanggan (opsional, requireAuth + isolasi owner, bucket privat qc-photos prefix delivery-proofs/)
+  router.post(
+    '/orders/:uuid/delivery-proof',
+    setNoStoreHeader,
+    requireAuthMiddleware,
+    uploadLimiterMiddleware,
+    paymentProofUploadMiddleware,
+    validate({ params: orderUuidParamSchema }),
+    orderController.uploadDeliveryProof
+  );
+
+  // 10. Upload foto ulasan produk terverifikasi (opsional, requireAuth + isolasi owner + COMPLETED, bucket publik catalog prefix reviews/)
+  router.post(
+    '/orders/:uuid/reviews/photo',
+    setNoStoreHeader,
+    requireAuthMiddleware,
+    uploadLimiterMiddleware,
+    paymentProofUploadMiddleware,
+    validate({ params: orderUuidParamSchema }),
+    reviewController.uploadReviewPhoto
   );
 
   return router;

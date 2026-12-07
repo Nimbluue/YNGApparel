@@ -52,6 +52,11 @@ export interface PricingReferenceData {
   dpPercent: number;
 }
 
+export interface CatalogReviewStats {
+  averageRating: number;
+  reviewCount: number;
+}
+
 export interface ActiveModelDetailResult {
   model: GarmentModelRow;
   category: CatalogCategoryRow | null;
@@ -59,6 +64,7 @@ export interface ActiveModelDetailResult {
   fabrics: FabricRow[];
   colorsByFabric: Map<number, FabricColorRow[]>;
   colorVariants?: ModelColorVariantRow[];
+  reviewStats?: CatalogReviewStats;
 }
 
 export interface CatalogRepository {
@@ -70,6 +76,7 @@ export interface CatalogRepository {
     categoriesById: Map<string, CatalogCategoryRow>;
     collectionsById: Map<string, CatalogCollectionRow>;
     colorVariantsByModel?: Map<number, ModelColorVariantRow[]>;
+    reviewStatsByModel?: Map<number, CatalogReviewStats>;
   }>;
   findActiveModelDetailBySlug(slug: string): Promise<ActiveModelDetailResult | null>;
   listActiveFabrics(): Promise<{
@@ -197,6 +204,7 @@ export const catalogModel: CatalogRepository = {
     const categoriesById = new Map<string, CatalogCategoryRow>();
     const collectionsById = new Map<string, CatalogCollectionRow>();
     const colorVariantsByModel = new Map<number, ModelColorVariantRow[]>();
+    const reviewStatsByModel = new Map<number, CatalogReviewStats>();
 
     if (modelsResult.rows.length > 0) {
       const modelIds = modelsResult.rows.map((row) => row.id);
@@ -215,39 +223,54 @@ export const catalogModel: CatalogRepository = {
         ),
       ];
 
-      const [relResult, categoriesRes, collectionsRes, variantsRes] = await Promise.all([
-        query<{ model_id: number; fabric_id: number }>(
-          `SELECT mf.model_id, mf.fabric_id
-           FROM model_fabrics mf
-           INNER JOIN fabrics f ON f.id = mf.fabric_id
-           WHERE mf.model_id = ANY($1::bigint[]) AND f.is_active = TRUE
-           ORDER BY f.sort_order ASC, f.id ASC`,
-          [modelIds]
-        ),
-        categoryIds.length > 0
-          ? query<CatalogCategoryRow>(
-              `SELECT ${CATEGORY_COLUMNS}
-               FROM catalog_categories
-               WHERE id = ANY($1::uuid[]) AND is_active = TRUE`,
-              [categoryIds]
-            )
-          : Promise.resolve({ rows: [] as CatalogCategoryRow[] }),
-        collectionIds.length > 0
-          ? query<CatalogCollectionRow>(
-              `SELECT ${COLLECTION_COLUMNS}
-               FROM catalog_collections
-               WHERE id = ANY($1::uuid[]) AND is_active = TRUE AND status <> 'ARCHIVED'`,
-              [collectionIds]
-            )
-          : Promise.resolve({ rows: [] as CatalogCollectionRow[] }),
-        query<ModelColorVariantRow>(
-          `SELECT ${MODEL_COLOR_VARIANT_COLUMNS}
-           FROM garment_model_color_variants
-           WHERE model_id = ANY($1::bigint[]) AND is_active = TRUE
-           ORDER BY sort_order ASC, created_at ASC`,
-          [modelIds]
-        ),
-      ]);
+      const [relResult, categoriesRes, collectionsRes, variantsRes, reviewsAggRes] =
+        await Promise.all([
+          query<{ model_id: number; fabric_id: number }>(
+            `SELECT mf.model_id, mf.fabric_id
+             FROM model_fabrics mf
+             INNER JOIN fabrics f ON f.id = mf.fabric_id
+             WHERE mf.model_id = ANY($1::bigint[]) AND f.is_active = TRUE
+             ORDER BY f.sort_order ASC, f.id ASC`,
+            [modelIds]
+          ),
+          categoryIds.length > 0
+            ? query<CatalogCategoryRow>(
+                `SELECT ${CATEGORY_COLUMNS}
+                 FROM catalog_categories
+                 WHERE id = ANY($1::uuid[]) AND is_active = TRUE`,
+                [categoryIds]
+              )
+            : Promise.resolve({ rows: [] as CatalogCategoryRow[] }),
+          collectionIds.length > 0
+            ? query<CatalogCollectionRow>(
+                `SELECT ${COLLECTION_COLUMNS}
+                 FROM catalog_collections
+                 WHERE id = ANY($1::uuid[]) AND is_active = TRUE AND status <> 'ARCHIVED'`,
+                [collectionIds]
+              )
+            : Promise.resolve({ rows: [] as CatalogCollectionRow[] }),
+          query<ModelColorVariantRow>(
+            `SELECT ${MODEL_COLOR_VARIANT_COLUMNS}
+             FROM garment_model_color_variants
+             WHERE model_id = ANY($1::bigint[]) AND is_active = TRUE
+             ORDER BY sort_order ASC, created_at ASC`,
+            [modelIds]
+          ),
+          query<{
+            garment_model_id: number;
+            avg_rating: string | number;
+            review_count: number;
+          }>(
+            `SELECT garment_model_id,
+                    COALESCE(AVG(rating), 0)::numeric(4,2) AS avg_rating,
+                    COUNT(*)::int AS review_count
+             FROM product_reviews
+             WHERE garment_model_id = ANY($1::bigint[])
+               AND is_hidden = FALSE
+             GROUP BY garment_model_id`,
+            [modelIds]
+          ),
+        ]);
 
       for (const rel of relResult.rows) {
         const list = fabricIdsByModel.get(rel.model_id) ?? [];
@@ -265,6 +288,12 @@ export const catalogModel: CatalogRepository = {
         list.push(variant);
         colorVariantsByModel.set(variant.model_id, list);
       }
+      for (const agg of reviewsAggRes.rows) {
+        reviewStatsByModel.set(Number(agg.garment_model_id), {
+          averageRating: Number(Number(agg.avg_rating ?? 0).toFixed(2)),
+          reviewCount: Number(agg.review_count ?? 0),
+        });
+      }
     }
 
     return {
@@ -273,6 +302,7 @@ export const catalogModel: CatalogRepository = {
       categoriesById,
       collectionsById,
       colorVariantsByModel,
+      reviewStatsByModel,
     };
   },
 
@@ -289,41 +319,50 @@ export const catalogModel: CatalogRepository = {
       return null;
     }
 
-    const [fabricsResult, categoryRes, collectionRes, variantsRes] = await Promise.all([
-      query<FabricRow>(
-        `SELECT ${FABRIC_COLUMNS_ALIASED}
+    const [fabricsResult, categoryRes, collectionRes, variantsRes, reviewAggRes] =
+      await Promise.all([
+        query<FabricRow>(
+          `SELECT ${FABRIC_COLUMNS_ALIASED}
          FROM fabrics f
          INNER JOIN model_fabrics mf ON mf.fabric_id = f.id
          WHERE mf.model_id = $1 AND f.is_active = TRUE
          ORDER BY f.sort_order ASC, f.id ASC`,
-        [model.id]
-      ),
-      model.category_id
-        ? query<CatalogCategoryRow>(
-            `SELECT ${CATEGORY_COLUMNS}
+          [model.id]
+        ),
+        model.category_id
+          ? query<CatalogCategoryRow>(
+              `SELECT ${CATEGORY_COLUMNS}
              FROM catalog_categories
              WHERE id = $1 AND is_active = TRUE
              LIMIT 1`,
-            [model.category_id]
-          )
-        : Promise.resolve({ rows: [] as CatalogCategoryRow[] }),
-      model.collection_id
-        ? query<CatalogCollectionRow>(
-            `SELECT ${COLLECTION_COLUMNS}
+              [model.category_id]
+            )
+          : Promise.resolve({ rows: [] as CatalogCategoryRow[] }),
+        model.collection_id
+          ? query<CatalogCollectionRow>(
+              `SELECT ${COLLECTION_COLUMNS}
              FROM catalog_collections
              WHERE id = $1 AND is_active = TRUE AND status <> 'ARCHIVED'
              LIMIT 1`,
-            [model.collection_id]
-          )
-        : Promise.resolve({ rows: [] as CatalogCollectionRow[] }),
-      query<ModelColorVariantRow>(
-        `SELECT ${MODEL_COLOR_VARIANT_COLUMNS}
+              [model.collection_id]
+            )
+          : Promise.resolve({ rows: [] as CatalogCollectionRow[] }),
+        query<ModelColorVariantRow>(
+          `SELECT ${MODEL_COLOR_VARIANT_COLUMNS}
          FROM garment_model_color_variants
          WHERE model_id = $1 AND is_active = TRUE
          ORDER BY sort_order ASC, created_at ASC`,
-        [model.id]
-      ),
-    ]);
+          [model.id]
+        ),
+        query<{ avg_rating: string | number; review_count: number }>(
+          `SELECT COALESCE(AVG(rating), 0)::numeric(4,2) AS avg_rating,
+                COUNT(*)::int AS review_count
+         FROM product_reviews
+         WHERE garment_model_id = $1
+           AND is_hidden = FALSE`,
+          [model.id]
+        ),
+      ]);
 
     let colorsByFabric = new Map<number, FabricColorRow[]>();
     if (fabricsResult.rows.length > 0) {
@@ -338,6 +377,7 @@ export const catalogModel: CatalogRepository = {
       colorsByFabric = groupColorsByFabric(colorsResult.rows);
     }
 
+    const reviewRow = reviewAggRes.rows[0];
     return {
       model,
       category: categoryRes.rows[0] ?? null,
@@ -345,6 +385,10 @@ export const catalogModel: CatalogRepository = {
       fabrics: fabricsResult.rows,
       colorsByFabric,
       colorVariants: variantsRes.rows,
+      reviewStats: {
+        averageRating: Number(Number(reviewRow?.avg_rating ?? 0).toFixed(2)),
+        reviewCount: Number(reviewRow?.review_count ?? 0),
+      },
     };
   },
 

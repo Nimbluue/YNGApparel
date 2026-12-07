@@ -9,6 +9,7 @@ import {
   Layers,
   LogOut,
   Settings,
+  Star,
   Store,
   type LucideIcon,
 } from 'lucide-react';
@@ -27,6 +28,7 @@ const ADMIN_NAV_ITEMS: ReadonlyArray<{
   { to: '/admin/kanban', label: 'Dashboard', icon: Columns3 },
   { to: '/admin/orders', label: 'Order', icon: ClipboardList, end: true },
   { to: '/admin/payments', label: 'Pembayaran', icon: CreditCard },
+  { to: '/admin/reviews', label: 'Ulasan', icon: Star },
   { to: '/admin/master', label: 'Master Data', icon: Layers },
   { to: '/admin/payment-accounts', label: 'Rekening', icon: Landmark },
   { to: '/admin/settings', label: 'Pengaturan', icon: Settings },

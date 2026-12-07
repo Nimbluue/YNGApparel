@@ -1,5 +1,6 @@
 import {
   FULFILLMENT_TYPE,
+  PRODUCTION_STATUS,
   SHIPPING_METHOD,
   buildTrackingUrl,
   getCourierByCode,
@@ -10,10 +11,13 @@ import {
   type OrderDetailDto,
   type OrderPaymentDto,
   type OrderPaymentsResponseDto,
+  type OrderReviewSummaryDto,
+  type OrderReviewableModelDto,
   type OrderSummaryDto,
   type PaginationMeta,
   type PaymentMethod,
   type PublicPaymentAccountDto,
+  type UploadDeliveryProofResultDto,
   type UploadPaymentProofResultDto,
 } from '@yng/shared';
 import { STORAGE_BUCKETS } from '../config/constants.js';
@@ -22,6 +26,7 @@ import catalogModel, { type CatalogRepository } from '../models/catalogModel.js'
 import type { PaymentAccountRow } from '../models/masterModel.js';
 import orderModel, {
   buildCancellationInfo,
+  computeAutoCompleteAt,
   evaluateCancellationEligibility,
   mapOrderCancelRequest,
   resolveCancellationEligibilityFromFlags,
@@ -32,7 +37,7 @@ import orderModel, {
   type OrderRepository,
   type OrderRow,
 } from '../models/orderModel.js';
-import { processPaymentProofImage } from './imageService.js';
+import { processDeliveryProofImage, processPaymentProofImage } from './imageService.js';
 import * as storageService from './storageService.js';
 import defaultTelegramService, { type TelegramService } from './telegramService.js';
 import defaultShippingService, { type ShippingService } from './shippingService.js';
@@ -50,6 +55,7 @@ export interface OrderServiceDeps {
   };
   getPublicCatalogUrl?: (filePath: string | null) => string | null;
   processProofImage?: typeof processPaymentProofImage;
+  processDeliveryProof?: typeof processDeliveryProofImage;
   telegram?: Pick<TelegramService, 'notifyNewOrder' | 'notifyPaymentProofUploaded'>;
 }
 
@@ -126,7 +132,11 @@ async function mapPaymentRowToDto(
 async function mapOrderDetailRecordToDto(
   record: OrderDetailRecord,
   paymentAccounts: PublicPaymentAccountDto[],
-  getSignedUrl: typeof storageService.getSignedUrl
+  getSignedUrl: typeof storageService.getSignedUrl,
+  reviewExtras: {
+    reviews: OrderReviewSummaryDto[];
+    reviewableModels: OrderReviewableModelDto[];
+  } = { reviews: [], reviewableModels: [] }
 ): Promise<OrderDetailDto> {
   const { order, items, itemSizes, itemPrints, payments, qcPhotos, statusHistory } = record;
 
@@ -144,7 +154,7 @@ async function mapOrderDetailRecordToDto(
     printsByItemId.set(p.order_item_id, list);
   }
 
-  const [paymentDtos, qcPhotoDtos, refundProofUrl] = await Promise.all([
+  const [paymentDtos, qcPhotoDtos, refundProofUrl, deliveryProofUrl] = await Promise.all([
     Promise.all(
       payments.map((payment) =>
         mapPaymentRowToDto(payment, order.dp_percent_snapshot, getSignedUrl)
@@ -167,6 +177,11 @@ async function mapOrderDetailRecordToDto(
       getSignedUrl,
       STORAGE_BUCKETS.PAYMENT_PROOFS,
       order.refund_proof_storage_path ?? null
+    ),
+    resolveSignedUrlSafe(
+      getSignedUrl,
+      STORAGE_BUCKETS.QC_PHOTOS,
+      order.delivery_proof_storage_path ?? null
     ),
   ]);
 
@@ -221,6 +236,12 @@ async function mapOrderDetailRecordToDto(
     courierInfo,
     trackingUrl,
     shippedAt: toNullableIsoString(order.shipped_at),
+    receivedAt: toNullableIsoString(order.received_at ?? null),
+    receivedByRole: order.received_by_role ?? null,
+    deliveryProofUrl,
+    deliveryNote: order.delivery_note ?? null,
+    canConfirmReceived: order.production_status === PRODUCTION_STATUS.SHIPPING,
+    autoCompleteAt: computeAutoCompleteAt(order.production_status, order.shipped_at ?? null),
     paymentDueAt: toNullableIsoString(order.payment_due_at),
     cancelledReason: order.cancelled_reason,
     cancelledAt: toNullableIsoString(order.cancelled_at),
@@ -267,6 +288,8 @@ async function mapOrderDetailRecordToDto(
       notes: h.notes,
       createdAt: toIsoString(h.created_at),
     })),
+    reviews: reviewExtras.reviews,
+    reviewableModels: reviewExtras.reviewableModels,
   };
 }
 
@@ -309,7 +332,64 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
     ((filePath: string | null) =>
       filePath ? storageService.getPublicUrl(STORAGE_BUCKETS.CATALOG, filePath) : null);
   const processProof = deps.processProofImage ?? processPaymentProofImage;
+  const processDeliveryProof = deps.processDeliveryProof ?? processDeliveryProofImage;
   const telegram = deps.telegram ?? defaultTelegramService;
+
+  async function buildOrderDetailDto(
+    record: OrderDetailRecord,
+    paymentAccounts: PublicPaymentAccountDto[]
+  ): Promise<OrderDetailDto> {
+    if (
+      !orderRepo.findOrderReviewsAndModels ||
+      record.order.production_status !== PRODUCTION_STATUS.COMPLETED
+    ) {
+      return mapOrderDetailRecordToDto(record, paymentAccounts, storage.getSignedUrl);
+    }
+
+    const uniqueModelIds = [
+      ...new Set(record.items.map((item) => Number(item.model_id)).filter((id) => id > 0)),
+    ];
+    const { reviews: reviewRows, modelMetaById } = await orderRepo.findOrderReviewsAndModels(
+      record.order.id,
+      uniqueModelIds
+    );
+
+    const reviews: OrderReviewSummaryDto[] = reviewRows.map((row) => ({
+      uuid: row.uuid,
+      garmentModelId: Number(row.garment_model_id),
+      modelSlug: row.model_slug,
+      modelName: row.model_name,
+      rating: Number(row.rating),
+      comment: row.comment,
+      photoUrl:
+        row.photo_url ??
+        (row.photo_storage_path ? getPublicCatalogUrl(row.photo_storage_path) : null),
+      isHidden: Boolean(row.is_hidden),
+      createdAt: toIsoString(row.created_at),
+    }));
+
+    const reviewedModelIds = new Set(reviews.map((r) => r.garmentModelId));
+    const seenModels = new Set<number>();
+    const reviewableModels: OrderReviewableModelDto[] = [];
+    for (const item of record.items) {
+      const modelId = Number(item.model_id);
+      if (modelId <= 0 || seenModels.has(modelId)) continue;
+      seenModels.add(modelId);
+      const meta = modelMetaById.get(modelId);
+      reviewableModels.push({
+        modelId,
+        modelSlug: meta?.slug ?? `model-${modelId}`,
+        modelName: item.model_name,
+        modelImageUrl: getPublicCatalogUrl(meta?.image_path ?? null),
+        alreadyReviewed: reviewedModelIds.has(modelId),
+      });
+    }
+
+    return mapOrderDetailRecordToDto(record, paymentAccounts, storage.getSignedUrl, {
+      reviews,
+      reviewableModels,
+    });
+  }
 
   async function loadActivePaymentAccountDtos(): Promise<PublicPaymentAccountDto[]> {
     const rows = await catalogRepo.listActivePaymentAccounts();
@@ -403,11 +483,7 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
         throw new AppError('Pesanan berhasil dibuat tetapi gagal dimuat kembali.', 500);
       }
 
-      const orderDto = await mapOrderDetailRecordToDto(
-        detail,
-        paymentAccounts,
-        storage.getSignedUrl
-      );
+      const orderDto = await buildOrderDetailDto(detail, paymentAccounts);
       if (!created.deduplicated) {
         void telegram.notifyNewOrder({
           orderCode: orderDto.orderCode,
@@ -474,6 +550,11 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
           cancelRequestStatus: cancelRequest.status,
           cancelRequest,
           cancellationEligibility,
+          shippedAt: toNullableIsoString(row.shipped_at ?? null),
+          receivedAt: toNullableIsoString(row.received_at ?? null),
+          receivedByRole: row.received_by_role ?? null,
+          canConfirmReceived: row.production_status === PRODUCTION_STATUS.SHIPPING,
+          autoCompleteAt: computeAutoCompleteAt(row.production_status, row.shipped_at ?? null),
           paymentDueAt: toNullableIsoString(row.payment_due_at),
           createdAt: toIsoString(row.created_at),
         };
@@ -498,7 +579,7 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
       if (!record) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
       }
-      return mapOrderDetailRecordToDto(record, paymentAccounts, storage.getSignedUrl);
+      return buildOrderDetailDto(record, paymentAccounts);
     },
 
     async getOrderPayments(transactionUuid: string): Promise<OrderPaymentsResponseDto> {
@@ -618,11 +699,111 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
       }
 
-      const order = await mapOrderDetailRecordToDto(record, paymentAccounts, storage.getSignedUrl);
+      const order = await buildOrderDetailDto(record, paymentAccounts);
       return {
         action: result.action,
         order,
       };
+    },
+
+    async uploadDeliveryProof(input: {
+      userId: number;
+      transactionUuid: string;
+      buffer: Buffer;
+    }): Promise<UploadDeliveryProofResultDto> {
+      if (!orderRepo.setDeliveryProofAtomic) {
+        throw new AppError('Operasi bukti penerimaan tidak didukung.', 500);
+      }
+
+      const existing = await orderRepo.findOrderDetailByUuid(input.transactionUuid, input.userId);
+      if (!existing) {
+        throw new AppError('Pesanan tidak ditemukan.', 404);
+      }
+
+      if (existing.order.production_status !== PRODUCTION_STATUS.SHIPPING) {
+        throw new AppError(
+          'Foto bukti penerimaan hanya dapat diunggah saat pesanan dalam status Pengiriman / Siap Diambil.',
+          409
+        );
+      }
+
+      const processed = await processDeliveryProof(input.buffer, input.transactionUuid);
+      await storage.upload(STORAGE_BUCKETS.QC_PHOTOS, processed.path, processed.buffer, {
+        contentType: processed.mimeType,
+        upsert: false,
+      });
+
+      let saved: { order: OrderRow; previousProofPath: string | null } | null;
+      try {
+        saved = await orderRepo.setDeliveryProofAtomic({
+          transactionUuid: input.transactionUuid,
+          userId: input.userId,
+          proofPath: processed.path,
+        });
+      } catch (err: unknown) {
+        try {
+          await storage.remove(STORAGE_BUCKETS.QC_PHOTOS, [processed.path]);
+        } catch (cleanupErr: unknown) {
+          console.warn('[OrderService] Gagal membersihkan foto bukti terima yatim:', cleanupErr);
+        }
+        throw err;
+      }
+
+      if (!saved) {
+        try {
+          await storage.remove(STORAGE_BUCKETS.QC_PHOTOS, [processed.path]);
+        } catch (cleanupErr: unknown) {
+          console.warn('[OrderService] Gagal membersihkan foto bukti terima yatim:', cleanupErr);
+        }
+        throw new AppError('Pesanan tidak ditemukan.', 404);
+      }
+
+      if (saved.previousProofPath && saved.previousProofPath !== processed.path) {
+        try {
+          await storage.remove(STORAGE_BUCKETS.QC_PHOTOS, [saved.previousProofPath]);
+        } catch (cleanupErr: unknown) {
+          console.warn('[OrderService] Gagal menghapus bukti terima lama:', cleanupErr);
+        }
+      }
+
+      const signed = await resolveSignedUrlSafe(
+        storage.getSignedUrl,
+        STORAGE_BUCKETS.QC_PHOTOS,
+        processed.path
+      );
+
+      return {
+        transactionUuid: saved.order.transaction_uuid,
+        deliveryProofUrl: signed ?? '',
+      };
+    },
+
+    async confirmOrderReceived(input: {
+      userId: number;
+      transactionUuid: string;
+      deliveryNote: string | null;
+    }): Promise<OrderDetailDto> {
+      if (!orderRepo.confirmOrderReceivedAtomic) {
+        throw new AppError('Operasi konfirmasi penerimaan tidak didukung.', 500);
+      }
+
+      const confirmed = await orderRepo.confirmOrderReceivedAtomic({
+        transactionUuid: input.transactionUuid,
+        userId: input.userId,
+        deliveryNote: input.deliveryNote,
+      });
+      if (!confirmed) {
+        throw new AppError('Pesanan tidak ditemukan.', 404);
+      }
+
+      const [record, paymentAccounts] = await Promise.all([
+        orderRepo.findOrderDetailByUuid(confirmed.transactionUuid, input.userId),
+        loadActivePaymentAccountDtos(),
+      ]);
+      if (!record) {
+        throw new AppError('Pesanan tidak ditemukan.', 404);
+      }
+      return buildOrderDetailDto(record, paymentAccounts);
     },
 
     async cancelOrderByTracker(input: {

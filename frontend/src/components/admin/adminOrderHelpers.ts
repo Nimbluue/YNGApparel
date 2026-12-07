@@ -123,18 +123,9 @@ export function getValidNextStatuses(order: AdminOrderDetailDto): NextStatusOpti
   }
 
   if (from === PRODUCTION_STATUS.SHIPPING) {
-    const blockedReasons: string[] = [];
-    if (order.remainingBalance > 0) {
-      blockedReasons.push('Sisa tagihan pesanan masih belum lunas.');
-    }
-    return [
-      {
-        toStatus: PRODUCTION_STATUS.COMPLETED,
-        label: getProductionStatusLabel(PRODUCTION_STATUS.COMPLETED, order.fulfillmentType),
-        enabled: blockedReasons.length === 0,
-        blockedReasons,
-      },
-    ];
+    // Transisi SHIPPING -> COMPLETED tidak tersedia sebagai klik satu tombol standar:
+    // diselesaikan oleh konfirmasi pelanggan, auto-complete 7 hari, atau Override Darurat Admin (>= 10 karakter).
+    return [];
   }
 
   return [];
@@ -369,9 +360,7 @@ export function getOrderNextStepGuide(order: AdminOrderDetailDto): OrderNextStep
     return {
       stageHeading,
       summary:
-        order.fulfillmentType === FULFILLMENT_TYPE.PICKUP
-          ? 'Tandai pesanan selesai setelah pelanggan mengambil barang di workshop.'
-          : 'Tandai pesanan selesai setelah paket terkonfirmasi diterima pelanggan.',
+        'Menunggu konfirmasi "Pesanan Diterima" dari pelanggan (atau otomatis selesai 7 hari setelah dikirim). Gunakan Override Selesai Darurat (Admin) di bawah hanya jika diperlukan.',
       checklist: [
         {
           id: 'shipment-info',
@@ -389,11 +378,7 @@ export function getOrderNextStepGuide(order: AdminOrderDetailDto): OrderNextStep
           required: true,
         },
       ],
-      primaryAction: {
-        toStatus: PRODUCTION_STATUS.COMPLETED,
-        label: 'Tandai Pesanan Selesai',
-        enabled: paidOff,
-      },
+      primaryAction: null,
     };
   }
 

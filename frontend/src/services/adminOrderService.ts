@@ -153,6 +153,12 @@ const ADMIN_ORDER_DETAIL_FIELDS = /* GraphQL */ `
     }
     trackingUrl
     shippedAt
+    receivedAt
+    receivedByRole
+    deliveryProofUrl
+    deliveryNote
+    canConfirmReceived
+    autoCompleteAt
     paymentDueAt
     cancelledReason
     cancelledAt

@@ -5,6 +5,7 @@ import {
   FULFILLMENT_LABELS,
   FULFILLMENT_TYPE,
   PRODUCTION_STATUS,
+  RECEIVED_BY_ROLE,
   REFUND_STATUS,
   TRACKING_RECEIPT_REGEX,
   getPaymentSchemeLabel,
@@ -70,6 +71,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
     validNextStatuses[0]?.toStatus ?? ''
   );
   const [statusNotes, setStatusNotes] = useState('');
+  const [overrideNotes, setOverrideNotes] = useState('');
 
   const effectiveNextOption =
     validNextStatuses.find((opt) => opt.toStatus === selectedNextStatus) ??
@@ -759,11 +761,142 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
           Pindahkan Tahap Produksi
         </h2>
 
-        {validNextStatuses.length === 0 ? (
-          <p className="mt-3 rounded-sm border border-line bg-parchment/70 p-3 text-xs leading-relaxed text-muted">
-            Pesanan sudah berada pada status akhir ({order.productionStatus}) sehingga tidak ada
-            transisi tahap lanjutan.
-          </p>
+        {order.productionStatus === PRODUCTION_STATUS.SHIPPING ? (
+          <div className="mt-4 space-y-4">
+            <div className="space-y-1.5 rounded-sm border border-line bg-parchment/80 p-3.5 text-xs leading-relaxed text-muted">
+              <p className="font-semibold text-ink">Menunggu Konfirmasi Penerimaan Pelanggan</p>
+              <p>
+                Pelanggan dapat menekan tombol{' '}
+                <span className="font-semibold text-ink">Pesanan Diterima</span> dari detail pesanan
+                akun mereka.
+                {order.autoCompleteAt ? (
+                  <>
+                    {' '}
+                    Otomatis selesai oleh sistem pada{' '}
+                    <span className="tabular-price font-semibold text-ink">
+                      {formatWibDateTime(order.autoCompleteAt)}
+                    </span>
+                    .
+                  </>
+                ) : null}
+              </p>
+            </div>
+
+            <details className="rounded-sm border border-[#D97706]/40 bg-[#FEF3C7]/50 p-3.5">
+              <summary className="cursor-pointer font-display text-xs font-bold text-[#92400E]">
+                Override Selesai Darurat (Admin)
+              </summary>
+              <div className="mt-3 space-y-3 border-t border-[#D97706]/25 pt-3">
+                <p className="text-[11px] leading-relaxed text-[#92400E]">
+                  Gunakan hanya bila pelanggan mengonfirmasi barang sudah diterima via WhatsApp/chat
+                  atau terdapat kendala teknis pada tombol konfirmasi user.
+                </p>
+                {order.remainingBalance > 0 ? (
+                  <p className="rounded-sm border border-[#DC2626]/30 bg-[#FEE2E2]/70 px-2.5 py-2 text-[11px] font-semibold text-[#B91C1C]">
+                    Tidak dapat override selesai selama sisa tagihan belum lunas (
+                    {formatRupiah(order.remainingBalance)}).
+                  </p>
+                ) : null}
+                <Textarea
+                  label="Catatan Audit Override (Wajib min. 10 karakter)"
+                  placeholder="Contoh: Pelanggan mengonfirmasi paket diterima utuh melalui WhatsApp pada tanggal..."
+                  rows={3}
+                  value={overrideNotes}
+                  onChange={(event) => setOverrideNotes(event.target.value)}
+                />
+                <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
+                  <span>Minimal 10 karakter audit.</span>
+                  <span className="font-mono tabular-nums">
+                    {overrideNotes.trim().length}/10 min
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  className="w-full"
+                  disabled={
+                    order.remainingBalance > 0 ||
+                    overrideNotes.trim().length < 10 ||
+                    transitionMutation.isPending
+                  }
+                  loading={transitionMutation.isPending}
+                  onClick={() => {
+                    const trimmed = overrideNotes.trim();
+                    if (trimmed.length < 10) return;
+                    transitionMutation.mutate(
+                      { toStatus: PRODUCTION_STATUS.COMPLETED, notes: trimmed },
+                      {
+                        onSuccess: () => {
+                          setOverrideNotes('');
+                        },
+                      }
+                    );
+                  }}
+                >
+                  Override Selesai Darurat (Admin)
+                </Button>
+              </div>
+            </details>
+          </div>
+        ) : validNextStatuses.length === 0 ? (
+          <div className="mt-3 space-y-3">
+            <p className="rounded-sm border border-line bg-parchment/70 p-3 text-xs leading-relaxed text-muted">
+              Pesanan sudah berada pada status akhir ({order.productionStatus}) sehingga tidak ada
+              transisi tahap lanjutan.
+            </p>
+            {order.productionStatus === PRODUCTION_STATUS.COMPLETED &&
+            (order.receivedAt || order.receivedByRole || order.deliveryProofUrl) ? (
+              <div className="space-y-2 rounded-sm border border-line bg-parchment/80 p-3.5 text-xs">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  Bukti &amp; Status Penerimaan
+                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-ink">
+                    {order.receivedByRole === RECEIVED_BY_ROLE.USER
+                      ? 'Dikonfirmasi Pelanggan'
+                      : order.receivedByRole === RECEIVED_BY_ROLE.ADMIN
+                        ? 'Override Darurat Admin'
+                        : order.receivedByRole === RECEIVED_BY_ROLE.SYSTEM
+                          ? 'Otomatis Sistem (7 Hari)'
+                          : 'Selesai'}
+                  </span>
+                  {order.receivedAt ? (
+                    <span className="tabular-price text-muted">
+                      {formatWibDateTime(order.receivedAt)}
+                    </span>
+                  ) : null}
+                </div>
+                {order.deliveryNote ? <p className="text-muted">“{order.deliveryNote}”</p> : null}
+                {order.deliveryProofUrl ? (
+                  <div className="space-y-1.5 pt-1">
+                    <a
+                      href={order.deliveryProofUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block overflow-hidden rounded-sm border border-line bg-surface"
+                    >
+                      <img
+                        src={order.deliveryProofUrl}
+                        alt="Bukti Penerimaan Pelanggan"
+                        loading="lazy"
+                        className="max-h-44 w-full object-contain"
+                      />
+                    </a>
+                    <a
+                      href={order.deliveryProofUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink underline underline-offset-4"
+                    >
+                      <ExternalLink size={12} />
+                      <span>Buka Foto Bukti Penerimaan</span>
+                    </a>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         ) : (
           <form onSubmit={handleTransitionSubmit} className="mt-4 space-y-4">
             <div className="space-y-2">

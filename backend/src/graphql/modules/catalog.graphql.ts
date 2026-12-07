@@ -160,6 +160,8 @@ export const catalogTypeDefs = `#graphql
     colorVariants: [ModelColorVariant!]!
     sortOrder: Int!
     fabricIds: [SafeInt!]!
+    averageRating: Float!
+    reviewCount: Int!
   }
 
   type PublicModelDetail {
@@ -182,6 +184,8 @@ export const catalogTypeDefs = `#graphql
     colorVariants: [ModelColorVariant!]!
     sortOrder: Int!
     fabricIds: [SafeInt!]!
+    averageRating: Float!
+    reviewCount: Int!
     fabrics: [PublicFabric!]!
   }
 

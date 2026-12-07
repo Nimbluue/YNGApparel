@@ -2,6 +2,7 @@ import {
   FULFILLMENT_TYPE,
   PRODUCTION_STATUS,
   type ApiSuccessResponse,
+  type ConfirmOrderReceivedInput,
   type CreateOrderRequestDto,
   type CustomerCancelOrderRequestDto,
   type CustomerCancelOrderResponseDto,
@@ -12,6 +13,7 @@ import {
   type PaymentMethod,
   type ProductionStatus,
   type Rupiah,
+  type UploadDeliveryProofResultDto,
   type UploadPaymentProofResultDto,
 } from '@yng/shared';
 import { formatRupiah } from '../utils/formatRupiah';
@@ -70,6 +72,12 @@ const ORDER_DETAIL_FIELDS = `
   }
   trackingUrl
   shippedAt
+  receivedAt
+  receivedByRole
+  deliveryProofUrl
+  deliveryNote
+  canConfirmReceived
+  autoCompleteAt
   paymentDueAt
   cancelledReason
   cancelledAt
@@ -160,6 +168,24 @@ const ORDER_DETAIL_FIELDS = `
     notes
     createdAt
   }
+  reviews {
+    uuid
+    garmentModelId
+    modelSlug
+    modelName
+    rating
+    comment
+    photoUrl
+    isHidden
+    createdAt
+  }
+  reviewableModels {
+    modelId
+    modelSlug
+    modelName
+    modelImageUrl
+    alreadyReviewed
+  }
 `;
 
 const CREATE_ORDER_MUTATION = `
@@ -210,6 +236,11 @@ const MY_ORDERS_QUERY = `
           adminNote
         }
         cancellationEligibility
+        shippedAt
+        receivedAt
+        receivedByRole
+        canConfirmReceived
+        autoCompleteAt
         paymentDueAt
         createdAt
       }
@@ -238,6 +269,14 @@ const CANCEL_ORDER_MUTATION = `
       order {
         ${ORDER_DETAIL_FIELDS}
       }
+    }
+  }
+`;
+
+const CONFIRM_ORDER_RECEIVED_MUTATION = `
+  mutation ConfirmOrderReceived($uuid: String!, $input: ConfirmOrderReceivedInput) {
+    confirmOrderReceived(uuid: $uuid, input: $input) {
+      ${ORDER_DETAIL_FIELDS}
     }
   }
 `;
@@ -437,4 +476,44 @@ export async function cancelMyOrder(
     variables: { uuid: transactionUuid, input: payload },
   });
   return data.cancelOrder;
+}
+
+/**
+ * Mengunggah foto bukti paket/barang diterima oleh pelanggan (opsional, endpoint biner).
+ */
+export async function uploadOrderDeliveryProof(
+  transactionUuid: string,
+  file: File
+): Promise<UploadDeliveryProofResultDto> {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await api.post<ApiSuccessResponse<UploadDeliveryProofResultDto>>(
+    `/orders/${encodeURIComponent(transactionUuid)}/delivery-proof`,
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    }
+  );
+  return response.data.data;
+}
+
+/**
+ * Mengonfirmasi bahwa pesanan telah diterima pelanggan (`SHIPPING` -> `COMPLETED`).
+ */
+export async function confirmOrderReceived(
+  transactionUuid: string,
+  input?: ConfirmOrderReceivedInput
+): Promise<OrderDetailDto> {
+  const data = await graphqlRequest<
+    { confirmOrderReceived: OrderDetailDto },
+    { uuid: string; input?: ConfirmOrderReceivedInput }
+  >({
+    operationName: 'ConfirmOrderReceived',
+    query: CONFIRM_ORDER_RECEIVED_MUTATION,
+    variables: { uuid: transactionUuid, input },
+  });
+  return data.confirmOrderReceived;
 }
