@@ -5,6 +5,7 @@ import {
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
   PRODUCTION_STATUS_LABELS,
+  REFUND_STATUS,
   getFulfillmentLabel,
   type CancelRequestStatus,
   type FulfillmentType,
@@ -318,7 +319,9 @@ export default function AdminOrders() {
                   ) : null}
                   {order.cancelRequestStatus === CANCEL_REQUEST_STATUS.PENDING ? (
                     <Badge variant="warn" dot>
-                      Pengajuan Batal
+                      {order.cancelRequest.refundStatus === REFUND_STATUS.PENDING_TRANSFER
+                        ? 'Refund Menunggu Transfer'
+                        : 'Pengajuan Batal'}
                     </Badge>
                   ) : null}
                 </div>
@@ -405,7 +408,9 @@ export default function AdminOrders() {
                           <DesignBadge status={order.designStatus} />
                           {order.cancelRequestStatus === CANCEL_REQUEST_STATUS.PENDING ? (
                             <Badge variant="warn" dot>
-                              Pengajuan Batal
+                              {order.cancelRequest.refundStatus === REFUND_STATUS.PENDING_TRANSFER
+                                ? 'Refund Menunggu Transfer'
+                                : 'Pengajuan Batal'}
                             </Badge>
                           ) : null}
                         </div>

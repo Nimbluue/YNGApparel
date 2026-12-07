@@ -78,11 +78,27 @@ const ORDER_DETAIL_FIELDS = `
     status
     reason
     refundInfo
+    refundRequired
+    refundAmount
+    refundStatus
+    refundBankName
+    refundAccountNumber
+    refundAccountHolder
+    hasRefundProof
+    refundProofUrl
+    refundReference
+    refundedAt
     requestedAt
     resolvedAt
     adminNote
   }
   cancellationEligibility
+  cancellationInfo {
+    mode
+    canCancel
+    requiresRefundDetails
+    estimatedRefundAmount
+  }
   createdAt
   updatedAt
   items {
@@ -185,6 +201,10 @@ const MY_ORDERS_QUERY = `
           status
           reason
           refundInfo
+          refundRequired
+          refundAmount
+          refundStatus
+          hasRefundProof
           requestedAt
           resolvedAt
           adminNote

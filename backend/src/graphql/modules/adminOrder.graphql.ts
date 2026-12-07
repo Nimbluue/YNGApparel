@@ -11,6 +11,7 @@ import {
   adminPaymentUuidParamSchema,
   adminQcPhotoParamsSchema,
   cancelOrderBodySchema,
+  completeOrderRefundBodySchema,
   createManualOrderBodySchema,
   listAdminOrdersQuerySchema,
   listAdminPaymentsQuerySchema,
@@ -182,6 +183,7 @@ export const adminOrderTypeDefs = `#graphql
     addressIncomplete: Boolean!
     cancelRequest: OrderCancelRequest!
     cancellationEligibility: CancellationEligibility!
+    cancellationInfo: CancellationInfo!
     createdAt: String!
     updatedAt: String!
     items: [AdminOrderItem!]!
@@ -305,6 +307,11 @@ export const adminOrderTypeDefs = `#graphql
     adminNote: String!
   }
 
+  input CompleteOrderRefundInput {
+    refundReference: String
+    adminNote: String
+  }
+
   input AdminUpdateDiscountInput {
     discountAmount: Rupiah!
     discountNote: String
@@ -362,6 +369,7 @@ export const adminOrderTypeDefs = `#graphql
       uuid: String!
       input: AdminRejectCancelRequestInput!
     ): AdminOrderDetail!
+    completeAdminOrderRefund(uuid: String!, input: CompleteOrderRefundInput): AdminOrderDetail!
     updateAdminOrderDiscount(uuid: String!, input: AdminUpdateDiscountInput!): AdminOrderDetail!
     updateAdminOrderAddress(uuid: String!, input: AdminUpdateAddressInput!): AdminOrderDetail!
     updateAdminOrderNotes(uuid: String!, input: AdminUpdateNotesInput!): AdminOrderDetail!
@@ -378,6 +386,7 @@ export const adminOrderTypeDefs = `#graphql
 
 const TRANSITION_NULLABLE_KEYS = new Set(['notes']);
 const REVIEW_DESIGN_NULLABLE_KEYS = new Set(['designReviewNotes']);
+const COMPLETE_REFUND_NULLABLE_KEYS = new Set(['refundReference', 'adminNote']);
 const DISCOUNT_NULLABLE_KEYS = new Set(['discountNote']);
 const ADDRESS_NULLABLE_KEYS = new Set([
   'provinceName',
@@ -587,6 +596,24 @@ export function createAdminOrderResolvers(service: AdminOrderService = adminOrde
         return service.rejectCancelRequest({
           transactionUuid: uuid,
           adminNote: body.adminNote,
+          adminUserId: admin.id,
+        });
+      },
+
+      completeAdminOrderRefund: async (
+        _parent: unknown,
+        args: { uuid: string; input?: unknown },
+        ctx: GraphQLContext
+      ): Promise<AdminOrderDetailDto> => {
+        const admin = requireAdminAndNoStore(ctx);
+        const { uuid } = adminOrderUuidParamSchema.parse({ uuid: args.uuid });
+        const body = completeOrderRefundBodySchema.parse(
+          sanitizePlainObject(args.input ?? {}, COMPLETE_REFUND_NULLABLE_KEYS)
+        );
+        return service.completeRefund({
+          transactionUuid: uuid,
+          refundReference: body.refundReference ?? null,
+          adminNote: body.adminNote ?? null,
           adminUserId: admin.id,
         });
       },

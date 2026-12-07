@@ -10,6 +10,10 @@ import {
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { ORDER_CODE_ALPHABET } from '../config/constants.js';
+import {
+  cancelOrderRefundFieldsShape,
+  extractCustomerCancelRefundDetails,
+} from './orderController.js';
 import { AppError } from '../middleware/errorHandler.js';
 import defaultTrackerService, { type TrackerService } from '../services/trackerService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -121,15 +125,7 @@ export const trackCancelOrderBodySchema: z.ZodType<
       .trim()
       .min(5, 'Alasan pembatalan minimal 5 karakter.')
       .max(255, 'Alasan pembatalan maksimal 255 karakter.'),
-    refundInfo: z.preprocess(
-      (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
-      z
-        .string({ invalid_type_error: 'Informasi rekening refund harus berupa teks.' })
-        .trim()
-        .max(500, 'Informasi rekening refund maksimal 500 karakter.')
-        .nullable()
-        .optional()
-    ),
+    ...cancelOrderRefundFieldsShape,
     code: z.preprocess(
       (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
       z
@@ -225,6 +221,7 @@ export function createTrackerController(service: TrackerService = defaultTracker
         identifier,
         reason: body.reason,
         refundInfo: body.refundInfo ?? null,
+        refundDetails: extractCustomerCancelRefundDetails(body),
         code: body.code ?? null,
         whatsappLast4: body.whatsappLast4 ?? body.phoneLast4 ?? null,
       });

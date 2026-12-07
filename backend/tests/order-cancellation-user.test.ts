@@ -156,6 +156,16 @@ describe('Paket B — Pembatalan Pesanan 3 Fase (Pelanggan, Tamu Tracker & Penin
       cancel_requested_at: null,
       cancel_request_resolved_at: null,
       cancel_request_admin_note: null,
+      refund_required: false,
+      refund_amount: 0,
+      refund_status: 'NOT_REQUIRED',
+      refund_bank_name: null,
+      refund_account_number: null,
+      refund_account_holder: null,
+      refund_proof_storage_path: null,
+      refund_reference: null,
+      refunded_by: null,
+      refunded_at: null,
       created_at: now,
       updated_at: now,
       ...overrides,
@@ -402,6 +412,16 @@ describe('Paket B — Pembatalan Pesanan 3 Fase (Pelanggan, Tamu Tracker & Penin
             order.cancel_requested_at = null;
             order.cancel_request_resolved_at = null;
             order.cancel_request_admin_note = null;
+            order.refund_required = false;
+            order.refund_amount = 0;
+            order.refund_status = 'NOT_REQUIRED';
+            order.refund_bank_name = null;
+            order.refund_account_number = null;
+            order.refund_account_holder = null;
+            order.refund_proof_storage_path = null;
+            order.refund_reference = null;
+            order.refunded_by = null;
+            order.refunded_at = null;
           }
           order.updated_at = new Date().toISOString();
           return { rows: [] as T[] };
@@ -420,6 +440,16 @@ describe('Paket B — Pembatalan Pesanan 3 Fase (Pelanggan, Tamu Tracker & Penin
           order.cancel_requested_at = new Date().toISOString();
           order.cancel_request_resolved_at = null;
           order.cancel_request_admin_note = null;
+          order.refund_required = Boolean(params[4]);
+          order.refund_amount = Number(params[5] ?? 0);
+          order.refund_status = (params[6] as OrderRow['refund_status']) ?? 'NOT_REQUIRED';
+          order.refund_bank_name = (params[7] as string | null) ?? null;
+          order.refund_account_number = (params[8] as string | null) ?? null;
+          order.refund_account_holder = (params[9] as string | null) ?? null;
+          order.refund_proof_storage_path = null;
+          order.refund_reference = null;
+          order.refunded_by = null;
+          order.refunded_at = null;
           order.updated_at = new Date().toISOString();
           return { rows: [] as T[] };
         }
@@ -714,7 +744,7 @@ describe('Paket B — Pembatalan Pesanan 3 Fase (Pelanggan, Tamu Tracker & Penin
     });
     expect(duplicateRes.status).toBe(409);
 
-    // 2. DP sudah VERIFIED -> wajib isi refundInfo
+    // 2. DP sudah VERIFIED -> wajib isi data rekening refund terstruktur
     const missingRefundRes = await callRoute(
       orderRouter,
       'POST',
@@ -728,17 +758,34 @@ describe('Paket B — Pembatalan Pesanan 3 Fase (Pelanggan, Tamu Tracker & Penin
     const verifiedRes = await callRoute(orderRouter, 'POST', `/${orderVerifiedDpUuid}/cancel`, {
       body: {
         reason: 'Acara batal diselenggarakan',
-        refundInfo: 'BCA - 1234567890 a.n. Raka Pratama',
+        refundBankName: 'BCA',
+        refundAccountNumber: '1234567890',
+        refundAccountHolder: 'Raka Pratama',
       },
     });
     expect(verifiedRes.status).toBe(200);
     const verifiedData = verifiedRes.body.data as {
       action: string;
-      order: { cancelRequest: { status: string; refundInfo: string } };
+      order: {
+        cancelRequest: {
+          status: string;
+          refundRequired: boolean;
+          refundStatus: string;
+          refundAmount: number;
+          refundBankName: string | null;
+          refundAccountNumber: string | null;
+          refundAccountHolder: string | null;
+        };
+      };
     };
     expect(verifiedData.action).toBe('REQUEST_SUBMITTED');
     expect(verifiedData.order.cancelRequest.status).toBe(CANCEL_REQUEST_STATUS.PENDING);
-    expect(verifiedData.order.cancelRequest.refundInfo).toBe('BCA - 1234567890 a.n. Raka Pratama');
+    expect(verifiedData.order.cancelRequest.refundRequired).toBe(true);
+    expect(verifiedData.order.cancelRequest.refundStatus).toBe('PENDING_TRANSFER');
+    expect(verifiedData.order.cancelRequest.refundAmount).toBe(840000);
+    expect(verifiedData.order.cancelRequest.refundBankName).toBe('BCA');
+    expect(verifiedData.order.cancelRequest.refundAccountNumber).toBe('1234567890');
+    expect(verifiedData.order.cancelRequest.refundAccountHolder).toBe('Raka Pratama');
   });
 
   it('Fase 3 (Locked): mengembalikan 409 Conflict saat order sudah masuk tahap produksi (User Login & Tracker)', async () => {
@@ -768,8 +815,13 @@ describe('Paket B — Pembatalan Pesanan 3 Fase (Pelanggan, Tamu Tracker & Penin
     await callRoute(orderRouter, 'POST', `/${orderVerifiedDpUuid}/cancel`, {
       body: {
         reason: 'Event diundur tahun depan',
-        refundInfo: 'Mandiri - 9988776655 a.n. Raka',
+        refundBankName: 'Mandiri',
+        refundAccountNumber: '9988776655',
+        refundAccountHolder: 'Raka',
       },
+    });
+    await callRoute(orderRouter, 'POST', `/${orderPendingProofUuid}/cancel`, {
+      body: { reason: 'Pembayaran awal belum diverifikasi dan batal pesan' },
     });
 
     const { adminRouter } = buildRouters(99, USER_ROLE.ADMIN);
@@ -781,12 +833,14 @@ describe('Paket B — Pembatalan Pesanan 3 Fase (Pelanggan, Tamu Tracker & Penin
       orderCode: string;
       cancelRequestStatus: string;
     }>;
-    expect(listItems).toHaveLength(1);
-    expect(listItems[0]!.orderCode).toBe('YNG-VERF24');
-    expect(listItems[0]!.cancelRequestStatus).toBe(CANCEL_REQUEST_STATUS.PENDING);
+    expect(listItems).toHaveLength(2);
+    expect(listItems.some((item) => item.orderCode === 'YNG-VERF24')).toBe(true);
+    expect(
+      listItems.every((item) => item.cancelRequestStatus === CANCEL_REQUEST_STATUS.PENDING)
+    ).toBe(true);
 
-    // Admin menyetujui via endpoint cancel eksisting
-    const cancelRes = await callRoute(
+    // Guard baru: order wajib refund PENDING_TRANSFER ditolak 409 jika lewat /cancel generik
+    const guardedRes = await callRoute(
       adminRouter,
       'POST',
       `/orders/${orderVerifiedDpUuid}/cancel`,
@@ -797,6 +851,20 @@ describe('Paket B — Pembatalan Pesanan 3 Fase (Pelanggan, Tamu Tracker & Penin
         },
       }
     );
+    expect(guardedRes.status).toBe(409);
+
+    // Admin menyetujui pengajuan batal tanpa refund terverifikasi via endpoint /cancel eksisting
+    const cancelRes = await callRoute(
+      adminRouter,
+      'POST',
+      `/orders/${orderPendingProofUuid}/cancel`,
+      {
+        body: {
+          reason: 'Disetujui sesuai pengajuan pelanggan tanpa pembayaran terverifikasi',
+          refundedAmount: 0,
+        },
+      }
+    );
     expect(cancelRes.status).toBe(200);
     const detail = cancelRes.body.data as {
       productionStatus: string;
@@ -804,7 +872,7 @@ describe('Paket B — Pembatalan Pesanan 3 Fase (Pelanggan, Tamu Tracker & Penin
       cancelRequest: { status: string; resolvedAt: string | null };
     };
     expect(detail.productionStatus).toBe(PRODUCTION_STATUS.CANCELLED);
-    expect(detail.refundedAmount).toBe(840000);
+    expect(detail.refundedAmount).toBe(0);
     expect(detail.cancelRequest.status).toBe(CANCEL_REQUEST_STATUS.APPROVED);
     expect(detail.cancelRequest.resolvedAt).not.toBeNull();
   });

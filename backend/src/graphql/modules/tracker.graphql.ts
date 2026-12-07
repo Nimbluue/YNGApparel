@@ -1,4 +1,5 @@
 import type { TrackerCancelOrderResponseDto, TrackerOrderDto } from '@yng/shared';
+import { extractCustomerCancelRefundDetails } from '../../controllers/orderController.js';
 import {
   trackCancelIdentifierParamSchema,
   trackCancelOrderBodySchema,
@@ -75,6 +76,7 @@ export const trackerTypeDefs = `#graphql
     completedAt: String
     cancelRequest: OrderCancelRequest!
     cancellationEligibility: CancellationEligibility!
+    cancellationInfo: CancellationInfo!
     createdAt: String!
     updatedAt: String!
     stages: [TrackerProductionStage!]!
@@ -94,6 +96,9 @@ export const trackerTypeDefs = `#graphql
   input TrackedCancelOrderInput {
     reason: String!
     refundInfo: String
+    refundBankName: String
+    refundAccountNumber: String
+    refundAccountHolder: String
     code: String
     whatsappLast4: String
     phoneLast4: String
@@ -176,6 +181,7 @@ export function createTrackerResolvers(service: TrackerService = defaultTrackerS
           identifier,
           reason: body.reason,
           refundInfo: body.refundInfo ?? null,
+          refundDetails: extractCustomerCancelRefundDetails(body),
           code: body.code ?? null,
           whatsappLast4: body.whatsappLast4 ?? body.phoneLast4 ?? null,
         });

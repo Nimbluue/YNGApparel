@@ -5,6 +5,7 @@ import {
   FULFILLMENT_LABELS,
   FULFILLMENT_TYPE,
   PRODUCTION_STATUS,
+  REFUND_STATUS,
   TRACKING_RECEIPT_REGEX,
   getPaymentSchemeLabel,
   type AdminOrderDetailDto,
@@ -14,8 +15,8 @@ import {
   type ProductionStatus,
 } from '@yng/shared';
 import { useMutation } from '@tanstack/react-query';
-import { Copy } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { CheckCircle2, Copy, ExternalLink, Upload } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
 import { Input, Textarea } from '../ui/Input';
 import { Modal } from '../ui/Modal';
@@ -23,6 +24,7 @@ import { Select } from '../ui/Select';
 import { useToast } from '../ui/toastContext';
 import {
   cancelAdminOrder,
+  completeAdminOrderRefund,
   rejectAdminOrderCancelRequest,
   reviewAdminOrderDesign,
   transitionAdminOrderStatus,
@@ -31,6 +33,7 @@ import {
   updateAdminOrderNotes,
   updateAdminOrderShipment,
   updateAdminOrderShippingCost,
+  uploadAdminOrderRefundProof,
 } from '../../services/adminOrderService';
 import { formatWibDateTime } from '../../services/orderService';
 import { extractApiError } from '../../utils/apiError';
@@ -115,6 +118,11 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
   const [rejectCancelModalOpen, setRejectCancelModalOpen] = useState(false);
   const [rejectCancelNote, setRejectCancelNote] = useState('');
   const [rejectCancelFormError, setRejectCancelFormError] = useState<string | null>(null);
+
+  // Penyelesaian refund dokumentasi transfer
+  const [refundReferenceInput, setRefundReferenceInput] = useState('');
+  const [refundAdminNoteInput, setRefundAdminNoteInput] = useState('');
+  const refundProofInputRef = useRef<HTMLInputElement | null>(null);
 
   const totalVerifiedPaid = useMemo(() => getTotalVerifiedPaid(order), [order]);
   const waTemplates = useMemo(
@@ -224,6 +232,36 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
       setRejectCancelFormError(parsed.message);
       toast(parsed.message, 'err', { details: parsed.details });
     },
+  });
+
+  const uploadRefundProofMutation = useMutation({
+    mutationFn: (file: File) => uploadAdminOrderRefundProof(order.transactionUuid, file),
+    onSuccess: async (updated) => {
+      if (refundProofInputRef.current) {
+        refundProofInputRef.current.value = '';
+      }
+      await handleMutationSuccess(updated, 'Bukti transfer refund berhasil diunggah.');
+    },
+    onError: (err) => {
+      if (refundProofInputRef.current) {
+        refundProofInputRef.current.value = '';
+      }
+      handleMutationError(err, 'Gagal mengunggah bukti transfer refund.');
+    },
+  });
+
+  const completeRefundMutation = useMutation({
+    mutationFn: () =>
+      completeAdminOrderRefund(order.transactionUuid, {
+        refundReference: refundReferenceInput.trim() || null,
+        adminNote: refundAdminNoteInput.trim() || null,
+      }),
+    onSuccess: async (updated) => {
+      setRefundReferenceInput('');
+      setRefundAdminNoteInput('');
+      await handleMutationSuccess(updated, 'Pesanan dibatalkan dan refund ditandai selesai.');
+    },
+    onError: (err) => handleMutationError(err, 'Gagal menyelesaikan pengajuan batal & refund.'),
   });
 
   function handleTransitionSubmit(event: React.FormEvent) {
@@ -382,8 +420,272 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
 
   return (
     <div className="w-full min-w-0 space-y-5">
-      {/* 0. Panel Prioritas Peninjauan Pengajuan Pembatalan Pelanggan */}
-      {order.cancelRequest.status === CANCEL_REQUEST_STATUS.PENDING && !isTerminal ? (
+      {/* 0. Panel Arsip / Prioritas Pengajuan Pembatalan & Refund */}
+      {order.cancelRequest.refundRequired &&
+      order.cancelRequest.refundStatus === REFUND_STATUS.REFUNDED ? (
+        <section className="space-y-4 rounded-sm border border-[#059669]/40 bg-[#ECFDF5]/80 p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+          <div className="flex items-start gap-2.5">
+            <CheckCircle2
+              size={18}
+              strokeWidth={1.75}
+              className="mt-0.5 shrink-0 text-[#047857]"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 space-y-1">
+              <p className="eyebrow text-[#047857]">Arsip Refund Selesai</p>
+              <h2 className="font-display text-lg font-semibold text-ink">
+                Dana Refund Telah Ditransfer
+              </h2>
+              {order.cancelRequest.refundedAt ? (
+                <p className="tabular-price text-xs text-muted">
+                  Selesai: {formatWibDateTime(order.cancelRequest.refundedAt)}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="space-y-2.5 rounded-sm border border-[#059669]/25 bg-surface p-3.5 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                Nominal Ditransfer
+              </span>
+              <span className="tabular-price font-mono text-sm font-bold text-[#047857]">
+                {formatRupiah(order.cancelRequest.refundAmount)}
+              </span>
+            </div>
+
+            {order.cancelRequest.refundBankName ||
+            order.cancelRequest.refundAccountNumber ||
+            order.cancelRequest.refundAccountHolder ? (
+              <div className="border-t border-line pt-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  Rekening Tujuan Pelanggan
+                </p>
+                <p className="mt-0.5 font-mono text-xs font-semibold text-ink">
+                  {[
+                    order.cancelRequest.refundBankName,
+                    order.cancelRequest.refundAccountNumber,
+                    order.cancelRequest.refundAccountHolder
+                      ? `a.n. ${order.cancelRequest.refundAccountHolder}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              </div>
+            ) : null}
+
+            {order.cancelRequest.refundReference ? (
+              <div className="border-t border-line pt-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  Nomor Referensi Transfer
+                </p>
+                <p className="mt-0.5 font-mono text-xs font-semibold text-ink">
+                  {order.cancelRequest.refundReference}
+                </p>
+              </div>
+            ) : null}
+
+            {order.cancelRequest.refundProofUrl ? (
+              <div className="space-y-2 border-t border-line pt-2.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  Bukti Transfer Refund
+                </p>
+                <a
+                  href={order.cancelRequest.refundProofUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block overflow-hidden rounded-sm border border-line bg-parchment transition-opacity hover:opacity-90"
+                >
+                  <img
+                    src={order.cancelRequest.refundProofUrl}
+                    alt="Bukti Transfer Refund"
+                    loading="lazy"
+                    className="max-h-48 w-full object-contain"
+                  />
+                </a>
+                <a
+                  href={order.cancelRequest.refundProofUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857] underline underline-offset-4 hover:text-[#065F46]"
+                >
+                  <ExternalLink size={12} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Buka Bukti Transfer</span>
+                </a>
+              </div>
+            ) : null}
+          </div>
+        </section>
+      ) : order.cancelRequest.status === CANCEL_REQUEST_STATUS.PENDING &&
+        !isTerminal &&
+        order.cancelRequest.refundRequired &&
+        order.cancelRequest.refundStatus === REFUND_STATUS.PENDING_TRANSFER ? (
+        <section className="space-y-4 rounded-sm border border-[#D97706]/50 bg-[#FEF3C7]/70 p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+          <div className="space-y-1">
+            <p className="eyebrow text-[#B45309]">Tindakan Prioritas · Refund Wajib</p>
+            <h2 className="font-display text-lg font-semibold text-ink">
+              Pengajuan Batal &amp; Transfer Refund
+            </h2>
+            {order.cancelRequest.requestedAt ? (
+              <p className="tabular-price text-xs text-muted">
+                Diajukan: {formatWibDateTime(order.cancelRequest.requestedAt)}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="space-y-3 rounded-sm border border-[#D97706]/30 bg-surface p-3.5 text-xs">
+            <div className="flex items-center justify-between gap-2 rounded-sm border border-[#D97706]/30 bg-[#FEF3C7]/50 px-3 py-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-[#92400E]">
+                Nominal Wajib Ditransfer
+              </span>
+              <span className="tabular-price font-mono text-sm font-bold text-ink">
+                {formatRupiah(order.cancelRequest.refundAmount)}
+              </span>
+            </div>
+
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                Alasan Pelanggan
+              </p>
+              <p className="mt-0.5 font-medium leading-relaxed text-ink">
+                {order.cancelRequest.reason || '—'}
+              </p>
+            </div>
+
+            <div className="space-y-1.5 border-t border-line pt-2.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                Rekening Tujuan Pembeli
+              </p>
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="font-semibold text-ink">
+                    {order.cancelRequest.refundBankName || '—'}
+                  </p>
+                  <p className="break-all font-mono text-xs font-bold text-ink">
+                    {order.cancelRequest.refundAccountNumber || '—'}
+                  </p>
+                  <p className="text-xs text-muted">
+                    a.n. {order.cancelRequest.refundAccountHolder || '—'}
+                  </p>
+                </div>
+                {order.cancelRequest.refundAccountNumber ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleCopyRefundInfo(order.cancelRequest.refundAccountNumber ?? '')
+                    }
+                    className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-sm border border-line-strong bg-parchment px-2.5 text-[11px] font-semibold text-ink transition-colors hover:border-ink"
+                  >
+                    <Copy size={12} strokeWidth={1.5} aria-hidden="true" />
+                    <span>Salin Rekening</span>
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="space-y-2 border-t border-line pt-2.5">
+              <label
+                htmlFor="admin-refund-proof-upload"
+                className="block text-[11px] font-semibold uppercase tracking-wide text-muted"
+              >
+                Upload Foto Bukti Transfer Refund
+              </label>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={refundProofInputRef}
+                  id="admin-refund-proof-upload"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={uploadRefundProofMutation.isPending || completeRefundMutation.isPending}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) {
+                      uploadRefundProofMutation.mutate(file);
+                    }
+                  }}
+                  className="block w-full text-xs text-muted file:mr-3 file:rounded-sm file:border file:border-line-strong file:bg-parchment file:px-3 file:py-1.5 file:font-display file:text-[11px] file:font-semibold file:text-ink hover:file:border-ink"
+                />
+                {uploadRefundProofMutation.isPending ? (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted">
+                    <Upload size={12} strokeWidth={1.5} aria-hidden="true" />
+                    Mengunggah bukti transfer...
+                  </span>
+                ) : null}
+              </div>
+
+              {order.cancelRequest.hasRefundProof && order.cancelRequest.refundProofUrl ? (
+                <div className="space-y-1.5 rounded-sm border border-[#059669]/30 bg-[#ECFDF5]/60 p-2.5">
+                  <p className="text-[11px] font-semibold text-[#047857]">
+                    Bukti transfer refund sudah terunggah — siap diselesaikan.
+                  </p>
+                  <a
+                    href={order.cancelRequest.refundProofUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block overflow-hidden rounded-sm border border-line bg-white"
+                  >
+                    <img
+                      src={order.cancelRequest.refundProofUrl}
+                      alt="Pratinjau Bukti Transfer Refund"
+                      loading="lazy"
+                      className="max-h-40 w-full object-contain"
+                    />
+                  </a>
+                </div>
+              ) : (
+                <p className="text-[11px] text-[#B45309]">
+                  Unggah foto bukti transfer terlebih dahulu untuk mengaktifkan tombol penyelesaian.
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2.5 border-t border-line pt-2.5">
+              <Input
+                label="Nomor Referensi Transfer (Opsional)"
+                placeholder="Contoh: TRF-20261207-001"
+                maxLength={120}
+                value={refundReferenceInput}
+                onChange={(event) => setRefundReferenceInput(event.target.value)}
+              />
+              <Textarea
+                label="Catatan Penyelesaian Admin (Opsional)"
+                placeholder="Catatan internal atau pesan tambahan untuk pelanggan"
+                rows={2}
+                maxLength={500}
+                value={refundAdminNoteInput}
+                onChange={(event) => setRefundAdminNoteInput(event.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              disabled={!order.cancelRequest.hasRefundProof || uploadRefundProofMutation.isPending}
+              loading={completeRefundMutation.isPending}
+              onClick={() => completeRefundMutation.mutate()}
+            >
+              Selesaikan Batal &amp; Refund
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={
+                order.cancelRequest.hasRefundProof ||
+                completeRefundMutation.isPending ||
+                uploadRefundProofMutation.isPending
+              }
+              onClick={handleOpenRejectCancelModal}
+            >
+              Tolak Pengajuan Batal
+            </Button>
+          </div>
+        </section>
+      ) : order.cancelRequest.status === CANCEL_REQUEST_STATUS.PENDING && !isTerminal ? (
         <section className="space-y-4 rounded-sm border border-[#D97706]/40 bg-[#FEF3C7]/60 p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
           <div className="space-y-1">
             <p className="eyebrow text-[#B45309]">Tindakan Prioritas</p>

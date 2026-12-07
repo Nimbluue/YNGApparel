@@ -9,11 +9,13 @@ import {
   PAYMENT_STAGE,
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
+  REFUND_STATUS,
   SHIPPING_CONFIG_LIMITS,
   SHIPPING_METHOD,
   normalizeShippingConfig,
   type CancelRequestStatus,
   type CancellationEligibility,
+  type CancellationEligibilityDto,
   type CreateOrderRequestDto,
   type CustomerCancelAction,
   type DesignStatus,
@@ -26,6 +28,7 @@ import {
   type PaymentStatus,
   type PrintPosition,
   type ProductionStatus,
+  type RefundStatus,
   type Rupiah,
   type ShippingMethod,
 } from '@yng/shared';
@@ -43,6 +46,7 @@ import shippingService, {
   calculateOrderWeightGram,
   type AuthoritativeShippingResolution,
 } from '../services/shippingService.js';
+import { maskAccountNumber, maskCustomerName } from '../utils/masking.js';
 import { generateOrderCode } from '../utils/orderCode.js';
 import { normalizeWhatsApp } from '../utils/phone.js';
 
@@ -96,6 +100,16 @@ export interface OrderRow {
   cancel_requested_at: Date | string | null;
   cancel_request_resolved_at: Date | string | null;
   cancel_request_admin_note: string | null;
+  refund_required?: boolean;
+  refund_amount?: Rupiah;
+  refund_status?: RefundStatus;
+  refund_bank_name?: string | null;
+  refund_account_number?: string | null;
+  refund_account_holder?: string | null;
+  refund_proof_storage_path?: string | null;
+  refund_reference?: string | null;
+  refunded_by?: number | null;
+  refunded_at?: Date | string | null;
   created_at: Date | string;
   updated_at: Date | string;
 }
@@ -202,6 +216,15 @@ export interface OrderSummaryRow {
   cancel_requested_at: Date | string | null;
   cancel_request_resolved_at: Date | string | null;
   cancel_request_admin_note: string | null;
+  refund_required?: boolean;
+  refund_amount?: Rupiah;
+  refund_status?: RefundStatus;
+  refund_bank_name?: string | null;
+  refund_account_number?: string | null;
+  refund_account_holder?: string | null;
+  refund_proof_storage_path?: string | null;
+  refund_reference?: string | null;
+  refunded_at?: Date | string | null;
   payment_due_at: Date | string | null;
   created_at: Date | string;
 }
@@ -214,6 +237,21 @@ export interface OrderDetailRecord {
   payments: OrderPaymentRow[];
   qcPhotos: OrderQcPhotoRow[];
   statusHistory: OrderStatusHistoryRow[];
+}
+
+export interface CustomerCancelRefundDetails {
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+}
+
+export interface CustomerCancelRefundPlan {
+  refundRequired: boolean;
+  refundAmount: Rupiah;
+  refundStatus: RefundStatus;
+  refundBankName: string | null;
+  refundAccountNumber: string | null;
+  refundAccountHolder: string | null;
 }
 
 export interface DesignFileTransferPlan {
@@ -264,6 +302,7 @@ export interface OrderRepository {
     userId?: number;
     reason: string;
     refundInfo: string | null;
+    refundDetails?: CustomerCancelRefundDetails | null;
   }): Promise<{ action: CustomerCancelAction; transactionUuid: string } | null>;
 }
 
@@ -280,7 +319,7 @@ export interface TrackerRepository {
 }
 
 const ORDER_COLUMNS =
-  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, shipping_method, province_name, city_name, district_name, postal_code, full_address, total_qty, total_weight_gram, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, shipping_etd, tracking_receipt_number, shipped_at, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, created_at, updated_at';
+  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, shipping_method, province_name, city_name, district_name, postal_code, full_address, total_qty, total_weight_gram, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, shipping_etd, tracking_receipt_number, shipped_at, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, refund_required, refund_amount, refund_status, refund_bank_name, refund_account_number, refund_account_holder, refund_proof_storage_path, refund_reference, refunded_by, refunded_at, created_at, updated_at';
 
 const PAYMENT_COLUMNS =
   'id, payment_uuid, order_id, payment_stage, payment_method, payment_account_id, amount, proof_image_path, status, rejection_reason, proof_uploaded_at, verified_at, created_at';
@@ -326,6 +365,55 @@ function toNullableIsoTimestamp(value: Date | string | null | undefined): string
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 }
 
+export function buildCancellationInfo(input: {
+  eligibility: CancellationEligibility;
+  verifiedPaidAmount: number;
+}): CancellationEligibilityDto {
+  const canCancel = input.eligibility !== CANCELLATION_ELIGIBILITY.LOCKED;
+  return {
+    mode: input.eligibility,
+    canCancel,
+    requiresRefundDetails: canCancel && input.verifiedPaidAmount > 0,
+    estimatedRefundAmount: canCancel ? Math.max(0, Math.round(input.verifiedPaidAmount)) : 0,
+  };
+}
+
+export function resolveCustomerCancelRefundPlan(input: {
+  verifiedPaidAmount: number;
+  refundDetails: CustomerCancelRefundDetails | null;
+}): CustomerCancelRefundPlan {
+  const paid = Math.max(0, Math.round(input.verifiedPaidAmount));
+  if (paid <= 0) {
+    return {
+      refundRequired: false,
+      refundAmount: 0,
+      refundStatus: REFUND_STATUS.NOT_REQUIRED,
+      refundBankName: null,
+      refundAccountNumber: null,
+      refundAccountHolder: null,
+    };
+  }
+
+  const bankName = input.refundDetails?.bankName.trim() ?? '';
+  const accountNumber = input.refundDetails?.accountNumber.trim() ?? '';
+  const accountHolder = input.refundDetails?.accountHolder.trim() ?? '';
+  if (!bankName || !accountNumber || !accountHolder) {
+    throw new AppError(
+      'Data rekening refund (bank/e-wallet, nomor rekening, dan nama pemilik) wajib diisi karena pembayaran sudah terverifikasi.',
+      400
+    );
+  }
+
+  return {
+    refundRequired: true,
+    refundAmount: paid,
+    refundStatus: REFUND_STATUS.PENDING_TRANSFER,
+    refundBankName: bankName,
+    refundAccountNumber: accountNumber,
+    refundAccountHolder: accountHolder,
+  };
+}
+
 export function mapOrderCancelRequest(
   row: Pick<
     OrderRow,
@@ -335,12 +423,37 @@ export function mapOrderCancelRequest(
     | 'cancel_requested_at'
     | 'cancel_request_resolved_at'
     | 'cancel_request_admin_note'
-  >
+    | 'refund_required'
+    | 'refund_amount'
+    | 'refund_status'
+    | 'refund_bank_name'
+    | 'refund_account_number'
+    | 'refund_account_holder'
+    | 'refund_proof_storage_path'
+    | 'refund_reference'
+    | 'refunded_at'
+  >,
+  options: { maskSensitive?: boolean } = {}
 ): OrderCancelRequestDto {
+  const maskSensitive = Boolean(options.maskSensitive);
+  const rawAccountNumber = row.refund_account_number ?? null;
+  const rawAccountHolder = row.refund_account_holder ?? null;
+
   return {
     status: row.cancel_request_status ?? CANCEL_REQUEST_STATUS.NONE,
     reason: row.cancel_request_reason ?? null,
-    refundInfo: row.cancel_request_refund_info ?? null,
+    refundInfo: maskSensitive ? null : (row.cancel_request_refund_info ?? null),
+    refundRequired: Boolean(row.refund_required),
+    refundAmount: Math.round(Number(row.refund_amount ?? 0)),
+    refundStatus: row.refund_status ?? REFUND_STATUS.NOT_REQUIRED,
+    refundBankName: row.refund_bank_name ?? null,
+    refundAccountNumber: maskSensitive ? maskAccountNumber(rawAccountNumber) : rawAccountNumber,
+    refundAccountHolder:
+      maskSensitive && rawAccountHolder ? maskCustomerName(rawAccountHolder) : rawAccountHolder,
+    hasRefundProof: Boolean(row.refund_proof_storage_path),
+    refundProofUrl: null,
+    refundReference: row.refund_reference ?? null,
+    refundedAt: toNullableIsoTimestamp(row.refunded_at),
     requestedAt: toNullableIsoTimestamp(row.cancel_requested_at),
     resolvedAt: toNullableIsoTimestamp(row.cancel_request_resolved_at),
     adminNote: row.cancel_request_admin_note ?? null,
@@ -1099,6 +1212,15 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
               o.cancel_requested_at,
               o.cancel_request_resolved_at,
               o.cancel_request_admin_note,
+              o.refund_required,
+              o.refund_amount,
+              o.refund_status,
+              o.refund_bank_name,
+              o.refund_account_number,
+              o.refund_account_holder,
+              o.refund_proof_storage_path,
+              o.refund_reference,
+              o.refunded_at,
               o.payment_due_at,
               o.created_at
        FROM orders o
@@ -1301,7 +1423,13 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
       });
     },
 
-    async customerCancelOrderAtomic({ transactionUuid, userId, reason, refundInfo }) {
+    async customerCancelOrderAtomic({
+      transactionUuid,
+      userId,
+      reason,
+      refundInfo,
+      refundDetails = null,
+    }) {
       return runInTransaction(async (client) => {
         const orderRes =
           userId !== undefined
@@ -1362,7 +1490,17 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
                  cancel_request_refund_info = NULL,
                  cancel_requested_at = NULL,
                  cancel_request_resolved_at = NULL,
-                 cancel_request_admin_note = NULL
+                 cancel_request_admin_note = NULL,
+                 refund_required = FALSE,
+                 refund_amount = 0,
+                 refund_status = 'NOT_REQUIRED',
+                 refund_bank_name = NULL,
+                 refund_account_number = NULL,
+                 refund_account_holder = NULL,
+                 refund_proof_storage_path = NULL,
+                 refund_reference = NULL,
+                 refunded_by = NULL,
+                 refunded_at = NULL
              WHERE id = $4`,
             [PRODUCTION_STATUS.CANCELLED, trimmedReason, CANCEL_REQUEST_STATUS.NONE, order.id]
           );
@@ -1391,15 +1529,10 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
           );
         }
 
-        if (
-          evaluation.verifiedPaidAmount > 0 &&
-          (!trimmedRefundInfo || trimmedRefundInfo.length < 5)
-        ) {
-          throw new AppError(
-            'Informasi rekening atau e-wallet tujuan refund wajib diisi karena pembayaran sudah terverifikasi.',
-            400
-          );
-        }
+        const refundPlan = resolveCustomerCancelRefundPlan({
+          verifiedPaidAmount: evaluation.verifiedPaidAmount,
+          refundDetails,
+        });
 
         await client.query(
           `UPDATE orders
@@ -1408,9 +1541,30 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
                cancel_request_refund_info = $3,
                cancel_requested_at = NOW(),
                cancel_request_resolved_at = NULL,
-               cancel_request_admin_note = NULL
+               cancel_request_admin_note = NULL,
+               refund_required = $5,
+               refund_amount = $6,
+               refund_status = $7,
+               refund_bank_name = $8,
+               refund_account_number = $9,
+               refund_account_holder = $10,
+               refund_proof_storage_path = NULL,
+               refund_reference = NULL,
+               refunded_by = NULL,
+               refunded_at = NULL
            WHERE id = $4`,
-          [CANCEL_REQUEST_STATUS.PENDING, trimmedReason, trimmedRefundInfo, order.id]
+          [
+            CANCEL_REQUEST_STATUS.PENDING,
+            trimmedReason,
+            trimmedRefundInfo,
+            order.id,
+            refundPlan.refundRequired,
+            refundPlan.refundAmount,
+            refundPlan.refundStatus,
+            refundPlan.refundBankName,
+            refundPlan.refundAccountNumber,
+            refundPlan.refundAccountHolder,
+          ]
         );
 
         await client.query(

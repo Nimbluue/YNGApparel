@@ -1,8 +1,10 @@
 import {
+  CANCEL_REQUEST_STATUS,
   DESIGN_STATUS,
   FULFILLMENT_TYPE,
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
+  REFUND_STATUS,
   SHIPPING_METHOD,
   buildTrackingUrl,
   getCourierByCode,
@@ -33,13 +35,14 @@ import adminOrderModel, {
 } from '../models/adminOrderModel.js';
 import catalogModel, { type CatalogRepository } from '../models/catalogModel.js';
 import {
+  buildCancellationInfo,
   evaluateCancellationEligibility,
   mapOrderCancelRequest,
   resolveCancellationEligibilityFromFlags,
   type DesignFileTransferPlan,
   type OrderDetailRecord,
 } from '../models/orderModel.js';
-import { processQcPhotoImage } from './imageService.js';
+import { processQcPhotoImage, processRefundProofImage } from './imageService.js';
 import { generateSpkPdfBuffer } from './spkService.js';
 import * as storageService from './storageService.js';
 import defaultTelegramService, { type TelegramService } from './telegramService.js';
@@ -65,6 +68,7 @@ export interface AdminOrderServiceDeps {
     getSignedUrl: typeof storageService.getSignedUrl;
   };
   processQcPhoto?: typeof processQcPhotoImage;
+  processRefundProof?: typeof processRefundProofImage;
   generateSpk?: typeof generateSpkPdfBuffer;
   telegram?: Pick<TelegramService, 'notifyNewOrder'>;
 }
@@ -177,6 +181,7 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       }))
     : storageService.move;
   const processQcPhoto = deps.processQcPhoto ?? processQcPhotoImage;
+  const processRefundProof = deps.processRefundProof ?? processRefundProofImage;
   const generateSpk = deps.generateSpk ?? generateSpkPdfBuffer;
 
   async function mapDetailRecordToAdminDto(
@@ -212,7 +217,7 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       })
     );
 
-    const [paymentDtos, qcPhotoDtos] = await Promise.all([
+    const [paymentDtos, qcPhotoDtos, refundProofUrl] = await Promise.all([
       Promise.all(
         payments.map(async (payment) => {
           const proofImageUrl = await resolveSignedUrlSafe(
@@ -257,6 +262,12 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
             createdAt: toIsoString(photo.created_at),
           };
         })
+      ),
+      resolveSignedUrlSafe(
+        storage.getSignedUrl,
+        STORAGE_BUCKETS.PAYMENT_PROOFS,
+        order.refund_proof_storage_path ?? null,
+        expirySeconds
       ),
     ]);
 
@@ -328,8 +339,12 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
         initialPayment?.status === PAYMENT_STATUS.VERIFIED,
       addressIncomplete:
         order.fulfillment_type === FULFILLMENT_TYPE.SHIP && !hasCompleteAddress(order),
-      cancelRequest: mapOrderCancelRequest(order),
+      cancelRequest: {
+        ...mapOrderCancelRequest(order),
+        refundProofUrl,
+      },
       cancellationEligibility: cancelEvaluation.eligibility,
+      cancellationInfo: buildCancellationInfo(cancelEvaluation),
       createdAt: toIsoString(order.created_at),
       updatedAt: toIsoString(order.updated_at),
       items: items.map((item) => ({
@@ -474,6 +489,91 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       adminUserId: number;
     }): Promise<AdminOrderDetailDto> {
       const record = await repo.rejectCancelRequestAtomic(input);
+      if (!record) {
+        throw new AppError('Pesanan tidak ditemukan.', 404);
+      }
+      return mapDetailRecordToAdminDto(record);
+    },
+
+    async uploadRefundProof(input: {
+      transactionUuid: string;
+      buffer: Buffer;
+      adminUserId: number;
+    }): Promise<AdminOrderDetailDto> {
+      const existing = await repo.findOrderDetailByUuid(input.transactionUuid);
+      if (!existing) {
+        throw new AppError('Pesanan tidak ditemukan.', 404);
+      }
+
+      if (
+        existing.order.production_status === PRODUCTION_STATUS.CANCELLED ||
+        existing.order.production_status === PRODUCTION_STATUS.COMPLETED
+      ) {
+        throw new AppError(
+          'Bukti refund tidak dapat diunggah karena pesanan sudah selesai atau dibatalkan.',
+          409
+        );
+      }
+
+      if (
+        existing.order.cancel_request_status !== CANCEL_REQUEST_STATUS.PENDING ||
+        !existing.order.refund_required ||
+        existing.order.refund_status !== REFUND_STATUS.PENDING_TRANSFER
+      ) {
+        throw new AppError(
+          'Pesanan tidak memiliki pengajuan pembatalan yang menunggu transfer refund.',
+          409
+        );
+      }
+
+      const processed = await processRefundProof(input.buffer, input.transactionUuid);
+      await storage.upload(STORAGE_BUCKETS.PAYMENT_PROOFS, processed.path, processed.buffer, {
+        contentType: processed.mimeType,
+        upsert: false,
+      });
+
+      let saved: Awaited<ReturnType<AdminOrderRepository['setRefundProofAtomic']>>;
+      try {
+        saved = await repo.setRefundProofAtomic({
+          transactionUuid: input.transactionUuid,
+          proofPath: processed.path,
+        });
+      } catch (err: unknown) {
+        try {
+          await storage.remove(STORAGE_BUCKETS.PAYMENT_PROOFS, [processed.path]);
+        } catch (cleanupErr: unknown) {
+          console.warn('[AdminOrderService] Gagal membersihkan bukti refund yatim:', cleanupErr);
+        }
+        throw err;
+      }
+
+      if (!saved) {
+        try {
+          await storage.remove(STORAGE_BUCKETS.PAYMENT_PROOFS, [processed.path]);
+        } catch (cleanupErr: unknown) {
+          console.warn('[AdminOrderService] Gagal membersihkan bukti refund yatim:', cleanupErr);
+        }
+        throw new AppError('Pesanan tidak ditemukan.', 404);
+      }
+
+      if (saved.previousPath && saved.previousPath !== processed.path) {
+        try {
+          await storage.remove(STORAGE_BUCKETS.PAYMENT_PROOFS, [saved.previousPath]);
+        } catch (cleanupErr: unknown) {
+          console.warn('[AdminOrderService] Gagal menghapus bukti refund lama:', cleanupErr);
+        }
+      }
+
+      return mapDetailRecordToAdminDto(saved.detail);
+    },
+
+    async completeRefund(input: {
+      transactionUuid: string;
+      refundReference: string | null;
+      adminNote: string | null;
+      adminUserId: number;
+    }): Promise<AdminOrderDetailDto> {
+      const record = await repo.completeRefundAtomic(input);
       if (!record) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
       }

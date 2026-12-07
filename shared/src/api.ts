@@ -12,6 +12,7 @@ import type {
   PaymentStatus,
   PrintPosition,
   ProductionStatus,
+  RefundStatus,
   ShippingMethod,
   ShippingRateSource,
   UserRole,
@@ -1002,9 +1003,26 @@ export interface OrderCancelRequestDto {
   status: CancelRequestStatus;
   reason: string | null;
   refundInfo: string | null;
+  refundRequired: boolean;
+  refundAmount: Rupiah;
+  refundStatus: RefundStatus;
+  refundBankName: string | null;
+  refundAccountNumber: string | null;
+  refundAccountHolder: string | null;
+  hasRefundProof: boolean;
+  refundProofUrl: string | null;
+  refundReference: string | null;
+  refundedAt: string | null;
   requestedAt: string | null;
   resolvedAt: string | null;
   adminNote: string | null;
+}
+
+export interface CancellationEligibilityDto {
+  mode: CancellationEligibility;
+  canCancel: boolean;
+  requiresRefundDetails: boolean;
+  estimatedRefundAmount: Rupiah;
 }
 
 export type CustomerCancelAction = 'INSTANT_CANCELLED' | 'REQUEST_SUBMITTED';
@@ -1012,6 +1030,9 @@ export type CustomerCancelAction = 'INSTANT_CANCELLED' | 'REQUEST_SUBMITTED';
 export interface CustomerCancelOrderRequestDto {
   reason: string;
   refundInfo?: string | null;
+  refundBankName?: string | null;
+  refundAccountNumber?: string | null;
+  refundAccountHolder?: string | null;
 }
 
 export interface TrackerCancelOrderRequestDto extends CustomerCancelOrderRequestDto {
@@ -1109,6 +1130,7 @@ export interface OrderDetailDto {
   completedAt: string | null;
   cancelRequest: OrderCancelRequestDto;
   cancellationEligibility: CancellationEligibility;
+  cancellationInfo: CancellationEligibilityDto;
   createdAt: string;
   updatedAt: string;
   items: OrderItemDto[];
@@ -1253,6 +1275,7 @@ export interface AdminOrderDetailDto {
   addressIncomplete: boolean;
   cancelRequest: OrderCancelRequestDto;
   cancellationEligibility: CancellationEligibility;
+  cancellationInfo: CancellationEligibilityDto;
   createdAt: string;
   updatedAt: string;
   items: AdminOrderItemDto[];
@@ -1296,6 +1319,13 @@ export interface AdminCancelOrderRequestDto {
   reason: string;
   refundedAmount?: Rupiah;
 }
+
+export interface AdminCompleteOrderRefundRequestDto {
+  refundReference?: string | null;
+  adminNote?: string | null;
+}
+
+export type CompleteOrderRefundInput = AdminCompleteOrderRefundRequestDto;
 
 export interface AdminUpdateDiscountRequestDto {
   discountAmount: Rupiah;
@@ -1398,6 +1428,7 @@ export interface TrackerOrderDto {
   completedAt: string | null;
   cancelRequest: OrderCancelRequestDto;
   cancellationEligibility: CancellationEligibility;
+  cancellationInfo: CancellationEligibilityDto;
   createdAt: string;
   updatedAt: string;
   stages: TrackerProductionStageDto[];

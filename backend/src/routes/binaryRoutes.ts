@@ -60,7 +60,7 @@ const setNoStoreHeader: RequestHandler = (_req, res, next) => {
 };
 
 /**
- * Router khusus 7 endpoint file biner REST (5 upload multipart + 2 download PDF/CSV)
+ * Router khusus 8 endpoint file biner REST (6 upload multipart + 2 download PDF/CSV)
  * sesuai standar Apollo Server setelah cutover penuh seluruh operasi data JSON ke `/graphql`.
  */
 export function createBinaryRouter(options: BinaryRouterOptions = {}): Router {
@@ -159,6 +159,18 @@ export function createBinaryRouter(options: BinaryRouterOptions = {}): Router {
     requireRole(USER_ROLE.ADMIN),
     validate({ query: reportExportQuerySchema }),
     adminReportController.exportCsv
+  );
+
+  // 8. Upload bukti transfer refund pesanan oleh Admin (ADMIN only + magic bytes + sharp, bucket privat payment-proofs)
+  router.post(
+    '/admin/orders/:uuid/refund-proof',
+    setNoStoreHeader,
+    requireAuthMiddleware,
+    requireRole(USER_ROLE.ADMIN),
+    uploadLimiterMiddleware,
+    paymentProofUploadMiddleware,
+    validate({ params: adminOrderUuidParamSchema }),
+    adminOrderController.uploadRefundProof
   );
 
   return router;

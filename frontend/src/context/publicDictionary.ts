@@ -371,6 +371,22 @@ export const idDictionary = {
   'cancel.refundHolderPlaceholder': 'Nama pemilik rekening',
   'cancel.refundRequiredError':
     'Lengkapi nama Bank/E-Wallet, nomor rekening/HP, dan nama pemilik untuk refund.',
+  'cancel.refundAccountFormatError':
+    'Nomor rekening/e-wallet hanya boleh berisi angka dan tanda hubung (6–60 karakter).',
+  'cancel.estimatedRefundLabel': 'Estimasi dana yang dikembalikan',
+  'cancel.refundStatusEyebrow': 'Status Pengembalian Dana',
+  'cancel.refundStatusPendingTitle': 'Menunggu Transfer Refund Admin',
+  'cancel.refundStatusPendingDesc':
+    'Pengajuan pembatalan telah dicatat. Tim admin akan mentransfer dana ke rekening tujuan dan mengunggah bukti transfer.',
+  'cancel.refundStatusCompletedTitle': 'Dana Telah Dikembalikan',
+  'cancel.refundStatusCompletedDesc':
+    'Pesanan dibatalkan dan dana telah ditransfer oleh admin ke rekening tujuan Anda.',
+  'cancel.refundAmountLabel': 'Nominal refund',
+  'cancel.refundDestinationLabel': 'Rekening tujuan',
+  'cancel.refundReferenceLabel': 'Nomor referensi',
+  'cancel.refundedAtLabel': 'Ditransfer pada',
+  'cancel.refundProofLabel': 'Bukti Transfer Refund',
+  'cancel.refundProofOpen': 'Lihat Bukti Transfer',
   'cancel.modalClose': 'Kembali',
 
   'lab.colorMatchesPhoto': 'Sesuai Foto Model',
@@ -931,6 +947,22 @@ export const enDictionary: Record<TranslationKey, string> = {
   'cancel.refundHolderPlaceholder': 'Full name on account',
   'cancel.refundRequiredError':
     'Please complete Bank/E-Wallet name, account/phone number, and account holder name for refund.',
+  'cancel.refundAccountFormatError':
+    'Account/e-wallet number may only contain digits and hyphens (6–60 characters).',
+  'cancel.estimatedRefundLabel': 'Estimated refund amount',
+  'cancel.refundStatusEyebrow': 'Refund Status',
+  'cancel.refundStatusPendingTitle': 'Awaiting Admin Refund Transfer',
+  'cancel.refundStatusPendingDesc':
+    'Your cancellation request has been recorded. Admin will transfer the refund and upload the transfer proof.',
+  'cancel.refundStatusCompletedTitle': 'Refund Completed',
+  'cancel.refundStatusCompletedDesc':
+    'The order has been cancelled and the refund has been transferred to your account.',
+  'cancel.refundAmountLabel': 'Refund amount',
+  'cancel.refundDestinationLabel': 'Destination account',
+  'cancel.refundReferenceLabel': 'Reference number',
+  'cancel.refundedAtLabel': 'Transferred on',
+  'cancel.refundProofLabel': 'Refund Transfer Proof',
+  'cancel.refundProofOpen': 'View Transfer Proof',
   'cancel.modalClose': 'Back',
 
   'lab.colorMatchesPhoto': 'Matches Model Photo',

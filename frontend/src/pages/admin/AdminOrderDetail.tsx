@@ -3,6 +3,7 @@ import {
   FULFILLMENT_TYPE,
   PAYMENT_STATUS,
   PRINT_POSITION_LABELS,
+  REFUND_STATUS,
   getFulfillmentLabel,
   getPaymentSchemeLabel,
   getProductionStatusLabel,
@@ -297,7 +298,13 @@ export default function AdminOrderDetail() {
               <Badge variant="neutral">{order.source}</Badge>
               {order.cancelRequest.status === CANCEL_REQUEST_STATUS.PENDING ? (
                 <Badge variant="warn" dot>
-                  Pengajuan Batal
+                  {order.cancelRequest.refundStatus === REFUND_STATUS.PENDING_TRANSFER
+                    ? 'Refund Menunggu Transfer'
+                    : 'Pengajuan Batal'}
+                </Badge>
+              ) : order.cancelRequest.refundStatus === REFUND_STATUS.REFUNDED ? (
+                <Badge variant="ok" dot>
+                  Refund Selesai
                 </Badge>
               ) : null}
             </div>

@@ -27,8 +27,10 @@ import { AppError } from '../middleware/errorHandler.js';
 import catalogModel, { type CatalogRepository } from '../models/catalogModel.js';
 import type { PaymentAccountRow } from '../models/masterModel.js';
 import orderModel, {
+  buildCancellationInfo,
   evaluateCancellationEligibility,
   mapOrderCancelRequest,
+  type CustomerCancelRefundDetails,
   type OrderDetailRecord,
   type OrderPaymentRow,
   type OrderStatusHistoryRow,
@@ -253,7 +255,7 @@ export function createTrackerService(deps: TrackerServiceDeps = {}) {
       printsByItemId.set(p.order_item_id, list);
     }
 
-    const [paymentDtos, qcPhotoDtos] = await Promise.all([
+    const [paymentDtos, qcPhotoDtos, refundProofUrl] = await Promise.all([
       Promise.all(
         payments.map(async (payment): Promise<OrderPaymentDto> => {
           const proofImageUrl = await resolveSignedUrlSafe(
@@ -297,6 +299,12 @@ export function createTrackerService(deps: TrackerServiceDeps = {}) {
             createdAt: toIsoString(photo.created_at),
           };
         })
+      ),
+      resolveSignedUrlSafe(
+        getSignedUrl,
+        STORAGE_BUCKETS.PAYMENT_PROOFS,
+        order.refund_proof_storage_path ?? null,
+        expirySeconds
       ),
     ]);
 
@@ -360,8 +368,12 @@ export function createTrackerService(deps: TrackerServiceDeps = {}) {
       cancelledReason: order.cancelled_reason,
       cancelledAt: toNullableIsoString(order.cancelled_at),
       completedAt: toNullableIsoString(order.completed_at),
-      cancelRequest: mapOrderCancelRequest(order),
+      cancelRequest: {
+        ...mapOrderCancelRequest(order, { maskSensitive: true }),
+        refundProofUrl,
+      },
       cancellationEligibility: cancelEvaluation.eligibility,
+      cancellationInfo: buildCancellationInfo(cancelEvaluation),
       createdAt: toIsoString(order.created_at),
       updatedAt: toIsoString(order.updated_at),
       stages,
@@ -485,6 +497,7 @@ export function createTrackerService(deps: TrackerServiceDeps = {}) {
       identifier: string;
       reason: string;
       refundInfo: string | null;
+      refundDetails?: CustomerCancelRefundDetails | null;
       code?: string | null;
       whatsappLast4?: string | null;
     }): Promise<TrackerCancelOrderResponseDto> {
@@ -552,6 +565,7 @@ export function createTrackerService(deps: TrackerServiceDeps = {}) {
         transactionUuid,
         reason: input.reason,
         refundInfo: input.refundInfo,
+        refundDetails: input.refundDetails ?? null,
       });
 
       const updatedRecord = await trackerRepo.findOrderDetailByUuid(result.transactionUuid);

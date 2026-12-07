@@ -137,3 +137,14 @@ export async function processQcPhotoImage(
 ): Promise<ProcessedCatalogImage> {
   return processRasterImageBuffer(inputBuffer, transactionUuid);
 }
+
+/**
+ * Memvalidasi dan mengompres gambar bukti transfer refund admin
+ * (maks 5 MB, PNG/JPG/WEBP asli, tanpa EXIF) di prefix `refunds/<transactionUuid>/`.
+ */
+export async function processRefundProofImage(
+  inputBuffer: Buffer,
+  transactionUuid: string
+): Promise<ProcessedCatalogImage> {
+  return processRasterImageBuffer(inputBuffer, `refunds/${transactionUuid}`);
+}

@@ -11,6 +11,7 @@ import {
   PRODUCTION_STATUS,
   TRACKING_RECEIPT_REGEX,
   type AdminCancelOrderRequestDto,
+  type AdminCompleteOrderRefundRequestDto,
   type AdminCreateManualOrderRequestDto,
   type AdminKanbanBoardDto,
   type AdminOrderCardDto,
@@ -206,6 +207,33 @@ export const rejectCancelRequestBodySchema: z.ZodType<AdminRejectCancelRequestDt
       .trim()
       .min(5, 'Alasan penolakan minimal 5 karakter.')
       .max(500, 'Alasan penolakan maksimal 500 karakter.'),
+  })
+  .strict();
+
+export const completeOrderRefundBodySchema: z.ZodType<
+  AdminCompleteOrderRefundRequestDto,
+  z.ZodTypeDef,
+  unknown
+> = z
+  .object({
+    refundReference: z.preprocess(
+      (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
+      z
+        .string({ invalid_type_error: 'Nomor referensi transfer harus berupa teks.' })
+        .trim()
+        .max(120, 'Nomor referensi transfer maksimal 120 karakter.')
+        .nullable()
+        .optional()
+    ),
+    adminNote: z.preprocess(
+      (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
+      z
+        .string({ invalid_type_error: 'Catatan admin harus berupa teks.' })
+        .trim()
+        .max(500, 'Catatan admin maksimal 500 karakter.')
+        .nullable()
+        .optional()
+    ),
   })
   .strict();
 
@@ -451,6 +479,7 @@ export function createAdminOrderController(service: AdminOrderService = defaultA
   rejectPayment: RequestHandler;
   uploadQcPhotos: RequestHandler;
   deleteQcPhoto: RequestHandler;
+  uploadRefundProof: RequestHandler;
   updateShippingCost: RequestHandler;
   updateShipment: RequestHandler;
   downloadSpkPdf: RequestHandler;
@@ -693,6 +722,26 @@ export function createAdminOrderController(service: AdminOrderService = defaultA
       return sendSuccess<{ deletedId: number }>(res, {
         message: 'Foto QC berhasil dihapus.',
         data,
+      });
+    }),
+
+    uploadRefundProof: asyncHandler(async (req, res) => {
+      if (!req.user) throw new AppError('Autentikasi admin diperlukan.', 401);
+      if (!req.file) {
+        throw new AppError('File bukti transfer refund wajib diunggah pada field "file".', 400);
+      }
+
+      const { uuid } = req.params as { uuid: string };
+      const detail = await service.uploadRefundProof({
+        transactionUuid: uuid,
+        buffer: req.file.buffer,
+        adminUserId: req.user.id,
+      });
+      res.setHeader('Cache-Control', 'no-store');
+      return sendSuccess<AdminOrderDetailDto>(res, {
+        status: 200,
+        message: 'Bukti transfer refund berhasil diunggah.',
+        data: detail,
       });
     }),
 

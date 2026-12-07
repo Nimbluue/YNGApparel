@@ -1,5 +1,6 @@
 import type {
   AdminCancelOrderRequestDto,
+  AdminCompleteOrderRefundRequestDto,
   AdminCreateManualOrderRequestDto,
   AdminKanbanBoardDto,
   AdminOrderCardDto,
@@ -90,6 +91,10 @@ const ADMIN_ORDER_CARD_FIELDS = /* GraphQL */ `
       status
       reason
       refundInfo
+      refundRequired
+      refundAmount
+      refundStatus
+      hasRefundProof
       requestedAt
       resolvedAt
       adminNote
@@ -158,11 +163,27 @@ const ADMIN_ORDER_DETAIL_FIELDS = /* GraphQL */ `
       status
       reason
       refundInfo
+      refundRequired
+      refundAmount
+      refundStatus
+      refundBankName
+      refundAccountNumber
+      refundAccountHolder
+      hasRefundProof
+      refundProofUrl
+      refundReference
+      refundedAt
       requestedAt
       resolvedAt
       adminNote
     }
     cancellationEligibility
+    cancellationInfo {
+      mode
+      canCancel
+      requiresRefundDetails
+      estimatedRefundAmount
+    }
     createdAt
     updatedAt
     items {
@@ -477,6 +498,53 @@ export async function rejectAdminOrderCancelRequest(
     variables: { uuid, input: payload },
   });
   return data.rejectAdminOrderCancelRequest;
+}
+
+/**
+ * Mengunggah bukti transfer refund pesanan oleh Admin (`POST /api/admin/orders/:uuid/refund-proof`).
+ */
+export async function uploadAdminOrderRefundProof(
+  uuid: string,
+  file: File
+): Promise<AdminOrderDetailDto> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await api.post<ApiSuccessResponse<AdminOrderDetailDto>>(
+    `/admin/orders/${encodeURIComponent(uuid)}/refund-proof`,
+    formData,
+    {
+      headers: {
+        'Content-Type': undefined,
+      },
+      timeout: 60000,
+    }
+  );
+  return response.data.data;
+}
+
+/**
+ * Menyelesaikan pengajuan pembatalan + refund yang telah memiliki bukti transfer via GraphQL.
+ */
+export async function completeAdminOrderRefund(
+  uuid: string,
+  payload: AdminCompleteOrderRefundRequestDto = {}
+): Promise<AdminOrderDetailDto> {
+  const data = await graphqlRequest<
+    { completeAdminOrderRefund: AdminOrderDetailDto },
+    { uuid: string; input: AdminCompleteOrderRefundRequestDto }
+  >({
+    operationName: 'CompleteAdminOrderRefund',
+    query: `
+      mutation CompleteAdminOrderRefund($uuid: String!, $input: CompleteOrderRefundInput) {
+        completeAdminOrderRefund(uuid: $uuid, input: $input) {
+          ...AdminOrderDetailFields
+        }
+      }
+      ${ADMIN_ORDER_DETAIL_FIELDS}
+    `,
+    variables: { uuid, input: payload },
+  });
+  return data.completeAdminOrderRefund;
 }
 
 /**

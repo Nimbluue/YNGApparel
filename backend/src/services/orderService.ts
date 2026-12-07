@@ -21,9 +21,11 @@ import { AppError } from '../middleware/errorHandler.js';
 import catalogModel, { type CatalogRepository } from '../models/catalogModel.js';
 import type { PaymentAccountRow } from '../models/masterModel.js';
 import orderModel, {
+  buildCancellationInfo,
   evaluateCancellationEligibility,
   mapOrderCancelRequest,
   resolveCancellationEligibilityFromFlags,
+  type CustomerCancelRefundDetails,
   type DesignFileTransferPlan,
   type OrderDetailRecord,
   type OrderPaymentRow,
@@ -142,7 +144,7 @@ async function mapOrderDetailRecordToDto(
     printsByItemId.set(p.order_item_id, list);
   }
 
-  const [paymentDtos, qcPhotoDtos] = await Promise.all([
+  const [paymentDtos, qcPhotoDtos, refundProofUrl] = await Promise.all([
     Promise.all(
       payments.map((payment) =>
         mapPaymentRowToDto(payment, order.dp_percent_snapshot, getSignedUrl)
@@ -160,6 +162,11 @@ async function mapOrderDetailRecordToDto(
           createdAt: toIsoString(photo.created_at),
         };
       })
+    ),
+    resolveSignedUrlSafe(
+      getSignedUrl,
+      STORAGE_BUCKETS.PAYMENT_PROOFS,
+      order.refund_proof_storage_path ?? null
     ),
   ]);
 
@@ -218,8 +225,12 @@ async function mapOrderDetailRecordToDto(
     cancelledReason: order.cancelled_reason,
     cancelledAt: toNullableIsoString(order.cancelled_at),
     completedAt: toNullableIsoString(order.completed_at),
-    cancelRequest: mapOrderCancelRequest(order),
+    cancelRequest: {
+      ...mapOrderCancelRequest(order),
+      refundProofUrl,
+    },
     cancellationEligibility: cancelEvaluation.eligibility,
+    cancellationInfo: buildCancellationInfo(cancelEvaluation),
     createdAt: toIsoString(order.created_at),
     updatedAt: toIsoString(order.updated_at),
     items: items.map((item) => ({
@@ -586,12 +597,14 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
       transactionUuid: string;
       reason: string;
       refundInfo: string | null;
+      refundDetails?: CustomerCancelRefundDetails | null;
     }): Promise<CustomerCancelOrderResponseDto> {
       const result = await orderRepo.customerCancelOrderAtomic({
         transactionUuid: input.transactionUuid,
         userId: input.userId,
         reason: input.reason,
         refundInfo: input.refundInfo,
+        refundDetails: input.refundDetails ?? null,
       });
       if (!result) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
@@ -616,11 +629,13 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
       transactionUuid: string;
       reason: string;
       refundInfo: string | null;
+      refundDetails?: CustomerCancelRefundDetails | null;
     }): Promise<{ action: CustomerCancelAction; transactionUuid: string }> {
       const result = await orderRepo.customerCancelOrderAtomic({
         transactionUuid: input.transactionUuid,
         reason: input.reason,
         refundInfo: input.refundInfo,
+        refundDetails: input.refundDetails ?? null,
       });
       if (!result) {
         throw new AppError('Pesanan tidak ditemukan.', 404);

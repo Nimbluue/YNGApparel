@@ -14,6 +14,7 @@ import {
   PAYMENT_STATUS,
   PRINT_POSITION,
   PRODUCTION_STATUS,
+  REFUND_STATUS,
   SHIPPING_METHOD,
   USER_ROLE,
   getCourierByCode,
@@ -156,11 +157,27 @@ function createSampleOrderDetail(): AdminOrderDetailDto {
       status: CANCEL_REQUEST_STATUS.PENDING,
       reason: 'Ingin ganti ukuran sebagian',
       refundInfo: 'BCA 123456 a.n. Budi',
+      refundRequired: false,
+      refundAmount: 0,
+      refundStatus: REFUND_STATUS.NOT_REQUIRED,
+      refundBankName: null,
+      refundAccountNumber: null,
+      refundAccountHolder: null,
+      hasRefundProof: false,
+      refundProofUrl: null,
+      refundReference: null,
+      refundedAt: null,
       requestedAt: now,
       resolvedAt: null,
       adminNote: null,
     },
     cancellationEligibility: CANCELLATION_ELIGIBILITY.LOCKED,
+    cancellationInfo: {
+      mode: CANCELLATION_ELIGIBILITY.LOCKED,
+      canCancel: false,
+      requiresRefundDetails: false,
+      estimatedRefundAmount: 0,
+    },
     createdAt: now,
     updatedAt: now,
     items: [
@@ -881,6 +898,25 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 3 (Admin Panel)', () => 
           paymentScheme: payload.paymentScheme,
           adminNotes: payload.adminNotes ?? null,
         };
+      },
+      async uploadRefundProof() {
+        return orderDetailState;
+      },
+      async completeRefund({ refundReference, adminNote }) {
+        orderDetailState = {
+          ...orderDetailState,
+          productionStatus: PRODUCTION_STATUS.CANCELLED,
+          cancelRequest: {
+            ...orderDetailState.cancelRequest,
+            status: CANCEL_REQUEST_STATUS.APPROVED,
+            refundStatus: REFUND_STATUS.REFUNDED,
+            refundReference,
+            adminNote: adminNote ?? orderDetailState.cancelRequest.adminNote,
+            refundedAt: '2026-12-03T10:15:00.000Z',
+            resolvedAt: '2026-12-03T10:15:00.000Z',
+          },
+        };
+        return orderDetailState;
       },
     } satisfies AdminOrderService;
 

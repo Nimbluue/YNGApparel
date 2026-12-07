@@ -830,6 +830,7 @@ export default function TrackDetail() {
             orderCode={order.orderCode}
             productionStatus={order.productionStatus}
             cancellationEligibility={order.cancellationEligibility}
+            cancellationInfo={order.cancellationInfo}
             cancelRequest={order.cancelRequest}
             payments={order.payments}
             adminWhatsapp={adminWhatsapp}

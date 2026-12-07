@@ -9,6 +9,7 @@ import { z } from 'zod';
 import {
   createOrderBodySchema,
   customerCancelOrderBodySchema,
+  extractCustomerCancelRefundDetails,
   listOrdersQuerySchema,
   orderUuidParamSchema,
 } from '../../controllers/orderController.js';
@@ -71,6 +72,12 @@ export const orderTypeDefs = `#graphql
     INSTANT
     REQUEST
     LOCKED
+  }
+
+  enum RefundStatus {
+    NOT_REQUIRED
+    PENDING_TRANSFER
+    REFUNDED
   }
 
   enum CustomerCancelAction {
@@ -161,9 +168,26 @@ export const orderTypeDefs = `#graphql
     status: CancelRequestStatus!
     reason: String
     refundInfo: String
+    refundRequired: Boolean!
+    refundAmount: Rupiah!
+    refundStatus: RefundStatus!
+    refundBankName: String
+    refundAccountNumber: String
+    refundAccountHolder: String
+    hasRefundProof: Boolean!
+    refundProofUrl: String
+    refundReference: String
+    refundedAt: String
     requestedAt: String
     resolvedAt: String
     adminNote: String
+  }
+
+  type CancellationInfo {
+    mode: CancellationEligibility!
+    canCancel: Boolean!
+    requiresRefundDetails: Boolean!
+    estimatedRefundAmount: Rupiah!
   }
 
   type PaginationMeta {
@@ -253,6 +277,7 @@ export const orderTypeDefs = `#graphql
     completedAt: String
     cancelRequest: OrderCancelRequest!
     cancellationEligibility: CancellationEligibility!
+    cancellationInfo: CancellationInfo!
     createdAt: String!
     updatedAt: String!
     items: [OrderItem!]!
@@ -314,6 +339,9 @@ export const orderTypeDefs = `#graphql
   input CancelOrderInput {
     reason: String!
     refundInfo: String
+    refundBankName: String
+    refundAccountNumber: String
+    refundAccountHolder: String
   }
 
   extend type Query {
@@ -438,6 +466,7 @@ export function createOrderResolvers(service: OrderService = defaultOrderService
           transactionUuid: uuid,
           reason: body.reason,
           refundInfo: body.refundInfo ?? null,
+          refundDetails: extractCustomerCancelRefundDetails(body),
         });
       },
     },

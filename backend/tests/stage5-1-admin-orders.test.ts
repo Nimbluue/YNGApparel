@@ -441,6 +441,29 @@ function createAdminTestEnv() {
       return assembleDetail(order);
     },
 
+    async setRefundProofAtomic({ transactionUuid, proofPath }) {
+      const order = orders.find((o) => o.transaction_uuid === transactionUuid);
+      if (!order) return null;
+      const previousPath = order.refund_proof_storage_path ?? null;
+      order.refund_proof_storage_path = proofPath;
+      return { previousPath, detail: assembleDetail(order) };
+    },
+
+    async completeRefundAtomic({ transactionUuid, refundReference, adminNote }) {
+      const order = orders.find((o) => o.transaction_uuid === transactionUuid);
+      if (!order) return null;
+      order.production_status = PRODUCTION_STATUS.CANCELLED;
+      order.refund_status = 'REFUNDED';
+      order.refund_reference = refundReference;
+      if (adminNote !== null) {
+        order.cancel_request_admin_note = adminNote;
+      }
+      order.refunded_at = new Date().toISOString();
+      order.cancel_request_status = 'APPROVED';
+      order.cancel_request_resolved_at = order.refunded_at;
+      return assembleDetail(order);
+    },
+
     async updateDiscountAtomic({ transactionUuid, discountAmount, discountNote }) {
       const order = orders.find((o) => o.transaction_uuid === transactionUuid);
       if (!order) return null;

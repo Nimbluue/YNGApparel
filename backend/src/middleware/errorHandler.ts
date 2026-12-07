@@ -97,6 +97,13 @@ const CHECK_CONSTRAINT_MESSAGES: Readonly<Record<string, string>> = {
     'Alamat lengkap wajib diisi sebelum pesanan masuk tahap pengiriman atau selesai.',
   chk_orders_courier:
     'Nama kurir dan nomor resi wajib diisi sebelum pesanan masuk tahap pengiriman atau selesai.',
+  chk_orders_refund_amount: 'Nominal refund pesanan tidak boleh negatif.',
+  chk_orders_refund_status:
+    'Status refund pesanan harus NOT_REQUIRED, PENDING_TRANSFER, atau REFUNDED.',
+  chk_orders_refund_consistency:
+    'Status refund tidak konsisten dengan status kewajiban refund pesanan.',
+  chk_orders_refund_completed:
+    'Bukti transfer refund dan waktu penyelesaian wajib terisi sebelum menandai refund selesai.',
   chk_oi_qty: 'Kuantitas item harus lebih dari 0.',
   chk_oi_hex: 'Format kode warna hex item harus #RRGGBB.',
   chk_oi_color: 'Pilih warna preset bahan atau tandai sebagai warna custom.',

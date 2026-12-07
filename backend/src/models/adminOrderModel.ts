@@ -7,6 +7,7 @@ import {
   PAYMENT_STAGE,
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
+  REFUND_STATUS,
   SHIPPING_CONFIG_LIMITS,
   SHIPPING_METHOD,
   type AdminCreateManualOrderRequestDto,
@@ -19,6 +20,7 @@ import {
   type PaymentStatus,
   type PricingQuotePrintInputDto,
   type ProductionStatus,
+  type RefundStatus,
   type Rupiah,
   type ShippingMethod,
 } from '@yng/shared';
@@ -81,6 +83,9 @@ export interface AdminOrderListRow {
   cancel_requested_at: Date | string | null;
   cancel_request_resolved_at: Date | string | null;
   cancel_request_admin_note: string | null;
+  refund_required?: boolean;
+  refund_amount?: Rupiah;
+  refund_status?: RefundStatus;
   created_at: Date | string;
 }
 
@@ -141,6 +146,16 @@ export interface AdminOrderRepository {
   rejectCancelRequestAtomic(input: {
     transactionUuid: string;
     adminNote: string;
+    adminUserId: number;
+  }): Promise<OrderDetailRecord | null>;
+  setRefundProofAtomic(input: {
+    transactionUuid: string;
+    proofPath: string;
+  }): Promise<{ previousPath: string | null; detail: OrderDetailRecord } | null>;
+  completeRefundAtomic(input: {
+    transactionUuid: string;
+    refundReference: string | null;
+    adminNote: string | null;
     adminUserId: number;
   }): Promise<OrderDetailRecord | null>;
   updateDiscountAtomic(input: {
@@ -207,7 +222,7 @@ export interface AdminOrderModelDeps {
 }
 
 const ORDER_COLUMNS =
-  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, shipping_method, province_name, city_name, district_name, postal_code, full_address, total_qty, total_weight_gram, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, shipping_etd, tracking_receipt_number, shipped_at, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, created_at, updated_at';
+  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, shipping_method, province_name, city_name, district_name, postal_code, full_address, total_qty, total_weight_gram, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, shipping_etd, tracking_receipt_number, shipped_at, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, refund_required, refund_amount, refund_status, refund_bank_name, refund_account_number, refund_account_holder, refund_proof_storage_path, refund_reference, refunded_by, refunded_at, created_at, updated_at';
 
 const PAYMENT_COLUMNS =
   'id, payment_uuid, order_id, payment_stage, payment_method, payment_account_id, amount, proof_image_path, status, rejection_reason, proof_uploaded_at, verified_at, created_at';
@@ -272,6 +287,9 @@ const ADMIN_ORDER_LIST_SELECT = `
          o.cancel_requested_at,
          o.cancel_request_resolved_at,
          o.cancel_request_admin_note,
+         o.refund_required,
+         o.refund_status,
+         o.refund_amount,
          o.created_at
   FROM orders o
   LEFT JOIN payments ip
@@ -650,6 +668,15 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
           );
         }
 
+        // ASSUMPTION: pengajuan batal yang memerlukan transfer refund wajib diselesaikan
+        // lewat upload bukti transfer + completeRefundAtomic agar jejak refund tidak menggantung.
+        if (order.refund_status === REFUND_STATUS.PENDING_TRANSFER) {
+          throw new AppError(
+            'Pesanan memiliki pengajuan batal dengan refund yang menunggu transfer. Unggah bukti transfer refund lalu gunakan "Selesaikan Batal & Refund".',
+            409
+          );
+        }
+
         const verifiedRes = await client.query<{ total_verified: number }>(
           `SELECT COALESCE(SUM(amount), 0)::numeric AS total_verified
            FROM payments
@@ -763,12 +790,26 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
           );
         }
 
+        if (order.refund_proof_storage_path) {
+          throw new AppError('Bukti refund sudah diunggah; selesaikan proses refund.', 409);
+        }
+
         const trimmedNote = adminNote.trim();
         await client.query(
           `UPDATE orders
            SET cancel_request_status = $1,
                cancel_request_admin_note = $2,
-               cancel_request_resolved_at = NOW()
+               cancel_request_resolved_at = NOW(),
+               refund_required = FALSE,
+               refund_amount = 0,
+               refund_status = 'NOT_REQUIRED',
+               refund_bank_name = NULL,
+               refund_account_number = NULL,
+               refund_account_holder = NULL,
+               refund_proof_storage_path = NULL,
+               refund_reference = NULL,
+               refunded_by = NULL,
+               refunded_at = NULL
            WHERE id = $3`,
           [CANCEL_REQUEST_STATUS.REJECTED, trimmedNote, order.id]
         );
@@ -1916,6 +1957,152 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
         throw new AppError('Order manual berhasil dibuat tetapi gagal dimuat kembali.', 500);
       }
       return detail;
+    },
+
+    async setRefundProofAtomic({ transactionUuid, proofPath }) {
+      const txResult = await runInTransaction(async (client) => {
+        const orderRes = await client.query<OrderRow>(
+          `SELECT ${ORDER_COLUMNS}
+           FROM orders
+           WHERE transaction_uuid = $1
+           FOR UPDATE`,
+          [transactionUuid]
+        );
+        const order = orderRes.rows[0];
+        if (!order) return null;
+
+        if (
+          order.production_status === PRODUCTION_STATUS.CANCELLED ||
+          order.production_status === PRODUCTION_STATUS.COMPLETED
+        ) {
+          throw new AppError(
+            'Bukti refund tidak dapat diunggah karena pesanan sudah selesai atau dibatalkan.',
+            409
+          );
+        }
+
+        if (
+          order.cancel_request_status !== CANCEL_REQUEST_STATUS.PENDING ||
+          !order.refund_required ||
+          order.refund_status !== REFUND_STATUS.PENDING_TRANSFER
+        ) {
+          throw new AppError(
+            'Pesanan tidak memiliki pengajuan pembatalan yang menunggu transfer refund.',
+            409
+          );
+        }
+
+        const previousPath = order.refund_proof_storage_path ?? null;
+        await client.query(
+          `UPDATE orders
+           SET refund_proof_storage_path = $1
+           WHERE id = $2`,
+          [proofPath, order.id]
+        );
+
+        return { previousPath, transactionUuid: order.transaction_uuid };
+      });
+
+      if (!txResult) return null;
+      const detail = await loadDetail(txResult.transactionUuid);
+      if (!detail) return null;
+      return {
+        previousPath: txResult.previousPath,
+        detail,
+      };
+    },
+
+    async completeRefundAtomic({ transactionUuid, refundReference, adminNote, adminUserId }) {
+      const updatedTxUuid = await runInTransaction(async (client) => {
+        const orderRes = await client.query<OrderRow>(
+          `SELECT ${ORDER_COLUMNS}
+           FROM orders
+           WHERE transaction_uuid = $1
+           FOR UPDATE`,
+          [transactionUuid]
+        );
+        const order = orderRes.rows[0];
+        if (!order) return null;
+
+        if (
+          order.production_status === PRODUCTION_STATUS.CANCELLED ||
+          order.production_status === PRODUCTION_STATUS.COMPLETED
+        ) {
+          throw new AppError(
+            'Refund tidak dapat diselesaikan karena pesanan sudah selesai atau dibatalkan.',
+            409
+          );
+        }
+
+        if (!order.refund_required || order.refund_status !== REFUND_STATUS.PENDING_TRANSFER) {
+          throw new AppError('Pesanan tidak berada pada status menunggu transfer refund.', 409);
+        }
+
+        if (!order.refund_proof_storage_path?.trim()) {
+          throw new AppError('Unggah bukti transfer refund terlebih dahulu.', 400);
+        }
+
+        const paymentsRes = await client.query<{ status: PaymentStatus; amount: Rupiah }>(
+          `SELECT status, amount
+           FROM payments
+           WHERE order_id = $1
+           FOR UPDATE`,
+          [order.id]
+        );
+
+        const verifiedPaid = paymentsRes.rows
+          .filter((p) => p.status === PAYMENT_STATUS.VERIFIED)
+          .reduce((sum, p) => sum + Math.round(Number(p.amount)), 0);
+        const finalRefund = Math.max(0, verifiedPaid);
+        const cleanRef = refundReference?.trim() || null;
+        const cleanNote = adminNote?.trim() || null;
+
+        await client.query(
+          `UPDATE orders
+           SET production_status = $1,
+               cancelled_reason = LEFT(COALESCE(cancel_request_reason, 'Dibatalkan atas pengajuan pelanggan'), 255),
+               cancelled_at = NOW(),
+               refunded_amount = $2,
+               refund_amount = $2,
+               refund_status = $3,
+               refund_reference = $4,
+               refunded_by = $5,
+               refunded_at = NOW(),
+               cancel_request_status = $6,
+               cancel_request_resolved_at = NOW(),
+               cancel_request_admin_note = COALESCE($7, cancel_request_admin_note)
+           WHERE id = $8`,
+          [
+            PRODUCTION_STATUS.CANCELLED,
+            finalRefund,
+            REFUND_STATUS.REFUNDED,
+            cleanRef,
+            adminUserId,
+            CANCEL_REQUEST_STATUS.APPROVED,
+            cleanNote,
+            order.id,
+          ]
+        );
+
+        await client.query(
+          `INSERT INTO order_status_history (order_id, from_status, to_status, notes, changed_by)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [
+            order.id,
+            order.production_status,
+            PRODUCTION_STATUS.CANCELLED,
+            cleanRef
+              ? `Dibatalkan & refund Rp ${finalRefund} telah ditransfer (ref: ${cleanRef})`
+              : `Dibatalkan & refund Rp ${finalRefund} telah ditransfer`,
+            adminUserId,
+          ]
+        );
+
+        return order.transaction_uuid;
+      });
+
+      if (!updatedTxUuid) return null;
+      return loadDetail(updatedTxUuid);
     },
   };
 }

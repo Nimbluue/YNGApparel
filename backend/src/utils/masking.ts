@@ -41,6 +41,21 @@ export function maskWhatsApp(whatsapp: string | null | undefined): string {
 }
 
 /**
+ * Menyamarkan nomor rekening bank atau nomor e-wallet pada Live Tracker publik
+ * dengan hanya menampilkan 4 digit terakhir (mis. `"•••• 8821"`).
+ */
+export function maskAccountNumber(accountNumber: string | null | undefined): string | null {
+  if (typeof accountNumber !== 'string' || !accountNumber.trim()) {
+    return null;
+  }
+  const digits = accountNumber.replace(/\D/g, '');
+  if (digits.length <= 4) {
+    return '••••';
+  }
+  return `•••• ${digits.slice(-4)}`;
+}
+
+/**
  * Menyusun ringkasan lokasi tersamarkan hanya dari kota & provinsi (tanpa alamat jalan,
  * kecamatan, atau kode pos). Mengembalikan `null` bila keduanya belum terisi.
  */

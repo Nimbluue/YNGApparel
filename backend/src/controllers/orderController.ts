@@ -219,6 +219,70 @@ export const uploadProofBodySchema = z
 
 const idempotencyHeaderSchema = z.string().uuid('Header Idempotency-Key harus berupa UUID valid.');
 
+export function extractCustomerCancelRefundDetails(input: {
+  refundBankName?: string | null;
+  refundAccountNumber?: string | null;
+  refundAccountHolder?: string | null;
+}): { bankName: string; accountNumber: string; accountHolder: string } | null {
+  const bankName = input.refundBankName?.trim() ?? '';
+  const accountNumber = input.refundAccountNumber?.trim() ?? '';
+  const accountHolder = input.refundAccountHolder?.trim() ?? '';
+  if (!bankName && !accountNumber && !accountHolder) {
+    return null;
+  }
+  return { bankName, accountNumber, accountHolder };
+}
+
+const emptyStringToNull = (val: unknown) =>
+  typeof val === 'string' && val.trim() === '' ? null : val;
+
+export const cancelOrderRefundFieldsShape = {
+  refundInfo: z.preprocess(
+    emptyStringToNull,
+    z
+      .string({ invalid_type_error: 'Informasi rekening refund harus berupa teks.' })
+      .trim()
+      .max(500, 'Informasi rekening refund maksimal 500 karakter.')
+      .nullable()
+      .optional()
+  ),
+  refundBankName: z.preprocess(
+    emptyStringToNull,
+    z
+      .string({ invalid_type_error: 'Nama bank / e-wallet harus berupa teks.' })
+      .trim()
+      .min(2, 'Nama bank / e-wallet minimal 2 karakter.')
+      .max(80, 'Nama bank / e-wallet maksimal 80 karakter.')
+      .nullable()
+      .optional()
+  ),
+  refundAccountNumber: z.preprocess(
+    (val) => {
+      if (typeof val !== 'string') return val;
+      const compacted = val.replace(/\s+/g, '');
+      return compacted === '' ? null : compacted;
+    },
+    z
+      .string({ invalid_type_error: 'Nomor rekening / e-wallet harus berupa teks.' })
+      .regex(
+        /^\d[\d-]{4,58}\d$/,
+        'Nomor rekening/e-wallet hanya boleh berisi angka dan tanda hubung (6–60 karakter).'
+      )
+      .nullable()
+      .optional()
+  ),
+  refundAccountHolder: z.preprocess(
+    emptyStringToNull,
+    z
+      .string({ invalid_type_error: 'Nama pemilik rekening harus berupa teks.' })
+      .trim()
+      .min(2, 'Nama pemilik rekening minimal 2 karakter.')
+      .max(120, 'Nama pemilik rekening maksimal 120 karakter.')
+      .nullable()
+      .optional()
+  ),
+};
+
 export const customerCancelOrderBodySchema: z.ZodType<
   CustomerCancelOrderRequestDto,
   z.ZodTypeDef,
@@ -230,15 +294,7 @@ export const customerCancelOrderBodySchema: z.ZodType<
       .trim()
       .min(5, 'Alasan pembatalan minimal 5 karakter.')
       .max(255, 'Alasan pembatalan maksimal 255 karakter.'),
-    refundInfo: z.preprocess(
-      (val) => (typeof val === 'string' && val.trim() === '' ? null : val),
-      z
-        .string({ invalid_type_error: 'Informasi rekening refund harus berupa teks.' })
-        .trim()
-        .max(500, 'Informasi rekening refund maksimal 500 karakter.')
-        .nullable()
-        .optional()
-    ),
+    ...cancelOrderRefundFieldsShape,
   })
   .strict();
 
@@ -379,6 +435,7 @@ export function createOrderController(service: OrderService = defaultOrderServic
         transactionUuid: uuid,
         reason: body.reason,
         refundInfo: body.refundInfo ?? null,
+        refundDetails: extractCustomerCancelRefundDetails(body),
       });
 
       res.setHeader('Cache-Control', 'no-store');

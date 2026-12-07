@@ -155,11 +155,27 @@ function createUserOrderDetailB(): OrderDetailDto {
       status: 'NONE',
       reason: null,
       refundInfo: null,
+      refundRequired: false,
+      refundAmount: 0,
+      refundStatus: 'NOT_REQUIRED',
+      refundBankName: null,
+      refundAccountNumber: null,
+      refundAccountHolder: null,
+      hasRefundProof: false,
+      refundProofUrl: null,
+      refundReference: null,
+      refundedAt: null,
       requestedAt: null,
       resolvedAt: null,
       adminNote: null,
     },
     cancellationEligibility: 'INSTANT',
+    cancellationInfo: {
+      mode: 'INSTANT',
+      canCancel: true,
+      requiresRefundDetails: false,
+      estimatedRefundAmount: 0,
+    },
     createdAt: now,
     updatedAt: now,
     items: [],
@@ -390,6 +406,12 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
     async createManualOrder(): Promise<AdminOrderDetailDto> {
       throw new AppError('Mock unused.', 400);
     },
+    async uploadRefundProof(): Promise<AdminOrderDetailDto> {
+      throw new AppError('Mock unused.', 404);
+    },
+    async completeRefund(): Promise<AdminOrderDetailDto> {
+      throw new AppError('Mock unused.', 404);
+    },
   } as unknown as AdminOrderService;
 
   const mockReportRepo: AdminReportRepository = {
@@ -560,7 +582,7 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
     regionService.clearCache();
   });
 
-  describe('1. Cutover Permukaan HTTP (REST JSON -> 404, Health + 7 Endpoint Biner Hidup)', () => {
+  describe('1. Cutover Permukaan HTTP (REST JSON -> 404, Health + 8 Endpoint Biner Hidup)', () => {
     it('mengembalikan 404 untuk seluruh rute REST JSON lama pada live createApp()', async () => {
       const legacyRoutes: Array<{ method: 'get' | 'post'; path: string }> = [
         { method: 'post', path: '/api/auth/login' },
@@ -584,7 +606,7 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
       }
     });
 
-    it('mempertahankan GET /api/health (200) dan seluruh 7 endpoint file biner (+ alias /csv) beserta guard auth/RBAC & no-store', async () => {
+    it('mempertahankan GET /api/health (200) dan seluruh 8 endpoint file biner (+ alias /csv) beserta guard auth/RBAC & no-store', async () => {
       const healthRes = await request(cutoverApp).get('/api/health');
       expect(healthRes.status).toBe(200);
       expect(healthRes.headers['cache-control']).toBe('no-store');
@@ -658,6 +680,23 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
         .set('Cookie', [adminCookie]);
       expect(csvAliasAdmin.status).toBe(200);
       expect(csvAliasAdmin.headers['content-type']).toContain('text/csv');
+
+      // 8. POST /api/admin/orders/:uuid/refund-proof -> 401 Guest, 403 USER, 400 bila ADMIN tanpa file + no-store
+      const refundProofGuest = await request(cutoverApp).post(
+        `/api/admin/orders/${ORDER_B_UUID}/refund-proof`
+      );
+      expect(refundProofGuest.status).toBe(401);
+      expect(refundProofGuest.headers['cache-control']).toBe('no-store');
+      const refundProofUser = await request(cutoverApp)
+        .post(`/api/admin/orders/${ORDER_B_UUID}/refund-proof`)
+        .set('Cookie', [userACookie]);
+      expect(refundProofUser.status).toBe(403);
+      expect(refundProofUser.headers['cache-control']).toBe('no-store');
+      const refundProofAdminNoFile = await request(cutoverApp)
+        .post(`/api/admin/orders/${ORDER_B_UUID}/refund-proof`)
+        .set('Cookie', [adminCookie]);
+      expect(refundProofAdminNoFile.status).toBe(400);
+      expect(refundProofAdminNoFile.headers['cache-control']).toBe('no-store');
     });
   });
 

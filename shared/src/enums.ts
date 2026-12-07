@@ -128,6 +128,13 @@ export const CANCELLATION_ELIGIBILITY = {
 export type CancellationEligibility =
   (typeof CANCELLATION_ELIGIBILITY)[keyof typeof CANCELLATION_ELIGIBILITY];
 
+export const REFUND_STATUS = {
+  NOT_REQUIRED: 'NOT_REQUIRED',
+  PENDING_TRANSFER: 'PENDING_TRANSFER',
+  REFUNDED: 'REFUNDED',
+} as const;
+export type RefundStatus = (typeof REFUND_STATUS)[keyof typeof REFUND_STATUS];
+
 export const MODEL_COLOR_MODE = {
   FIXED: 'FIXED',
   VARIANTS: 'VARIANTS',

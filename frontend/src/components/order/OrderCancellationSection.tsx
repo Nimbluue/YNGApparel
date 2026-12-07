@@ -3,15 +3,26 @@ import {
   CANCELLATION_ELIGIBILITY,
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
+  REFUND_STATUS,
   type CancellationEligibility,
+  type CancellationEligibilityDto,
   type CustomerCancelOrderRequestDto,
   type OrderCancelRequestDto,
   type OrderPaymentDto,
   type ProductionStatus,
 } from '@yng/shared';
-import { AlertCircle, Clock, Lock, MessageCircle, XCircle } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Lock,
+  MessageCircle,
+  XCircle,
+} from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
+import { formatRupiah } from '../../utils/formatRupiah';
 import { formatLocalizedWibDateTime } from '../../utils/localizedLabels';
 import { buildWaLink } from '../../utils/whatsapp';
 import { EditorialButton } from '../ui/EditorialButton';
@@ -21,6 +32,7 @@ interface OrderCancellationSectionProps {
   orderCode: string;
   productionStatus: ProductionStatus;
   cancellationEligibility: CancellationEligibility;
+  cancellationInfo: CancellationEligibilityDto;
   cancelRequest: OrderCancelRequestDto;
   payments: readonly OrderPaymentDto[];
   adminWhatsapp: string;
@@ -28,12 +40,15 @@ interface OrderCancellationSectionProps {
   onSubmitCancel: (payload: CustomerCancelOrderRequestDto) => Promise<void>;
 }
 
+const REFUND_ACCOUNT_NUMBER_REGEX = /^\d[\d-]{4,58}\d$/;
+
 type PresetKey = 'changed_mind' | 'wrong_model' | 'change_qty' | 'other';
 
 export function OrderCancellationSection({
   orderCode,
   productionStatus,
   cancellationEligibility,
+  cancellationInfo,
   cancelRequest,
   payments,
   adminWhatsapp,
@@ -49,13 +64,6 @@ export function OrderCancellationSection({
   const [refundAccount, setRefundAccount] = useState('');
   const [refundHolder, setRefundHolder] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
-
-  if (
-    productionStatus === PRODUCTION_STATUS.CANCELLED ||
-    productionStatus === PRODUCTION_STATUS.COMPLETED
-  ) {
-    return null;
-  }
 
   const hasVerifiedPayment = payments.some((p) => p.status === PAYMENT_STATUS.VERIFIED);
 
@@ -85,16 +93,6 @@ export function OrderCancellationSection({
     return trimmedCustom ? `${presetLabel} — ${trimmedCustom}` : presetLabel;
   }
 
-  function resolveComposedRefundInfo(): string | null {
-    const bank = refundBank.trim();
-    const account = refundAccount.trim();
-    const holder = refundHolder.trim();
-    if (!bank && !account && !holder) {
-      return null;
-    }
-    return [bank, account, holder ? `a.n. ${holder}` : ''].filter(Boolean).join(' · ');
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
@@ -105,25 +103,33 @@ export function OrderCancellationSection({
       return;
     }
 
-    const isRequestMode = cancellationEligibility === CANCELLATION_ELIGIBILITY.REQUEST;
+    const isRequestMode = cancellationInfo.mode === CANCELLATION_ELIGIBILITY.REQUEST;
+    const requiresRefundDetails = cancellationInfo.requiresRefundDetails;
     const bank = refundBank.trim();
-    const account = refundAccount.trim();
+    const compactAccount = refundAccount.replace(/\s+/g, '');
     const holder = refundHolder.trim();
-    const hasPartialRefund = Boolean(bank || account || holder);
+    const hasAnyRefundField = Boolean(bank || compactAccount || holder);
 
     if (
-      isRequestMode &&
-      ((hasVerifiedPayment && (!bank || !account || !holder)) ||
-        (hasPartialRefund && (!bank || !account || !holder)))
+      (requiresRefundDetails && (!bank || !compactAccount || !holder)) ||
+      (isRequestMode && hasAnyRefundField && (!bank || !compactAccount || !holder))
     ) {
       setFormError(t('cancel.refundRequiredError'));
+      return;
+    }
+
+    if (compactAccount && !REFUND_ACCOUNT_NUMBER_REGEX.test(compactAccount)) {
+      setFormError(t('cancel.refundAccountFormatError'));
       return;
     }
 
     try {
       await onSubmitCancel({
         reason,
-        refundInfo: isRequestMode ? resolveComposedRefundInfo() : null,
+        refundInfo: null,
+        refundBankName: isRequestMode && bank ? bank : null,
+        refundAccountNumber: isRequestMode && compactAccount ? compactAccount : null,
+        refundAccountHolder: isRequestMode && holder ? holder : null,
       });
       setModalOpen(false);
     } catch {
@@ -131,7 +137,152 @@ export function OrderCancellationSection({
     }
   }
 
-  // Status PENDING: pengajuan sudah masuk & menunggu review admin
+  // 1. Kartu Status Refund (selalu tampil saat refundRequired = true, termasuk setelah CANCELLED)
+  if (cancelRequest.refundRequired) {
+    const isRefundCompleted = cancelRequest.refundStatus === REFUND_STATUS.REFUNDED;
+    const destinationParts = [
+      cancelRequest.refundBankName,
+      cancelRequest.refundAccountNumber,
+      cancelRequest.refundAccountHolder ? `a.n. ${cancelRequest.refundAccountHolder}` : null,
+    ].filter((part): part is string => Boolean(part && part.trim()));
+
+    return (
+      <section
+        className={`rounded-sm border p-5 sm:p-6 ${
+          isRefundCompleted
+            ? 'border-emerald-300 bg-emerald-50/50'
+            : 'border-amber-300 bg-amber-50/60'
+        }`}
+      >
+        <div className="flex items-start gap-3">
+          {isRefundCompleted ? (
+            <CheckCircle2
+              size={18}
+              strokeWidth={1.5}
+              className="mt-0.5 shrink-0 text-[#047857]"
+              aria-hidden="true"
+            />
+          ) : (
+            <Clock
+              size={18}
+              strokeWidth={1.5}
+              className="mt-0.5 shrink-0 text-status-warn"
+              aria-hidden="true"
+            />
+          )}
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className={`eyebrow ${isRefundCompleted ? 'text-[#047857]' : 'text-status-warn'}`}>
+              {t('cancel.refundStatusEyebrow')}
+            </p>
+            <h2 className="font-display text-base font-semibold text-ink">
+              {isRefundCompleted
+                ? t('cancel.refundStatusCompletedTitle')
+                : t('cancel.refundStatusPendingTitle')}
+            </h2>
+            <p className="text-xs leading-relaxed text-muted">
+              {isRefundCompleted
+                ? t('cancel.refundStatusCompletedDesc')
+                : t('cancel.refundStatusPendingDesc')}
+            </p>
+
+            <dl
+              className={`space-y-2 rounded-sm border bg-white p-3.5 text-xs ${
+                isRefundCompleted ? 'border-emerald-200' : 'border-amber-200'
+              }`}
+            >
+              <div>
+                <dt className="text-[11px] text-muted">{t('cancel.refundAmountLabel')}</dt>
+                <dd className="tabular-price mt-0.5 font-mono text-sm font-bold text-ink">
+                  {formatRupiah(cancelRequest.refundAmount)}
+                </dd>
+              </div>
+
+              {destinationParts.length > 0 ? (
+                <div>
+                  <dt className="text-[11px] text-muted">{t('cancel.refundDestinationLabel')}</dt>
+                  <dd className="mt-0.5 font-mono text-[11px] font-medium text-ink">
+                    {destinationParts.join(' · ')}
+                  </dd>
+                </div>
+              ) : null}
+
+              {cancelRequest.reason ? (
+                <div>
+                  <dt className="text-[11px] text-muted">{t('cancel.pendingReasonLabel')}</dt>
+                  <dd className="mt-0.5 font-medium text-ink">{cancelRequest.reason}</dd>
+                </div>
+              ) : null}
+
+              {cancelRequest.refundReference ? (
+                <div>
+                  <dt className="text-[11px] text-muted">{t('cancel.refundReferenceLabel')}</dt>
+                  <dd className="mt-0.5 font-mono text-[11px] font-semibold text-ink">
+                    {cancelRequest.refundReference}
+                  </dd>
+                </div>
+              ) : null}
+
+              {cancelRequest.refundedAt ? (
+                <div>
+                  <dt className="text-[11px] text-muted">{t('cancel.refundedAtLabel')}</dt>
+                  <dd className="tabular-price mt-0.5 text-ink">
+                    {formatLocalizedWibDateTime(cancelRequest.refundedAt, locale)}
+                  </dd>
+                </div>
+              ) : cancelRequest.requestedAt ? (
+                <div>
+                  <dt className="text-[11px] text-muted">{t('cancel.pendingRequestedAtLabel')}</dt>
+                  <dd className="tabular-price mt-0.5 text-ink">
+                    {formatLocalizedWibDateTime(cancelRequest.requestedAt, locale)}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+
+            {isRefundCompleted && cancelRequest.refundProofUrl ? (
+              <div className="space-y-2 rounded-sm border border-emerald-200 bg-white p-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  {t('cancel.refundProofLabel')}
+                </p>
+                <a
+                  href={cancelRequest.refundProofUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block overflow-hidden rounded-sm border border-line bg-parchment transition-opacity hover:opacity-90"
+                >
+                  <img
+                    src={cancelRequest.refundProofUrl}
+                    alt={t('cancel.refundProofLabel')}
+                    loading="lazy"
+                    className="max-h-48 w-full object-contain"
+                  />
+                </a>
+                <a
+                  href={cancelRequest.refundProofUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857] underline underline-offset-4 hover:text-[#065F46]"
+                >
+                  <ExternalLink size={13} strokeWidth={1.5} aria-hidden="true" />
+                  <span>{t('cancel.refundProofOpen')}</span>
+                </a>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  // 2. Order sudah selesai atau dibatalkan tanpa refund wajib
+  if (
+    productionStatus === PRODUCTION_STATUS.CANCELLED ||
+    productionStatus === PRODUCTION_STATUS.COMPLETED
+  ) {
+    return null;
+  }
+
+  // 3. Status PENDING tanpa kewajiban refund (mis. bukti bayar masih menunggu verifikasi)
   if (cancelRequest.status === CANCEL_REQUEST_STATUS.PENDING) {
     return (
       <section className="rounded-sm border border-amber-300 bg-amber-50/60 p-5 sm:p-6">
@@ -179,8 +330,8 @@ export function OrderCancellationSection({
     );
   }
 
-  // Fase 3: Terkunci (sedang produksi / QC / kirim)
-  if (cancellationEligibility === CANCELLATION_ELIGIBILITY.LOCKED) {
+  // 4. State-Driven Visibility: sudah masuk produksi ke atas -> sembunyikan tombol batal sepenuhnya
+  if (!cancellationInfo.canCancel || cancellationEligibility === CANCELLATION_ELIGIBILITY.LOCKED) {
     const waHref = adminWhatsapp
       ? buildWaLink(adminWhatsapp, t('cancel.waCancelHelpPrefill', { code: orderCode }))
       : null;
@@ -213,7 +364,7 @@ export function OrderCancellationSection({
     );
   }
 
-  const isInstant = cancellationEligibility === CANCELLATION_ELIGIBILITY.INSTANT;
+  const isInstant = cancellationInfo.mode === CANCELLATION_ELIGIBILITY.INSTANT;
 
   return (
     <>
@@ -244,7 +395,7 @@ export function OrderCancellationSection({
           <p className="text-xs leading-relaxed text-muted">
             {isInstant
               ? t('cancel.instantDesc')
-              : hasVerifiedPayment
+              : hasVerifiedPayment || cancellationInfo.requiresRefundDetails
                 ? t('cancel.requestDescVerified')
                 : t('cancel.requestDescPendingProof')}
           </p>
@@ -324,13 +475,24 @@ export function OrderCancellationSection({
 
           {!isInstant ? (
             <div className="space-y-3 rounded-sm border border-line bg-parchment p-4">
+              {cancellationInfo.requiresRefundDetails ? (
+                <div className="flex items-center justify-between gap-3 rounded-sm border border-amber-200 bg-amber-50/70 px-3 py-2">
+                  <span className="text-[11px] font-medium text-muted">
+                    {t('cancel.estimatedRefundLabel')}
+                  </span>
+                  <span className="tabular-price font-mono text-xs font-bold text-ink">
+                    {formatRupiah(cancellationInfo.estimatedRefundAmount)}
+                  </span>
+                </div>
+              ) : null}
+
               <div>
                 <p className="text-xs font-semibold text-ink">
                   {t('cancel.refundSectionTitle')}
-                  {hasVerifiedPayment ? ' *' : ''}
+                  {cancellationInfo.requiresRefundDetails ? ' *' : ''}
                 </p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-muted">
-                  {hasVerifiedPayment
+                  {cancellationInfo.requiresRefundDetails
                     ? t('cancel.refundSectionHintRequired')
                     : t('cancel.refundSectionHintOptional')}
                 </p>
