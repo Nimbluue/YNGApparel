@@ -1,21 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   FULFILLMENT_TYPE,
-  PRODUCTION_STATUS,
   type CustomerCancelOrderRequestDto,
   type PublicGarmentModelDto,
 } from '@yng/shared';
-import { Clock, Copy } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { OrderCancellationSection } from '../../components/order/OrderCancellationSection';
 import { OrderDeliveryReviewSection } from '../../components/order/OrderDeliveryReviewSection';
+import { OrderDesignRevisionSection } from '../../components/order/OrderDesignRevisionSection';
 import {
   OrderPaymentActionCard,
   type SubmitPaymentProofInput,
 } from '../../components/order/OrderPaymentActionCard';
 import { OrderProgressStepper } from '../../components/order/OrderProgressStepper';
 import { OrderStatusTimeline } from '../../components/order/OrderStatusTimeline';
+import { PaymentDeadlineCountdown } from '../../components/order/PaymentDeadlineCountdown';
 import { Badge, DesignBadge, ProductionBadge } from '../../components/ui/Badge';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -278,15 +279,8 @@ export default function MyOrderDetail() {
                 <span>{t('order.copyCode')}</span>
               </button>
 
-              {order.paymentDueAt && order.productionStatus === PRODUCTION_STATUS.NEW_ORDER ? (
-                <span className="tabular-price inline-flex min-h-[32px] items-center gap-1.5 rounded-sm border border-amber-300 bg-amber-50 px-3 py-1 font-mono text-xs font-semibold text-status-warn">
-                  <Clock size={13} strokeWidth={1.75} aria-hidden="true" />
-                  <span>
-                    {t('order.paymentDueBadge', {
-                      date: formatLocalizedWibDateTime(order.paymentDueAt, locale),
-                    })}
-                  </span>
-                </span>
+              {order.paymentDeadlineAt ? (
+                <PaymentDeadlineCountdown deadlineAt={order.paymentDeadlineAt} variant="badge" />
               ) : null}
             </div>
             <p className="tabular-price text-xs text-ink-muted">
@@ -317,14 +311,27 @@ export default function MyOrderDetail() {
       />
 
       <div className="grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        {/* Kolom Kiri: Kartu Aksi Pembayaran Terpadu & Spesifikasi Item */}
+        {/* Kolom Kiri: Revisi Desain (jika diminta), Kartu Aksi Pembayaran Terpadu & Spesifikasi Item */}
         <div className="w-full min-w-0 space-y-6 lg:col-span-7">
+          <OrderDesignRevisionSection
+            order={order}
+            onOrderUpdated={async () => {
+              await Promise.all([
+                queryClient.invalidateQueries({
+                  queryKey: orderQueryKeys.detail(order.transactionUuid),
+                }),
+                queryClient.invalidateQueries({ queryKey: orderQueryKeys.all }),
+              ]);
+            }}
+          />
+
           <OrderPaymentActionCard
             payments={order.payments}
             paymentAccounts={order.paymentAccounts}
             productionStatus={order.productionStatus}
             dpPercentSnapshot={order.dpPercentSnapshot}
             shippingCost={order.shippingCost}
+            paymentDeadlineAt={order.paymentDeadlineAt}
             isUploading={uploadMutation.isPending}
             uploadError={uploadError}
             onClearUploadError={() => setUploadError(null)}
@@ -588,13 +595,39 @@ export default function MyOrderDetail() {
               </div>
             </dl>
 
-            {order.estimatedFinishDate ? (
-              <p className="mt-4 rounded-sm border border-white/10 bg-obsidian-elevated px-3.5 py-2.5 text-xs text-neutral-300">
-                {t('order.summary.estimatedFinish', {
-                  date: formatLocalizedWibDate(order.estimatedFinishDate, locale),
-                })}
+            <div className="mt-4 space-y-2 rounded-sm border border-white/10 bg-obsidian-elevated px-3.5 py-2.5 text-xs text-neutral-300">
+              <p>
+                {pick('Estimasi produksi:', 'Estimated production lead time:')}{' '}
+                <strong className="tabular-price text-white">
+                  {order.estimatedLeadTime.minWorkdays}–{order.estimatedLeadTime.maxWorkdays}{' '}
+                  {pick('hari kerja', 'business days')}
+                </strong>
               </p>
-            ) : null}
+              {order.estimatedLeadTime.estimatedCompletionMinAt &&
+              order.estimatedLeadTime.estimatedCompletionMaxAt ? (
+                <p className="text-[11px] text-neutral-200">
+                  {pick('Perkiraan selesai produksi:', 'Estimated production completion:')}{' '}
+                  <strong className="tabular-price text-white">
+                    {formatLocalizedWibDate(
+                      order.estimatedLeadTime.estimatedCompletionMinAt,
+                      locale
+                    )}{' '}
+                    –{' '}
+                    {formatLocalizedWibDate(
+                      order.estimatedLeadTime.estimatedCompletionMaxAt,
+                      locale
+                    )}
+                  </strong>
+                </p>
+              ) : null}
+              {order.estimatedFinishDate ? (
+                <p className="text-[11px] text-neutral-300">
+                  {t('order.summary.estimatedFinish', {
+                    date: formatLocalizedWibDate(order.estimatedFinishDate, locale),
+                  })}
+                </p>
+              ) : null}
+            </div>
           </section>
 
           {/* Tujuan & Pelacakan Kurir */}

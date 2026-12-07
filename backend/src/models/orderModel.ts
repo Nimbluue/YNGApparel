@@ -343,6 +343,22 @@ export interface OrderRepository {
     reviews: OrderReviewSummaryRow[];
     modelMetaById: Map<number, { slug: string; image_path: string | null }>;
   }>;
+  resubmitOrderItemDesignAtomic?(input: {
+    transactionUuid: string;
+    userId: number;
+    itemIndex: number;
+    printIndex: number;
+    sourceFilePath: string;
+    fileName: string | null;
+    customerNote: string | null;
+    moveDesignFile: (fromPath: string, toPath: string) => Promise<void>;
+  }): Promise<{
+    transactionUuid: string;
+    orderCode: string;
+    customerName: string;
+    itemLabel: string;
+    previousDesignPath: string | null;
+  } | null>;
 }
 
 export interface TrackerRepository {
@@ -378,6 +394,53 @@ export function computeAutoCompleteAt(
     return null;
   }
   return new Date(parsed + days * AUTO_COMPLETE_MS_PER_DAY).toISOString();
+}
+
+/**
+ * Mengembalikan tenggat waktu pembayaran (`payment_due_at`) hanya bila pesanan masih
+ * di tahap `NEW_ORDER` dan belum memiliki pembayaran `VERIFIED` atau bukti bayar `PENDING`.
+ * Konsisten dengan syarat scheduler `cancelExpiredUnpaidOrders`.
+ */
+export function resolveActivePaymentDeadline(
+  order: Pick<OrderRow, 'production_status' | 'payment_due_at'>,
+  payments: readonly Pick<OrderPaymentRow, 'status' | 'proof_image_path'>[]
+): string | null {
+  if (order.production_status !== PRODUCTION_STATUS.NEW_ORDER || !order.payment_due_at) {
+    return null;
+  }
+  const hasProtectedPayment = payments.some(
+    (p) =>
+      p.status === PAYMENT_STATUS.VERIFIED ||
+      (p.status === PAYMENT_STATUS.PENDING && Boolean(p.proof_image_path))
+  );
+  if (hasProtectedPayment) {
+    return null;
+  }
+  const parsed =
+    order.payment_due_at instanceof Date
+      ? order.payment_due_at.getTime()
+      : Date.parse(order.payment_due_at);
+  return Number.isNaN(parsed) ? null : new Date(parsed).toISOString();
+}
+
+/**
+ * Menentukan waktu mulai produksi dari entri `order_status_history` terawal saat masuk `PRINT_QUEUE`.
+ */
+export function resolveProductionStartedAt(
+  statusHistory: readonly Pick<OrderStatusHistoryRow, 'to_status' | 'created_at'>[]
+): string | null {
+  for (const entry of statusHistory) {
+    if (entry.to_status === PRODUCTION_STATUS.PRINT_QUEUE && entry.created_at) {
+      const parsed =
+        entry.created_at instanceof Date
+          ? entry.created_at.getTime()
+          : Date.parse(entry.created_at);
+      if (!Number.isNaN(parsed)) {
+        return new Date(parsed).toISOString();
+      }
+    }
+  }
+  return null;
 }
 
 export function resolveCancellationEligibilityFromFlags(input: {
@@ -1773,6 +1836,116 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
         reviews: reviewsRes.rows,
         modelMetaById,
       };
+    },
+
+    async resubmitOrderItemDesignAtomic({
+      transactionUuid,
+      userId,
+      itemIndex,
+      printIndex,
+      sourceFilePath,
+      fileName,
+      customerNote,
+      moveDesignFile,
+    }) {
+      return runInTransaction(async (client) => {
+        const orderRes = await client.query<OrderRow>(
+          `SELECT ${ORDER_COLUMNS}
+           FROM orders
+           WHERE transaction_uuid = $1
+             AND user_id = $2
+           FOR UPDATE`,
+          [transactionUuid, userId]
+        );
+        const order = orderRes.rows[0];
+        if (!order) return null;
+
+        if (
+          order.production_status === PRODUCTION_STATUS.COMPLETED ||
+          order.production_status === PRODUCTION_STATUS.CANCELLED
+        ) {
+          throw new AppError(
+            'Pesanan yang sudah selesai atau dibatalkan tidak dapat merevisi desain.',
+            409
+          );
+        }
+
+        if (order.design_status !== DESIGN_STATUS.NEED_REVISION) {
+          throw new AppError('Pesanan ini tidak sedang dalam status perlu revisi desain.', 409);
+        }
+
+        const itemsRes = await client.query<OrderItemRow>(
+          `SELECT id, order_id, model_id, fabric_id, model_name, fabric_name, fabric_color_id,
+                  is_custom_color, color_name, color_hex, needs_design_help, production_notes,
+                  locked_base_price, locked_fabric_price, item_qty, line_subtotal
+           FROM order_items
+           WHERE order_id = $1
+           ORDER BY id ASC`,
+          [order.id]
+        );
+        const targetItem = itemsRes.rows[itemIndex];
+        if (!targetItem) {
+          throw new AppError('Item pesanan yang dipilih untuk revisi tidak ditemukan.', 400);
+        }
+
+        const printsRes = await client.query<OrderItemPrintRow>(
+          `SELECT id, order_item_id, print_size_id, print_size_code, print_position,
+                  raw_design_file_path, design_file_name, locked_spot_price
+           FROM order_item_prints
+           WHERE order_item_id = $1
+           ORDER BY id ASC`,
+          [targetItem.id]
+        );
+        const targetPrint = printsRes.rows[printIndex];
+        if (!targetPrint) {
+          throw new AppError('Titik sablon pada item pesanan tidak ditemukan.', 400);
+        }
+
+        const safeBasename = path.posix.basename(sourceFilePath);
+        if (!safeBasename || safeBasename === '.' || safeBasename === '..') {
+          throw new AppError('Nama file desain revisi tidak valid.', 400);
+        }
+
+        const previousDesignPath = targetPrint.raw_design_file_path;
+        const destinationPath = `orders/${order.transaction_uuid}/${safeBasename}`;
+        await moveDesignFile(sourceFilePath, destinationPath);
+
+        const cleanFileName = fileName?.trim() || safeBasename;
+        await client.query(
+          `UPDATE order_item_prints
+           SET raw_design_file_path = $1,
+               design_file_name = $2
+           WHERE id = $3`,
+          [destinationPath, cleanFileName, targetPrint.id]
+        );
+
+        await client.query(
+          `UPDATE orders
+           SET design_status = $1
+           WHERE id = $2`,
+          [DESIGN_STATUS.PENDING, order.id]
+        );
+
+        const cleanNote = customerNote?.trim() || null;
+        const itemLabel = `${targetItem.model_name} (${targetPrint.print_position})`;
+        const historyNote = cleanNote
+          ? `Desain revisi diunggah pelanggan untuk ${itemLabel} (${cleanFileName}): ${cleanNote}`
+          : `Desain revisi diunggah pelanggan untuk ${itemLabel} (${cleanFileName}).`;
+
+        await client.query(
+          `INSERT INTO order_status_history (order_id, from_status, to_status, notes, changed_by)
+           VALUES ($1, $2, $3, $4, NULL)`,
+          [order.id, order.production_status, order.production_status, historyNote]
+        );
+
+        return {
+          transactionUuid: order.transaction_uuid,
+          orderCode: order.order_code,
+          customerName: order.customer_name,
+          itemLabel,
+          previousDesignPath,
+        };
+      });
     },
   };
 }

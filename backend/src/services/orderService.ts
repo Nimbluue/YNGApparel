@@ -1,7 +1,9 @@
 import {
+  DESIGN_STATUS,
   FULFILLMENT_TYPE,
   PRODUCTION_STATUS,
   SHIPPING_METHOD,
+  buildOrderEstimatedLeadTime,
   buildTrackingUrl,
   getCourierByCode,
   getPaymentStageLabel,
@@ -17,6 +19,7 @@ import {
   type PaginationMeta,
   type PaymentMethod,
   type PublicPaymentAccountDto,
+  type ResubmitOrderItemDesignInput,
   type UploadDeliveryProofResultDto,
   type UploadPaymentProofResultDto,
 } from '@yng/shared';
@@ -26,10 +29,13 @@ import catalogModel, { type CatalogRepository } from '../models/catalogModel.js'
 import type { PaymentAccountRow } from '../models/masterModel.js';
 import orderModel, {
   buildCancellationInfo,
+  buildUserCartFileRegex,
   computeAutoCompleteAt,
   evaluateCancellationEligibility,
   mapOrderCancelRequest,
+  resolveActivePaymentDeadline,
   resolveCancellationEligibilityFromFlags,
+  resolveProductionStartedAt,
   type CustomerCancelRefundDetails,
   type DesignFileTransferPlan,
   type OrderDetailRecord,
@@ -56,7 +62,9 @@ export interface OrderServiceDeps {
   getPublicCatalogUrl?: (filePath: string | null) => string | null;
   processProofImage?: typeof processPaymentProofImage;
   processDeliveryProof?: typeof processDeliveryProofImage;
-  telegram?: Pick<TelegramService, 'notifyNewOrder' | 'notifyPaymentProofUploaded'>;
+  telegram?: Pick<TelegramService, 'notifyNewOrder' | 'notifyPaymentProofUploaded'> & {
+    notifyDesignResubmitted?: TelegramService['notifyDesignResubmitted'];
+  };
 }
 
 function toPublicPaymentAccountDto(
@@ -243,6 +251,17 @@ async function mapOrderDetailRecordToDto(
     canConfirmReceived: order.production_status === PRODUCTION_STATUS.SHIPPING,
     autoCompleteAt: computeAutoCompleteAt(order.production_status, order.shipped_at ?? null),
     paymentDueAt: toNullableIsoString(order.payment_due_at),
+    paymentDeadlineAt: resolveActivePaymentDeadline(order, payments),
+    estimatedLeadTime: buildOrderEstimatedLeadTime({
+      totalQty: Number(order.total_qty),
+      productionStatus: order.production_status,
+      productionStartedAt: resolveProductionStartedAt(statusHistory),
+      fallbackUpdatedAt: order.updated_at,
+    }),
+    canResubmitDesign:
+      order.design_status === DESIGN_STATUS.NEED_REVISION &&
+      order.production_status !== PRODUCTION_STATUS.COMPLETED &&
+      order.production_status !== PRODUCTION_STATUS.CANCELLED,
     cancelledReason: order.cancelled_reason,
     cancelledAt: toNullableIsoString(order.cancelled_at),
     completedAt: toNullableIsoString(order.completed_at),
@@ -822,6 +841,72 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
       }
       return result;
+    },
+
+    async resubmitOrderItemDesign(input: {
+      userId: number;
+      userUuid: string;
+      transactionUuid: string;
+      payload: ResubmitOrderItemDesignInput;
+    }): Promise<OrderDetailDto> {
+      if (!orderRepo.resubmitOrderItemDesignAtomic) {
+        throw new AppError('Operasi unggah ulang desain revisi tidak didukung.', 500);
+      }
+
+      const cleanFilePath = input.payload.filePath.trim();
+      const ownCartRegex = buildUserCartFileRegex(input.userUuid);
+      if (
+        !ownCartRegex.test(cleanFilePath) ||
+        cleanFilePath.includes('..') ||
+        cleanFilePath.includes('://')
+      ) {
+        throw new AppError(
+          'Path file desain revisi tidak valid atau bukan milik sesi unggahan Anda.',
+          400
+        );
+      }
+
+      const printIndex = input.payload.printIndex ?? 0;
+      const result = await orderRepo.resubmitOrderItemDesignAtomic({
+        transactionUuid: input.transactionUuid,
+        userId: input.userId,
+        itemIndex: input.payload.itemIndex,
+        printIndex,
+        sourceFilePath: cleanFilePath,
+        fileName: input.payload.fileName ?? null,
+        customerNote: input.payload.customerNote ?? null,
+        moveDesignFile: async (fromPath, toPath) => {
+          await storage.move(STORAGE_BUCKETS.DESIGNS, fromPath, toPath);
+        },
+      });
+
+      if (!result) {
+        throw new AppError('Pesanan tidak ditemukan.', 404);
+      }
+
+      if (result.previousDesignPath && result.previousDesignPath !== cleanFilePath) {
+        try {
+          await storage.remove(STORAGE_BUCKETS.DESIGNS, [result.previousDesignPath]);
+        } catch (cleanupErr: unknown) {
+          console.warn('[OrderService] Gagal menghapus file desain lama pascarevisi:', cleanupErr);
+        }
+      }
+
+      void telegram.notifyDesignResubmitted?.({
+        orderCode: result.orderCode,
+        customerName: result.customerName,
+        itemLabel: result.itemLabel,
+        customerNote: input.payload.customerNote?.trim() || null,
+      });
+
+      const [record, paymentAccounts] = await Promise.all([
+        orderRepo.findOrderDetailByUuid(result.transactionUuid, input.userId),
+        loadActivePaymentAccountDtos(),
+      ]);
+      if (!record) {
+        throw new AppError('Pesanan tidak ditemukan.', 404);
+      }
+      return buildOrderDetailDto(record, paymentAccounts);
     },
   };
 }

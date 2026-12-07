@@ -12,6 +12,7 @@ import {
   type PaginationMeta,
   type PaymentMethod,
   type ProductionStatus,
+  type ResubmitOrderItemDesignInput,
   type Rupiah,
   type UploadDeliveryProofResultDto,
   type UploadPaymentProofResultDto,
@@ -79,6 +80,14 @@ const ORDER_DETAIL_FIELDS = `
   canConfirmReceived
   autoCompleteAt
   paymentDueAt
+  paymentDeadlineAt
+  estimatedLeadTime {
+    minWorkdays
+    maxWorkdays
+    estimatedCompletionMinAt
+    estimatedCompletionMaxAt
+  }
+  canResubmitDesign
   cancelledReason
   cancelledAt
   completedAt
@@ -276,6 +285,14 @@ const CANCEL_ORDER_MUTATION = `
 const CONFIRM_ORDER_RECEIVED_MUTATION = `
   mutation ConfirmOrderReceived($uuid: String!, $input: ConfirmOrderReceivedInput) {
     confirmOrderReceived(uuid: $uuid, input: $input) {
+      ${ORDER_DETAIL_FIELDS}
+    }
+  }
+`;
+
+const RESUBMIT_ORDER_ITEM_DESIGN_MUTATION = `
+  mutation ResubmitOrderItemDesign($uuid: String!, $input: ResubmitOrderItemDesignInput!) {
+    resubmitOrderItemDesign(uuid: $uuid, input: $input) {
       ${ORDER_DETAIL_FIELDS}
     }
   }
@@ -516,4 +533,22 @@ export async function confirmOrderReceived(
     variables: { uuid: transactionUuid, input },
   });
   return data.confirmOrderReceived;
+}
+
+/**
+ * Mengirim ulang file desain item pesanan saat status review desain adalah `NEED_REVISION`.
+ */
+export async function resubmitOrderItemDesign(
+  transactionUuid: string,
+  input: ResubmitOrderItemDesignInput
+): Promise<OrderDetailDto> {
+  const data = await graphqlRequest<
+    { resubmitOrderItemDesign: OrderDetailDto },
+    { uuid: string; input: ResubmitOrderItemDesignInput }
+  >({
+    operationName: 'ResubmitOrderItemDesign',
+    query: RESUBMIT_ORDER_ITEM_DESIGN_MUTATION,
+    variables: { uuid: transactionUuid, input },
+  });
+  return data.resubmitOrderItemDesign;
 }

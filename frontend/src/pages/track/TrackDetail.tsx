@@ -5,7 +5,7 @@ import {
   type CustomerCancelOrderRequestDto,
   type PublicGarmentModelDto,
 } from '@yng/shared';
-import { Clock, Copy } from 'lucide-react';
+import { Copy, PackageCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { OrderCancellationSection } from '../../components/order/OrderCancellationSection';
@@ -15,12 +15,14 @@ import {
 } from '../../components/order/OrderPaymentActionCard';
 import { OrderProgressStepper } from '../../components/order/OrderProgressStepper';
 import { OrderStatusTimeline } from '../../components/order/OrderStatusTimeline';
+import { PaymentDeadlineCountdown } from '../../components/order/PaymentDeadlineCountdown';
 import { Badge, DesignBadge, ProductionBadge } from '../../components/ui/Badge';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Modal } from '../../components/ui/Modal';
 import { CardSkeleton, Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/ui/toastContext';
+import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import {
   catalogQueryKeys,
@@ -57,6 +59,8 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 export default function TrackDetail() {
   const { uuid = '' } = useParams<{ uuid: string }>();
+  const { isGuest } = useAuth();
+  const isAuthenticated = !isGuest;
   const { locale, t, pick } = useLanguage();
   const location = useLocation();
   const queryClient = useQueryClient();
@@ -350,15 +354,8 @@ export default function TrackDetail() {
                 <span>{t('order.copyCode')}</span>
               </button>
 
-              {order.paymentDueAt && order.productionStatus === PRODUCTION_STATUS.NEW_ORDER ? (
-                <span className="tabular-price inline-flex min-h-[32px] items-center gap-1.5 rounded-sm border border-amber-300 bg-amber-50 px-3 py-1 font-mono text-xs font-semibold text-status-warn">
-                  <Clock size={13} strokeWidth={1.75} aria-hidden="true" />
-                  <span>
-                    {t('order.paymentDueBadge', {
-                      date: formatLocalizedWibDateTime(order.paymentDueAt, locale),
-                    })}
-                  </span>
-                </span>
+              {order.paymentDeadlineAt ? (
+                <PaymentDeadlineCountdown deadlineAt={order.paymentDeadlineAt} variant="badge" />
               ) : null}
             </div>
             <p className="tabular-price text-xs text-ink-muted">
@@ -424,6 +421,7 @@ export default function TrackDetail() {
             productionStatus={order.productionStatus}
             dpPercentSnapshot={order.dpPercentSnapshot}
             shippingCost={order.shippingCost}
+            paymentDeadlineAt={order.paymentDeadlineAt}
             isUploading={uploadMutation.isPending}
             uploadError={uploadError}
             onClearUploadError={() => setUploadError(null)}
@@ -679,6 +677,33 @@ export default function TrackDetail() {
                 </dd>
               </div>
             </dl>
+
+            <div className="mt-4 space-y-1.5 rounded-sm border border-white/10 bg-obsidian-elevated px-3.5 py-2.5 text-xs text-neutral-300">
+              <p>
+                {pick('Estimasi produksi:', 'Estimated production lead time:')}{' '}
+                <strong className="tabular-price text-white">
+                  {order.estimatedLeadTime.minWorkdays}–{order.estimatedLeadTime.maxWorkdays}{' '}
+                  {pick('hari kerja', 'business days')}
+                </strong>
+              </p>
+              {order.estimatedLeadTime.estimatedCompletionMinAt &&
+              order.estimatedLeadTime.estimatedCompletionMaxAt ? (
+                <p className="text-[11px] text-neutral-200">
+                  {pick('Perkiraan selesai produksi:', 'Estimated completion:')}{' '}
+                  <strong className="tabular-price text-white">
+                    {formatLocalizedWibDate(
+                      order.estimatedLeadTime.estimatedCompletionMinAt,
+                      locale
+                    )}{' '}
+                    –{' '}
+                    {formatLocalizedWibDate(
+                      order.estimatedLeadTime.estimatedCompletionMaxAt,
+                      locale
+                    )}
+                  </strong>
+                </p>
+              ) : null}
+            </div>
           </section>
 
           {/* Pengiriman & Lacak Resi Eksternal */}
@@ -817,6 +842,47 @@ export default function TrackDetail() {
               )}
             </div>
           </section>
+
+          {/* Catatan Layanan Akun Pelanggan saat Pengiriman / Selesai */}
+          {order.productionStatus === PRODUCTION_STATUS.SHIPPING ||
+          order.productionStatus === PRODUCTION_STATUS.COMPLETED ? (
+            <section className="space-y-3 rounded-sm border border-line bg-surface p-5 sm:p-6">
+              <div className="flex items-start gap-2.5">
+                <PackageCheck
+                  size={18}
+                  strokeWidth={1.6}
+                  className="mt-0.5 shrink-0 text-crimson"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1">
+                  <p className="eyebrow">
+                    {pick('Akses Akun Pelanggan', 'Customer Account Access')}
+                  </p>
+                  <h2 className="font-display text-base font-semibold text-ink">
+                    {pick(
+                      'Konfirmasi Terima & Ulasan Produk',
+                      'Confirm Delivery & Verified Reviews'
+                    )}
+                  </h2>
+                </div>
+              </div>
+              <p className="text-xs leading-relaxed text-ink-muted">
+                {pick(
+                  'Demi keamanan akun pembeli terverifikasi, tombol konfirmasi "Pesanan Diterima" dan fitur "Tulis Ulasan Terverifikasi" tersedia melalui akun pelanggan pada halaman Pesanan Saya.',
+                  'To protect verified buyers, the "Order Received" confirmation button and "Write Verified Review" feature are available inside your customer account under My Orders.'
+                )}
+              </p>
+              <Link
+                to={isAuthenticated ? `/pesanan/${order.transactionUuid}` : '/login'}
+                state={isAuthenticated ? undefined : { from: `/pesanan/${order.transactionUuid}` }}
+                className="btn-primary w-full text-xs"
+              >
+                {isAuthenticated
+                  ? pick('Buka Detail Pesanan Saya →', 'Open My Order Detail →')
+                  : pick('Masuk untuk Konfirmasi / Ulas →', 'Sign In to Confirm / Review →')}
+              </Link>
+            </section>
+          ) : null}
 
           {/* Riwayat Status */}
           <OrderStatusTimeline

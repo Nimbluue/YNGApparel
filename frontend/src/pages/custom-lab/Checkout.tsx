@@ -3,6 +3,7 @@ import {
   FULFILLMENT_TYPE,
   PAYMENT_SCHEME,
   SHIPPING_METHOD,
+  estimateProductionLeadTime,
   type CreateOrderRequestDto,
   type PaymentScheme,
   type PublicGarmentModelDto,
@@ -1533,12 +1534,18 @@ export default function Checkout() {
                   'Studio bank/QRIS accounts and payment proof upload appear on the order detail page.'
                 )}
               </p>
-              {configQuery.data?.productionEstimateText ? (
-                <p className="mt-2">
-                  {pick('Estimasi produksi:', 'Production lead time:')}{' '}
-                  <strong className="text-white">{configQuery.data.productionEstimateText}</strong>
-                </p>
-              ) : null}
+              <p className="mt-2">
+                {pick('Estimasi produksi:', 'Production lead time:')}{' '}
+                <strong className="tabular-price text-white">
+                  {(() => {
+                    const lt = estimateProductionLeadTime(checkoutSummary.totalQty);
+                    return pick(
+                      `${lt.minWorkdays}–${lt.maxWorkdays} hari kerja`,
+                      `${lt.minWorkdays}–${lt.maxWorkdays} business days`
+                    );
+                  })()}
+                </strong>
+              </p>
               <p className="mt-2 border-t border-white/10 pt-2 text-[11px] text-neutral-400">
                 {pick(
                   'Catatan ekspedisi: Risiko keterlambatan atau kerusakan selama perjalanan mengikuti ketentuan pihak ekspedisi setelah paket diserahkan & resi terbit.',

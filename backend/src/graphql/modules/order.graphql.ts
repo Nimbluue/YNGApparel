@@ -13,6 +13,7 @@ import {
   extractCustomerCancelRefundDetails,
   listOrdersQuerySchema,
   orderUuidParamSchema,
+  resubmitOrderItemDesignBodySchema,
 } from '../../controllers/orderController.js';
 import { AppError } from '../../middleware/errorHandler.js';
 import defaultOrderService, { type OrderService } from '../../services/orderService.js';
@@ -259,6 +260,13 @@ export const orderTypeDefs = `#graphql
     alreadyReviewed: Boolean!
   }
 
+  type EstimatedLeadTime {
+    minWorkdays: Int!
+    maxWorkdays: Int!
+    estimatedCompletionMinAt: String
+    estimatedCompletionMaxAt: String
+  }
+
   type MyOrdersResponse {
     items: [OrderSummary!]!
     meta: PaginationMeta!
@@ -310,6 +318,9 @@ export const orderTypeDefs = `#graphql
     canConfirmReceived: Boolean!
     autoCompleteAt: String
     paymentDueAt: String
+    paymentDeadlineAt: String
+    estimatedLeadTime: EstimatedLeadTime!
+    canResubmitDesign: Boolean!
     cancelledReason: String
     cancelledAt: String
     completedAt: String
@@ -388,6 +399,14 @@ export const orderTypeDefs = `#graphql
     deliveryNote: String
   }
 
+  input ResubmitOrderItemDesignInput {
+    itemIndex: Int!
+    printIndex: Int
+    filePath: String!
+    fileName: String
+    customerNote: String
+  }
+
   extend type Query {
     myOrders(page: Int, limit: Int): MyOrdersResponse!
     myOrder(uuid: String!): OrderDetail!
@@ -398,6 +417,7 @@ export const orderTypeDefs = `#graphql
     createOrder(input: CreateOrderInput!): OrderDetail!
     cancelOrder(uuid: String!, input: CancelOrderInput!): CancelOrderResult!
     confirmOrderReceived(uuid: String!, input: ConfirmOrderReceivedInput): OrderDetail!
+    resubmitOrderItemDesign(uuid: String!, input: ResubmitOrderItemDesignInput!): OrderDetail!
   }
 `;
 
@@ -533,6 +553,28 @@ export function createOrderResolvers(service: OrderService = defaultOrderService
           userId: user.id,
           transactionUuid: uuid,
           deliveryNote: body.deliveryNote ?? null,
+        });
+      },
+
+      resubmitOrderItemDesign: async (
+        _parent: unknown,
+        args: { uuid: string; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<OrderDetailDto> => {
+        const user = requireGraphQLAuth(ctx);
+        ctx.res.setHeader('Cache-Control', 'no-store');
+        const { uuid } = orderUuidParamSchema.parse({ uuid: args.uuid });
+        const rawInput =
+          args.input && typeof args.input === 'object' && !Array.isArray(args.input)
+            ? { ...(args.input as Record<string, unknown>) }
+            : args.input;
+        const body = resubmitOrderItemDesignBodySchema.parse(rawInput);
+
+        return service.resubmitOrderItemDesign({
+          userId: user.id,
+          userUuid: user.userUuid,
+          transactionUuid: uuid,
+          payload: body,
         });
       },
     },

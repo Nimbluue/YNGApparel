@@ -32,6 +32,7 @@ const SENSITIVE_ORDER_MUTATIONS = new Set([
   'createOrder',
   'cancelOrder',
   'confirmOrderReceived',
+  'resubmitOrderItemDesign',
   'createOrderReview',
 ]);
 const ALL_SENSITIVE_MUTATIONS = new Set([

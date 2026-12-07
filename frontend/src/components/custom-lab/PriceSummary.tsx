@@ -1,5 +1,6 @@
 import {
   PAYMENT_SCHEME,
+  estimateProductionLeadTime,
   type PaymentScheme,
   type PricingQuoteResponseDto,
   type PublicCatalogConfigDto,
@@ -62,6 +63,7 @@ export function PriceSummary({
   const activeDpEligible = serverQuote?.dpEligible ?? localEstimate.dpEligible;
   const activeDpAmount = serverQuote?.dpAmount ?? localEstimate.dpAmount;
   const activeSettlementAmount = serverQuote?.settlementAmount ?? localEstimate.settlementAmount;
+  const dynamicLeadTime = estimateProductionLeadTime(Math.max(1, activeTotalQty));
 
   const effectiveScheme: PaymentScheme = activeDpEligible
     ? selectedPaymentScheme
@@ -313,10 +315,9 @@ export function PriceSummary({
         </div>
         <p className="text-[11px] text-neutral-400">
           {pick(
-            'Belum termasuk ongkos kirim (diinput setelah QC) · Estimasi:',
-            'Shipping fee excluded (added after QC) · Lead time:'
-          )}{' '}
-          {config.productionEstimateText}
+            `Belum termasuk ongkos kirim (diinput/dihitung saat checkout) · Estimasi produksi: ${dynamicLeadTime.minWorkdays}–${dynamicLeadTime.maxWorkdays} hari kerja`,
+            `Shipping fee calculated at checkout · Estimated production: ${dynamicLeadTime.minWorkdays}–${dynamicLeadTime.maxWorkdays} business days`
+          )}
         </p>
       </div>
 

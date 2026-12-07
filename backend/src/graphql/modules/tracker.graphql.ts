@@ -71,6 +71,8 @@ export const trackerTypeDefs = `#graphql
     trackingUrl: String
     shippedAt: String
     paymentDueAt: String
+    paymentDeadlineAt: String
+    estimatedLeadTime: EstimatedLeadTime!
     cancelledReason: String
     cancelledAt: String
     completedAt: String

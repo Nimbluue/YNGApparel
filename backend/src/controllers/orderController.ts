@@ -13,6 +13,7 @@ import {
   type OrderSummaryDto,
   type PaymentMethod,
   type PaymentScheme,
+  type ResubmitOrderItemDesignInput,
   type ShippingMethod,
   type UploadDeliveryProofResultDto,
   type UploadPaymentProofResultDto,
@@ -312,6 +313,47 @@ export const confirmOrderReceivedBodySchema: z.ZodType<
         .string({ invalid_type_error: 'Catatan penerimaan harus berupa teks.' })
         .trim()
         .max(500, 'Catatan penerimaan maksimal 500 karakter.')
+        .nullable()
+        .optional()
+    ),
+  })
+  .strict();
+
+export const resubmitOrderItemDesignBodySchema: z.ZodType<
+  ResubmitOrderItemDesignInput,
+  z.ZodTypeDef,
+  unknown
+> = z
+  .object({
+    itemIndex: z
+      .number({ required_error: 'Indeks item wajib diisi.' })
+      .int('Indeks item harus bilangan bulat.')
+      .min(0, 'Indeks item minimal 0.'),
+    printIndex: z
+      .number({ invalid_type_error: 'Indeks titik sablon harus berupa angka.' })
+      .int('Indeks titik sablon harus bilangan bulat.')
+      .min(0, 'Indeks titik sablon minimal 0.')
+      .default(0),
+    filePath: z
+      .string({ required_error: 'Path file desain baru wajib diisi.' })
+      .trim()
+      .min(5, 'Path file desain tidak valid.')
+      .max(500, 'Path file desain terlalu panjang.'),
+    fileName: z.preprocess(
+      emptyStringToNull,
+      z
+        .string({ invalid_type_error: 'Nama file harus berupa teks.' })
+        .trim()
+        .max(255, 'Nama file maksimal 255 karakter.')
+        .nullable()
+        .optional()
+    ),
+    customerNote: z.preprocess(
+      emptyStringToNull,
+      z
+        .string({ invalid_type_error: 'Catatan revisi pelanggan harus berupa teks.' })
+        .trim()
+        .max(500, 'Catatan revisi pelanggan maksimal 500 karakter.')
         .nullable()
         .optional()
     ),

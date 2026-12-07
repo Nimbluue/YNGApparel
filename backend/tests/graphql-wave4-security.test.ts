@@ -154,6 +154,14 @@ function createUserOrderDetailB(): OrderDetailDto {
     canConfirmReceived: false,
     autoCompleteAt: null,
     paymentDueAt: null,
+    paymentDeadlineAt: null,
+    estimatedLeadTime: {
+      minWorkdays: 5,
+      maxWorkdays: 7,
+      estimatedCompletionMinAt: null,
+      estimatedCompletionMaxAt: null,
+    },
+    canResubmitDesign: false,
     cancelledReason: null,
     cancelledAt: null,
     completedAt: null,
@@ -340,6 +348,9 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
       throw new AppError('Pesanan tidak ditemukan.', 404);
     },
     async confirmOrderReceived() {
+      throw new AppError('Pesanan tidak ditemukan.', 404);
+    },
+    async resubmitOrderItemDesign() {
       throw new AppError('Pesanan tidak ditemukan.', 404);
     },
   };

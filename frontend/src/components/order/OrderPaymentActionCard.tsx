@@ -29,6 +29,7 @@ import {
 import { TAB_SPRING } from '../../utils/motion';
 import { PaymentBadge } from '../ui/Badge';
 import { Modal } from '../ui/Modal';
+import { PaymentDeadlineCountdown } from './PaymentDeadlineCountdown';
 
 const PROOF_ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const PROOF_MAX_BYTES = 5 * 1024 * 1024;
@@ -46,6 +47,7 @@ export interface OrderPaymentActionCardProps {
   productionStatus: ProductionStatus;
   dpPercentSnapshot: number | null;
   shippingCost: Rupiah;
+  paymentDeadlineAt?: string | null;
   isUploading: boolean;
   uploadError: string | null;
   onClearUploadError: () => void;
@@ -63,13 +65,14 @@ export function OrderPaymentActionCard({
   productionStatus,
   dpPercentSnapshot,
   shippingCost,
+  paymentDeadlineAt,
   isUploading,
   uploadError,
   onClearUploadError,
   onCopy,
   onSubmitProof,
 }: OrderPaymentActionCardProps) {
-  const { locale, t } = useLanguage();
+  const { locale, t, pick } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const unverifiedPayments = useMemo(() => {
@@ -543,23 +546,46 @@ export function OrderPaymentActionCard({
           </div>
         ) : null}
 
-        {activePayment.status === PAYMENT_STATUS.REJECTED && activePayment.rejectionReason ? (
+        {paymentDeadlineAt ? (
+          <div className="mt-4">
+            <PaymentDeadlineCountdown deadlineAt={paymentDeadlineAt} variant="banner" />
+          </div>
+        ) : null}
+
+        {activePayment.status === PAYMENT_STATUS.REJECTED ? (
           <div
             role="alert"
-            className="mt-4 flex items-start gap-2.5 rounded-sm border border-crimson/30 bg-crimson-soft px-4 py-3 text-xs text-crimson"
+            className="mt-4 flex flex-col gap-3 rounded-sm border border-crimson/40 bg-crimson-soft px-4 py-3.5 text-xs text-crimson sm:flex-row sm:items-center sm:justify-between"
           >
-            <AlertCircle
-              size={16}
-              strokeWidth={1.75}
-              className="mt-0.5 shrink-0"
-              aria-hidden="true"
-            />
-            <div className="min-w-0 space-y-0.5">
-              <p className="font-semibold">
-                {t('order.pay.rejectedTitle')}: {activePayment.rejectionReason}
-              </p>
-              <p className="text-ink">{t('order.pay.rejectedHint')}</p>
+            <div className="flex items-start gap-2.5">
+              <AlertCircle
+                size={16}
+                strokeWidth={1.75}
+                className="mt-0.5 shrink-0"
+                aria-hidden="true"
+              />
+              <div className="min-w-0 space-y-1">
+                <p className="font-semibold text-crimson">
+                  {pick('Bukti Pembayaran Ditolak Admin', 'Payment Proof Rejected by Admin')}
+                </p>
+                <p className="text-ink">
+                  <span className="font-semibold">{pick('Alasan:', 'Reason:')}</span>{' '}
+                  {activePayment.rejectionReason?.trim() ||
+                    pick(
+                      'Bukti transfer tidak terbaca atau nominal belum sesuai.',
+                      'Transfer proof is unreadable or the amount does not match.'
+                    )}
+                </p>
+                <p className="text-ink-muted">{t('order.pay.rejectedHint')}</p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="btn-crimson shrink-0 px-3.5 py-2 text-xs"
+            >
+              {pick('Upload Ulang Bukti Bayar', 'Re-upload Payment Proof')}
+            </button>
           </div>
         ) : null}
 
@@ -790,7 +816,13 @@ export function OrderPaymentActionCard({
                 className="btn-crimson w-full gap-2"
               >
                 <Upload size={15} strokeWidth={1.75} aria-hidden="true" />
-                <span>{isUploading ? t('order.pay.submittingBtn') : t('order.pay.submitBtn')}</span>
+                <span>
+                  {isUploading
+                    ? t('order.pay.submittingBtn')
+                    : activePayment.status === PAYMENT_STATUS.REJECTED
+                      ? pick('Upload Ulang Bukti Bayar', 'Re-upload Payment Proof')
+                      : t('order.pay.submitBtn')}
+                </span>
               </button>
 
               {showReupload ? (

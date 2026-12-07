@@ -20,6 +20,7 @@ import type {
 } from './enums.js';
 import type { CourierCode, CourierInfo } from './couriers.js';
 import type { HomepageConfigDto } from './homepageConfig.js';
+import type { EstimatedLeadTimeDto } from './leadTime.js';
 import type { PublicShippingConfigDto, ShippingConfigDto } from './shippingConfig.js';
 
 /**
@@ -1180,6 +1181,14 @@ export interface ModerateAdminReviewInput {
   reason?: string | null;
 }
 
+export interface ResubmitOrderItemDesignInput {
+  itemIndex: number;
+  printIndex?: number;
+  filePath: string;
+  fileName?: string | null;
+  customerNote?: string | null;
+}
+
 export interface OrderDetailDto {
   transactionUuid: string;
   orderCode: string;
@@ -1226,6 +1235,9 @@ export interface OrderDetailDto {
   canConfirmReceived: boolean;
   autoCompleteAt: string | null;
   paymentDueAt: string | null;
+  paymentDeadlineAt: string | null;
+  estimatedLeadTime: EstimatedLeadTimeDto;
+  canResubmitDesign: boolean;
   cancelledReason: string | null;
   cancelledAt: string | null;
   completedAt: string | null;
@@ -1532,6 +1544,8 @@ export interface TrackerOrderDto {
   trackingUrl: string | null;
   shippedAt: string | null;
   paymentDueAt: string | null;
+  paymentDeadlineAt: string | null;
+  estimatedLeadTime: EstimatedLeadTimeDto;
   cancelledReason: string | null;
   cancelledAt: string | null;
   completedAt: string | null;

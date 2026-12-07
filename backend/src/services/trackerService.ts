@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import {
+  buildOrderEstimatedLeadTime,
   buildTrackingUrl,
   FULFILLMENT_TYPE,
   getCourierByCode,
@@ -30,6 +31,8 @@ import orderModel, {
   buildCancellationInfo,
   evaluateCancellationEligibility,
   mapOrderCancelRequest,
+  resolveActivePaymentDeadline,
+  resolveProductionStartedAt,
   type CustomerCancelRefundDetails,
   type OrderDetailRecord,
   type OrderPaymentRow,
@@ -365,6 +368,13 @@ export function createTrackerService(deps: TrackerServiceDeps = {}) {
       trackingUrl,
       shippedAt: toNullableIsoString(order.shipped_at),
       paymentDueAt: toNullableIsoString(order.payment_due_at),
+      paymentDeadlineAt: resolveActivePaymentDeadline(order, payments),
+      estimatedLeadTime: buildOrderEstimatedLeadTime({
+        totalQty: Number(order.total_qty),
+        productionStatus: order.production_status,
+        productionStartedAt: resolveProductionStartedAt(statusHistory),
+        fallbackUpdatedAt: order.updated_at,
+      }),
       cancelledReason: order.cancelled_reason,
       cancelledAt: toNullableIsoString(order.cancelled_at),
       completedAt: toNullableIsoString(order.completed_at),

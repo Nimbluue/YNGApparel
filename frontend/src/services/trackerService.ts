@@ -58,6 +58,13 @@ const TRACKER_ORDER_FIELDS = `
   trackingUrl
   shippedAt
   paymentDueAt
+  paymentDeadlineAt
+  estimatedLeadTime {
+    minWorkdays
+    maxWorkdays
+    estimatedCompletionMinAt
+    estimatedCompletionMaxAt
+  }
   cancelledReason
   cancelledAt
   completedAt

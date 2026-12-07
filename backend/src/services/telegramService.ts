@@ -116,11 +116,29 @@ export function createTelegramService(deps: TelegramServiceDeps = {}) {
     return sendMessage(lines.join('\n'));
   }
 
+  async function notifyDesignResubmitted(input: {
+    orderCode: string;
+    customerName: string;
+    itemLabel: string;
+    customerNote: string | null;
+  }): Promise<TelegramSendResult> {
+    const lines = [
+      `Revisi Desain Dikirim Pelanggan #${input.orderCode}`,
+      `Pelanggan: ${input.customerName}`,
+      `Item: ${input.itemLabel}`,
+    ];
+    if (input.customerNote) {
+      lines.push(`Catatan: ${input.customerNote}`);
+    }
+    return sendMessage(lines.join('\n'));
+  }
+
   return {
     isConfigured,
     sendMessage,
     notifyNewOrder,
     notifyPaymentProofUploaded,
+    notifyDesignResubmitted,
   };
 }
 
