@@ -2,6 +2,7 @@ import {
   CANCEL_REQUEST_STATUS,
   DESIGN_STATUS,
   FULFILLMENT_TYPE,
+  NOTIFICATION_TYPE,
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
   REFUND_STATUS,
@@ -46,6 +47,12 @@ import {
 import { processQcPhotoImage, processRefundProofImage } from './imageService.js';
 import { generateSpkPdfBuffer } from './spkService.js';
 import * as storageService from './storageService.js';
+import defaultNotificationService, {
+  NOOP_NOTIFICATION_SERVICE,
+  runNotificationSafely,
+  type NotificationPublisher,
+  type NotifyUserPayload,
+} from './notificationService.js';
 import defaultTelegramService, { type TelegramService } from './telegramService.js';
 
 export { assertValidStatusTransition };
@@ -72,6 +79,7 @@ export interface AdminOrderServiceDeps {
   processRefundProof?: typeof processRefundProofImage;
   generateSpk?: typeof generateSpkPdfBuffer;
   telegram?: Pick<TelegramService, 'notifyNewOrder'>;
+  notifications?: NotificationPublisher;
 }
 
 function toIsoString(value: Date | string): string {
@@ -165,6 +173,22 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
   const repo = deps.adminOrderRepo ?? adminOrderModel;
   const catalogRepo = deps.catalogRepo ?? catalogModel;
   const telegram = deps.telegram ?? defaultTelegramService;
+  const notifications =
+    deps.notifications ??
+    (deps.adminOrderRepo ? NOOP_NOTIFICATION_SERVICE : defaultNotificationService);
+
+  function notifyCustomerIfLinked(
+    userId: number | null | undefined,
+    payload: Omit<NotifyUserPayload, 'userId'>
+  ): void {
+    if (userId === null || userId === undefined || userId <= 0) {
+      return;
+    }
+    runNotificationSafely(
+      () => notifications.notifyUser({ userId, ...payload }),
+      'AdminOrderService'
+    );
+  }
   const storage = deps.storage ?? {
     upload: storageService.upload,
     download: storageService.download,
@@ -467,6 +491,34 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       if (!record) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
       }
+
+      const nextStatusLabel = getProductionStatusLabel(
+        record.order.production_status,
+        record.order.fulfillment_type
+      );
+      let statusMessage = `Status pesanan #${record.order.order_code} diperbarui menjadi ${nextStatusLabel}.`;
+      if (record.order.production_status === PRODUCTION_STATUS.SHIPPING) {
+        if (record.order.fulfillment_type === FULFILLMENT_TYPE.PICKUP) {
+          statusMessage = `Pesanan #${record.order.order_code} sudah selesai diproduksi dan siap diambil di workshop.`;
+        } else {
+          const courierText = record.order.shipping_courier
+            ? ` via ${record.order.shipping_courier}`
+            : '';
+          const receiptText = record.order.tracking_receipt_number
+            ? ` (Resi: ${record.order.tracking_receipt_number})`
+            : '';
+          statusMessage = `Pesanan #${record.order.order_code} sedang dikirim${courierText}${receiptText}.`;
+        }
+      }
+
+      notifyCustomerIfLinked(record.order.user_id, {
+        type: NOTIFICATION_TYPE.STATUS_UPDATED,
+        title: `Status Pesanan: ${nextStatusLabel}`,
+        message: statusMessage,
+        linkPath: `/pesanan/${record.order.transaction_uuid}`,
+        orderUuid: record.order.transaction_uuid,
+      });
+
       return mapDetailRecordToAdminDto(record);
     },
 
@@ -480,6 +532,28 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       if (!record) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
       }
+
+      if (input.designStatus === DESIGN_STATUS.APPROVED) {
+        notifyCustomerIfLinked(record.order.user_id, {
+          type: NOTIFICATION_TYPE.DESIGN_APPROVED,
+          title: 'Desain Disetujui',
+          message: `Desain pesanan #${record.order.order_code} telah disetujui dan siap masuk antrean produksi.`,
+          linkPath: `/pesanan/${record.order.transaction_uuid}`,
+          orderUuid: record.order.transaction_uuid,
+        });
+      } else if (input.designStatus === DESIGN_STATUS.NEED_REVISION) {
+        const noteSuffix = input.designReviewNotes?.trim()
+          ? ` Catatan: ${input.designReviewNotes.trim()}`
+          : '';
+        notifyCustomerIfLinked(record.order.user_id, {
+          type: NOTIFICATION_TYPE.DESIGN_REVISION,
+          title: 'Revisi Desain Diperlukan',
+          message: `Desain pesanan #${record.order.order_code} memerlukan revisi sebelum diproduksi.${noteSuffix}`,
+          linkPath: `/pesanan/${record.order.transaction_uuid}`,
+          orderUuid: record.order.transaction_uuid,
+        });
+      }
+
       return mapDetailRecordToAdminDto(record);
     },
 
@@ -493,6 +567,15 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       if (!record) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
       }
+
+      notifyCustomerIfLinked(record.order.user_id, {
+        type: NOTIFICATION_TYPE.ORDER_CANCELLED,
+        title: 'Pesanan Dibatalkan',
+        message: `Pesanan #${record.order.order_code} dibatalkan oleh admin. Alasan: ${input.reason.trim()}`,
+        linkPath: `/pesanan/${record.order.transaction_uuid}`,
+        orderUuid: record.order.transaction_uuid,
+      });
+
       return mapDetailRecordToAdminDto(record);
     },
 
@@ -505,6 +588,15 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       if (!record) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
       }
+
+      notifyCustomerIfLinked(record.order.user_id, {
+        type: NOTIFICATION_TYPE.CANCEL_REJECTED,
+        title: 'Pengajuan Pembatalan Ditolak',
+        message: `Pengajuan pembatalan untuk #${record.order.order_code} ditolak: ${input.adminNote.trim()}`,
+        linkPath: `/pesanan/${record.order.transaction_uuid}`,
+        orderUuid: record.order.transaction_uuid,
+      });
+
       return mapDetailRecordToAdminDto(record);
     },
 
@@ -590,6 +682,18 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       if (!record) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
       }
+
+      const refText = input.refundReference?.trim()
+        ? ` (Ref: ${input.refundReference.trim()})`
+        : '';
+      notifyCustomerIfLinked(record.order.user_id, {
+        type: NOTIFICATION_TYPE.REFUND_COMPLETED,
+        title: 'Refund Telah Ditransfer',
+        message: `Dana refund untuk pesanan #${record.order.order_code} telah ditransfer oleh admin${refText}.`,
+        linkPath: `/pesanan/${record.order.transaction_uuid}`,
+        orderUuid: record.order.transaction_uuid,
+      });
+
       return mapDetailRecordToAdminDto(record);
     },
 
@@ -696,6 +800,33 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
         throw new AppError('Data pembayaran tidak ditemukan.', 404);
       }
 
+      const stageLabel = getPaymentStageLabel(
+        result.payment.payment_stage,
+        result.order.dp_percent_snapshot,
+        result.order.shipping_cost
+      );
+      if (input.approve) {
+        notifyCustomerIfLinked(result.order.user_id, {
+          type: NOTIFICATION_TYPE.PAYMENT_VERIFIED,
+          title: 'Pembayaran Diverifikasi',
+          message: `Pembayaran ${stageLabel} untuk pesanan #${result.order.order_code} telah diverifikasi.`,
+          linkPath: `/pesanan/${result.order.transaction_uuid}`,
+          orderUuid: result.order.transaction_uuid,
+        });
+      } else {
+        const reason =
+          result.payment.rejection_reason?.trim() ||
+          input.rejectionReason?.trim() ||
+          'Periksa kembali bukti transfer.';
+        notifyCustomerIfLinked(result.order.user_id, {
+          type: NOTIFICATION_TYPE.PAYMENT_REJECTED,
+          title: 'Pembayaran Ditolak',
+          message: `Bukti ${stageLabel} pesanan #${result.order.order_code} ditolak: ${reason}`,
+          linkPath: `/pesanan/${result.order.transaction_uuid}`,
+          orderUuid: result.order.transaction_uuid,
+        });
+      }
+
       const expirySeconds = await repo.getSignedUrlExpirySeconds();
       const proofImageUrl = await resolveSignedUrlSafe(
         storage.getSignedUrl,
@@ -776,6 +907,14 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
           throw new AppError('Pesanan tidak ditemukan.', 404);
         }
 
+        notifyCustomerIfLinked(result.order.user_id, {
+          type: NOTIFICATION_TYPE.QC_UPLOADED,
+          title: 'Foto QC Tersedia',
+          message: `Hasil produksi #${result.order.order_code} siap dilihat (${result.insertedPhotos.length} foto QC baru diunggah).`,
+          linkPath: `/pesanan/${result.order.transaction_uuid}`,
+          orderUuid: result.order.transaction_uuid,
+        });
+
         const expirySeconds = await repo.getSignedUrlExpirySeconds();
         return await Promise.all(
           result.insertedPhotos.map(async (photo) => {
@@ -828,6 +967,32 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       notes: string | null;
       adminUserId: number;
     }): Promise<AdminOrderDetailDto> {
+      const existing = await repo.findOrderDetailByUuid(input.transactionUuid);
+      if (!existing) {
+        throw new AppError('Pesanan tidak ditemukan.', 404);
+      }
+
+      const paidAmount = existing.payments
+        .filter((p) => p.status === PAYMENT_STATUS.VERIFIED)
+        .reduce((sum, p) => sum + Math.round(Number(p.amount)), 0);
+      const remainingAmount = Math.max(
+        0,
+        Math.round(Number(existing.order.grand_total)) - paidAmount
+      );
+      const storedRemaining = Math.max(0, Math.round(Number(existing.order.remaining_balance)));
+      const isLockedStatus =
+        existing.order.production_status === PRODUCTION_STATUS.SHIPPING ||
+        existing.order.production_status === PRODUCTION_STATUS.COMPLETED ||
+        existing.order.production_status === PRODUCTION_STATUS.CANCELLED;
+      const isPaidInFull = paidAmount > 0 && (storedRemaining <= 0 || remainingAmount <= 0);
+
+      if (isLockedStatus || isPaidInFull) {
+        throw new AppError(
+          'Ongkos kirim sudah terkunci karena pembayaran telah lunas atau pesanan sudah dalam tahap pengiriman/selesai.',
+          409
+        );
+      }
+
       const record = await repo.updateShippingCostAtomic(input);
       if (!record) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
@@ -846,6 +1011,17 @@ export function createAdminOrderService(deps: AdminOrderServiceDeps = {}) {
       if (!record) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
       }
+
+      if (record.order.production_status === PRODUCTION_STATUS.SHIPPING) {
+        notifyCustomerIfLinked(record.order.user_id, {
+          type: NOTIFICATION_TYPE.STATUS_UPDATED,
+          title: 'Resi Pengiriman Diperbarui',
+          message: `Pesanan #${record.order.order_code} dikirim via ${input.shippingCourier} dengan nomor resi ${input.trackingReceiptNumber}.`,
+          linkPath: `/pesanan/${record.order.transaction_uuid}`,
+          orderUuid: record.order.transaction_uuid,
+        });
+      }
+
       return mapDetailRecordToAdminDto(record);
     },
 

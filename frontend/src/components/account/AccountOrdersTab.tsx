@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { listMyOrders, orderQueryKeys } from '../../services/orderService';
 import { extractApiError } from '../../utils/apiError';
+import { ORDER_POLL_INTERVAL_MS, isFinalOrderStatus } from '../../utils/smartPolling';
 import { OrderHistoryList } from '../order/OrderHistoryList';
 import { ErrorState } from '../ui/ErrorState';
 import { CardSkeleton } from '../ui/Skeleton';
@@ -18,6 +19,15 @@ export function AccountOrdersTab() {
   const ordersQuery = useQuery({
     queryKey: orderQueryKeys.list(1, 20),
     queryFn: () => listMyOrders(1, 20),
+    refetchOnWindowFocus: true,
+    refetchIntervalInBackground: false,
+    refetchInterval: (query) => {
+      const list = query.state.data?.items;
+      if (!list) return ORDER_POLL_INTERVAL_MS;
+      return list.some((item) => !isFinalOrderStatus(item.productionStatus))
+        ? ORDER_POLL_INTERVAL_MS
+        : false;
+    },
   });
 
   if (ordersQuery.isLoading) {

@@ -9,6 +9,7 @@ import { useWishlist } from '../../context/WishlistContext';
 import { cartQueryKeys, getCartItems } from '../../services/cartService';
 import { TAB_SPRING } from '../../utils/motion';
 import { IconTooltip } from '../ui/IconTooltip';
+import { NotificationBell } from '../ui/NotificationBell';
 import { AccountMenu } from './AccountMenu';
 import { BrandEssentialLogo } from './BrandEssentialLogo';
 import { CartDrawer } from './CartDrawer';
@@ -163,6 +164,7 @@ export function SiteHeader() {
               >
                 <Heart size={20} strokeWidth={1.5} aria-hidden="true" />
               </IconTooltip>
+              {!isGuest && !authLoading ? <NotificationBell tone="dark" variant="public" /> : null}
               <IconTooltip
                 label={t('tooltip.cart')}
                 tone="headerDark"
@@ -184,6 +186,7 @@ export function SiteHeader() {
               <IconTooltip label={t('tooltip.search')} tone="headerDark" onClick={openSearch}>
                 <Search size={20} strokeWidth={1.5} aria-hidden="true" />
               </IconTooltip>
+              {!isGuest && !authLoading ? <NotificationBell tone="dark" variant="public" /> : null}
               <IconTooltip
                 label={t('tooltip.cart')}
                 tone="headerDark"

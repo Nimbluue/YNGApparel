@@ -45,6 +45,10 @@ import {
 import { getShippingRates, shippingQueryKeys } from '../../services/shippingService';
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah, formatWeightGram } from '../../utils/formatRupiah';
+import {
+  formatShippingBreakdownLine,
+  formatShippingRateSourceLabel,
+} from '../../utils/shippingBreakdown';
 import { generateIdempotencyKey } from '../../utils/idempotency';
 import {
   getLocalizedPaymentSchemeLabel,
@@ -1058,9 +1062,20 @@ export default function Checkout() {
                             }`}
                           >
                             <div className="min-w-0">
-                              <p className="font-display text-sm font-semibold">
-                                {option.courierName} · {option.serviceName}
-                              </p>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <p className="font-display text-sm font-semibold">
+                                  {option.courierName} · {option.serviceName}
+                                </p>
+                                <span
+                                  className={`rounded-sm border px-1.5 py-0.5 text-[10px] font-medium ${
+                                    active
+                                      ? 'border-white/20 bg-white/10 text-neutral-200'
+                                      : 'border-line bg-surface text-ink-muted'
+                                  }`}
+                                >
+                                  {formatShippingRateSourceLabel(option.source, locale)}
+                                </span>
+                              </div>
                               <p
                                 className={`mt-0.5 text-xs ${
                                   active ? 'text-neutral-300' : 'text-ink-muted'
@@ -1471,15 +1486,53 @@ export default function Checkout() {
                   {formatRupiah(checkoutSummary.subtotalAmount)}
                 </dd>
               </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-neutral-400">{pick('Ongkos kirim', 'Shipping fee')}</dt>
-                <dd className="tabular-price font-semibold text-[#F5F3EF]">
-                  {shippingMethod === SHIPPING_METHOD.PICKUP
-                    ? pick('Rp 0 (Ambil di Workshop)', 'Rp 0 (Workshop Pickup)')
-                    : checkoutSummary.shippingFeeResolved !== null
-                      ? formatRupiah(checkoutSummary.shippingFeeResolved)
-                      : pick('Pilih tujuan dulu', 'Select destination first')}
-                </dd>
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-neutral-400">{pick('Ongkos kirim', 'Shipping fee')}</dt>
+                  <dd className="tabular-price font-semibold text-[#F5F3EF]">
+                    {shippingMethod === SHIPPING_METHOD.PICKUP
+                      ? pick('Rp 0 (Ambil di Workshop)', 'Rp 0 (Workshop Pickup)')
+                      : checkoutSummary.shippingFeeResolved !== null
+                        ? formatRupiah(checkoutSummary.shippingFeeResolved)
+                        : pick('Pilih tujuan dulu', 'Select destination first')}
+                  </dd>
+                </div>
+                {(() => {
+                  const breakdownLine =
+                    shippingMethod === SHIPPING_METHOD.PICKUP
+                      ? formatShippingBreakdownLine(
+                          {
+                            shippingMethod: SHIPPING_METHOD.PICKUP,
+                            totalWeightGram: 0,
+                            shippingCost: 0,
+                          },
+                          locale
+                        )
+                      : selectedShippingOption && shippingRatesQuery.data
+                        ? formatShippingBreakdownLine(
+                            {
+                              shippingMethod: SHIPPING_METHOD.COURIER,
+                              totalWeightGram: shippingRatesQuery.data.totalWeightGram,
+                              chargeableWeightKg: shippingRatesQuery.data.chargeableWeightKg,
+                              shippingCost: selectedShippingOption.cost,
+                            },
+                            locale
+                          )
+                        : null;
+                  if (!breakdownLine) return null;
+                  const sourceText =
+                    shippingMethod === SHIPPING_METHOD.PICKUP
+                      ? null
+                      : selectedShippingOption
+                        ? formatShippingRateSourceLabel(selectedShippingOption.source, locale)
+                        : null;
+                  return (
+                    <p className="mt-1 text-right font-mono text-[11px] text-neutral-400 tabular-nums">
+                      {breakdownLine}
+                      {sourceText ? ` · ${sourceText}` : ''}
+                    </p>
+                  );
+                })()}
               </div>
               <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
                 <dt className="text-neutral-300">{pick('Total pesanan', 'Order total')}</dt>

@@ -16,6 +16,7 @@ import {
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BrandEssentialLogo } from '../components/layout/BrandEssentialLogo';
 import { IconTooltip } from '../components/ui/IconTooltip';
+import { NotificationBell } from '../components/ui/NotificationBell';
 import { useAuth } from '../context/AuthContext';
 import { TAB_SPRING } from '../utils/motion';
 
@@ -68,6 +69,7 @@ export default function AdminLayout() {
                 <span className="mr-1 hidden font-sans text-xs text-neutral-400 md:inline">
                   {user.email}
                 </span>
+                <NotificationBell tone="dark" variant="admin" />
                 <IconTooltip to="/" label="Buka Toko Publik" tone="dark" tooltipPosition="bottom">
                   <Store size={18} strokeWidth={1.5} aria-hidden="true" />
                 </IconTooltip>

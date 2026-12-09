@@ -7,6 +7,7 @@ import {
   PRODUCTION_STATUS,
   RECEIVED_BY_ROLE,
   REFUND_STATUS,
+  SHIPPING_METHOD,
   TRACKING_RECEIPT_REGEX,
   getPaymentSchemeLabel,
   type AdminOrderDetailDto,
@@ -127,6 +128,40 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
   const refundProofInputRef = useRef<HTMLInputElement | null>(null);
 
   const totalVerifiedPaid = useMemo(() => getTotalVerifiedPaid(order), [order]);
+  const isPickup =
+    order.fulfillmentType === FULFILLMENT_TYPE.PICKUP ||
+    order.shippingMethod === SHIPPING_METHOD.PICKUP;
+  const isPaidInFull = totalVerifiedPaid > 0 && order.remainingBalance <= 0;
+  const isDesignApproved = order.designStatus === DESIGN_STATUS.APPROVED;
+  const isShippingFeeLocked =
+    isPaidInFull || order.productionStatus === PRODUCTION_STATUS.SHIPPING || isTerminal;
+  const canEditShippingFee = !isPickup && !isShippingFeeLocked;
+  const showDesignReviewForm =
+    !isTerminal && !isDesignApproved && order.productionStatus === PRODUCTION_STATUS.NEW_ORDER;
+  const isReadyToShipStage =
+    order.productionStatus === PRODUCTION_STATUS.PRESSING_QC ||
+    order.productionStatus === PRODUCTION_STATUS.AWAITING_SETTLEMENT ||
+    order.productionStatus === PRODUCTION_STATUS.SHIPPING;
+  const showShipmentForm = !isPickup && isReadyToShipStage;
+  const showReadOnlyShipment = !isPickup && isTerminal;
+  const showLogisticsSection = isPickup
+    ? isReadyToShipStage || isTerminal
+    : canEditShippingFee || showShipmentForm || showReadOnlyShipment;
+  const canEditDiscount =
+    !isTerminal &&
+    order.productionStatus === PRODUCTION_STATUS.NEW_ORDER &&
+    totalVerifiedPaid === 0;
+  const canCancelOrder =
+    (order.productionStatus === PRODUCTION_STATUS.NEW_ORDER ||
+      order.productionStatus === PRODUCTION_STATUS.PRINT_QUEUE) &&
+    order.cancelRequest.refundStatus !== REFUND_STATUS.PENDING_TRANSFER;
+  const showReadinessSummary =
+    isPaidInFull ||
+    isDesignApproved ||
+    (!isPickup && isShippingFeeLocked) ||
+    isPickup ||
+    order.qcPhotos.length > 0 ||
+    (!isPickup && Boolean(order.trackingReceiptNumber));
   const waTemplates = useMemo(
     () =>
       buildAdminWaTemplates(
@@ -422,6 +457,52 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
 
   return (
     <div className="w-full min-w-0 space-y-5">
+      {/* Ringkasan Status Kesiapan Kompak */}
+      {showReadinessSummary ? (
+        <section className="rounded-sm border border-line bg-surface p-4 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+          <p className="eyebrow">Ringkasan Kesiapan</p>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
+            {isPaidInFull ? (
+              <span className="inline-flex items-center gap-1 rounded-sm border border-[#059669]/30 bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#047857]">
+                ✓ Pembayaran Lunas
+              </span>
+            ) : null}
+            {isDesignApproved ? (
+              <span className="inline-flex items-center gap-1 rounded-sm border border-[#059669]/30 bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#047857]">
+                ✓ Desain Disetujui
+              </span>
+            ) : null}
+            {!isPickup && isShippingFeeLocked ? (
+              <span className="inline-flex items-center gap-1 rounded-sm border border-line-strong bg-parchment px-2.5 py-1 font-mono text-xs font-semibold text-ink tabular-nums">
+                ✓ Ongkir Terkunci {formatRupiah(order.shippingCost)}
+                {isPaidInFull ? ' (Lunas)' : ''}
+              </span>
+            ) : null}
+            {isPickup ? (
+              <span className="inline-flex items-center gap-1 rounded-sm border border-line-strong bg-parchment px-2.5 py-1 text-xs font-semibold text-ink">
+                ✓ Ambil di Workshop (Rp 0)
+              </span>
+            ) : null}
+            {order.qcPhotos.length > 0 ? (
+              <span className="inline-flex items-center gap-1 rounded-sm border border-[#059669]/30 bg-[#ECFDF5] px-2.5 py-1 font-mono text-xs font-semibold text-[#047857] tabular-nums">
+                ✓ Foto QC ({order.qcPhotos.length})
+              </span>
+            ) : null}
+            {!isPickup && order.trackingReceiptNumber ? (
+              <span className="inline-flex items-center gap-1 rounded-sm border border-line-strong bg-parchment px-2.5 py-1 font-mono text-xs font-semibold text-ink tabular-nums">
+                ✓ Resi: {order.trackingReceiptNumber}
+              </span>
+            ) : null}
+          </div>
+          {isDesignApproved && order.designReviewNotes ? (
+            <p className="mt-2.5 rounded-sm border border-line bg-parchment/70 px-3 py-2 text-xs text-muted">
+              <span className="font-semibold text-ink">Catatan Desain:</span>{' '}
+              {order.designReviewNotes}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
+
       {/* 0. Panel Arsip / Prioritas Pengajuan Pembatalan & Refund */}
       {order.cancelRequest.refundRequired &&
       order.cancelRequest.refundStatus === REFUND_STATUS.REFUNDED ? (
@@ -961,8 +1042,8 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
         )}
       </section>
 
-      {/* 2. Panel Review Desain */}
-      {!isTerminal ? (
+      {/* 2. Panel Review Desain (hanya tampil saat desain belum disetujui pada tahap awal) */}
+      {showDesignReviewForm ? (
         <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
           <p className="eyebrow">Cek File &amp; Pra-Cetak</p>
           <h2 className="mt-1 font-display text-lg font-semibold text-ink">Review Desain</h2>
@@ -1008,100 +1089,155 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
         </section>
       ) : null}
 
-      {/* 3. Panel Ongkos Kirim & Kurir/Resi */}
-      {order.fulfillmentType === FULFILLMENT_TYPE.SHIP ? (
+      {/* 3. Panel Ongkos Kirim & Kurir/Resi (Kontekstual) */}
+      {showLogisticsSection ? (
         <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
           <p className="eyebrow">Logistik &amp; Pengiriman</p>
           <h2 className="mt-1 font-display text-lg font-semibold text-ink">
-            Ongkos Kirim &amp; Nomor Resi
+            {isPickup ? 'Pengambilan di Workshop' : 'Ongkos Kirim & Nomor Resi'}
           </h2>
 
-          {!isTerminal ? (
-            <form
-              onSubmit={handleShippingCostSubmit}
-              className="mt-4 space-y-3 border-b border-line pb-5"
-            >
-              <Input
-                label="Ongkos Kirim (Rp)"
-                type="number"
-                min={0}
-                step={1}
-                value={shippingCostInput}
-                onChange={(event) => setShippingCostInput(event.target.value)}
-                hint={`Ongkir saat ini: ${formatRupiah(order.shippingCost)} (${getPaymentSchemeLabel(order.paymentScheme, order.dpPercentSnapshot)}).`}
-              />
-              <Input
-                label="Catatan Ongkir (Opsional)"
-                placeholder="Mis. JNE REG 2 kg"
-                value={shippingCostNotes}
-                onChange={(event) => setShippingCostNotes(event.target.value)}
-              />
-              <Button
-                type="submit"
-                variant="secondary"
-                size="sm"
-                className="w-full"
-                loading={shippingCostMutation.isPending}
-              >
-                Simpan / Revisi Ongkir
-              </Button>
-            </form>
-          ) : null}
+          {isPickup ? (
+            <div className="mt-4 rounded-sm border border-line bg-parchment/80 p-3.5 text-xs leading-relaxed text-ink">
+              <p className="font-semibold">Ambil Langsung di Workshop (Rp 0)</p>
+              <p className="mt-1 text-muted">
+                Pesanan ini diambil langsung di workshop sehingga tidak memerlukan input ongkos
+                kirim ekspedisi maupun nomor resi.
+              </p>
+            </div>
+          ) : (
+            <>
+              {canEditShippingFee ? (
+                <form
+                  onSubmit={handleShippingCostSubmit}
+                  className={`mt-4 space-y-3 ${showShipmentForm ? 'border-b border-line pb-5' : ''}`}
+                >
+                  <Input
+                    label="Ongkos Kirim (Rp)"
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={shippingCostInput}
+                    onChange={(event) => setShippingCostInput(event.target.value)}
+                    hint={`Ongkir saat ini: ${formatRupiah(order.shippingCost)} (${getPaymentSchemeLabel(order.paymentScheme, order.dpPercentSnapshot)}).`}
+                  />
+                  <Input
+                    label="Catatan Ongkir (Opsional)"
+                    placeholder="Mis. JNE REG 2 kg"
+                    value={shippingCostNotes}
+                    onChange={(event) => setShippingCostNotes(event.target.value)}
+                  />
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    size="sm"
+                    className="w-full"
+                    loading={shippingCostMutation.isPending}
+                  >
+                    Simpan / Revisi Ongkir
+                  </Button>
+                </form>
+              ) : (
+                <div
+                  className={`mt-4 rounded-sm border border-line bg-parchment/80 px-3.5 py-2.5 text-xs text-ink ${
+                    showShipmentForm || showReadOnlyShipment ? 'mb-4' : ''
+                  }`}
+                >
+                  <span className="font-semibold">Ongkos Kirim:</span>{' '}
+                  <span className="tabular-price font-mono font-bold">
+                    {formatRupiah(order.shippingCost)}
+                  </span>{' '}
+                  <span className="text-muted">
+                    — {isPaidInFull ? 'Terkunci (Lunas)' : 'Terkunci'}
+                  </span>
+                </div>
+              )}
 
-          <form onSubmit={handleShipmentSubmit} className="mt-4 space-y-3">
-            <Select
-              label="Kurir Resmi"
-              value={shippingCourier}
-              disabled={isTerminal}
-              onChange={(event) => setShippingCourier(event.target.value as CourierCode)}
-            >
-              {COURIERS.map((courier) => (
-                <option key={courier.code} value={courier.code}>
-                  {courier.name} ({courier.code})
-                </option>
-              ))}
-            </Select>
+              {showShipmentForm ? (
+                <form onSubmit={handleShipmentSubmit} className="mt-4 space-y-3">
+                  <Select
+                    label="Kurir Resmi"
+                    value={shippingCourier}
+                    onChange={(event) => setShippingCourier(event.target.value as CourierCode)}
+                  >
+                    {COURIERS.map((courier) => (
+                      <option key={courier.code} value={courier.code}>
+                        {courier.name} ({courier.code})
+                      </option>
+                    ))}
+                  </Select>
 
-            <Input
-              label="Layanan Kurir (Opsional)"
-              placeholder="Contoh: REG / YES / Kargo"
-              value={shippingService}
-              disabled={isTerminal}
-              onChange={(event) => setShippingService(event.target.value)}
-            />
+                  <Input
+                    label="Layanan Kurir (Opsional)"
+                    placeholder="Contoh: REG / YES / Kargo"
+                    value={shippingService}
+                    onChange={(event) => setShippingService(event.target.value)}
+                  />
 
-            <Input
-              label="Nomor Resi"
-              placeholder="Contoh: JNE-123456789"
-              value={trackingReceiptNumber}
-              disabled={isTerminal}
-              onChange={(event) => setTrackingReceiptNumber(event.target.value)}
-              hint="4–40 karakter huruf, angka, atau tanda hubung (-)."
-            />
+                  <Input
+                    label="Nomor Resi"
+                    placeholder="Contoh: JNE-123456789"
+                    value={trackingReceiptNumber}
+                    onChange={(event) => setTrackingReceiptNumber(event.target.value)}
+                    hint="4–40 karakter huruf, angka, atau tanda hubung (-)."
+                  />
 
-            {!isTerminal ? (
-              <Button
-                type="submit"
-                variant="primary"
-                size="sm"
-                className="w-full"
-                loading={shipmentMutation.isPending}
-              >
-                Simpan Kurir &amp; Resi
-              </Button>
-            ) : null}
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    className="w-full"
+                    loading={shipmentMutation.isPending}
+                  >
+                    Simpan Kurir &amp; Resi
+                  </Button>
 
-            {order.trackingUrl ? (
-              <a
-                href={order.trackingUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-line-strong bg-parchment px-4 font-display text-xs font-semibold text-ink transition-colors hover:border-ink"
-              >
-                Buka Lacak Resi Eksternal ({order.courierInfo?.name ?? order.shippingCourier}) ↗
-              </a>
-            ) : null}
-          </form>
+                  {order.trackingUrl ? (
+                    <a
+                      href={order.trackingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-line-strong bg-parchment px-4 font-display text-xs font-semibold text-ink transition-colors hover:border-ink"
+                    >
+                      Buka Lacak Resi Eksternal ({order.courierInfo?.name ?? order.shippingCourier})
+                      ↗
+                    </a>
+                  ) : null}
+                </form>
+              ) : showReadOnlyShipment ? (
+                <div className="space-y-2.5 rounded-sm border border-line bg-parchment/60 p-3.5 text-xs">
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Kurir &amp; Layanan
+                    </p>
+                    <p className="mt-0.5 font-semibold text-ink">
+                      {order.courierInfo?.name ?? order.shippingCourier ?? '—'}
+                      {order.shippingService ? ` (${order.shippingService})` : ''}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
+                      Nomor Resi
+                    </p>
+                    <p className="mt-0.5 font-mono text-sm font-bold text-ink tabular-nums">
+                      {order.trackingReceiptNumber ?? '—'}
+                    </p>
+                  </div>
+                  {order.trackingUrl ? (
+                    <a
+                      href={order.trackingUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-touch w-full items-center justify-center rounded-sm border border-line-strong bg-surface px-4 font-display text-xs font-semibold text-ink transition-colors hover:border-ink"
+                    >
+                      Buka Lacak Resi Eksternal ({order.courierInfo?.name ?? order.shippingCourier})
+                      ↗
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
+          )}
         </section>
       ) : null}
 
@@ -1163,32 +1299,30 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
           </h2>
         </div>
 
-        <details className="rounded-sm border border-line bg-parchment/70 p-3.5">
-          <summary className="cursor-pointer font-display text-xs font-semibold text-ink">
-            Atur Diskon Pesanan (Saat ini{' '}
-            <span className="font-mono tabular-nums">{formatRupiah(order.discountAmount)}</span>)
-          </summary>
-          <form
-            onSubmit={handleDiscountSubmit}
-            className="mt-3 space-y-3 border-t border-line pt-3"
-          >
-            <Input
-              label="Nominal Diskon (Rp)"
-              type="number"
-              min={0}
-              step={1}
-              disabled={isTerminal}
-              value={discountAmountInput}
-              onChange={(event) => setDiscountAmountInput(event.target.value)}
-            />
-            <Input
-              label="Catatan Diskon (Opsional)"
-              placeholder="Contoh: Promo komunitas 10%"
-              disabled={isTerminal}
-              value={discountNote}
-              onChange={(event) => setDiscountNote(event.target.value)}
-            />
-            {!isTerminal ? (
+        {canEditDiscount ? (
+          <details className="rounded-sm border border-line bg-parchment/70 p-3.5">
+            <summary className="cursor-pointer font-display text-xs font-semibold text-ink">
+              Atur Diskon Pesanan (Saat ini{' '}
+              <span className="font-mono tabular-nums">{formatRupiah(order.discountAmount)}</span>)
+            </summary>
+            <form
+              onSubmit={handleDiscountSubmit}
+              className="mt-3 space-y-3 border-t border-line pt-3"
+            >
+              <Input
+                label="Nominal Diskon (Rp)"
+                type="number"
+                min={0}
+                step={1}
+                value={discountAmountInput}
+                onChange={(event) => setDiscountAmountInput(event.target.value)}
+              />
+              <Input
+                label="Catatan Diskon (Opsional)"
+                placeholder="Contoh: Promo komunitas 10%"
+                value={discountNote}
+                onChange={(event) => setDiscountNote(event.target.value)}
+              />
               <Button
                 type="submit"
                 variant="secondary"
@@ -1198,9 +1332,9 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
               >
                 Simpan Diskon
               </Button>
-            ) : null}
-          </form>
-        </details>
+            </form>
+          </details>
+        ) : null}
 
         <details className="rounded-sm border border-line bg-parchment/70 p-3.5">
           <summary className="cursor-pointer font-display text-xs font-semibold text-ink">
@@ -1313,7 +1447,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
       </section>
 
       {/* 6. Zona Pembatalan & Refund */}
-      {!isTerminal ? (
+      {canCancelOrder ? (
         <section className="rounded-sm border border-[#DC2626]/30 bg-[#FEE2E2]/45 p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
           <p className="text-xs font-semibold text-[#B91C1C]">Tindakan Berisiko</p>
           <h2 className="mt-1 font-display text-lg font-semibold text-ink">

@@ -109,6 +109,7 @@ const CHECK_CONSTRAINT_MESSAGES: Readonly<Record<string, string>> = {
   chk_orders_refund_completed:
     'Bukti transfer refund dan waktu penyelesaian wajib terisi sebelum menandai refund selesai.',
   chk_orders_received_by_role: 'Role konfirmasi penerimaan harus USER, ADMIN, atau SYSTEM.',
+  chk_notifications_link_path: 'Path tautan notifikasi harus berupa rute internal yang valid.',
   chk_product_reviews_rating: 'Rating ulasan harus bilangan bulat antara 1 sampai 5.',
   chk_product_reviews_comment_len: 'Komentar ulasan maksimal 1.000 karakter.',
   chk_oi_qty: 'Kuantitas item harus lebih dari 0.',

@@ -24,6 +24,7 @@ import { formatWibDateTime } from '../../services/orderService';
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah } from '../../utils/formatRupiah';
 import { TAB_SPRING } from '../../utils/motion';
+import { ORDER_POLL_INTERVAL_MS } from '../../utils/smartPolling';
 
 type PaymentQueueTabKey =
   'PENDING_WITH_PROOF' | 'PENDING_NO_PROOF' | 'VERIFIED' | 'REJECTED' | 'ALL';
@@ -85,6 +86,10 @@ export default function PaymentsQueue() {
   const paymentsQuery = useQuery({
     queryKey: adminOrderQueryKeys.payments(queryParams),
     queryFn: () => listAdminPayments(queryParams),
+    refetchOnWindowFocus: true,
+    refetchIntervalInBackground: false,
+    refetchInterval:
+      activeTab === 'VERIFIED' || activeTab === 'REJECTED' ? false : ORDER_POLL_INTERVAL_MS,
   });
 
   async function invalidateAfterPaymentAction(orderTransactionUuid: string) {

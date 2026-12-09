@@ -6,6 +6,7 @@ import {
   getCourierByCode,
   getPaymentStageLabel,
   getProductionStatusLabel,
+  NOTIFICATION_TYPE,
   PAYMENT_STAGE,
   PAYMENT_STATUS,
   PRODUCTION_STATUS,
@@ -46,6 +47,11 @@ import {
   normalizeTrackerOrderCode,
 } from '../utils/masking.js';
 import defaultOrderService, { type OrderService } from './orderService.js';
+import defaultNotificationService, {
+  NOOP_NOTIFICATION_SERVICE,
+  runNotificationSafely,
+  type NotificationPublisher,
+} from './notificationService.js';
 import * as storageService from './storageService.js';
 
 const TRACKER_STAGE_SEQUENCE: readonly TrackerStageKey[] = [
@@ -67,6 +73,7 @@ export interface TrackerServiceDeps {
   orderService?: Pick<OrderService, 'uploadPaymentProof' | 'cancelOrderByTracker'>;
   getSignedUrl?: typeof storageService.getSignedUrl;
   getPublicCatalogUrl?: (filePath: string | null) => string | null;
+  notifications?: NotificationPublisher;
 }
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -231,6 +238,11 @@ export function createTrackerService(deps: TrackerServiceDeps = {}) {
     deps.getPublicCatalogUrl ??
     ((filePath: string | null) =>
       filePath ? storageService.getPublicUrl(STORAGE_BUCKETS.CATALOG, filePath) : null);
+  const notifications =
+    deps.notifications ??
+    (deps.trackerRepo || deps.orderService
+      ? NOOP_NOTIFICATION_SERVICE
+      : defaultNotificationService);
 
   async function mapRecordToTrackerDto(record: OrderDetailRecord): Promise<TrackerOrderDto> {
     const { order, items, itemSizes, itemPrints, payments, qcPhotos, statusHistory } = record;
@@ -582,6 +594,29 @@ export function createTrackerService(deps: TrackerServiceDeps = {}) {
       if (!updatedRecord) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
       }
+
+      runNotificationSafely(
+        () =>
+          notifications.notifyAdmins({
+            type:
+              result.action === 'REQUEST_SUBMITTED'
+                ? NOTIFICATION_TYPE.CANCEL_REQUESTED
+                : NOTIFICATION_TYPE.ORDER_CANCELLED,
+            title:
+              result.action === 'REQUEST_SUBMITTED'
+                ? updatedRecord.order.refund_required
+                  ? 'Pengajuan Batal & Refund'
+                  : 'Pengajuan Pembatalan Pesanan'
+                : 'Pesanan Dibatalkan Pelanggan',
+            message:
+              result.action === 'REQUEST_SUBMITTED'
+                ? `Pelanggan mengajukan pembatalan untuk #${updatedRecord.order.order_code}: ${input.reason.trim()}`
+                : `Pesanan #${updatedRecord.order.order_code} dibatalkan langsung oleh pelanggan: ${input.reason.trim()}`,
+            linkPath: `/admin/orders/${updatedRecord.order.transaction_uuid}`,
+            orderUuid: updatedRecord.order.transaction_uuid,
+          }),
+        'TrackerService'
+      );
 
       return {
         action: result.action,

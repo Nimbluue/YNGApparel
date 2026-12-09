@@ -1,6 +1,7 @@
 import {
   DESIGN_STATUS,
   FULFILLMENT_TYPE,
+  NOTIFICATION_TYPE,
   PRODUCTION_STATUS,
   SHIPPING_METHOD,
   buildOrderEstimatedLeadTime,
@@ -44,6 +45,11 @@ import orderModel, {
   type OrderRow,
 } from '../models/orderModel.js';
 import { processDeliveryProofImage, processPaymentProofImage } from './imageService.js';
+import defaultNotificationService, {
+  NOOP_NOTIFICATION_SERVICE,
+  runNotificationSafely,
+  type NotificationPublisher,
+} from './notificationService.js';
 import * as storageService from './storageService.js';
 import defaultTelegramService, { type TelegramService } from './telegramService.js';
 import defaultShippingService, { type ShippingService } from './shippingService.js';
@@ -65,6 +71,7 @@ export interface OrderServiceDeps {
   telegram?: Pick<TelegramService, 'notifyNewOrder' | 'notifyPaymentProofUploaded'> & {
     notifyDesignResubmitted?: TelegramService['notifyDesignResubmitted'];
   };
+  notifications?: NotificationPublisher;
 }
 
 function toPublicPaymentAccountDto(
@@ -353,6 +360,8 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
   const processProof = deps.processProofImage ?? processPaymentProofImage;
   const processDeliveryProof = deps.processDeliveryProof ?? processDeliveryProofImage;
   const telegram = deps.telegram ?? defaultTelegramService;
+  const notifications =
+    deps.notifications ?? (deps.orderRepo ? NOOP_NOTIFICATION_SERVICE : defaultNotificationService);
 
   async function buildOrderDetailDto(
     record: OrderDetailRecord,
@@ -514,6 +523,17 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
           dpPercentSnapshot: orderDto.dpPercentSnapshot,
           fulfillmentType: orderDto.fulfillmentType,
         });
+        runNotificationSafely(
+          () =>
+            notifications.notifyAdmins({
+              type: NOTIFICATION_TYPE.ORDER_CREATED,
+              title: 'Pesanan Baru Masuk',
+              message: `Pesanan #${orderDto.orderCode} dari ${orderDto.customerName} (${orderDto.totalQty} pcs).`,
+              linkPath: `/admin/orders/${orderDto.transactionUuid}`,
+              orderUuid: orderDto.transactionUuid,
+            }),
+          'OrderService'
+        );
       }
       return {
         order: orderDto,
@@ -598,7 +618,19 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
       if (!record) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
       }
-      return buildOrderDetailDto(record, paymentAccounts);
+      const orderDto = await buildOrderDetailDto(record, paymentAccounts);
+      runNotificationSafely(
+        () =>
+          notifications.notifyAdmins({
+            type: NOTIFICATION_TYPE.ORDER_RECEIVED,
+            title: 'Pesanan Diterima Pelanggan',
+            message: `Pelanggan telah mengonfirmasi penerimaan pesanan #${orderDto.orderCode}.`,
+            linkPath: `/admin/orders/${orderDto.transactionUuid}`,
+            orderUuid: orderDto.transactionUuid,
+          }),
+        'OrderService'
+      );
+      return orderDto;
     },
 
     async getOrderPayments(transactionUuid: string): Promise<OrderPaymentsResponseDto> {
@@ -684,6 +716,17 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
         amount: paymentDto.amount,
         paymentMethod: paymentDto.paymentMethod,
       });
+      runNotificationSafely(
+        () =>
+          notifications.notifyAdmins({
+            type: NOTIFICATION_TYPE.PAYMENT_UPLOADED,
+            title: 'Bukti Pembayaran Baru',
+            message: `Bukti ${paymentDto.paymentStageLabel} untuk #${result.order.order_code} telah diunggah.`,
+            linkPath: `/admin/orders/${result.order.transaction_uuid}`,
+            orderUuid: result.order.transaction_uuid,
+          }),
+        'OrderService'
+      );
 
       return {
         transactionUuid: result.order.transaction_uuid,
@@ -719,6 +762,28 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
       }
 
       const order = await buildOrderDetailDto(record, paymentAccounts);
+      runNotificationSafely(
+        () =>
+          notifications.notifyAdmins({
+            type:
+              result.action === 'REQUEST_SUBMITTED'
+                ? NOTIFICATION_TYPE.CANCEL_REQUESTED
+                : NOTIFICATION_TYPE.ORDER_CANCELLED,
+            title:
+              result.action === 'REQUEST_SUBMITTED'
+                ? order.cancelRequest.refundRequired
+                  ? 'Pengajuan Batal & Refund'
+                  : 'Pengajuan Pembatalan Pesanan'
+                : 'Pesanan Dibatalkan Pelanggan',
+            message:
+              result.action === 'REQUEST_SUBMITTED'
+                ? `Pelanggan mengajukan pembatalan untuk #${order.orderCode}: ${input.reason.trim()}`
+                : `Pesanan #${order.orderCode} dibatalkan langsung oleh pelanggan: ${input.reason.trim()}`,
+            linkPath: `/admin/orders/${order.transactionUuid}`,
+            orderUuid: order.transactionUuid,
+          }),
+        'OrderService'
+      );
       return {
         action: result.action,
         order,
@@ -822,7 +887,19 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
       if (!record) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
       }
-      return buildOrderDetailDto(record, paymentAccounts);
+      const orderDto = await buildOrderDetailDto(record, paymentAccounts);
+      runNotificationSafely(
+        () =>
+          notifications.notifyAdmins({
+            type: NOTIFICATION_TYPE.ORDER_RECEIVED,
+            title: 'Pesanan Diterima Pelanggan',
+            message: `Pelanggan telah mengonfirmasi penerimaan pesanan #${orderDto.orderCode}.`,
+            linkPath: `/admin/orders/${orderDto.transactionUuid}`,
+            orderUuid: orderDto.transactionUuid,
+          }),
+        'OrderService'
+      );
+      return orderDto;
     },
 
     async cancelOrderByTracker(input: {
@@ -898,6 +975,17 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
         itemLabel: result.itemLabel,
         customerNote: input.payload.customerNote?.trim() || null,
       });
+      runNotificationSafely(
+        () =>
+          notifications.notifyAdmins({
+            type: NOTIFICATION_TYPE.DESIGN_RESUBMITTED,
+            title: 'Revisi Desain Diunggah',
+            message: `${result.customerName} mengunggah ulang desain untuk #${result.orderCode} (${result.itemLabel}).`,
+            linkPath: `/admin/orders/${result.transactionUuid}`,
+            orderUuid: result.transactionUuid,
+          }),
+        'OrderService'
+      );
 
       const [record, paymentAccounts] = await Promise.all([
         orderRepo.findOrderDetailByUuid(result.transactionUuid, input.userId),
@@ -906,7 +994,19 @@ export function createOrderService(deps: OrderServiceDeps = {}) {
       if (!record) {
         throw new AppError('Pesanan tidak ditemukan.', 404);
       }
-      return buildOrderDetailDto(record, paymentAccounts);
+      const orderDto = await buildOrderDetailDto(record, paymentAccounts);
+      runNotificationSafely(
+        () =>
+          notifications.notifyAdmins({
+            type: NOTIFICATION_TYPE.ORDER_RECEIVED,
+            title: 'Pesanan Diterima Pelanggan',
+            message: `Pelanggan telah mengonfirmasi penerimaan pesanan #${orderDto.orderCode}.`,
+            linkPath: `/admin/orders/${orderDto.transactionUuid}`,
+            orderUuid: orderDto.transactionUuid,
+          }),
+        'OrderService'
+      );
+      return orderDto;
     },
   };
 }

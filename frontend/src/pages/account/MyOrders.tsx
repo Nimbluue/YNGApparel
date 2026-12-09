@@ -8,6 +8,7 @@ import { CardSkeleton, Skeleton } from '../../components/ui/Skeleton';
 import { useLanguage } from '../../context/LanguageContext';
 import { listMyOrders, orderQueryKeys } from '../../services/orderService';
 import { extractApiError } from '../../utils/apiError';
+import { ORDER_POLL_INTERVAL_MS, isFinalOrderStatus } from '../../utils/smartPolling';
 
 const ORDERS_PER_PAGE = 20;
 
@@ -18,6 +19,15 @@ export default function MyOrders() {
   const ordersQuery = useQuery({
     queryKey: orderQueryKeys.list(page, ORDERS_PER_PAGE),
     queryFn: () => listMyOrders(page, ORDERS_PER_PAGE),
+    refetchOnWindowFocus: true,
+    refetchIntervalInBackground: false,
+    refetchInterval: (query) => {
+      const list = query.state.data?.items;
+      if (!list) return ORDER_POLL_INTERVAL_MS;
+      return list.some((item) => !isFinalOrderStatus(item.productionStatus))
+        ? ORDER_POLL_INTERVAL_MS
+        : false;
+    },
   });
 
   if (ordersQuery.isLoading) {

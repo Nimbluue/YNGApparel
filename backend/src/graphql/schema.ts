@@ -5,6 +5,7 @@ import type { AdminReportService } from '../services/adminReportService.js';
 import type { AuthService } from '../services/authService.js';
 import type { CartService } from '../services/cartService.js';
 import type { CatalogService } from '../services/catalogService.js';
+import type { NotificationService } from '../services/notificationService.js';
 import type { OrderService } from '../services/orderService.js';
 import type { PricingService } from '../services/pricingService.js';
 import type { RegionService } from '../services/regionService.js';
@@ -19,6 +20,10 @@ import { adminReportTypeDefs, createAdminReportResolvers } from './modules/admin
 import { authTypeDefs, createAuthResolvers } from './modules/auth.graphql.js';
 import { cartTypeDefs, createCartResolvers } from './modules/cart.graphql.js';
 import { catalogTypeDefs, createCatalogResolvers } from './modules/catalog.graphql.js';
+import {
+  createNotificationResolvers,
+  notificationTypeDefs,
+} from './modules/notification.graphql.js';
 import { createOrderResolvers, orderTypeDefs } from './modules/order.graphql.js';
 import { createPricingResolvers, pricingTypeDefs } from './modules/pricing.graphql.js';
 import { createRegionResolvers, regionTypeDefs } from './modules/region.graphql.js';
@@ -58,6 +63,7 @@ export const typeDefs = [
   adminMasterTypeDefs,
   adminOrderTypeDefs,
   adminReportTypeDefs,
+  notificationTypeDefs,
 ];
 
 export interface GraphQLResolverDeps {
@@ -75,6 +81,7 @@ export interface GraphQLResolverDeps {
   adminMasterService?: AdminMasterService;
   adminOrderService?: AdminOrderService;
   adminReportService?: AdminReportService;
+  notificationService?: NotificationService;
 }
 
 export function createGraphQLResolvers(deps: GraphQLResolverDeps = {}) {
@@ -92,6 +99,7 @@ export function createGraphQLResolvers(deps: GraphQLResolverDeps = {}) {
   const adminMasterResolvers = createAdminMasterResolvers(deps.adminMasterService);
   const adminOrderResolvers = createAdminOrderResolvers(deps.adminOrderService);
   const adminReportResolvers = createAdminReportResolvers(deps.adminReportService);
+  const notificationResolvers = createNotificationResolvers(deps.notificationService);
 
   return {
     JSONObject: JSONObjectScalar,
@@ -113,6 +121,7 @@ export function createGraphQLResolvers(deps: GraphQLResolverDeps = {}) {
       ...adminMasterResolvers.Query,
       ...adminOrderResolvers.Query,
       ...adminReportResolvers.Query,
+      ...notificationResolvers.Query,
     },
     Mutation: {
       _empty: () => true,
@@ -125,6 +134,7 @@ export function createGraphQLResolvers(deps: GraphQLResolverDeps = {}) {
       ...trackerResolvers.Mutation,
       ...adminMasterResolvers.Mutation,
       ...adminOrderResolvers.Mutation,
+      ...notificationResolvers.Mutation,
     },
   };
 }

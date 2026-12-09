@@ -3,6 +3,7 @@ import {
   FULFILLMENT_TYPE,
   PAYMENT_STATUS,
   PRINT_POSITION_LABELS,
+  PRODUCTION_STATUS,
   REFUND_STATUS,
   getFulfillmentLabel,
   getPaymentSchemeLabel,
@@ -21,6 +22,7 @@ import { Badge, DesignBadge, PaymentBadge, ProductionBadge } from '../../compone
 import { Button } from '../../components/ui/Button';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Textarea } from '../../components/ui/Input';
+import { LiveSyncIndicator } from '../../components/ui/LiveSyncIndicator';
 import { ConfirmDialog, Modal } from '../../components/ui/Modal';
 import { Spinner } from '../../components/ui/Spinner';
 import { useToast } from '../../components/ui/toastContext';
@@ -37,6 +39,8 @@ import {
 import { formatWibDate, formatWibDateTime } from '../../services/orderService';
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah, formatWeightGram } from '../../utils/formatRupiah';
+import { formatShippingBreakdownLine } from '../../utils/shippingBreakdown';
+import { ORDER_POLL_INTERVAL_MS, isFinalOrderStatus } from '../../utils/smartPolling';
 
 const MAX_QC_FILES = 10;
 const MAX_QC_FILE_BYTES = 5 * 1024 * 1024;
@@ -72,6 +76,12 @@ export default function AdminOrderDetail() {
     queryKey: adminOrderQueryKeys.detail(uuid ?? ''),
     queryFn: () => getAdminOrderDetail(uuid ?? ''),
     enabled: Boolean(uuid),
+    refetchOnWindowFocus: true,
+    refetchIntervalInBackground: false,
+    refetchInterval: (query) =>
+      query.state.data && isFinalOrderStatus(query.state.data.productionStatus)
+        ? false
+        : ORDER_POLL_INTERVAL_MS,
   });
 
   async function invalidateOrderQueries(targetUuid: string) {
@@ -296,6 +306,10 @@ export default function AdminOrderDetail() {
               />
               <DesignBadge status={order.designStatus} />
               <Badge variant="neutral">{order.source}</Badge>
+              <LiveSyncIndicator
+                active={!isFinalOrderStatus(order.productionStatus)}
+                isFetching={detailQuery.isFetching}
+              />
               {order.cancelRequest.status === CANCEL_REQUEST_STATUS.PENDING ? (
                 <Badge variant="warn" dot>
                   {order.cancelRequest.refundStatus === REFUND_STATUS.PENDING_TRANSFER
@@ -714,11 +728,26 @@ export default function AdminOrderDetail() {
                   - {formatRupiah(order.discountAmount)}
                 </dd>
               </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-neutral-300">Ongkos Kirim</dt>
-                <dd className="tabular-price font-medium text-white">
-                  {formatRupiah(order.shippingCost)}
-                </dd>
+              <div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-neutral-300">Ongkos Kirim</dt>
+                  <dd className="tabular-price font-medium text-white">
+                    {formatRupiah(order.shippingCost)}
+                  </dd>
+                </div>
+                {(() => {
+                  const breakdownLine = formatShippingBreakdownLine({
+                    shippingMethod: order.shippingMethod,
+                    fulfillmentType: order.fulfillmentType,
+                    totalWeightGram: order.totalWeightGram,
+                    shippingCost: order.shippingCost,
+                  });
+                  return breakdownLine ? (
+                    <p className="mt-0.5 text-right font-mono text-[11px] text-neutral-400 tabular-nums">
+                      {breakdownLine}
+                    </p>
+                  ) : null;
+                })()}
               </div>
               <div className="flex justify-between gap-2 border-t border-white/15 pt-2.5 text-base font-bold text-white">
                 <dt>Grand Total</dt>
@@ -834,55 +863,62 @@ export default function AdminOrderDetail() {
               </div>
             </div>
 
-            <div className="mt-4 rounded-sm border border-dashed border-line-strong bg-parchment/70 p-4">
-              <label
-                htmlFor="qc-upload-input"
-                className="block font-display text-xs font-semibold text-ink"
-              >
-                Unggah Foto QC Baru (JPG, PNG, WebP · Maks 10 file, maks 5 MB/file)
-              </label>
-              <div className="mt-2.5 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <input
-                  ref={qcFileInputRef}
-                  id="qc-upload-input"
-                  type="file"
-                  multiple
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handleSelectQcFiles}
-                  className="block w-full text-xs text-muted file:mr-3 file:min-h-touch file:rounded-sm file:border file:border-line-strong file:bg-surface file:px-4 file:font-display file:text-xs file:font-semibold file:text-ink hover:file:border-ink"
-                />
-                <Button
-                  type="button"
-                  variant="primary"
-                  size="sm"
-                  disabled={selectedQcFiles.length === 0}
-                  loading={uploadQcMutation.isPending}
-                  onClick={() => uploadQcMutation.mutate(selectedQcFiles)}
-                  className="shrink-0"
+            {order.productionStatus !== PRODUCTION_STATUS.COMPLETED &&
+            order.productionStatus !== PRODUCTION_STATUS.CANCELLED ? (
+              <div className="mt-4 rounded-sm border border-dashed border-line-strong bg-parchment/70 p-4">
+                <label
+                  htmlFor="qc-upload-input"
+                  className="block font-display text-xs font-semibold text-ink"
                 >
-                  Unggah ({selectedQcFiles.length})
-                </Button>
-              </div>
-
-              {qcSelectionError ? (
-                <p className="mt-2 text-xs font-medium text-[#B91C1C]" role="alert">
-                  {qcSelectionError}
+                  Unggah Foto QC Baru (JPG, PNG, WebP · Maks 10 file, maks 5 MB/file)
+                </label>
+                <p className="mt-1 text-[11px] text-muted">
+                  Foto QC yang diunggah langsung mengirim notifikasi ke pembeli tanpa menghalangi
+                  proses pengiriman.
                 </p>
-              ) : null}
-
-              {selectedQcFiles.length > 0 ? (
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {selectedQcFiles.map((file) => (
-                    <span
-                      key={`${file.name}-${file.size}`}
-                      className="rounded-sm border border-line bg-surface px-3 py-1 font-mono text-[11px] text-ink tabular-nums"
-                    >
-                      {file.name} ({Math.max(1, Math.round(file.size / 1024))} KB)
-                    </span>
-                  ))}
+                <div className="mt-2.5 flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <input
+                    ref={qcFileInputRef}
+                    id="qc-upload-input"
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleSelectQcFiles}
+                    className="block w-full text-xs text-muted file:mr-3 file:min-h-touch file:rounded-sm file:border file:border-line-strong file:bg-surface file:px-4 file:font-display file:text-xs file:font-semibold file:text-ink hover:file:border-ink"
+                  />
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    disabled={selectedQcFiles.length === 0}
+                    loading={uploadQcMutation.isPending}
+                    onClick={() => uploadQcMutation.mutate(selectedQcFiles)}
+                    className="shrink-0"
+                  >
+                    Unggah ({selectedQcFiles.length})
+                  </Button>
                 </div>
-              ) : null}
-            </div>
+
+                {qcSelectionError ? (
+                  <p className="mt-2 text-xs font-medium text-[#B91C1C]" role="alert">
+                    {qcSelectionError}
+                  </p>
+                ) : null}
+
+                {selectedQcFiles.length > 0 ? (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {selectedQcFiles.map((file) => (
+                      <span
+                        key={`${file.name}-${file.size}`}
+                        className="rounded-sm border border-line bg-surface px-3 py-1 font-mono text-[11px] text-ink tabular-nums"
+                      >
+                        {file.name} ({Math.max(1, Math.round(file.size / 1024))} KB)
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
 
             {order.qcPhotos.length === 0 ? (
               <p className="mt-4 text-sm text-muted">Belum ada foto QC yang diunggah.</p>
@@ -962,8 +998,8 @@ export default function AdminOrderDetail() {
           </section>
         </div>
 
-        {/* Kolom Kanan — Panel Aksi Operasional */}
-        <aside className="w-full min-w-0 lg:sticky lg:top-24 lg:col-span-5 xl:col-span-4">
+        {/* Kolom Kanan — Panel Aksi Operasional Kontekstual & Sticky */}
+        <aside className="w-full min-w-0 lg:sticky lg:top-28 lg:self-start lg:col-span-5 xl:col-span-4">
           <AdminOrderActionPanels
             key={`${order.transactionUuid}:${order.updatedAt}`}
             order={order}

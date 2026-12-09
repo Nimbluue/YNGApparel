@@ -1378,11 +1378,12 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
         }
 
         if (
-          order.production_status !== PRODUCTION_STATUS.PRESSING_QC &&
-          order.production_status !== PRODUCTION_STATUS.AWAITING_SETTLEMENT
+          order.production_status === PRODUCTION_STATUS.SHIPPING ||
+          order.production_status === PRODUCTION_STATUS.COMPLETED ||
+          order.production_status === PRODUCTION_STATUS.CANCELLED
         ) {
           throw new AppError(
-            'Ongkos kirim hanya dapat diinput atau direvisi pada tahap Pressing & QC atau Menunggu Pelunasan.',
+            'Ongkos kirim sudah terkunci karena pembayaran telah lunas atau pesanan sudah dalam tahap pengiriman/selesai.',
             409
           );
         }
@@ -1399,6 +1400,17 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
           .filter((p) => p.status === PAYMENT_STATUS.VERIFIED)
           .reduce((sum, p) => sum + Math.round(Number(p.amount)), 0);
 
+        const currentRemaining = Math.max(0, Math.round(Number(order.grand_total)) - verifiedSum);
+        if (
+          verifiedSum > 0 &&
+          (Math.round(Number(order.remaining_balance)) <= 0 || currentRemaining <= 0)
+        ) {
+          throw new AppError(
+            'Ongkos kirim sudah terkunci karena pembayaran telah lunas atau pesanan sudah dalam tahap pengiriman/selesai.',
+            409
+          );
+        }
+
         const netSubtotal = Math.max(
           0,
           Math.round(Number(order.subtotal_amount)) - Math.round(Number(order.discount_amount))
@@ -1410,6 +1422,18 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
           order.payment_scheme === PAYMENT_SCHEME.FULL
             ? paymentsRes.rows.find((p) => p.payment_stage === PAYMENT_STAGE.FULL)
             : undefined;
+        if (
+          order.payment_scheme === PAYMENT_SCHEME.FULL &&
+          existingFullPayment &&
+          existingFullPayment.status === PAYMENT_STATUS.PENDING &&
+          existingFullPayment.proof_image_path !== null
+        ) {
+          throw new AppError(
+            'Tolak bukti pembayaran yang menunggu verifikasi sebelum merevisi ongkir.',
+            409
+          );
+        }
+
         const canUpdateUnverifiedFullDirectly =
           order.payment_scheme === PAYMENT_SCHEME.FULL &&
           existingFullPayment !== undefined &&
@@ -1458,9 +1482,13 @@ export function createAdminOrderModel(deps: AdminOrderModelDeps = {}): AdminOrde
             }
           }
 
+          const dpCreditedAmount = Math.max(
+            verifiedSum,
+            Math.round(Number(order.dp_required_amount))
+          );
           const targetFinalAmount =
             order.payment_scheme === PAYMENT_SCHEME.DP
-              ? Math.max(0, newGrandTotal - verifiedSum)
+              ? Math.max(0, newGrandTotal - dpCreditedAmount)
               : shippingCost;
 
           if (targetFinalAmount > 0) {

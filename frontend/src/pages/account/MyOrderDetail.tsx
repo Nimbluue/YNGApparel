@@ -20,6 +20,7 @@ import { PaymentDeadlineCountdown } from '../../components/order/PaymentDeadline
 import { Badge, DesignBadge, ProductionBadge } from '../../components/ui/Badge';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { LiveSyncIndicator } from '../../components/ui/LiveSyncIndicator';
 import { CardSkeleton, Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/ui/toastContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -36,6 +37,8 @@ import {
 } from '../../services/orderService';
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah, formatWeightGram } from '../../utils/formatRupiah';
+import { formatShippingBreakdownLine } from '../../utils/shippingBreakdown';
+import { ORDER_POLL_INTERVAL_MS, isFinalOrderStatus } from '../../utils/smartPolling';
 import {
   formatLocalizedShippingCostLabel,
   formatLocalizedWibDate,
@@ -63,6 +66,12 @@ export default function MyOrderDetail() {
     queryKey: orderQueryKeys.detail(uuid),
     queryFn: () => getMyOrderDetail(uuid),
     enabled: uuid.length > 0,
+    refetchOnWindowFocus: true,
+    refetchIntervalInBackground: false,
+    refetchInterval: (query) =>
+      query.state.data && isFinalOrderStatus(query.state.data.productionStatus)
+        ? false
+        : ORDER_POLL_INTERVAL_MS,
   });
 
   const configQuery = useQuery({
@@ -291,6 +300,11 @@ export default function MyOrderDetail() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <LiveSyncIndicator
+              active={!isFinalOrderStatus(order.productionStatus)}
+              isFetching={orderQuery.isFetching}
+              locale={locale}
+            />
             <ProductionBadge
               status={order.productionStatus}
               fulfillmentType={order.fulfillmentType}
@@ -550,11 +564,29 @@ export default function MyOrderDetail() {
                   </dd>
                 </div>
               ) : null}
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-neutral-400">{t('order.summary.shipping')}</dt>
-                <dd className="tabular-price font-semibold text-[#F5F3EF]">
-                  {formatLocalizedShippingCostLabel(order, locale)}
-                </dd>
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <dt className="text-neutral-400">{t('order.summary.shipping')}</dt>
+                  <dd className="tabular-price font-semibold text-[#F5F3EF]">
+                    {formatLocalizedShippingCostLabel(order, locale)}
+                  </dd>
+                </div>
+                {(() => {
+                  const breakdownLine = formatShippingBreakdownLine(
+                    {
+                      shippingMethod: order.shippingMethod,
+                      fulfillmentType: order.fulfillmentType,
+                      totalWeightGram: order.totalWeightGram,
+                      shippingCost: order.shippingCost,
+                    },
+                    locale
+                  );
+                  return breakdownLine ? (
+                    <p className="mt-1 text-right font-mono text-[11px] text-neutral-400 tabular-nums">
+                      {breakdownLine}
+                    </p>
+                  ) : null;
+                })()}
               </div>
 
               <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-3">

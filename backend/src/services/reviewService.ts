@@ -1,4 +1,5 @@
 import {
+  NOTIFICATION_TYPE,
   PRODUCTION_STATUS,
   type AdminProductReviewDto,
   type CreateOrderReviewInput,
@@ -15,6 +16,11 @@ import defaultReviewModel, {
 } from '../models/reviewModel.js';
 import { maskReviewerName } from '../utils/masking.js';
 import { processReviewPhotoImage } from './imageService.js';
+import defaultNotificationService, {
+  NOOP_NOTIFICATION_SERVICE,
+  runNotificationSafely,
+  type NotificationPublisher,
+} from './notificationService.js';
 import * as storageService from './storageService.js';
 
 export interface ReviewServiceDeps {
@@ -25,6 +31,7 @@ export interface ReviewServiceDeps {
   };
   getPublicCatalogUrl?: (filePath: string | null) => string | null;
   processReviewPhoto?: typeof processReviewPhotoImage;
+  notifications?: NotificationPublisher;
 }
 
 function toIsoString(value: Date | string): string {
@@ -55,6 +62,9 @@ export function createReviewService(deps: ReviewServiceDeps = {}) {
     deps.getPublicCatalogUrl ??
     ((filePath: string | null) => storageService.getPublicUrl(STORAGE_BUCKETS.CATALOG, filePath));
   const processPhoto = deps.processReviewPhoto ?? processReviewPhotoImage;
+  const notifications =
+    deps.notifications ??
+    (deps.reviewRepo ? NOOP_NOTIFICATION_SERVICE : defaultNotificationService);
 
   function resolveReviewPhotoUrl(
     photoStoragePath: string | null,
@@ -130,6 +140,18 @@ export function createReviewService(deps: ReviewServiceDeps = {}) {
         photoStoragePath: cleanPhotoPath,
         photoUrl: resolvedPhotoUrl,
       });
+
+      runNotificationSafely(
+        () =>
+          notifications.notifyAdmins({
+            type: NOTIFICATION_TYPE.REVIEW_CREATED,
+            title: 'Ulasan Produk Baru',
+            message: `Ulasan baru bintang ${row.rating}/5 untuk ${row.model_name}.`,
+            linkPath: '/admin/reviews',
+            orderUuid: payload.orderUuid,
+          }),
+        'ReviewService'
+      );
 
       return {
         uuid: row.uuid,

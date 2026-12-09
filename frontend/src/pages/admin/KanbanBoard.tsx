@@ -18,12 +18,14 @@ import { Badge, DesignBadge, PaymentBadge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Input } from '../../components/ui/Input';
+import { LiveSyncIndicator } from '../../components/ui/LiveSyncIndicator';
 import { Spinner } from '../../components/ui/Spinner';
 import { adminOrderQueryKeys, getAdminKanbanBoard } from '../../services/adminOrderService';
 import { formatWibDate } from '../../services/orderService';
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah } from '../../utils/formatRupiah';
 import { STUDIO_EASE } from '../../utils/motion';
+import { ORDER_POLL_INTERVAL_MS } from '../../utils/smartPolling';
 
 const CARD_MOTION = { duration: 0.18, ease: STUDIO_EASE };
 
@@ -214,6 +216,9 @@ export default function KanbanBoard() {
   const kanbanQuery = useQuery({
     queryKey: adminOrderQueryKeys.kanban,
     queryFn: getAdminKanbanBoard,
+    refetchOnWindowFocus: true,
+    refetchIntervalInBackground: false,
+    refetchInterval: ORDER_POLL_INTERVAL_MS,
   });
 
   const filteredColumns = useMemo(() => {
@@ -276,6 +281,7 @@ export default function KanbanBoard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <LiveSyncIndicator active isFetching={kanbanQuery.isFetching} />
             <motion.div whileTap={{ scale: 0.985 }}>
               <Link
                 to="/admin/orders/new"

@@ -27,6 +27,7 @@ import { adminOrderQueryKeys, listAdminOrders } from '../../services/adminOrderS
 import { formatWibDateTime } from '../../services/orderService';
 import { extractApiError } from '../../utils/apiError';
 import { formatRupiah } from '../../utils/formatRupiah';
+import { ORDER_POLL_INTERVAL_MS } from '../../utils/smartPolling';
 
 const STATUS_OPTIONS: readonly ProductionStatus[] = [
   PRODUCTION_STATUS.NEW_ORDER,
@@ -81,6 +82,12 @@ export default function AdminOrders() {
   const ordersQuery = useQuery({
     queryKey: adminOrderQueryKeys.list(queryParams),
     queryFn: () => listAdminOrders(queryParams),
+    refetchOnWindowFocus: true,
+    refetchIntervalInBackground: false,
+    refetchInterval:
+      statusFilter === PRODUCTION_STATUS.COMPLETED || statusFilter === PRODUCTION_STATUS.CANCELLED
+        ? false
+        : ORDER_POLL_INTERVAL_MS,
   });
 
   const hasActiveFilter = Boolean(

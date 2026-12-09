@@ -5,6 +5,7 @@ import type {
   DesignStatus,
   FulfillmentType,
   ModelColorMode,
+  NotificationType,
   OrderSource,
   PaymentMethod,
   PaymentScheme,
@@ -1769,4 +1770,21 @@ export interface MergeWishlistRequestDto {
 export interface RegionOptionDto {
   id: string;
   name: string;
+}
+
+export interface NotificationItemDto {
+  uuid: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  linkPath: string;
+  orderUuid: string | null;
+  isRead: boolean;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export interface NotificationListResponseDto {
+  items: NotificationItemDto[];
+  unreadCount: number;
 }
