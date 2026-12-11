@@ -233,13 +233,30 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
   const mockAuthService: AuthService = {
     async register() {
       return {
-        id: userARow.id,
-        userUuid: userARow.user_uuid,
-        fullName: userARow.full_name,
+        requiresVerification: true,
         email: userARow.email,
-        whatsapp: userARow.whatsapp,
-        role: userARow.role,
-        tokenVersion: userARow.token_version,
+        cooldownSeconds: 60,
+        expiresInSeconds: 600,
+        user: {
+          id: userARow.id,
+          userUuid: userARow.user_uuid,
+          fullName: userARow.full_name,
+          email: userARow.email,
+          whatsapp: userARow.whatsapp,
+          role: userARow.role,
+          tokenVersion: userARow.token_version,
+        },
+      };
+    },
+    async verifyRegistrationOtp() {
+      throw new AppError('Kode OTP tidak valid.', 400);
+    },
+    async resendRegistrationOtp() {
+      return {
+        message: 'OTP dikirim.',
+        email: userARow.email,
+        cooldownSeconds: 60,
+        expiresInSeconds: 600,
       };
     },
     async login() {
@@ -247,6 +264,14 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
     },
     async changePassword() {
       throw new AppError('Tidak diimplementasikan pada mock.', 400);
+    },
+    async requestPasswordReset() {
+      return {
+        message: 'Jika email terdaftar, tautan reset telah dikirim.',
+      };
+    },
+    async resetPassword() {
+      throw new AppError('Token tidak valid.', 400);
     },
   };
 

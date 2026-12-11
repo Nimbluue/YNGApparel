@@ -58,6 +58,19 @@ export const authPasswordLimiter = createLimiter({
   message: 'Terlalu banyak percobaan perubahan password. Silakan tunggu 15 menit.',
 });
 
+export const authOtpLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  message:
+    'Terlalu banyak percobaan verifikasi atau pengiriman ulang kode OTP. Silakan tunggu 15 menit.',
+});
+
+export const authResetLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: 'Terlalu banyak permintaan pemulihan kata sandi. Silakan tunggu 15 menit.',
+});
+
 export const orderMutationLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   max: 30,

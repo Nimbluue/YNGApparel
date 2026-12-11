@@ -272,6 +272,8 @@ describe('Tahap 1b — Akun Pelanggan, Alamat Tersimpan (Maks 5 & Isolasi User),
         createCustomer: async () => {
           throw new Error('unused');
         },
+        updateUnverifiedCustomer: async () => null,
+        markEmailVerified: async () => null,
         updateLastLoginAt: async () => {},
         updatePasswordAndBumpTokenVersion: async () => null,
       },

@@ -3,10 +3,11 @@ import type {
   ChangePasswordRequestDto,
   LoginRequestDto,
   RegisterRequestDto,
+  RegisterResponseDto,
 } from '@yng/shared';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
-import { PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '../config/constants.js';
+import { EMAIL_OTP_LENGTH, PASSWORD_MAX_BYTES, PASSWORD_MIN_LENGTH } from '../config/constants.js';
 import {
   clearAuthCookie,
   setAuthCookie,
@@ -94,6 +95,51 @@ export const changePasswordBodySchema = z.object({
   ),
 });
 
+export const verifyRegistrationOtpBodySchema = z
+  .object({
+    email: emailSchema,
+    otp: z
+      .string({
+        required_error: 'Kode OTP wajib diisi.',
+        invalid_type_error: 'Kode OTP harus berupa teks.',
+      })
+      .trim()
+      .regex(
+        new RegExp(`^[0-9]{${EMAIL_OTP_LENGTH}}$`),
+        `Kode OTP harus terdiri dari ${EMAIL_OTP_LENGTH} digit angka.`
+      ),
+  })
+  .strict();
+
+export const resendRegistrationOtpBodySchema = z
+  .object({
+    email: emailSchema,
+  })
+  .strict();
+
+export const requestPasswordResetBodySchema = z
+  .object({
+    email: emailSchema,
+  })
+  .strict();
+
+export const resetPasswordBodySchema = z
+  .object({
+    token: z
+      .string({
+        required_error: 'Token pemulihan wajib diisi.',
+        invalid_type_error: 'Token pemulihan harus berupa teks.',
+      })
+      .trim()
+      .min(16, 'Token pemulihan tidak valid.')
+      .max(256, 'Token pemulihan tidak valid.'),
+    newPassword: passwordWithinByteLimit('Kata sandi baru').refine(
+      (val) => val.length >= PASSWORD_MIN_LENGTH,
+      `Kata sandi baru minimal ${PASSWORD_MIN_LENGTH} karakter.`
+    ),
+  })
+  .strict();
+
 export interface AuthController {
   register: RequestHandler;
   login: RequestHandler;
@@ -109,11 +155,18 @@ export function createAuthController(service: AuthService = authService): AuthCo
   return {
     register: asyncHandler(async (req, res) => {
       const body = req.body as RegisterRequestDto;
-      const user = await service.register(body);
+      const result = await service.register(body);
+      res.setHeader('Cache-Control', 'no-store');
 
-      return sendCreated<AuthUserDto>(res, {
-        message: 'Pendaftaran berhasil. Silakan masuk dengan akun Anda.',
-        data: toAuthUserDto(user),
+      return sendCreated<AuthUserDto & Omit<RegisterResponseDto, 'user' | 'message'>>(res, {
+        message: 'Kode verifikasi OTP 6 digit telah dikirim ke email Anda.',
+        data: {
+          ...toAuthUserDto(result.user),
+          requiresVerification: result.requiresVerification,
+          email: result.email,
+          cooldownSeconds: result.cooldownSeconds,
+          expiresInSeconds: result.expiresInSeconds,
+        },
       });
     }),
 

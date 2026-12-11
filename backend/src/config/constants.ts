@@ -10,6 +10,17 @@ export const PASSWORD_MAX_BYTES = 72;
 // ASSUMPTION: bcrypt cost 12 (memenuhi batas minimal >= 10 pada SPEC Bagian 13)
 export const BCRYPT_SALT_ROUNDS = 12;
 
+export const EMAIL_OTP_LENGTH = 6;
+export const EMAIL_OTP_TTL_SECONDS = 600;
+export const EMAIL_OTP_COOLDOWN_SECONDS = 60;
+export const EMAIL_OTP_MAX_ATTEMPTS = 5;
+export const EMAIL_OTP_MAX_PER_HOUR = 5;
+
+export const PASSWORD_RESET_TOKEN_BYTES = 32;
+export const PASSWORD_RESET_TTL_SECONDS = 900;
+export const PASSWORD_RESET_COOLDOWN_SECONDS = 60;
+export const PASSWORD_RESET_MAX_PER_HOUR = 5;
+
 // ASSUMPTION: batas wajar operasional untuk satu akun pelanggan dan pembersih keranjang pasif
 export const CART_MAX_ITEMS = 20;
 export const USER_MAX_ADDRESSES = 5;

@@ -14,14 +14,14 @@ shared/ (@yng/shared) ──▶ backend/ (Express + Apollo Server v5 + TS) ─�
 - **`shared/` (`@yng/shared`):** Paket tipe TypeScript bersama (`strict: true`) untuk enum status PostgreSQL, pemetaan label UI Bahasa Indonesia, bentuk respons `{ success, message, data }`, dan DTO API.
 - **Frontend (`frontend/`):** React 18, Vite, TypeScript (`strict: true`), React Router, TanStack Query, Axios, Tailwind CSS. **Tidak pernah** memegang kunci Supabase ataupun memanggil Data API/PostgREST Supabase secara langsung. Seluruh operasi data JSON memanggil `/graphql` lewat [graphqlClient.ts](file:///c:/Users/Lenovo/Documents/GitHub/YNGApparel/frontend/src/services/graphqlClient.ts), sedangkan upload/download biner memanggil 10 endpoint REST khusus.
 - **Backend (`backend/`):** Node.js, Express.js, Apollo Server v5 (`@apollo/server` + `@as-integrations/express4`), TypeScript (`strict: true`, `tsx` untuk dev, `tsc` untuk build), `zod` (validasi input), `pg` (node-postgres raw query berparameter + transaksi manual), `@supabase/supabase-js` (khusus object storage menggunakan _service role key_ di sisi server), JWT terpadu (`USER` & `ADMIN`) di cookie `httpOnly`, Multer `memoryStorage` (stateless, tidak menulis file ke disk server), Vitest + Supertest untuk unit/integration test.
-- **Database & Storage:** PostgreSQL 15+ di Supabase (dikelola lewat migrasi bernomor `001`–`012` di `backend/db/migrations/` + tabel pelacak `schema_migrations`; RLS aktif di seluruh tabel `public` tanpa policy) + 4 bucket Supabase Storage (`catalog`, `designs`, `payment-proofs`, `qc-photos`).
+- **Database & Storage:** PostgreSQL 15+ di Supabase (dikelola lewat migrasi bernomor `001`–`014` di `backend/db/migrations/` + tabel pelacak `schema_migrations`; RLS aktif di seluruh tabel `public` tanpa policy) + 4 bucket Supabase Storage (`catalog`, `designs`, `payment-proofs`, `qc-photos`).
 
 ### Arsitektur API Hybrid (GraphQL + 10 Endpoint REST File Biner)
 
 Mengikuti praktik standar resmi **Apollo Server v4/v5**, aplikasi memisahkan transport JSON terstruktur dan transfer file biner sebagai berikut:
 
 1. **`POST /graphql` (Apollo Server v5):**
-   - Menangani 100% operasi data JSON untuk seluruh domain (autentikasi, katalog publik & konfigurasi Beranda, kalkulator pricing & ongkir, akun & buku alamat, proxy wilayah Indonesia, wishlist, keranjang, checkout/order, revisi desain mandiri oleh pelanggan, estimasi lead time produksi, konfirmasi penerimaan barang, ulasan pembeli terverifikasi, pembatalan & penyelesaian refund, Live Tracker, notifikasi in-app & browser `myNotifications`/`markNotificationRead`/`markAllNotificationsRead`, master data admin, operasional order/Kanban/manual order/verifikasi bayar/moderasi ulasan, serta dashboard & laporan admin).
+   - Menangani 100% operasi data JSON untuk seluruh domain (autentikasi terpadu + verifikasi email OTP 6 digit + pemulihan/reset kata sandi, katalog publik & konfigurasi Beranda, kalkulator pricing & ongkir, akun & buku alamat, proxy wilayah Indonesia, wishlist, keranjang, checkout/order, revisi desain mandiri oleh pelanggan, estimasi lead time produksi, konfirmasi penerimaan barang, ulasan pembeli terverifikasi, pembatalan & penyelesaian refund, Live Tracker, notifikasi in-app, browser & W3C Web Push `myNotifications`/`webPushConfig`/`registerPushSubscription`/`unregisterPushSubscription`, master data admin, operasional order/Kanban/manual order/verifikasi bayar/moderasi ulasan, serta dashboard & laporan admin).
    - Dilengkapi cookie JWT `httpOnly` terverifikasi `is_active` & `token_version`, proteksi CSRF `originCheck`, `createDepthLimitRule(8)`, AST root-field rate limiter (anti-spoofing `operationName` & memblokir array batching), guard prototype pollution pada scalar `JSONObject`, penonaktifan introspection + landing page otomatis saat `NODE_ENV=production`, `Cache-Control: no-store` pada rute privat/sensitif, serta masking pesan error internal.
 2. **`GET /api/health`:** Liveness healthcheck ringan untuk server Express.
 3. **10 Endpoint REST File Biner (didaftarkan di [binaryRoutes.ts](file:///c:/Users/Lenovo/Documents/GitHub/YNGApparel/backend/src/routes/binaryRoutes.ts)):**
@@ -81,6 +81,9 @@ Buka **Project Settings → API** (atau **API Keys**):
    - `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY`
    - `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (untuk seed admin pertama)
    - `TELEGRAM_BOT_TOKEN` & `TELEGRAM_CHAT_ID` (opsional, kosongkan jika tidak dipakai)
+   - `APP_PUBLIC_URL` (URL publik frontend untuk tautan di email, default `https://yngapparel.web.id` di produksi dan `http://localhost:5173` di lokal)
+   - `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, & `VAPID_SUBJECT` (opsional untuk W3C Web Push background notification; buat kunci lewat `npx web-push generate-vapid-keys`; kosongkan di lokal/test untuk melewati push secara aman)
+   - `EMAIL_PROVIDER` (`resend` | `brevo` | `console`), `EMAIL_API_KEY`, & `EMAIL_FROM` (mis. `YNG Apparel <noreply@yngapparel.web.id>`; di non-production jika `EMAIL_API_KEY` kosong otomatis memakai mode `console`)
 2. _(Opsional)_ Salin `frontend/.env.example` menjadi `frontend/.env` jika ingin mengubah `VITE_API_BASE_URL` (default `/api` sudah diteruskan oleh proxy Vite ke `http://localhost:5000`).
 
 > **PERINGATAN:** Backend hanya membaca `backend/.env` (tidak membaca `.env` di root repo). Jangan pernah meng-commit `.env` ke Git.
@@ -98,7 +101,7 @@ npm install
 # 2. Cek koneksi database PostgreSQL
 npm run db:check
 
-# 3. Jalankan seluruh migrasi skema bernomor (backend/db/migrations/001_*.sql s.d. 012_*.sql)
+# 3. Jalankan seluruh migrasi skema bernomor (backend/db/migrations/001_*.sql s.d. 014_*.sql)
 npm run db:migrate
 
 # 4. Isi data katalog placeholder (backend/db/seeds/*.sql)

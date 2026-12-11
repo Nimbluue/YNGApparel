@@ -12,6 +12,7 @@ import type { RegionService } from '../services/regionService.js';
 import type { ReviewService } from '../services/reviewService.js';
 import type { ShippingService } from '../services/shippingService.js';
 import type { TrackerService } from '../services/trackerService.js';
+import type { WebPushService } from '../services/webPushService.js';
 import type { WishlistService } from '../services/wishlistService.js';
 import { accountTypeDefs, createAccountResolvers } from './modules/account.graphql.js';
 import { adminMasterTypeDefs, createAdminMasterResolvers } from './modules/adminMaster.graphql.js';
@@ -82,6 +83,7 @@ export interface GraphQLResolverDeps {
   adminOrderService?: AdminOrderService;
   adminReportService?: AdminReportService;
   notificationService?: NotificationService;
+  webPushService?: WebPushService;
 }
 
 export function createGraphQLResolvers(deps: GraphQLResolverDeps = {}) {
@@ -99,7 +101,10 @@ export function createGraphQLResolvers(deps: GraphQLResolverDeps = {}) {
   const adminMasterResolvers = createAdminMasterResolvers(deps.adminMasterService);
   const adminOrderResolvers = createAdminOrderResolvers(deps.adminOrderService);
   const adminReportResolvers = createAdminReportResolvers(deps.adminReportService);
-  const notificationResolvers = createNotificationResolvers(deps.notificationService);
+  const notificationResolvers = createNotificationResolvers(
+    deps.notificationService,
+    deps.webPushService
+  );
 
   return {
     JSONObject: JSONObjectScalar,

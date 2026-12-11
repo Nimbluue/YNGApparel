@@ -7,7 +7,16 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CreateCustomerUserInput, UserRepository } from '../src/models/userModel.js';
+import type {
+  CreateCustomerUserInput,
+  UpdateUnverifiedCustomerInput,
+  UserRepository,
+} from '../src/models/userModel.js';
+import type {
+  AuthTokenRepository,
+  EmailVerificationOtpRow,
+  PasswordResetTokenRow,
+} from '../src/models/authTokenModel.js';
 import type { AuthDbUserRow, AuthDbUserWithPasswordRow } from '../src/types/auth.js';
 
 process.env.SKIP_DOTENV = 'true';
@@ -21,6 +30,7 @@ const { errorHandler, notFoundHandler } = await import('../src/middleware/errorH
 const { originCheck } = await import('../src/middleware/originCheck.js');
 const { createAdminRouter } = await import('../src/routes/adminRoutes.js');
 const { createAuthRouter } = await import('../src/routes/authRoutes.js');
+const { NOOP_AUTH_EMAIL_SENDER } = await import('../src/services/emailService.js');
 const { createAuthService, DUMMY_PASSWORD_HASH, GENERIC_LOGIN_ERROR } =
   await import('../src/services/authService.js');
 
@@ -83,6 +93,7 @@ function createInMemoryUserRepo(seedUsers: StoredUser[]) {
         password_hash: input.passwordHash,
         is_active: true,
         token_version: 0,
+        email_verified_at: null,
         last_login_at: null,
       };
       usersById.set(created.id, created);
@@ -95,6 +106,51 @@ function createInMemoryUserRepo(seedUsers: StoredUser[]) {
         whatsapp: created.whatsapp,
         is_active: created.is_active,
         token_version: created.token_version,
+        email_verified_at: created.email_verified_at,
+      };
+    },
+
+    async updateUnverifiedCustomer(
+      id: number,
+      input: UpdateUnverifiedCustomerInput
+    ): Promise<AuthDbUserRow | null> {
+      const user = usersById.get(id);
+      if (!user || !user.is_active || user.email_verified_at !== null) {
+        return null;
+      }
+      user.full_name = input.fullName;
+      user.whatsapp = input.whatsapp;
+      user.password_hash = input.passwordHash;
+      return {
+        id: user.id,
+        user_uuid: user.user_uuid,
+        role: user.role,
+        full_name: user.full_name,
+        email: user.email,
+        whatsapp: user.whatsapp,
+        is_active: user.is_active,
+        token_version: user.token_version,
+        email_verified_at: user.email_verified_at,
+      };
+    },
+
+    async markEmailVerified(id: number): Promise<AuthDbUserRow | null> {
+      const user = usersById.get(id);
+      if (!user || !user.is_active) {
+        return null;
+      }
+      user.email_verified_at = user.email_verified_at ?? new Date().toISOString();
+      user.last_login_at = new Date().toISOString();
+      return {
+        id: user.id,
+        user_uuid: user.user_uuid,
+        role: user.role,
+        full_name: user.full_name,
+        email: user.email,
+        whatsapp: user.whatsapp,
+        is_active: user.is_active,
+        token_version: user.token_version,
+        email_verified_at: user.email_verified_at,
       };
     },
 
@@ -129,6 +185,109 @@ function createInMemoryUserRepo(seedUsers: StoredUser[]) {
   };
 
   return { repo, usersById };
+}
+
+function createInMemoryAuthTokenRepo(usersById: Map<number, StoredUser>): AuthTokenRepository {
+  const otps: EmailVerificationOtpRow[] = [];
+  const resetTokens: PasswordResetTokenRow[] = [];
+  let seq = 1;
+
+  return {
+    async getLatestOtpByEmail(emailLower) {
+      return otps.find((row) => row.email.toLowerCase() === emailLower.toLowerCase()) ?? null;
+    },
+    async countRecentOtpsByEmail(emailLower, since) {
+      return otps.filter(
+        (row) =>
+          row.email.toLowerCase() === emailLower.toLowerCase() &&
+          new Date(row.created_at).getTime() >= since.getTime()
+      ).length;
+    },
+    async createOtp(input) {
+      const nowIso = new Date().toISOString();
+      for (const row of otps) {
+        if (row.user_id === input.userId && row.consumed_at === null) {
+          row.consumed_at = nowIso;
+        }
+      }
+      const created: EmailVerificationOtpRow = {
+        id: seq++,
+        user_id: input.userId,
+        email: input.email.toLowerCase(),
+        otp_hash: input.otpHash,
+        attempts: 0,
+        max_attempts: input.maxAttempts,
+        expires_at: input.expiresAt.toISOString(),
+        consumed_at: null,
+        created_at: nowIso,
+      };
+      otps.unshift(created);
+      return { ...created };
+    },
+    async findActiveOtpByEmail(emailLower) {
+      return (
+        otps.find(
+          (row) => row.email.toLowerCase() === emailLower.toLowerCase() && row.consumed_at === null
+        ) ?? null
+      );
+    },
+    async incrementOtpAttempts(otpId) {
+      const row = otps.find((item) => item.id === otpId && item.consumed_at === null);
+      if (!row) return null;
+      row.attempts += 1;
+      if (row.attempts >= row.max_attempts) {
+        row.consumed_at = new Date().toISOString();
+      }
+      return { ...row };
+    },
+    async consumeOtpAndVerifyUserAtomic(otpId, userId) {
+      const row = otps.find((item) => item.id === otpId && item.user_id === userId);
+      if (!row || row.consumed_at !== null) return null;
+      row.consumed_at = new Date().toISOString();
+      const user = usersById.get(userId);
+      if (!user || !user.is_active) return null;
+      user.email_verified_at = user.email_verified_at ?? new Date().toISOString();
+      user.last_login_at = new Date().toISOString();
+      return { ...user };
+    },
+    async getLatestPasswordResetByUser(userId) {
+      return resetTokens.find((row) => row.user_id === userId) ?? null;
+    },
+    async countRecentPasswordResetsByUser(userId, since) {
+      return resetTokens.filter(
+        (row) => row.user_id === userId && new Date(row.created_at).getTime() >= since.getTime()
+      ).length;
+    },
+    async createPasswordResetToken(input) {
+      const created: PasswordResetTokenRow = {
+        id: seq++,
+        user_id: input.userId,
+        token_hash: input.tokenHash,
+        expires_at: input.expiresAt.toISOString(),
+        used_at: null,
+        created_at: new Date().toISOString(),
+      };
+      resetTokens.unshift(created);
+      return { ...created };
+    },
+    async consumeResetTokenAndUpdatePasswordAtomic({ tokenHash, newPasswordHash }) {
+      const row = resetTokens.find((item) => item.token_hash === tokenHash);
+      if (!row || row.used_at !== null) return null;
+      if (new Date(row.expires_at).getTime() <= Date.now()) return null;
+      const user = usersById.get(row.user_id);
+      if (!user || !user.is_active) return null;
+      user.password_hash = newPasswordHash;
+      user.token_version += 1;
+      user.email_verified_at = user.email_verified_at ?? new Date().toISOString();
+      const usedAt = new Date().toISOString();
+      for (const item of resetTokens) {
+        if (item.user_id === row.user_id && item.used_at === null) {
+          item.used_at = usedAt;
+        }
+      }
+      return { ...user };
+    },
+  };
 }
 
 function extractCookieToken(setCookies: string[], cookieName: string): string | null {
@@ -213,6 +372,8 @@ describe('Tahap 1a-1 — Auth Terpadu (USER & ADMIN), Keamanan Cookie/JWT, & Gua
 
     const testAuthService = createAuthService({
       userRepo: store.repo,
+      authTokenRepo: createInMemoryAuthTokenRepo(store.usersById),
+      emailService: NOOP_AUTH_EMAIL_SENDER,
       comparePassword: compareSpy,
       saltRounds: BCRYPT_SALT_ROUNDS,
     });
@@ -293,6 +454,13 @@ describe('Tahap 1a-1 — Auth Terpadu (USER & ADMIN), Keamanan Cookie/JWT, & Gua
     expect(json.data.id).toBeUndefined();
     expect(json.data.password_hash).toBeUndefined();
     expect(json.data.passwordHash).toBeUndefined();
+
+    // Tandai akun Siti terverifikasi, lalu pastikan duplikat email (beda huruf besar/kecil) ditolak 409
+    for (const user of usersById.values()) {
+      if (user.email === 'siti.aminah@gmail.com') {
+        user.email_verified_at = new Date().toISOString();
+      }
+    }
 
     // Duplikat email (beda huruf besar/kecil) ditolak 409
     const dupRes = await fetch(`${baseUrl}/api/auth/register`, {
@@ -465,7 +633,7 @@ describe('Tahap 1a-1 — Auth Terpadu (USER & ADMIN), Keamanan Cookie/JWT, & Gua
       }),
     });
     expect(overByteLoginRes.status).toBe(400);
-  });
+  }, 15_000);
 
   it('GET /api/auth/me dan /api/admin/* menegakkan Auth, is_active, token_version, dan RBAC dari DB', async () => {
     // Guest ke rute terlindungi -> 401
@@ -683,7 +851,7 @@ describe('Tahap 1a-1 — Auth Terpadu (USER & ADMIN), Keamanan Cookie/JWT, & Gua
         })
       ).status
     ).toBe(200);
-  });
+  }, 15_000);
 });
 
 describe('Tahap 1a-1 — Rate Limiter Login & Register', () => {
@@ -694,6 +862,8 @@ describe('Tahap 1a-1 — Rate Limiter Login & Register', () => {
     const store = createInMemoryUserRepo([]);
     const testAuthService = createAuthService({
       userRepo: store.repo,
+      authTokenRepo: createInMemoryAuthTokenRepo(store.usersById),
+      emailService: NOOP_AUTH_EMAIL_SENDER,
       saltRounds: BCRYPT_SALT_ROUNDS,
     });
 

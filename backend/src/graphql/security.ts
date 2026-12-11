@@ -18,14 +18,24 @@ import { env } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
 import {
   authLoginLimiter,
+  authOtpLimiter,
   authPasswordLimiter,
   authRegisterLimiter,
+  authResetLimiter,
   orderMutationLimiter,
   trackerLimiter,
 } from '../middleware/rateLimiter.js';
 
 const INTROSPECTION_ROOT_FIELDS = new Set(['__schema', '__type']);
-const SENSITIVE_AUTH_MUTATIONS = new Set(['login', 'register', 'changePassword']);
+const SENSITIVE_AUTH_MUTATIONS = new Set([
+  'login',
+  'register',
+  'changePassword',
+  'verifyRegistrationOtp',
+  'resendRegistrationOtp',
+  'requestPasswordReset',
+  'resetPassword',
+]);
 const SENSITIVE_TRACKER_QUERIES = new Set(['trackOrderLookup', 'orderPayments']);
 const SENSITIVE_TRACKER_MUTATIONS = new Set(['cancelTrackedOrder']);
 const SENSITIVE_ORDER_MUTATIONS = new Set([
@@ -224,12 +234,13 @@ export function createGraphQLFormatError(nodeEnv = env.nodeEnv) {
       }
 
       const details = extractAppErrorDetails(unwrapped.data);
+      const resolvedCode = unwrapped.code?.trim() || mapHttpStatusToGraphQLCode(unwrapped.status);
       return {
         message: unwrapped.message,
         locations: formattedError.locations,
         path: formattedError.path,
         extensions: {
-          code: mapHttpStatusToGraphQLCode(unwrapped.status),
+          code: resolvedCode,
           httpStatus: unwrapped.status,
           ...(details !== undefined ? { details } : {}),
           ...(stacktrace ? { stacktrace } : {}),
@@ -354,6 +365,8 @@ export interface GraphQLOperationRateLimiterOptions {
   loginLimiter?: RequestHandler;
   registerLimiter?: RequestHandler;
   passwordLimiter?: RequestHandler;
+  otpLimiter?: RequestHandler;
+  passwordResetLimiter?: RequestHandler;
   trackerLimiter?: RequestHandler;
   orderMutationLimiter?: RequestHandler;
 }
@@ -369,6 +382,9 @@ export function createGraphQLOperationRateLimiter(
   const loginLimiter = options.loginLimiter ?? authLoginLimiter;
   const registerLimiter = options.registerLimiter ?? authRegisterLimiter;
   const passwordLimiter = options.passwordLimiter ?? authPasswordLimiter;
+  const otpLimiter = options.otpLimiter ?? authOtpLimiter;
+  const passwordResetLimiter =
+    options.passwordResetLimiter ?? options.passwordLimiter ?? authResetLimiter;
   const activeTrackerLimiter = options.trackerLimiter ?? trackerLimiter;
   const activeOrderMutationLimiter = options.orderMutationLimiter ?? orderMutationLimiter;
 
@@ -480,6 +496,12 @@ export function createGraphQLOperationRateLimiter(
       }
       if (opField === 'changePassword') {
         return passwordLimiter(req, res, next);
+      }
+      if (opField === 'verifyRegistrationOtp' || opField === 'resendRegistrationOtp') {
+        return otpLimiter(req, res, next);
+      }
+      if (opField === 'requestPasswordReset' || opField === 'resetPassword') {
+        return passwordResetLimiter(req, res, next);
       }
       if (SENSITIVE_TRACKER_MUTATIONS.has(opField)) {
         return activeTrackerLimiter(req, res, next);

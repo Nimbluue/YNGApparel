@@ -3,6 +3,14 @@ import type {
   ChangePasswordRequestDto,
   LoginRequestDto,
   RegisterRequestDto,
+  RegisterResponseDto,
+  RequestPasswordResetRequestDto,
+  RequestPasswordResetResponseDto,
+  ResendRegistrationOtpRequestDto,
+  ResendRegistrationOtpResponseDto,
+  ResetPasswordRequestDto,
+  ResetPasswordResponseDto,
+  VerifyRegistrationOtpRequestDto,
 } from '@yng/shared';
 import { graphqlRequest } from './graphqlClient';
 
@@ -36,10 +44,36 @@ const LOGIN_MUTATION = `
 const REGISTER_MUTATION = `
   mutation Register($input: RegisterInput!) {
     register(input: $input) {
+      requiresVerification
+      email
+      cooldownSeconds
+      expiresInSeconds
       message
       user {
         ${AUTH_USER_FIELDS}
       }
+    }
+  }
+`;
+
+const VERIFY_REGISTRATION_OTP_MUTATION = `
+  mutation VerifyRegistrationOtp($input: VerifyRegistrationOtpInput!) {
+    verifyRegistrationOtp(input: $input) {
+      message
+      user {
+        ${AUTH_USER_FIELDS}
+      }
+    }
+  }
+`;
+
+const RESEND_REGISTRATION_OTP_MUTATION = `
+  mutation ResendRegistrationOtp($input: ResendRegistrationOtpInput!) {
+    resendRegistrationOtp(input: $input) {
+      message
+      email
+      cooldownSeconds
+      expiresInSeconds
     }
   }
 `;
@@ -57,6 +91,22 @@ const CHANGE_PASSWORD_MUTATION = `
       user {
         ${AUTH_USER_FIELDS}
       }
+    }
+  }
+`;
+
+const REQUEST_PASSWORD_RESET_MUTATION = `
+  mutation RequestPasswordReset($input: RequestPasswordResetInput!) {
+    requestPasswordReset(input: $input) {
+      message
+    }
+  }
+`;
+
+const RESET_PASSWORD_MUTATION = `
+  mutation ResetPassword($input: ResetPasswordInput!) {
+    resetPassword(input: $input) {
+      message
     }
   }
 `;
@@ -81,16 +131,44 @@ export async function login(payload: LoginRequestDto): Promise<AuthUserDto> {
   return data.login.user;
 }
 
-export async function register(payload: RegisterRequestDto): Promise<AuthUserDto> {
+export async function register(payload: RegisterRequestDto): Promise<RegisterResponseDto> {
   const data = await graphqlRequest<
-    { register: { user: AuthUserDto; message: string } },
+    { register: RegisterResponseDto },
     { input: RegisterRequestDto }
   >({
     operationName: 'Register',
     query: REGISTER_MUTATION,
     variables: { input: payload },
   });
-  return data.register.user;
+  return data.register;
+}
+
+export async function verifyRegistrationOtp(
+  payload: VerifyRegistrationOtpRequestDto
+): Promise<AuthUserDto> {
+  const data = await graphqlRequest<
+    { verifyRegistrationOtp: { user: AuthUserDto; message: string } },
+    { input: VerifyRegistrationOtpRequestDto }
+  >({
+    operationName: 'VerifyRegistrationOtp',
+    query: VERIFY_REGISTRATION_OTP_MUTATION,
+    variables: { input: payload },
+  });
+  return data.verifyRegistrationOtp.user;
+}
+
+export async function resendRegistrationOtp(
+  payload: ResendRegistrationOtpRequestDto
+): Promise<ResendRegistrationOtpResponseDto> {
+  const data = await graphqlRequest<
+    { resendRegistrationOtp: ResendRegistrationOtpResponseDto },
+    { input: ResendRegistrationOtpRequestDto }
+  >({
+    operationName: 'ResendRegistrationOtp',
+    query: RESEND_REGISTRATION_OTP_MUTATION,
+    variables: { input: payload },
+  });
+  return data.resendRegistrationOtp;
 }
 
 export async function logout(): Promise<void> {
@@ -110,4 +188,32 @@ export async function changePassword(payload: ChangePasswordRequestDto): Promise
     variables: { input: payload },
   });
   return data.changePassword.user;
+}
+
+export async function requestPasswordReset(
+  payload: RequestPasswordResetRequestDto
+): Promise<RequestPasswordResetResponseDto> {
+  const data = await graphqlRequest<
+    { requestPasswordReset: RequestPasswordResetResponseDto },
+    { input: RequestPasswordResetRequestDto }
+  >({
+    operationName: 'RequestPasswordReset',
+    query: REQUEST_PASSWORD_RESET_MUTATION,
+    variables: { input: payload },
+  });
+  return data.requestPasswordReset;
+}
+
+export async function resetPassword(
+  payload: ResetPasswordRequestDto
+): Promise<ResetPasswordResponseDto> {
+  const data = await graphqlRequest<
+    { resetPassword: ResetPasswordResponseDto },
+    { input: ResetPasswordRequestDto }
+  >({
+    operationName: 'ResetPassword',
+    query: RESET_PASSWORD_MUTATION,
+    variables: { input: payload },
+  });
+  return data.resetPassword;
 }

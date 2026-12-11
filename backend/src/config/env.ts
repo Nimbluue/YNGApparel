@@ -122,6 +122,17 @@ function parsePositiveInt(
 }
 
 export type CookieSameSite = 'lax' | 'strict' | 'none';
+export type EmailProvider = 'resend' | 'brevo' | 'console';
+
+function resolveEmailProvider(rawProvider: string | undefined, emailApiKey: string): EmailProvider {
+  const normalized = String(rawProvider || '')
+    .trim()
+    .toLowerCase();
+  if (normalized === 'resend' || normalized === 'brevo' || normalized === 'console') {
+    return normalized;
+  }
+  return emailApiKey ? 'resend' : 'console';
+}
 
 function resolveCookieSameSite(rawSameSite: string | undefined): CookieSameSite {
   const value = String(rawSameSite || 'lax')
@@ -141,6 +152,9 @@ const cookieSecure =
   String(process.env.COOKIE_SECURE || '')
     .trim()
     .toLowerCase() === 'true';
+const rawEmailApiKey = String(process.env.EMAIL_API_KEY || '').trim();
+const defaultPublicUrl =
+  nodeEnv === 'production' ? 'https://yngapparel.web.id' : 'http://localhost:5173';
 
 export interface AppEnv {
   nodeEnv: string;
@@ -148,6 +162,7 @@ export interface AppEnv {
   isProduction: boolean;
   port: number;
   frontendOrigins: string[];
+  appPublicUrl: string;
   databaseUrl: string;
   databaseSsl: DatabaseSslConfig;
   databasePoolMax: number;
@@ -167,6 +182,12 @@ export interface AppEnv {
   shippingApiKey: string;
   shippingApiBaseUrl: string;
   shippingApiTimeoutMs: number;
+  vapidPublicKey: string;
+  vapidPrivateKey: string;
+  vapidSubject: string;
+  emailProvider: EmailProvider;
+  emailApiKey: string;
+  emailFrom: string;
 }
 
 export const env: AppEnv = {
@@ -175,6 +196,9 @@ export const env: AppEnv = {
   isProduction: nodeEnv === 'production',
   port: parsePositiveInt(process.env.PORT, 5000, 1, 65535),
   frontendOrigins: parseOrigins(process.env.FRONTEND_ORIGIN),
+  appPublicUrl: String(process.env.APP_PUBLIC_URL || defaultPublicUrl)
+    .trim()
+    .replace(/\/+$/, ''),
 
   databaseUrl: String(process.env.DATABASE_URL || '').trim(),
   databaseSsl: resolveDatabaseSsl(process.env.DATABASE_URL, process.env.DATABASE_SSL),
@@ -210,6 +234,14 @@ export const env: AppEnv = {
     .trim()
     .replace(/\/+$/, ''),
   shippingApiTimeoutMs: parsePositiveInt(process.env.SHIPPING_API_TIMEOUT_MS, 3000, 500, 15000),
+
+  vapidPublicKey: String(process.env.VAPID_PUBLIC_KEY || '').trim(),
+  vapidPrivateKey: String(process.env.VAPID_PRIVATE_KEY || '').trim(),
+  vapidSubject: String(process.env.VAPID_SUBJECT || 'mailto:admin@yngapparel.web.id').trim(),
+
+  emailProvider: resolveEmailProvider(process.env.EMAIL_PROVIDER, rawEmailApiKey),
+  emailApiKey: rawEmailApiKey,
+  emailFrom: String(process.env.EMAIL_FROM || 'YNG Apparel <noreply@yngapparel.web.id>').trim(),
 };
 
 /**

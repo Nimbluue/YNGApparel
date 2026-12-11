@@ -1,8 +1,18 @@
-import type { AuthUserDto } from '@yng/shared';
+import type {
+  AuthUserDto,
+  RegisterResponseDto,
+  RequestPasswordResetResponseDto,
+  ResendRegistrationOtpResponseDto,
+  ResetPasswordResponseDto,
+} from '@yng/shared';
 import {
   changePasswordBodySchema,
   loginBodySchema,
   registerBodySchema,
+  requestPasswordResetBodySchema,
+  resendRegistrationOtpBodySchema,
+  resetPasswordBodySchema,
+  verifyRegistrationOtpBodySchema,
 } from '../../controllers/authController.js';
 import {
   clearAuthCookie,
@@ -32,6 +42,26 @@ export const authTypeDefs = `#graphql
     message: String!
   }
 
+  type RegisterPayload {
+    requiresVerification: Boolean!
+    email: String!
+    cooldownSeconds: Int!
+    expiresInSeconds: Int!
+    message: String!
+    user: AuthUser!
+  }
+
+  type ResendOtpPayload {
+    message: String!
+    email: String!
+    cooldownSeconds: Int!
+    expiresInSeconds: Int!
+  }
+
+  type MessagePayload {
+    message: String!
+  }
+
   input RegisterInput {
     fullName: String!
     email: String!
@@ -49,15 +79,37 @@ export const authTypeDefs = `#graphql
     newPassword: String!
   }
 
+  input VerifyRegistrationOtpInput {
+    email: String!
+    otp: String!
+  }
+
+  input ResendRegistrationOtpInput {
+    email: String!
+  }
+
+  input RequestPasswordResetInput {
+    email: String!
+  }
+
+  input ResetPasswordInput {
+    token: String!
+    newPassword: String!
+  }
+
   extend type Query {
     me: AuthUser
   }
 
   extend type Mutation {
-    register(input: RegisterInput!): AuthPayload!
+    register(input: RegisterInput!): RegisterPayload!
+    verifyRegistrationOtp(input: VerifyRegistrationOtpInput!): AuthPayload!
+    resendRegistrationOtp(input: ResendRegistrationOtpInput!): ResendOtpPayload!
     login(input: LoginInput!): AuthPayload!
     logout: Boolean!
     changePassword(input: ChangePasswordInput!): AuthPayload!
+    requestPasswordReset(input: RequestPasswordResetInput!): MessagePayload!
+    resetPassword(input: ResetPasswordInput!): MessagePayload!
   }
 `;
 
@@ -76,14 +128,55 @@ export function createAuthResolvers(service: AuthService = authService) {
     },
 
     Mutation: {
-      register: async (_parent: unknown, args: { input: unknown }): Promise<AuthGraphQLPayload> => {
+      register: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<RegisterResponseDto> => {
+        ctx.res.setHeader('Cache-Control', 'no-store');
         const input = registerBodySchema.parse(args.input);
-        const created = await service.register(input);
+        const result = await service.register(input);
 
         return {
-          user: toAuthUserDto(created),
-          message: 'Pendaftaran berhasil. Silakan masuk dengan akun Anda.',
+          requiresVerification: result.requiresVerification,
+          email: result.email,
+          cooldownSeconds: result.cooldownSeconds,
+          expiresInSeconds: result.expiresInSeconds,
+          user: toAuthUserDto(result.user),
+          message: 'Kode verifikasi OTP 6 digit telah dikirim ke email Anda.',
         };
+      },
+
+      verifyRegistrationOtp: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<AuthGraphQLPayload> => {
+        ctx.res.setHeader('Cache-Control', 'no-store');
+        const input = verifyRegistrationOtpBodySchema.parse(args.input);
+        const verifiedUser = await service.verifyRegistrationOtp(input);
+
+        const token = signAuthToken({
+          userUuid: verifiedUser.userUuid,
+          role: verifiedUser.role,
+          tokenVersion: verifiedUser.tokenVersion,
+        });
+        setAuthCookie(ctx.res, token);
+
+        return {
+          user: toAuthUserDto(verifiedUser),
+          message: 'Email berhasil diverifikasi. Selamat datang di YNG Apparel.',
+        };
+      },
+
+      resendRegistrationOtp: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<ResendRegistrationOtpResponseDto> => {
+        ctx.res.setHeader('Cache-Control', 'no-store');
+        const input = resendRegistrationOtpBodySchema.parse(args.input);
+        return service.resendRegistrationOtp(input);
       },
 
       login: async (
@@ -91,6 +184,7 @@ export function createAuthResolvers(service: AuthService = authService) {
         args: { input: unknown },
         ctx: GraphQLContext
       ): Promise<AuthGraphQLPayload> => {
+        ctx.res.setHeader('Cache-Control', 'no-store');
         const input = loginBodySchema.parse(args.input);
         const user = await service.login(input);
 
@@ -100,7 +194,6 @@ export function createAuthResolvers(service: AuthService = authService) {
           tokenVersion: user.tokenVersion,
         });
         setAuthCookie(ctx.res, token);
-        ctx.res.setHeader('Cache-Control', 'no-store');
 
         return {
           user: toAuthUserDto(user),
@@ -120,6 +213,7 @@ export function createAuthResolvers(service: AuthService = authService) {
         ctx: GraphQLContext
       ): Promise<AuthGraphQLPayload> => {
         const currentUser = requireGraphQLAuth(ctx);
+        ctx.res.setHeader('Cache-Control', 'no-store');
         const input = changePasswordBodySchema.parse(args.input);
         const updated = await service.changePassword({
           userId: currentUser.id,
@@ -133,12 +227,33 @@ export function createAuthResolvers(service: AuthService = authService) {
           tokenVersion: updated.tokenVersion,
         });
         setAuthCookie(ctx.res, newToken);
-        ctx.res.setHeader('Cache-Control', 'no-store');
 
         return {
           user: toAuthUserDto(updated),
           message: 'Password berhasil diperbarui. Semua sesi lain telah dicabut.',
         };
+      },
+
+      requestPasswordReset: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<RequestPasswordResetResponseDto> => {
+        ctx.res.setHeader('Cache-Control', 'no-store');
+        const input = requestPasswordResetBodySchema.parse(args.input);
+        return service.requestPasswordReset(input);
+      },
+
+      resetPassword: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<ResetPasswordResponseDto> => {
+        ctx.res.setHeader('Cache-Control', 'no-store');
+        const input = resetPasswordBodySchema.parse(args.input);
+        const result = await service.resetPassword(input);
+        clearAuthCookie(ctx.res);
+        return result;
       },
     },
   };

@@ -1,12 +1,20 @@
-import { USER_ROLE, sanitizeInternalRedirectPath, type UserRole } from '@yng/shared';
-import { Eye, EyeOff } from 'lucide-react';
+import {
+  USER_ROLE,
+  sanitizeInternalRedirectPath,
+  type AuthUserDto,
+  type UserRole,
+} from '@yng/shared';
+import { Eye, EyeOff, MailWarning } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthEditorialShell } from '../../components/auth/AuthEditorialShell';
+import { OtpVerificationCard } from '../../components/auth/OtpVerificationCard';
 import { EditorialButton } from '../../components/ui/EditorialButton';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { ApiClientError } from '../../services/api';
+import { resendRegistrationOtp } from '../../services/authService';
+import { GraphQLClientError } from '../../services/graphqlClient';
 
 interface RedirectFromLocation {
   pathname?: string;
@@ -77,14 +85,46 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [otpView, setOtpView] = useState<{ email: string; cooldownSeconds: number } | null>(null);
+  const [openingOtp, setOpeningOtp] = useState(false);
 
   if (checked && !isGuest && user) {
     return <Navigate to={resolvePostLoginTarget(user.role, fromPath)} replace />;
   }
 
+  function handleVerifiedLogin(verifiedUser: AuthUserDto) {
+    const target = resolvePostLoginTarget(verifiedUser.role, fromPath);
+    navigate(target, { replace: true });
+  }
+
+  async function handleOpenOtpVerification() {
+    if (!unverifiedEmail || openingOtp) return;
+    setOpeningOtp(true);
+    let cooldownSeconds = 0;
+    try {
+      const res = await resendRegistrationOtp({ email: unverifiedEmail });
+      cooldownSeconds = res.cooldownSeconds || 60;
+    } catch (err: unknown) {
+      if (
+        err instanceof ApiClientError &&
+        err.data &&
+        typeof err.data === 'object' &&
+        'retryAfterSeconds' in err.data &&
+        typeof (err.data as { retryAfterSeconds?: unknown }).retryAfterSeconds === 'number'
+      ) {
+        cooldownSeconds = (err.data as { retryAfterSeconds: number }).retryAfterSeconds;
+      }
+    } finally {
+      setOpeningOtp(false);
+      setOtpView({ email: unverifiedEmail, cooldownSeconds });
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErrorMessage(null);
+    setUnverifiedEmail(null);
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
@@ -113,7 +153,17 @@ export default function Login() {
       const target = resolvePostLoginTarget(loggedInUser.role, fromPath);
       navigate(target, { replace: true });
     } catch (err: unknown) {
-      if (err instanceof ApiClientError) {
+      if (err instanceof GraphQLClientError && err.code === 'EMAIL_NOT_VERIFIED') {
+        const payloadEmail =
+          err.details &&
+          typeof err.details === 'object' &&
+          'email' in err.details &&
+          typeof (err.details as { email?: unknown }).email === 'string'
+            ? (err.details as { email: string }).email
+            : trimmedEmail.toLowerCase();
+        setUnverifiedEmail(payloadEmail);
+        setErrorMessage(err.message);
+      } else if (err instanceof ApiClientError) {
         setErrorMessage(err.message);
       } else {
         setErrorMessage(
@@ -128,8 +178,17 @@ export default function Login() {
   return (
     <AuthEditorialShell
       mode="login"
-      heading={t('auth.loginHeading')}
-      subheading={t('auth.loginSubheading')}
+      heading={
+        otpView ? pick('Verifikasi Email Anda', 'Verify Your Email') : t('auth.loginHeading')
+      }
+      subheading={
+        otpView
+          ? pick(
+              'Masukkan kode OTP 6 digit untuk menyelesaikan verifikasi email akun Anda.',
+              'Enter the 6-digit OTP code to verify your email address.'
+            )
+          : t('auth.loginSubheading')
+      }
       redirectState={preservedState}
       footer={
         <p>
@@ -144,89 +203,146 @@ export default function Login() {
         </p>
       }
     >
-      {routeState?.registeredMessage ? (
-        <div
-          role="status"
-          className="mb-5 rounded-sm border border-[#059669]/25 bg-[#D1FAE5] px-4 py-3 text-sm font-medium text-[#047857]"
-        >
-          {routeState.registeredMessage}
-        </div>
-      ) : null}
-
-      {routeState?.statusMessage ? (
-        <div
-          role="status"
-          className="mb-5 rounded-sm border border-line bg-parchment px-4 py-3 text-sm text-ink"
-        >
-          {routeState.statusMessage}
-        </div>
-      ) : null}
-
-      {errorMessage ? (
-        <div
-          role="alert"
-          className="mb-5 rounded-sm border border-[#DC2626]/25 bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#B91C1C]"
-        >
-          {errorMessage}
-        </div>
-      ) : null}
-
-      <form onSubmit={(event) => void handleSubmit(event)} className="space-y-5" noValidate>
-        <div>
-          <label htmlFor="login-email" className="block text-sm font-medium text-ink">
-            Email
-          </label>
-          <input
-            id="login-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder={pick('nama@email.com', 'name@email.com')}
-            className="input-sharp mt-1.5"
-            disabled={submitting}
-          />
-        </div>
-
-        <div>
-          <label htmlFor="login-password" className="block text-sm font-medium text-ink">
-            Password
-          </label>
-          <div className="relative mt-1.5">
-            <input
-              id="login-password"
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder={pick('Masukkan password', 'Enter password')}
-              className="input-sharp pr-12"
-              disabled={submitting}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-              aria-pressed={showPassword}
-              className="absolute right-1.5 top-1/2 flex h-9 w-9 min-h-0 -translate-y-1/2 items-center justify-center rounded-sm text-neutral-500 transition-colors hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+      {otpView ? (
+        <OtpVerificationCard
+          email={otpView.email}
+          initialCooldownSeconds={otpView.cooldownSeconds}
+          onVerified={handleVerifiedLogin}
+          onBack={() => setOtpView(null)}
+          backLabel={pick('Kembali ke Login', 'Back to Sign In')}
+        />
+      ) : (
+        <>
+          {routeState?.registeredMessage ? (
+            <div
+              role="status"
+              className="mb-5 rounded-sm border border-[#059669]/25 bg-[#D1FAE5] px-4 py-3 text-sm font-medium text-[#047857]"
             >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              ) : (
-                <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </div>
+              {routeState.registeredMessage}
+            </div>
+          ) : null}
 
-        <EditorialButton type="submit" variant="primary" fullWidth loading={submitting}>
-          {submitting ? t('auth.loginSubmitting') : t('auth.loginSubmit')}
-        </EditorialButton>
-      </form>
+          {routeState?.statusMessage ? (
+            <div
+              role="status"
+              className="mb-5 rounded-sm border border-line bg-parchment px-4 py-3 text-sm text-ink"
+            >
+              {routeState.statusMessage}
+            </div>
+          ) : null}
+
+          {unverifiedEmail ? (
+            <div
+              role="alert"
+              className="mb-5 space-y-3 rounded-sm border border-[#D97706]/35 bg-[#FFFBEB] px-4 py-3.5 text-sm text-[#92400E]"
+            >
+              <div className="flex items-start gap-2.5">
+                <MailWarning
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <div className="space-y-1">
+                  <p className="font-semibold">
+                    {pick('Email belum diverifikasi', 'Email not verified yet')}
+                  </p>
+                  <p className="text-xs leading-relaxed">
+                    {errorMessage ??
+                      pick(
+                        'Silakan verifikasi email dengan kode OTP 6 digit sebelum masuk.',
+                        'Please verify your email with the 6-digit OTP code before signing in.'
+                      )}
+                  </p>
+                </div>
+              </div>
+              <EditorialButton
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={openingOtp}
+                onClick={() => void handleOpenOtpVerification()}
+              >
+                {openingOtp
+                  ? pick('Mengirim kode...', 'Sending code...')
+                  : pick('Masukkan / Kirim Ulang Kode OTP', 'Enter / Resend OTP Code')}
+              </EditorialButton>
+            </div>
+          ) : errorMessage ? (
+            <div
+              role="alert"
+              className="mb-5 rounded-sm border border-[#DC2626]/25 bg-[#FEE2E2] px-4 py-3 text-sm font-medium text-[#B91C1C]"
+            >
+              {errorMessage}
+            </div>
+          ) : null}
+
+          <form onSubmit={(event) => void handleSubmit(event)} className="space-y-5" noValidate>
+            <div>
+              <label htmlFor="login-email" className="block text-sm font-medium text-ink">
+                Email
+              </label>
+              <input
+                id="login-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder={pick('nama@email.com', 'name@email.com')}
+                className="input-sharp mt-1.5"
+                disabled={submitting}
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="login-password" className="block text-sm font-medium text-ink">
+                  Password
+                </label>
+                <Link
+                  to={{ pathname: '/lupa-sandi', search: location.search }}
+                  state={preservedState}
+                  className="text-xs font-medium text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-ink hover:decoration-ink"
+                >
+                  {pick('Lupa kata sandi?', 'Forgot password?')}
+                </Link>
+              </div>
+              <div className="relative mt-1.5">
+                <input
+                  id="login-password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder={pick('Masukkan password', 'Enter password')}
+                  className="input-sharp pr-12"
+                  disabled={submitting}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                  aria-pressed={showPassword}
+                  className="absolute right-1.5 top-1/2 flex h-9 w-9 min-h-0 -translate-y-1/2 items-center justify-center rounded-sm text-neutral-500 transition-colors hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <EditorialButton type="submit" variant="primary" fullWidth loading={submitting}>
+              {submitting ? t('auth.loginSubmitting') : t('auth.loginSubmit')}
+            </EditorialButton>
+          </form>
+        </>
+      )}
     </AuthEditorialShell>
   );
 }

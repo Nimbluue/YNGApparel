@@ -5,12 +5,16 @@ import { sendError } from '../utils/response.js';
 export class AppError extends Error {
   status: number;
   data: unknown;
+  code?: string;
 
-  constructor(message: string, status = 400, data: unknown = null) {
+  constructor(message: string, status = 400, data: unknown = null, code?: string) {
     super(message);
     this.name = 'AppError';
     this.status = status;
     this.data = data;
+    if (code) {
+      this.code = code;
+    }
   }
 }
 
@@ -62,6 +66,14 @@ const UNIQUE_CONSTRAINT_MESSAGES: Readonly<Record<string, MappedHttpError>> = {
     status: 409,
     message: 'Anda sudah memberikan ulasan untuk produk ini pada pesanan tersebut.',
   },
+  uq_push_subscriptions_user_endpoint: {
+    status: 409,
+    message: 'Langganan notifikasi push untuk perangkat ini sudah terdaftar.',
+  },
+  password_reset_tokens_token_hash_key: {
+    status: 409,
+    message: 'Token pemulihan kata sandi bentrok, silakan coba lagi.',
+  },
 };
 
 const CHECK_CONSTRAINT_MESSAGES: Readonly<Record<string, string>> = {
@@ -110,6 +122,8 @@ const CHECK_CONSTRAINT_MESSAGES: Readonly<Record<string, string>> = {
     'Bukti transfer refund dan waktu penyelesaian wajib terisi sebelum menandai refund selesai.',
   chk_orders_received_by_role: 'Role konfirmasi penerimaan harus USER, ADMIN, atau SYSTEM.',
   chk_notifications_link_path: 'Path tautan notifikasi harus berupa rute internal yang valid.',
+  chk_evo_attempts: 'Jumlah percobaan OTP tidak boleh negatif.',
+  chk_evo_max_attempts: 'Batas maksimal percobaan OTP harus lebih dari 0.',
   chk_product_reviews_rating: 'Rating ulasan harus bilangan bulat antara 1 sampai 5.',
   chk_product_reviews_comment_len: 'Komentar ulasan maksimal 1.000 karakter.',
   chk_oi_qty: 'Kuantitas item harus lebih dari 0.',

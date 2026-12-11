@@ -10,6 +10,7 @@ import defaultNotificationModel, {
   type NotificationRepository,
   type NotificationRow,
 } from '../models/notificationModel.js';
+import defaultWebPushService, { type WebPushDispatcher } from './webPushService.js';
 
 export interface NotifyUserPayload {
   userId: number;
@@ -30,6 +31,7 @@ export interface NotifyAdminsPayload {
 
 export interface NotificationServiceDeps {
   notificationRepo?: NotificationRepository;
+  webPush?: WebPushDispatcher;
 }
 
 function toIsoString(value: Date | string): string {
@@ -98,6 +100,7 @@ export function runNotificationSafely(
 
 export function createNotificationService(deps: NotificationServiceDeps = {}) {
   const repo = deps.notificationRepo ?? defaultNotificationModel;
+  const webPush = deps.webPush ?? defaultWebPushService;
 
   function isLiveDbUnavailable(): boolean {
     return !deps.notificationRepo && (!env.databaseUrl || process.env.SKIP_DOTENV === 'true');
@@ -119,6 +122,16 @@ export function createNotificationService(deps: NotificationServiceDeps = {}) {
           type: input.type,
           ...clean,
         });
+        runNotificationSafely(
+          () =>
+            webPush.sendPushToUsers([input.userId], {
+              title: clean.title,
+              body: clean.message,
+              url: clean.linkPath,
+              tag: row.uuid,
+            }),
+          'WebPush.notifyUser'
+        );
         return mapNotificationRowToDto(row);
       } catch (err: unknown) {
         console.warn('[NotificationService] Gagal menyimpan notifikasi user:', err);
@@ -142,6 +155,20 @@ export function createNotificationService(deps: NotificationServiceDeps = {}) {
           type: input.type,
           ...clean,
         });
+        runNotificationSafely(
+          () =>
+            Promise.allSettled(
+              rows.map((row) =>
+                webPush.sendPushToUsers([row.user_id], {
+                  title: clean.title,
+                  body: clean.message,
+                  url: clean.linkPath,
+                  tag: row.uuid,
+                })
+              )
+            ),
+          'WebPush.notifyAdmins'
+        );
         return rows.map(mapNotificationRowToDto);
       } catch (err: unknown) {
         console.warn('[NotificationService] Gagal menyimpan notifikasi admin:', err);
