@@ -1,10 +1,11 @@
-import { USER_ROLE } from '@yng/shared';
+import { isStaffRole, isSuperadminRole } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BarChart3,
   ClipboardList,
   Columns3,
   CreditCard,
+  History,
   Landmark,
   Layers,
   LogOut,
@@ -12,6 +13,7 @@ import {
   Settings,
   Star,
   Store,
+  Users,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -31,15 +33,17 @@ const ADMIN_NAV_ITEMS: ReadonlyArray<{
   label: string;
   icon: LucideIcon;
   end?: boolean;
+  superadminOnly?: boolean;
 }> = [
   { to: '/admin/kanban', label: 'Dashboard', icon: Columns3 },
   { to: '/admin/orders', label: 'Order', icon: ClipboardList, end: true },
   { to: '/admin/payments', label: 'Pembayaran', icon: CreditCard },
   { to: '/admin/reviews', label: 'Ulasan', icon: Star },
   { to: '/admin/master', label: 'Master Data', icon: Layers },
-  { to: '/admin/payment-accounts', label: 'Rekening', icon: Landmark },
-  { to: '/admin/settings', label: 'Pengaturan', icon: Settings },
-  { to: '/admin/reports', label: 'Laporan Keuangan', icon: BarChart3 },
+  { to: '/admin/payment-accounts', label: 'Rekening', icon: Landmark, superadminOnly: true },
+  { to: '/admin/settings', label: 'Pengaturan', icon: Settings, superadminOnly: true },
+  { to: '/admin/reports', label: 'Laporan Keuangan', icon: BarChart3, superadminOnly: true },
+  { to: '/admin/audit', label: 'Audit Log', icon: History, superadminOnly: true },
 ];
 
 function resolveAdminSectionTitle(pathname: string): string {
@@ -48,6 +52,15 @@ function resolveAdminSectionTitle(pathname: string): string {
   }
   if (pathname.startsWith('/admin/orders/') && pathname !== '/admin/orders') {
     return 'Detail Pesanan';
+  }
+  if (pathname.startsWith('/admin/rekening')) {
+    return 'Rekening';
+  }
+  if (pathname.startsWith('/admin/pengaturan')) {
+    return 'Pengaturan';
+  }
+  if (pathname.startsWith('/admin/laporan')) {
+    return 'Laporan Keuangan';
   }
   const matched = ADMIN_NAV_ITEMS.find((item) => pathname.startsWith(item.to));
   return matched?.label ?? 'Ruang Produksi';
@@ -73,7 +86,10 @@ export default function AdminLayout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const isKanban = location.pathname === '/admin/kanban';
-  const isAdmin = user?.role === USER_ROLE.ADMIN;
+  const isStaff = isStaffRole(user?.role);
+  const isSuperadmin = isSuperadminRole(user?.role);
+  const visibleNavItems = ADMIN_NAV_ITEMS.filter((item) => !item.superadminOnly || isSuperadmin);
+  const roleLabel = isSuperadmin ? 'Superadmin' : 'Staf Admin';
   const activeSectionTitle = resolveAdminSectionTitle(location.pathname);
   const initials = getAdminInitials(user?.fullName, user?.email);
 
@@ -92,7 +108,7 @@ export default function AdminLayout() {
   return (
     <div className="flex min-h-screen bg-parchment text-ink">
       {/* Architectural Flush-Rail Sidebar (Desktop >= lg) */}
-      {isAdmin ? (
+      {isStaff ? (
         <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-[248px] lg:shrink-0 lg:flex-col lg:border-r lg:border-line lg:bg-bone">
           <div className="border-b border-line px-5 py-4">
             <Link to="/admin" className="flex items-center gap-2.5 focus-visible:outline-ink">
@@ -101,7 +117,9 @@ export default function AdminLayout() {
                 <p className="truncate font-display text-xs font-semibold uppercase tracking-[0.06em] text-ink">
                   Ruang Produksi
                 </p>
-                <p className="truncate font-sans text-[11px] text-ink-muted">YNG Apparel · Admin</p>
+                <p className="truncate font-sans text-[11px] text-ink-muted">
+                  YNG Apparel · {roleLabel}
+                </p>
               </div>
             </Link>
           </div>
@@ -114,15 +132,26 @@ export default function AdminLayout() {
               {initials}
             </div>
             <div className="min-w-0">
-              <p className="truncate font-display text-xs font-semibold text-ink">
-                {user?.fullName || 'Administrator'}
-              </p>
+              <div className="flex items-center gap-1.5">
+                <p className="truncate font-display text-xs font-semibold text-ink">
+                  {user?.fullName || roleLabel}
+                </p>
+                <span
+                  className={`shrink-0 rounded-[2px] border px-1.5 py-0.5 font-sans text-[9px] font-semibold uppercase tracking-[0.06em] ${
+                    isSuperadmin
+                      ? 'border-ink bg-ink text-bone'
+                      : 'border-line bg-parchment text-ink-muted'
+                  }`}
+                >
+                  {roleLabel}
+                </span>
+              </div>
               <p className="truncate font-sans text-[11px] text-ink-muted">{user?.email}</p>
             </div>
           </div>
 
           <nav aria-label="Navigasi Admin" className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3">
-            {ADMIN_NAV_ITEMS.map((item) => {
+            {visibleNavItems.map((item) => {
               const Icon = item.icon;
               return (
                 <NavLink
@@ -158,6 +187,15 @@ export default function AdminLayout() {
           </nav>
 
           <div className="space-y-1 border-t border-line px-3 py-3">
+            {isSuperadmin ? (
+              <Link
+                to="/akun?tab=team"
+                className="flex min-h-touch items-center gap-2.5 rounded-[2px] px-3.5 py-2 font-sans text-xs font-medium text-ink-muted transition-colors hover:bg-parchment hover:text-ink"
+              >
+                <Users size={15} strokeWidth={1.5} aria-hidden="true" />
+                <span>Manajemen Tim</span>
+              </Link>
+            ) : null}
             <Link
               to="/"
               className="flex min-h-touch items-center gap-2.5 rounded-[2px] px-3.5 py-2 font-sans text-xs font-medium text-ink-muted transition-colors hover:bg-parchment hover:text-ink"
@@ -183,7 +221,7 @@ export default function AdminLayout() {
         <header className="sticky top-0 z-30 border-b border-line bg-bone/95 backdrop-blur-sm">
           <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="flex min-w-0 items-center gap-2.5">
-              {isAdmin ? (
+              {isStaff ? (
                 <div className="lg:hidden">
                   <IconTooltip
                     label="Menu Navigasi Admin"
@@ -211,7 +249,7 @@ export default function AdminLayout() {
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
-              {isAdmin ? (
+              {isStaff ? (
                 <>
                   <NotificationBell tone="light" variant="admin" />
                   <IconTooltip
@@ -262,7 +300,7 @@ export default function AdminLayout() {
 
       {/* Mobile Drawer Navigasi Admin (< lg) */}
       <AnimatePresence>
-        {isAdmin && mobileNavOpen ? (
+        {isStaff && mobileNavOpen ? (
           <div className="fixed inset-0 z-50 lg:hidden">
             <motion.div
               aria-hidden="true"
@@ -303,14 +341,25 @@ export default function AdminLayout() {
               </div>
 
               <div className="border-b border-line px-4 py-3">
-                <p className="truncate font-display text-xs font-semibold text-ink">
-                  {user?.fullName || 'Administrator'}
-                </p>
+                <div className="flex items-center gap-2">
+                  <p className="truncate font-display text-xs font-semibold text-ink">
+                    {user?.fullName || roleLabel}
+                  </p>
+                  <span
+                    className={`shrink-0 rounded-[2px] border px-1.5 py-0.5 font-sans text-[9px] font-semibold uppercase tracking-[0.06em] ${
+                      isSuperadmin
+                        ? 'border-ink bg-ink text-bone'
+                        : 'border-line bg-parchment text-ink-muted'
+                    }`}
+                  >
+                    {roleLabel}
+                  </span>
+                </div>
                 <p className="truncate font-sans text-[11px] text-ink-muted">{user?.email}</p>
               </div>
 
               <div className="flex-1 space-y-0.5 overflow-y-auto px-3 py-3">
-                {ADMIN_NAV_ITEMS.map((item) => {
+                {visibleNavItems.map((item) => {
                   const Icon = item.icon;
                   return (
                     <NavLink
@@ -334,6 +383,16 @@ export default function AdminLayout() {
               </div>
 
               <div className="space-y-1 border-t border-line px-3 py-3">
+                {isSuperadmin ? (
+                  <Link
+                    to="/akun?tab=team"
+                    onClick={() => setMobileNavOpen(false)}
+                    className="flex min-h-touch items-center gap-2.5 rounded-[2px] px-3.5 py-2 text-xs font-medium text-ink-muted hover:bg-parchment hover:text-ink"
+                  >
+                    <Users size={15} strokeWidth={1.5} aria-hidden="true" />
+                    <span>Manajemen Tim</span>
+                  </Link>
+                ) : null}
                 <Link
                   to="/"
                   onClick={() => setMobileNavOpen(false)}

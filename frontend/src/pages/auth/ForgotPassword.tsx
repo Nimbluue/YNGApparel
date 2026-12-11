@@ -1,4 +1,4 @@
-import { USER_ROLE } from '@yng/shared';
+import { isStaffRole } from '@yng/shared';
 import { CheckCircle2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
@@ -24,7 +24,7 @@ export default function ForgotPassword() {
   const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
 
   if (checked && !isGuest && user) {
-    return <Navigate to={user.role === USER_ROLE.ADMIN ? '/admin' : '/'} replace />;
+    return <Navigate to={isStaffRole(user.role) ? '/admin' : '/'} replace />;
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {

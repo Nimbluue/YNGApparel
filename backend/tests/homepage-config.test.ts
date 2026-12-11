@@ -324,8 +324,8 @@ describe('Guardrailed Homepage Merchandising CMS (homepage_config)', () => {
       {
         id: 1,
         user_uuid: ADMIN_UUID,
-        role: USER_ROLE.ADMIN,
-        full_name: 'Admin Studio',
+        role: USER_ROLE.SUPERADMIN,
+        full_name: 'Superadmin Studio',
         email: 'admin@yngapparel.id',
         whatsapp: null,
         is_active: true,
@@ -388,7 +388,7 @@ describe('Guardrailed Homepage Merchandising CMS (homepage_config)', () => {
 
     adminCookie = `${env.cookieName}=${signAuthToken({
       userUuid: ADMIN_UUID,
-      role: USER_ROLE.ADMIN,
+      role: USER_ROLE.SUPERADMIN,
       tokenVersion: 0,
     })}`;
     userCookie = `${env.cookieName}=${signAuthToken({

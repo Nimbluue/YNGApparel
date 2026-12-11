@@ -1,4 +1,4 @@
-import type { AuthUserDto, UserRole } from '@yng/shared';
+import { USER_ROLE, type AuthUserDto, type UserRole } from '@yng/shared';
 import type { CookieOptions, Request, RequestHandler, Response } from 'express';
 import jwt, { type JwtPayload, type SignOptions } from 'jsonwebtoken';
 import { query } from '../config/database.js';
@@ -232,3 +232,6 @@ export function requireRole(...allowedRoles: UserRole[]): RequestHandler {
     return next();
   };
 }
+
+export const requireStaff = requireRole(USER_ROLE.ADMIN, USER_ROLE.SUPERADMIN);
+export const requireSuperadmin = requireRole(USER_ROLE.SUPERADMIN);

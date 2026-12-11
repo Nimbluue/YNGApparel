@@ -58,8 +58,8 @@ const PAYMENT_B_UUID = '44444444-4444-4444-8444-444444444412';
 const adminUserRow: AuthDbUserRow = {
   id: 1,
   user_uuid: ADMIN_UUID,
-  role: USER_ROLE.ADMIN,
-  full_name: 'Admin Cutover',
+  role: USER_ROLE.SUPERADMIN,
+  full_name: 'Superadmin Cutover',
   email: 'admin@yngapparel.com',
   whatsapp: '6281200000010',
   is_active: true,

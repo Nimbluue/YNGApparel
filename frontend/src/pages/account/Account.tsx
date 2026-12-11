@@ -1,5 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { USER_ROLE, type CreateUserAddressDto, type UserAddressDto } from '@yng/shared';
+import {
+  isStaffRole,
+  isSuperadminRole,
+  type CreateUserAddressDto,
+  type UserAddressDto,
+} from '@yng/shared';
 import { motion } from 'framer-motion';
 import {
   Heart,
@@ -12,12 +17,14 @@ import {
   Star,
   Trash2,
   User,
+  Users,
 } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AccountAddressDrawer } from '../../components/account/AccountAddressDrawer';
 import { AccountOrdersTab } from '../../components/account/AccountOrdersTab';
 import { AccountSecurityTab } from '../../components/account/AccountSecurityTab';
+import { AccountTeamTab } from '../../components/account/AccountTeamTab';
 import { AccountWishlistTab } from '../../components/account/AccountWishlistTab';
 import { AdminFeedbackBanner } from '../../components/admin/AdminFeedbackBanner';
 import { Button } from '../../components/ui/Button';
@@ -52,12 +59,13 @@ interface SectionFeedback {
   details?: string[];
 }
 
-type AccountTabKey = 'orders' | 'wishlist' | 'profile' | 'security';
+type AccountTabKey = 'orders' | 'wishlist' | 'profile' | 'security' | 'team';
 
-function resolveAccountTab(rawTab: string | null): AccountTabKey {
+function resolveAccountTab(rawTab: string | null, canAccessTeam: boolean): AccountTabKey {
   if (rawTab === 'orders') return 'orders';
   if (rawTab === 'wishlist') return 'wishlist';
   if (rawTab === 'security') return 'security';
+  if (rawTab === 'team' && canAccessTeam) return 'team';
   return 'profile';
 }
 
@@ -82,7 +90,8 @@ export default function Account() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab = resolveAccountTab(searchParams.get('tab'));
+  const canManageTeam = isSuperadminRole(user?.role);
+  const activeTab = resolveAccountTab(searchParams.get('tab'), canManageTeam);
 
   function handleSelectTab(nextTab: AccountTabKey) {
     const nextParams = new URLSearchParams(searchParams);
@@ -147,7 +156,7 @@ export default function Account() {
       return;
     }
 
-    if (user.role === USER_ROLE.USER && !trimmedWa) {
+    if (!isStaffRole(user.role) && !trimmedWa) {
       setProfileFeedback({
         variant: 'error',
         message: pick(
@@ -302,26 +311,34 @@ export default function Account() {
     navigate('/', { replace: true });
   }
 
-  const navItems = useMemo(
-    () =>
-      [
-        { key: 'orders' as const, label: t('account.myOrders'), icon: Package },
-        {
-          key: 'wishlist' as const,
-          label: t('account.tabWishlist'),
-          icon: Heart,
-          badge: wishlistCount,
-        },
-        { key: 'profile' as const, label: t('account.tabProfileAddress'), icon: User },
-        { key: 'security' as const, label: t('account.tabSecurity'), icon: Shield },
-      ] satisfies Array<{
-        key: AccountTabKey;
-        label: string;
-        icon: typeof User;
-        badge?: number;
-      }>,
-    [t, wishlistCount]
-  );
+  const navItems = useMemo(() => {
+    const baseItems: Array<{
+      key: AccountTabKey;
+      label: string;
+      icon: typeof User;
+      badge?: number;
+      subLabel?: string;
+    }> = [
+      { key: 'orders', label: t('account.myOrders'), icon: Package },
+      {
+        key: 'wishlist',
+        label: t('account.tabWishlist'),
+        icon: Heart,
+        badge: wishlistCount,
+      },
+      { key: 'profile', label: t('account.tabProfileAddress'), icon: User },
+      { key: 'security', label: t('account.tabSecurity'), icon: Shield },
+    ];
+    if (canManageTeam) {
+      baseItems.push({
+        key: 'team',
+        label: t('account.tabTeam'),
+        icon: Users,
+        subLabel: t('account.teamRoleBadge'),
+      });
+    }
+    return baseItems;
+  }, [canManageTeam, t, wishlistCount]);
 
   const initials = getInitials(user?.fullName, user?.email);
 
@@ -465,7 +482,14 @@ export default function Account() {
                   ) : null}
                   <span className="flex min-w-0 items-center gap-2.5">
                     <Icon size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
-                    <span className="truncate">{item.label}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate">{item.label}</span>
+                      {item.subLabel ? (
+                        <span className="block font-sans text-[10px] font-medium tracking-[0.06em] text-crimson">
+                          {item.subLabel}
+                        </span>
+                      ) : null}
+                    </span>
                   </span>
                   {typeof item.badge === 'number' && item.badge > 0 ? (
                     <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-[2px] bg-crimson px-1.5 font-sans text-[10px] font-semibold text-white tabular-nums">
@@ -500,6 +524,7 @@ export default function Account() {
           {activeTab === 'orders' ? <AccountOrdersTab /> : null}
           {activeTab === 'wishlist' ? <AccountWishlistTab /> : null}
           {activeTab === 'security' ? <AccountSecurityTab /> : null}
+          {activeTab === 'team' && canManageTeam ? <AccountTeamTab /> : null}
 
           {activeTab === 'profile' ? (
             <div className="space-y-10">
@@ -576,9 +601,7 @@ export default function Account() {
                       <PhoneInput
                         id="acc-whatsapp"
                         label={t('account.whatsapp')}
-                        optionalLabel={
-                          user?.role === USER_ROLE.ADMIN ? t('account.optional') : undefined
-                        }
+                        optionalLabel={isStaffRole(user?.role) ? t('account.optional') : undefined}
                         value={whatsapp}
                         onChange={setWhatsapp}
                         disabled={savingProfile}

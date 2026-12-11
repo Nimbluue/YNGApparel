@@ -30,10 +30,10 @@ const { buildCsvDocument, sanitizeCsvCell } = await import('../src/utils/csv.js'
 const ADMIN_USER = {
   id: 1,
   userUuid: '99999999-9999-4999-8999-999999999999',
-  fullName: 'Solo Admin YNG',
+  fullName: 'Owner Superadmin YNG',
   email: 'admin@yng.test',
   whatsapp: null,
-  role: USER_ROLE.ADMIN,
+  role: USER_ROLE.SUPERADMIN,
   tokenVersion: 0,
 };
 

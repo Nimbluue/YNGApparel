@@ -13,16 +13,16 @@ shared/ (@yng/shared) ──▶ backend/ (Express + Apollo Server v5 + TS) ─�
 
 - **`shared/` (`@yng/shared`):** Paket tipe TypeScript bersama (`strict: true`) untuk enum status PostgreSQL, pemetaan label UI Bahasa Indonesia, bentuk respons `{ success, message, data }`, dan DTO API.
 - **Frontend (`frontend/`):** React 18, Vite, TypeScript (`strict: true`), React Router, TanStack Query, Axios, Tailwind CSS. **Tidak pernah** memegang kunci Supabase ataupun memanggil Data API/PostgREST Supabase secara langsung. Seluruh operasi data JSON memanggil `/graphql` lewat [graphqlClient.ts](file:///c:/Users/Lenovo/Documents/GitHub/YNGApparel/frontend/src/services/graphqlClient.ts), sedangkan upload/download biner memanggil 10 endpoint REST khusus.
-- **Backend (`backend/`):** Node.js, Express.js, Apollo Server v5 (`@apollo/server` + `@as-integrations/express4`), TypeScript (`strict: true`, `tsx` untuk dev, `tsc` untuk build), `zod` (validasi input), `pg` (node-postgres raw query berparameter + transaksi manual), `@supabase/supabase-js` (khusus object storage menggunakan _service role key_ di sisi server), JWT terpadu (`USER` & `ADMIN`) di cookie `httpOnly`, Multer `memoryStorage` (stateless, tidak menulis file ke disk server), Vitest + Supertest untuk unit/integration test.
-- **Database & Storage:** PostgreSQL 15+ di Supabase (dikelola lewat migrasi bernomor `001`–`014` di `backend/db/migrations/` + tabel pelacak `schema_migrations`; RLS aktif di seluruh tabel `public` tanpa policy) + 4 bucket Supabase Storage (`catalog`, `designs`, `payment-proofs`, `qc-photos`).
+- **Backend (`backend/`):** Node.js, Express.js, Apollo Server v5 (`@apollo/server` + `@as-integrations/express4`), TypeScript (`strict: true`, `tsx` untuk dev, `tsc` untuk build), `zod` (validasi input), `pg` (node-postgres raw query berparameter + transaksi manual), `@supabase/supabase-js` (khusus object storage menggunakan _service role key_ di sisi server), JWT & RBAC 3-Tier (`SUPERADMIN`, `ADMIN` [Staf], `USER`) terverifikasi live `is_active` + `token_version` di cookie `httpOnly`, Multer `memoryStorage` (stateless, tidak menulis file ke disk server), Vitest + Supertest untuk unit/integration test.
+- **Database & Storage:** PostgreSQL 15+ di Supabase (dikelola lewat migrasi bernomor `001`–`015` di `backend/db/migrations/` termasuk RBAC 3-tier & `admin_audit_logs` pada `015_rbac_superadmin_and_audit_logs.sql` + tabel pelacak `schema_migrations`; RLS aktif di seluruh tabel `public` tanpa policy) + 4 bucket Supabase Storage (`catalog`, `designs`, `payment-proofs`, `qc-photos`).
 
 ### Arsitektur API Hybrid (GraphQL + 10 Endpoint REST File Biner)
 
 Mengikuti praktik standar resmi **Apollo Server v4/v5**, aplikasi memisahkan transport JSON terstruktur dan transfer file biner sebagai berikut:
 
 1. **`POST /graphql` (Apollo Server v5):**
-   - Menangani 100% operasi data JSON untuk seluruh domain (autentikasi terpadu + verifikasi email OTP 6 digit + pemulihan/reset kata sandi, katalog publik & konfigurasi Beranda, kalkulator pricing & ongkir, akun & buku alamat, proxy wilayah Indonesia, wishlist, keranjang, checkout/order, revisi desain mandiri oleh pelanggan, estimasi lead time produksi, konfirmasi penerimaan barang, ulasan pembeli terverifikasi, pembatalan & penyelesaian refund, Live Tracker, notifikasi in-app, browser & W3C Web Push `myNotifications`/`webPushConfig`/`registerPushSubscription`/`unregisterPushSubscription`, master data admin, operasional order/Kanban/manual order/verifikasi bayar/moderasi ulasan, serta dashboard & laporan admin).
-   - Dilengkapi cookie JWT `httpOnly` terverifikasi `is_active` & `token_version`, proteksi CSRF `originCheck`, `createDepthLimitRule(8)`, AST root-field rate limiter (anti-spoofing `operationName` & memblokir array batching), guard prototype pollution pada scalar `JSONObject`, penonaktifan introspection + landing page otomatis saat `NODE_ENV=production`, `Cache-Control: no-store` pada rute privat/sensitif, serta masking pesan error internal.
+   - Menangani 100% operasi data JSON untuk seluruh domain (autentikasi terpadu + verifikasi email OTP 6 digit + pemulihan/reset kata sandi, katalog publik & konfigurasi Beranda, kalkulator pricing & ongkir, akun & buku alamat, manajemen tim staf `teamMembers`/`inviteStaffMember`/`setTeamMemberStatus`/`resendStaffInvite` & audit log `adminAuditLogs` khusus `SUPERADMIN`, proxy wilayah Indonesia, wishlist, keranjang, checkout/order, revisi desain mandiri oleh pelanggan, estimasi lead time produksi, konfirmasi penerimaan barang, ulasan pembeli terverifikasi, pembatalan & penyelesaian refund, Live Tracker, notifikasi in-app, browser & W3C Web Push `myNotifications`/`webPushConfig`/`registerPushSubscription`/`unregisterPushSubscription`, master data & order/Kanban/verifikasi bayar/moderasi ulasan untuk `ADMIN` + `SUPERADMIN`, serta pengaturan sistem/mutasi rekening/laporan keuangan penuh khusus `SUPERADMIN`).
+   - Dilengkapi cookie JWT `httpOnly` terverifikasi live `is_active` & `token_version` (revokasi sesi seketika saat staf dinonaktifkan), pemisahan guard `requireGraphQLStaff` vs `requireGraphQLSuperadmin`, proteksi CSRF `originCheck`, `createDepthLimitRule(8)`, AST root-field rate limiter (anti-spoofing `operationName` & memblokir array batching), guard prototype pollution pada scalar `JSONObject`, penonaktifan introspection + landing page otomatis saat `NODE_ENV=production`, `Cache-Control: no-store` pada rute privat/sensitif, serta masking pesan error internal.
 2. **`GET /api/health`:** Liveness healthcheck ringan untuk server Express.
 3. **10 Endpoint REST File Biner (didaftarkan di [binaryRoutes.ts](file:///c:/Users/Lenovo/Documents/GitHub/YNGApparel/backend/src/routes/binaryRoutes.ts)):**
    - `POST /api/uploads/design` (`requireAuth`, `uploadLimiter`, validasi magic bytes + SVG sanitizer)
@@ -30,11 +30,11 @@ Mengikuti praktik standar resmi **Apollo Server v4/v5**, aplikasi memisahkan tra
    - `POST /api/orders/:uuid/delivery-proof` (`requireAuth`, `uploadLimiter`, isolasi kepemilikan `user_id` -> `404`, magic bytes + `sharp`, bucket privat `qc-photos` prefix `delivery-proofs/<uuid>/`)
    - `POST /api/orders/:uuid/reviews/photo` (`requireAuth`, `uploadLimiter`, isolasi kepemilikan `user_id` + status `COMPLETED`, magic bytes + `sharp`, bucket publik `catalog` prefix `reviews/<uuid>/`)
    - `POST /api/track/:uuid/payments/:paymentUuid/proof` (`trackerLimiter` + `uploadLimiter`, magic bytes + `sharp`)
-   - `POST /api/admin/uploads/image` (`requireAuth` + `requireRole('ADMIN')`, magic bytes + `sharp`)
-   - `POST /api/admin/orders/:uuid/qc-photos` (`requireAuth` + `requireRole('ADMIN')`, magic bytes + `sharp`)
-   - `POST /api/admin/orders/:uuid/refund-proof` (`requireAuth` + `requireRole('ADMIN')`, `uploadLimiter`, magic bytes + `sharp`, bucket privat `payment-proofs` prefix `refunds/<uuid>/`)
-   - `GET /api/admin/orders/:uuid/spk` (`requireAuth` + `requireRole('ADMIN')`, mengunduh SPK PDF `application/pdf`, `Cache-Control: no-store`)
-   - `GET /api/admin/reports/export` _(serta alias `/api/admin/reports/csv`)_ (`requireAuth` + `requireRole('ADMIN')`, mengekspor laporan CSV `text/csv`, `Cache-Control: no-store`)
+   - `POST /api/admin/uploads/image` (`requireAuth` + `requireStaff`, magic bytes + `sharp`)
+   - `POST /api/admin/orders/:uuid/qc-photos` (`requireAuth` + `requireStaff`, magic bytes + `sharp`)
+   - `POST /api/admin/orders/:uuid/refund-proof` (`requireAuth` + `requireStaff`, `uploadLimiter`, magic bytes + `sharp`, bucket privat `payment-proofs` prefix `refunds/<uuid>/`)
+   - `GET /api/admin/orders/:uuid/spk` (`requireAuth` + `requireStaff`, mengunduh SPK PDF `application/pdf`, `Cache-Control: no-store`)
+   - `GET /api/admin/reports/export` _(serta alias `/api/admin/reports/csv`)_ (`requireAuth` + `requireSuperadmin`, mengekspor laporan CSV `text/csv`, `Cache-Control: no-store`)
 
 Seluruh rute REST JSON lama tidak lagi dipasang pada live server Express (`404 Not Found`).
 
@@ -101,7 +101,7 @@ npm install
 # 2. Cek koneksi database PostgreSQL
 npm run db:check
 
-# 3. Jalankan seluruh migrasi skema bernomor (backend/db/migrations/001_*.sql s.d. 014_*.sql)
+# 3. Jalankan seluruh migrasi skema bernomor (backend/db/migrations/001_*.sql s.d. 015_*.sql)
 npm run db:migrate
 
 # 4. Isi data katalog placeholder (backend/db/seeds/*.sql)
@@ -111,11 +111,11 @@ npm run db:seed
 # 5. Buat & konfigurasi 4 bucket Supabase Storage (idempoten)
 npm run storage:init
 
-# 6. Buat akun ADMIN pertama di tabel users (role ADMIN) dari ADMIN_* di backend/.env
+# 6. Buat / pertahankan akun SUPERADMIN pertama di tabel users dari ADMIN_* di backend/.env
 npm run seed:admin
 ```
 
-> **PERINGATAN PENTING (`seed:admin`):** Ganti nilai `ADMIN_NAME`, `ADMIN_EMAIL`, dan `ADMIN_PASSWORD` di `backend/.env` dengan data asli milik Anda sebelum menjalankan `npm run seed:admin`. Password minimal **12 karakter** (maksimal **72 byte**), dan nilai placeholder (seperti email berakhiran `@anda.com` / `@example.com` atau nama `"Nama Anda"`) akan ditolak secara otomatis. Akun `seed:admin` kini dibuat pada tabel **`users`** dengan role **`ADMIN`**.
+> **PERINGATAN PENTING (`seed:admin`):** Ganti nilai `ADMIN_NAME`, `ADMIN_EMAIL`, dan `ADMIN_PASSWORD` di `backend/.env` dengan data asli milik Anda sebelum menjalankan `npm run seed:admin`. Password minimal **12 karakter** (maksimal **72 byte**), dan nilai placeholder (seperti email berakhiran `@anda.com` / `@example.com` atau nama `"Nama Anda"`) akan ditolak secara otomatis. Akun `seed:admin` kini dibuat/dipertahankan pada tabel **`users`** dengan role **`SUPERADMIN`**, sedangkan staf karyawan (`ADMIN`) diundang oleh `SUPERADMIN` melalui tab **Manajemen Tim** di `/akun?tab=team`.
 
 ---
 

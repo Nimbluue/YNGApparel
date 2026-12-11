@@ -1,6 +1,6 @@
-import { USER_ROLE } from '@yng/shared';
+import { isStaffRole, isSuperadminRole } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Heart, LogOut, Package, Shield, User } from 'lucide-react';
+import { Heart, LogOut, Package, Shield, User, Users } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -143,7 +143,23 @@ export function AccountMenu({ tone = 'dark' }: AccountMenuProps) {
                   <Shield size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>{t('account.tabSecurity')}</span>
                 </Link>
-                {user?.role === USER_ROLE.ADMIN ? (
+                {isSuperadminRole(user?.role) ? (
+                  <Link
+                    to="/akun?tab=team"
+                    role="menuitem"
+                    onClick={() => setOpen(false)}
+                    className="flex min-h-touch items-center justify-between gap-2.5 px-4 py-2.5 text-sm text-ink transition-colors duration-[180ms] hover:bg-parchment"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Users size={16} strokeWidth={1.5} aria-hidden="true" />
+                      <span>{t('account.tabTeam')}</span>
+                    </span>
+                    <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.06em] text-crimson">
+                      {t('account.teamRoleBadge')}
+                    </span>
+                  </Link>
+                ) : null}
+                {isStaffRole(user?.role) ? (
                   <Link
                     to="/admin/kanban"
                     role="menuitem"

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { COLLECTION_STATUS, USER_ROLE } from '@yng/shared';
+import { COLLECTION_STATUS, isStaffRole, isSuperadminRole } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Heart, Lock, LogOut, Package, Shield, User, X } from 'lucide-react';
+import { ArrowRight, Heart, Lock, LogOut, Package, Shield, User, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -314,7 +314,22 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
                       <Lock size={16} strokeWidth={1.5} aria-hidden="true" />
                       <span>{t('account.tabSecurity')}</span>
                     </Link>
-                    {user?.role === USER_ROLE.ADMIN ? (
+                    {isSuperadminRole(user?.role) ? (
+                      <Link
+                        to="/akun?tab=team"
+                        onClick={onClose}
+                        className="flex min-h-touch items-center justify-between gap-2.5 text-sm text-neutral-200 transition-colors hover:text-white"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Users size={16} strokeWidth={1.5} aria-hidden="true" />
+                          <span>{t('account.tabTeam')}</span>
+                        </span>
+                        <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.06em] text-crimson">
+                          {t('account.teamRoleBadge')}
+                        </span>
+                      </Link>
+                    ) : null}
+                    {isStaffRole(user?.role) ? (
                       <Link
                         to="/admin/kanban"
                         onClick={onClose}

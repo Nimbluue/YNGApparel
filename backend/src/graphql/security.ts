@@ -23,6 +23,7 @@ import {
   authRegisterLimiter,
   authResetLimiter,
   orderMutationLimiter,
+  teamManagementLimiter,
   trackerLimiter,
 } from '../middleware/rateLimiter.js';
 
@@ -45,10 +46,16 @@ const SENSITIVE_ORDER_MUTATIONS = new Set([
   'resubmitOrderItemDesign',
   'createOrderReview',
 ]);
+const SENSITIVE_TEAM_MUTATIONS = new Set([
+  'inviteStaffMember',
+  'resendStaffInvite',
+  'setTeamMemberStatus',
+]);
 const ALL_SENSITIVE_MUTATIONS = new Set([
   ...SENSITIVE_AUTH_MUTATIONS,
   ...SENSITIVE_TRACKER_MUTATIONS,
   ...SENSITIVE_ORDER_MUTATIONS,
+  ...SENSITIVE_TEAM_MUTATIONS,
 ]);
 const CLIENT_GRAPHQL_CODES = new Set([
   'GRAPHQL_PARSE_FAILED',
@@ -369,10 +376,11 @@ export interface GraphQLOperationRateLimiterOptions {
   passwordResetLimiter?: RequestHandler;
   trackerLimiter?: RequestHandler;
   orderMutationLimiter?: RequestHandler;
+  teamManagementLimiter?: RequestHandler;
 }
 
 /**
- * Middleware rate limiter proporsional khusus operasi sensitif (autentikasi, tracker, & mutasi order)
+ * Middleware rate limiter proporsional khusus operasi sensitif (autentikasi, tracker, mutasi order, & tim)
  * berdasarkan field root AST agar tidak bisa dilewati dengan mengganti `operationName`, request GET,
  * array batching, maupun aliasing, sementara query katalog normal tetap bebas tanpa hambatan.
  */
@@ -387,6 +395,7 @@ export function createGraphQLOperationRateLimiter(
     options.passwordResetLimiter ?? options.passwordLimiter ?? authResetLimiter;
   const activeTrackerLimiter = options.trackerLimiter ?? trackerLimiter;
   const activeOrderMutationLimiter = options.orderMutationLimiter ?? orderMutationLimiter;
+  const activeTeamManagementLimiter = options.teamManagementLimiter ?? teamManagementLimiter;
 
   return (req, res, next) => {
     if (req.method === 'POST' && Array.isArray(req.body)) {
@@ -505,6 +514,9 @@ export function createGraphQLOperationRateLimiter(
       }
       if (SENSITIVE_TRACKER_MUTATIONS.has(opField)) {
         return activeTrackerLimiter(req, res, next);
+      }
+      if (SENSITIVE_TEAM_MUTATIONS.has(opField)) {
+        return activeTeamManagementLimiter(req, res, next);
       }
       return activeOrderMutationLimiter(req, res, next);
     }

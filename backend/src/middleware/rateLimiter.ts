@@ -76,3 +76,9 @@ export const orderMutationLimiter = createLimiter({
   max: 30,
   message: 'Terlalu banyak permintaan perubahan pesanan. Silakan tunggu beberapa menit.',
 });
+
+export const teamManagementLimiter = createLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  message: 'Terlalu banyak permintaan manajemen tim. Silakan tunggu beberapa menit.',
+});

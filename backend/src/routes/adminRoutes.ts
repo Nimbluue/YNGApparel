@@ -1,4 +1,3 @@
-import { USER_ROLE } from '@yng/shared';
 import { Router, type RequestHandler } from 'express';
 import {
   createAdminMasterController,
@@ -59,7 +58,7 @@ import {
   reportBaseQuerySchema,
   reportExportQuerySchema,
 } from '../controllers/adminReportController.js';
-import { requireAuth, requireRole } from '../middleware/auth.js';
+import { requireAuth, requireStaff, requireSuperadmin } from '../middleware/auth.js';
 import { uploadLimiter } from '../middleware/rateLimiter.js';
 import {
   catalogImageUploadMiddleware,
@@ -96,7 +95,7 @@ export function createAdminRouter(
   const adminOrderController = createAdminOrderController(options.adminOrderService);
   const adminReportController = createAdminReportController(options.adminReportService);
 
-  router.use(requireAuthMiddleware, requireRole(USER_ROLE.ADMIN));
+  router.use(requireAuthMiddleware, requireStaff);
 
   // Upload gambar katalog (bucket catalog)
   router.post(
@@ -337,7 +336,7 @@ export function createAdminRouter(
     masterController.deactivatePrintSize
   );
 
-  // Master: Rekening pembayaran & QRIS
+  // Master: Rekening pembayaran & QRIS (baca boleh staf; tulis khusus SUPERADMIN)
   router.get(
     '/payment-accounts',
     validate({ query: listMasterQuerySchema }),
@@ -345,24 +344,28 @@ export function createAdminRouter(
   );
   router.post(
     '/payment-accounts',
+    requireSuperadmin,
     validate({ body: createPaymentAccountBodySchema }),
     masterController.createPaymentAccount
   );
   router.put(
     '/payment-accounts/:id',
+    requireSuperadmin,
     validate({ params: idParamSchema, body: updatePaymentAccountBodySchema }),
     masterController.updatePaymentAccount
   );
   router.delete(
     '/payment-accounts/:id',
+    requireSuperadmin,
     validate({ params: idParamSchema }),
     masterController.deactivatePaymentAccount
   );
 
-  // Pengaturan aplikasi
-  router.get('/settings', masterController.getSettings);
+  // Pengaturan aplikasi (SUPERADMIN only)
+  router.get('/settings', requireSuperadmin, masterController.getSettings);
   router.put(
     '/settings',
+    requireSuperadmin,
     validate({ body: updateSettingsBodySchema }),
     masterController.updateSettings
   );
@@ -510,39 +513,46 @@ export function createAdminRouter(
     adminOrderController.rejectPayment
   );
 
-  // Dashboard & Laporan + Export CSV (Tahap 6)
+  // Dashboard & Laporan + Export CSV (SUPERADMIN only)
   router.get(
     '/dashboard',
+    requireSuperadmin,
     validate({ query: reportBaseQuerySchema }),
     adminReportController.getDashboard
   );
   router.get(
     '/reports/sales',
+    requireSuperadmin,
     validate({ query: reportBaseQuerySchema }),
     adminReportController.getSalesReport
   );
   router.get(
     '/reports/orders',
+    requireSuperadmin,
     validate({ query: reportBaseQuerySchema }),
     adminReportController.getOrdersReport
   );
   router.get(
     '/reports/top-models',
+    requireSuperadmin,
     validate({ query: reportBaseQuerySchema }),
     adminReportController.getTopModelsReport
   );
   router.get(
     '/reports/customers',
+    requireSuperadmin,
     validate({ query: reportBaseQuerySchema }),
     adminReportController.getTopCustomersReport
   );
   router.get(
     '/reports/export',
+    requireSuperadmin,
     validate({ query: reportExportQuerySchema }),
     adminReportController.exportCsv
   );
   router.get(
     '/reports/csv',
+    requireSuperadmin,
     validate({ query: reportExportQuerySchema }),
     adminReportController.exportCsv
   );

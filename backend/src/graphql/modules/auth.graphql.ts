@@ -25,6 +25,7 @@ import { requireGraphQLAuth, type GraphQLContext } from '../context.js';
 
 export const authTypeDefs = `#graphql
   enum UserRole {
+    SUPERADMIN
     ADMIN
     USER
   }

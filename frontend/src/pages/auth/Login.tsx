@@ -1,5 +1,5 @@
 import {
-  USER_ROLE,
+  isStaffRole,
   sanitizeInternalRedirectPath,
   type AuthUserDto,
   type UserRole,
@@ -58,7 +58,7 @@ function extractSafeFromPath(state: unknown, search: string): string | null {
 }
 
 function resolvePostLoginTarget(role: UserRole, fromPath: string | null): string {
-  if (role === USER_ROLE.ADMIN) {
+  if (isStaffRole(role)) {
     if (
       fromPath &&
       (fromPath === '/admin' || fromPath.startsWith('/admin/') || fromPath.startsWith('/admin?'))

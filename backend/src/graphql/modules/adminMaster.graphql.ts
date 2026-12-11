@@ -1,5 +1,5 @@
 import {
-  USER_ROLE,
+  ADMIN_AUDIT_ACTION,
   type AppSettingsResponseDto,
   type CatalogCategoryDto,
   type CatalogCollectionDto,
@@ -44,7 +44,8 @@ import {
   uuidParamSchema,
 } from '../../controllers/adminMasterController.js';
 import adminMasterService, { type AdminMasterService } from '../../services/adminMasterService.js';
-import { requireGraphQLRole, type GraphQLContext } from '../context.js';
+import auditLogService, { type AuditLogService } from '../../services/auditLogService.js';
+import { requireGraphQLStaff, requireGraphQLSuperadmin, type GraphQLContext } from '../context.js';
 
 export const adminMasterTypeDefs = `#graphql
   type CatalogCategory {
@@ -685,9 +686,16 @@ function sanitizeShippingConfig(raw: unknown): Record<string, unknown> | undefin
   return obj;
 }
 
-function requireAdminAndNoStore(ctx: GraphQLContext): void {
-  requireGraphQLRole(ctx, USER_ROLE.ADMIN);
+function requireStaffAndNoStore(ctx: GraphQLContext) {
+  const actor = requireGraphQLStaff(ctx);
   ctx.res.setHeader('Cache-Control', 'no-store');
+  return actor;
+}
+
+function requireSuperadminAndNoStore(ctx: GraphQLContext) {
+  const actor = requireGraphQLSuperadmin(ctx);
+  ctx.res.setHeader('Cache-Control', 'no-store');
+  return actor;
 }
 
 function parseUuidId(rawId: unknown): string {
@@ -702,7 +710,10 @@ function parseModelNumericId(rawModelId: unknown): number {
   return Number(modelIdParamSchema.parse({ modelId: String(rawModelId) }).modelId);
 }
 
-export function createAdminMasterResolvers(service: AdminMasterService = adminMasterService) {
+export function createAdminMasterResolvers(
+  service: AdminMasterService = adminMasterService,
+  auditService: Pick<AuditLogService, 'recordSafely'> = auditLogService
+) {
   return {
     Query: {
       adminCategories: async (
@@ -710,7 +721,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { includeInactive?: boolean | null },
         ctx: GraphQLContext
       ): Promise<CatalogCategoryDto[]> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         return service.listCategories(Boolean(args.includeInactive));
       },
 
@@ -719,7 +730,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { includeInactive?: boolean | null },
         ctx: GraphQLContext
       ): Promise<CatalogCollectionDto[]> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         return service.listCollections(Boolean(args.includeInactive));
       },
 
@@ -728,7 +739,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { includeInactive?: boolean | null },
         ctx: GraphQLContext
       ): Promise<GarmentModelDto[]> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         return service.listModels(Boolean(args.includeInactive));
       },
 
@@ -737,7 +748,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { modelId: number; includeInactive?: boolean | null },
         ctx: GraphQLContext
       ): Promise<ModelColorVariantDto[]> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const modelId = parseModelNumericId(args.modelId);
         return service.listModelColorVariants(modelId, Boolean(args.includeInactive));
       },
@@ -747,7 +758,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { includeInactive?: boolean | null },
         ctx: GraphQLContext
       ): Promise<FabricDto[]> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         return service.listFabrics(Boolean(args.includeInactive));
       },
 
@@ -756,7 +767,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { fabricId: number; includeInactive?: boolean | null },
         ctx: GraphQLContext
       ): Promise<FabricColorDto[]> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const fabricId = parseNumericId(args.fabricId);
         return service.listFabricColors(fabricId, Boolean(args.includeInactive));
       },
@@ -766,7 +777,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { includeInactive?: boolean | null },
         ctx: GraphQLContext
       ): Promise<SizeDto[]> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         return service.listSizes(Boolean(args.includeInactive));
       },
 
@@ -775,7 +786,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { includeInactive?: boolean | null },
         ctx: GraphQLContext
       ): Promise<PrintSizeDto[]> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         return service.listPrintSizes(Boolean(args.includeInactive));
       },
 
@@ -784,7 +795,8 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { includeInactive?: boolean | null },
         ctx: GraphQLContext
       ): Promise<PaymentAccountDto[]> => {
-        requireAdminAndNoStore(ctx);
+        // Pembacaan rekening diizinkan untuk ADMIN (verifikasi transfer) dan SUPERADMIN.
+        requireStaffAndNoStore(ctx);
         return service.listPaymentAccounts(Boolean(args.includeInactive));
       },
 
@@ -793,7 +805,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         _args: unknown,
         ctx: GraphQLContext
       ): Promise<AppSettingsResponseDto> => {
-        requireAdminAndNoStore(ctx);
+        requireSuperadminAndNoStore(ctx);
         return service.getSettings();
       },
     },
@@ -804,7 +816,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { input: unknown },
         ctx: GraphQLContext
       ): Promise<CatalogCategoryDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const body = createCategoryBodySchema.parse(
           sanitizePlainObject(args.input, CATEGORY_NULLABLE_KEYS)
         );
@@ -816,7 +828,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: string; input: unknown },
         ctx: GraphQLContext
       ): Promise<CatalogCategoryDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseUuidId(args.id);
         const body = updateCategoryBodySchema.parse(
           sanitizePlainObject(args.input, CATEGORY_NULLABLE_KEYS)
@@ -829,7 +841,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: string },
         ctx: GraphQLContext
       ): Promise<CatalogCategoryDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseUuidId(args.id);
         return service.deactivateCategory(id);
       },
@@ -839,7 +851,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: string },
         ctx: GraphQLContext
       ): Promise<HardDeleteMasterResultDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseUuidId(args.id);
         return service.hardDeleteCategory(id);
       },
@@ -849,7 +861,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { input: { items?: unknown[] } },
         ctx: GraphQLContext
       ): Promise<CatalogCategoryDto[]> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const body = reorderCatalogEntitiesBodySchema.parse({
           items: Array.isArray(args.input?.items)
             ? args.input.items.map((item) => sanitizePlainObject(item))
@@ -863,7 +875,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: string; input: unknown },
         ctx: GraphQLContext
       ): Promise<CatalogCategoryDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseUuidId(args.id);
         const body = replaceCategoryCollectionsBodySchema.parse(sanitizePlainObject(args.input));
         return service.replaceCategoryCollections(id, body.collectionIds);
@@ -874,7 +886,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { input: unknown },
         ctx: GraphQLContext
       ): Promise<CatalogCollectionDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const body = createCollectionBodySchema.parse(
           sanitizePlainObject(args.input, COLLECTION_NULLABLE_KEYS)
         );
@@ -886,7 +898,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: string; input: unknown },
         ctx: GraphQLContext
       ): Promise<CatalogCollectionDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseUuidId(args.id);
         const body = updateCollectionBodySchema.parse(
           sanitizePlainObject(args.input, COLLECTION_NULLABLE_KEYS)
@@ -899,7 +911,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: string },
         ctx: GraphQLContext
       ): Promise<CatalogCollectionDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseUuidId(args.id);
         return service.deactivateCollection(id);
       },
@@ -909,7 +921,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: string },
         ctx: GraphQLContext
       ): Promise<HardDeleteMasterResultDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseUuidId(args.id);
         return service.hardDeleteCollection(id);
       },
@@ -919,7 +931,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { input: { items?: unknown[] } },
         ctx: GraphQLContext
       ): Promise<CatalogCollectionDto[]> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const body = reorderCatalogEntitiesBodySchema.parse({
           items: Array.isArray(args.input?.items)
             ? args.input.items.map((item) => sanitizePlainObject(item))
@@ -933,7 +945,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { input: Record<string, unknown> },
         ctx: GraphQLContext
       ): Promise<GarmentModelDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const payload = sanitizePlainObject(args.input, MODEL_NULLABLE_KEYS);
         if (Array.isArray(payload.colorVariants)) {
           payload.colorVariants = payload.colorVariants.map((variant) =>
@@ -949,7 +961,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: number; input: unknown },
         ctx: GraphQLContext
       ): Promise<GarmentModelDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseNumericId(args.id);
         const body = updateModelBodySchema.parse(
           sanitizePlainObject(args.input, MODEL_NULLABLE_KEYS)
@@ -962,7 +974,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: number },
         ctx: GraphQLContext
       ): Promise<GarmentModelDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseNumericId(args.id);
         return service.deactivateModel(id);
       },
@@ -972,7 +984,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: number },
         ctx: GraphQLContext
       ): Promise<HardDeleteMasterResultDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseNumericId(args.id);
         return service.hardDeleteModel(id);
       },
@@ -982,7 +994,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: number; input: unknown },
         ctx: GraphQLContext
       ): Promise<GarmentModelDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseNumericId(args.id);
         const body = replaceModelFabricsBodySchema.parse(sanitizePlainObject(args.input));
         return service.replaceModelFabrics(id, body.fabricIds);
@@ -993,7 +1005,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { modelId: number; input: unknown },
         ctx: GraphQLContext
       ): Promise<ModelColorVariantDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const modelId = parseModelNumericId(args.modelId);
         const body = createModelColorVariantBodySchema.parse(
           sanitizePlainObject(args.input, MODEL_VARIANT_NULLABLE_KEYS)
@@ -1006,7 +1018,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { modelId: number; variantId: string; input: unknown },
         ctx: GraphQLContext
       ): Promise<ModelColorVariantDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const parsed = modelColorVariantParamsSchema.parse({
           modelId: String(args.modelId),
           variantId: args.variantId,
@@ -1022,7 +1034,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { modelId: number; variantId: string },
         ctx: GraphQLContext
       ): Promise<ModelColorVariantDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const parsed = modelColorVariantParamsSchema.parse({
           modelId: String(args.modelId),
           variantId: args.variantId,
@@ -1035,7 +1047,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { modelId: number; input: { items?: unknown[] } },
         ctx: GraphQLContext
       ): Promise<ModelColorVariantDto[]> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const modelId = parseModelNumericId(args.modelId);
         const body = reorderModelColorVariantsBodySchema.parse({
           items: Array.isArray(args.input?.items)
@@ -1050,7 +1062,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { input: unknown },
         ctx: GraphQLContext
       ): Promise<FabricDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const body = createFabricBodySchema.parse(
           sanitizePlainObject(args.input, FABRIC_NULLABLE_KEYS)
         );
@@ -1062,7 +1074,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: number; input: unknown },
         ctx: GraphQLContext
       ): Promise<FabricDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseNumericId(args.id);
         const body = updateFabricBodySchema.parse(
           sanitizePlainObject(args.input, FABRIC_NULLABLE_KEYS)
@@ -1075,7 +1087,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: number },
         ctx: GraphQLContext
       ): Promise<FabricDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseNumericId(args.id);
         return service.deactivateFabric(id);
       },
@@ -1085,7 +1097,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: number },
         ctx: GraphQLContext
       ): Promise<HardDeleteMasterResultDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseNumericId(args.id);
         return service.hardDeleteFabric(id);
       },
@@ -1095,7 +1107,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { fabricId: number; input: unknown },
         ctx: GraphQLContext
       ): Promise<FabricColorDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const fabricId = parseNumericId(args.fabricId);
         const body = createFabricColorBodySchema.parse(sanitizePlainObject(args.input));
         return service.createFabricColor(fabricId, body);
@@ -1106,7 +1118,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { fabricId: number; colorId: number; input: unknown },
         ctx: GraphQLContext
       ): Promise<FabricColorDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const parsed = fabricColorParamsSchema.parse({
           id: String(args.fabricId),
           colorId: String(args.colorId),
@@ -1120,7 +1132,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { fabricId: number; colorId: number },
         ctx: GraphQLContext
       ): Promise<FabricColorDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const parsed = fabricColorParamsSchema.parse({
           id: String(args.fabricId),
           colorId: String(args.colorId),
@@ -1133,7 +1145,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { fabricId: number; colorId: number },
         ctx: GraphQLContext
       ): Promise<HardDeleteMasterResultDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const parsed = fabricColorParamsSchema.parse({
           id: String(args.fabricId),
           colorId: String(args.colorId),
@@ -1146,7 +1158,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { input: unknown },
         ctx: GraphQLContext
       ): Promise<SizeDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const body = createSizeBodySchema.parse(sanitizePlainObject(args.input));
         return service.createSize(body);
       },
@@ -1156,7 +1168,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: number; input: unknown },
         ctx: GraphQLContext
       ): Promise<SizeDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseNumericId(args.id);
         const body = updateSizeBodySchema.parse(sanitizePlainObject(args.input));
         return service.updateSize(id, body);
@@ -1167,7 +1179,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: number },
         ctx: GraphQLContext
       ): Promise<SizeDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseNumericId(args.id);
         return service.deactivateSize(id);
       },
@@ -1177,7 +1189,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: number },
         ctx: GraphQLContext
       ): Promise<HardDeleteMasterResultDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseNumericId(args.id);
         return service.hardDeleteSize(id);
       },
@@ -1187,7 +1199,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { input: unknown },
         ctx: GraphQLContext
       ): Promise<PrintSizeDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const body = createPrintSizeBodySchema.parse(sanitizePlainObject(args.input));
         return service.createPrintSize(body);
       },
@@ -1197,7 +1209,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: number; input: unknown },
         ctx: GraphQLContext
       ): Promise<PrintSizeDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseNumericId(args.id);
         const body = updatePrintSizeBodySchema.parse(sanitizePlainObject(args.input));
         return service.updatePrintSize(id, body);
@@ -1208,7 +1220,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: number },
         ctx: GraphQLContext
       ): Promise<PrintSizeDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseNumericId(args.id);
         return service.deactivatePrintSize(id);
       },
@@ -1218,7 +1230,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: number },
         ctx: GraphQLContext
       ): Promise<HardDeleteMasterResultDto> => {
-        requireAdminAndNoStore(ctx);
+        requireStaffAndNoStore(ctx);
         const id = parseNumericId(args.id);
         return service.hardDeletePrintSize(id);
       },
@@ -1228,11 +1240,25 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { input: unknown },
         ctx: GraphQLContext
       ): Promise<PaymentAccountDto> => {
-        requireAdminAndNoStore(ctx);
+        const superadmin = requireSuperadminAndNoStore(ctx);
         const body = createPaymentAccountBodySchema.parse(
           sanitizePlainObject(args.input, PAYMENT_ACCOUNT_NULLABLE_KEYS)
         );
-        return service.createPaymentAccount(body);
+        const created = await service.createPaymentAccount(body);
+        await auditService.recordSafely({
+          actor: superadmin,
+          action: ADMIN_AUDIT_ACTION.PAYMENT_ACCOUNT_CREATED,
+          targetType: 'PAYMENT_ACCOUNT',
+          targetId: String(created.id),
+          summary: `Menambahkan rekening/metode pembayaran ${created.providerName} (${created.method}).`,
+          metadata: {
+            method: created.method,
+            providerName: created.providerName,
+            accountHolder: created.accountHolder,
+          },
+          ipAddress: ctx.req.ip ?? null,
+        });
+        return created;
       },
 
       updateAdminPaymentAccount: async (
@@ -1240,12 +1266,26 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: number; input: unknown },
         ctx: GraphQLContext
       ): Promise<PaymentAccountDto> => {
-        requireAdminAndNoStore(ctx);
+        const superadmin = requireSuperadminAndNoStore(ctx);
         const id = parseNumericId(args.id);
         const body = updatePaymentAccountBodySchema.parse(
           sanitizePlainObject(args.input, PAYMENT_ACCOUNT_NULLABLE_KEYS)
         );
-        return service.updatePaymentAccount(id, body);
+        const updated = await service.updatePaymentAccount(id, body);
+        await auditService.recordSafely({
+          actor: superadmin,
+          action: ADMIN_AUDIT_ACTION.PAYMENT_ACCOUNT_UPDATED,
+          targetType: 'PAYMENT_ACCOUNT',
+          targetId: String(updated.id),
+          summary: `Memperbarui rekening pembayaran ${updated.providerName} (#${updated.id}).`,
+          metadata: {
+            method: updated.method,
+            providerName: updated.providerName,
+            changedFields: Object.keys(body),
+          },
+          ipAddress: ctx.req.ip ?? null,
+        });
+        return updated;
       },
 
       deactivateAdminPaymentAccount: async (
@@ -1253,9 +1293,22 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { id: number },
         ctx: GraphQLContext
       ): Promise<PaymentAccountDto> => {
-        requireAdminAndNoStore(ctx);
+        const superadmin = requireSuperadminAndNoStore(ctx);
         const id = parseNumericId(args.id);
-        return service.deactivatePaymentAccount(id);
+        const deactivated = await service.deactivatePaymentAccount(id);
+        await auditService.recordSafely({
+          actor: superadmin,
+          action: ADMIN_AUDIT_ACTION.PAYMENT_ACCOUNT_DEACTIVATED,
+          targetType: 'PAYMENT_ACCOUNT',
+          targetId: String(deactivated.id),
+          summary: `Menonaktifkan rekening pembayaran ${deactivated.providerName} (#${deactivated.id}).`,
+          metadata: {
+            method: deactivated.method,
+            providerName: deactivated.providerName,
+          },
+          ipAddress: ctx.req.ip ?? null,
+        });
+        return deactivated;
       },
 
       updateAdminSettings: async (
@@ -1263,7 +1316,7 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
         args: { input: Record<string, unknown> },
         ctx: GraphQLContext
       ): Promise<AppSettingsResponseDto> => {
-        requireAdminAndNoStore(ctx);
+        const superadmin = requireSuperadminAndNoStore(ctx);
         const payload = sanitizePlainObject(args.input);
         const homepageConfig = sanitizeHomepageConfig(payload.homepageConfig);
         if (homepageConfig !== undefined) {
@@ -1292,7 +1345,19 @@ export function createAdminMasterResolvers(service: AdminMasterService = adminMa
               }
             : undefined,
         };
-        return service.updateSettings(updatePayload);
+        const updated = await service.updateSettings(updatePayload);
+        await auditService.recordSafely({
+          actor: superadmin,
+          action: ADMIN_AUDIT_ACTION.SETTINGS_UPDATED,
+          targetType: 'APP_SETTINGS',
+          targetId: 'store_settings',
+          summary: 'Memperbarui konfigurasi sistem, ongkir, atau tata letak homepage.',
+          metadata: {
+            updatedKeys: Object.keys(body),
+          },
+          ipAddress: ctx.req.ip ?? null,
+        });
+        return updated;
       },
     },
   };

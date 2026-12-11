@@ -1,5 +1,5 @@
 import {
-  USER_ROLE,
+  isStaffRole,
   sanitizeInternalRedirectPath,
   type AuthUserDto,
   type ValidationErrorItem,
@@ -85,14 +85,13 @@ export default function Register() {
   } | null>(null);
 
   if (checked && !isGuest && user) {
-    return <Navigate to={user.role === USER_ROLE.ADMIN ? '/admin' : '/'} replace />;
+    return <Navigate to={isStaffRole(user.role) ? '/admin' : '/'} replace />;
   }
 
   function handleVerified(verifiedUser: AuthUserDto) {
-    const target =
-      verifiedUser.role === USER_ROLE.ADMIN
-        ? '/admin'
-        : extractRedirectTarget(routeState, location.search);
+    const target = isStaffRole(verifiedUser.role)
+      ? '/admin'
+      : extractRedirectTarget(routeState, location.search);
     navigate(target, { replace: true });
   }
 

@@ -1,4 +1,5 @@
 import type {
+  AdminAuditAction,
   CancelRequestStatus,
   CancellationEligibility,
   CollectionStatus,
@@ -17,6 +18,7 @@ import type {
   RefundStatus,
   ShippingMethod,
   ShippingRateSource,
+  TeamMemberStatus,
   UserRole,
 } from './enums.js';
 import type { CourierCode, CourierInfo } from './couriers.js';
@@ -1845,4 +1847,50 @@ export interface RegisterPushSubscriptionInputDto {
   endpoint: string;
   keys: RegisterPushSubscriptionKeysDto;
   userAgent?: string | null;
+}
+
+export interface TeamMemberDto {
+  userUuid: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  role: UserRole;
+  status: TeamMemberStatus;
+  isActive: boolean;
+  emailVerifiedAt: string | null;
+  invitedByEmail: string | null;
+  invitedByName: string | null;
+  deactivatedAt: string | null;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+export interface InviteStaffMemberInputDto {
+  fullName: string;
+  email: string;
+  phone?: string | null;
+}
+
+export interface SetTeamMemberStatusInputDto {
+  userUuid: string;
+  isActive: boolean;
+}
+
+export interface AdminAuditLogDto {
+  uuid: string;
+  actorEmail: string;
+  actorName: string | null;
+  actorRole: UserRole | string;
+  action: AdminAuditAction | string;
+  targetType: string;
+  targetId: string | null;
+  summary: string;
+  metadata: Record<string, unknown>;
+  ipAddress: string | null;
+  createdAt: string;
+}
+
+export interface AdminAuditLogListResponseDto {
+  items: AdminAuditLogDto[];
+  meta: PaginationMeta;
 }

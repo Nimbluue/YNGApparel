@@ -672,7 +672,7 @@ describe('Tahap 1a-2a — Master Data Admin, Upload Catalog, & Validasi Ketat', 
       {
         id: 1,
         user_uuid: ADMIN_UUID,
-        role: USER_ROLE.ADMIN,
+        role: USER_ROLE.SUPERADMIN,
         full_name: 'Owner YNG',
         email: 'owner@yngapparel.id',
         whatsapp: null,
@@ -752,7 +752,7 @@ describe('Tahap 1a-2a — Master Data Admin, Upload Catalog, & Validasi Ketat', 
 
     adminCookie = `${env.cookieName}=${signAuthToken({
       userUuid: ADMIN_UUID,
-      role: USER_ROLE.ADMIN,
+      role: USER_ROLE.SUPERADMIN,
       tokenVersion: 0,
     })}`;
     userCookie = `${env.cookieName}=${signAuthToken({

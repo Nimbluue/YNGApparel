@@ -68,10 +68,10 @@ const USER_B_UUID = '22222222-2222-4222-8222-222222222222';
 const adminUserRow: AuthDbUserRow = {
   id: 1,
   user_uuid: ADMIN_UUID,
-  full_name: 'Admin YNG',
+  full_name: 'Owner YNG',
   email: 'admin@yngapparel.com',
   whatsapp: '6281200000001',
-  role: USER_ROLE.ADMIN,
+  role: USER_ROLE.SUPERADMIN,
   is_active: true,
   token_version: 1,
 };

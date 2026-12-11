@@ -1,8 +1,39 @@
 export const USER_ROLE = {
+  SUPERADMIN: 'SUPERADMIN',
   ADMIN: 'ADMIN',
   USER: 'USER',
 } as const;
 export type UserRole = (typeof USER_ROLE)[keyof typeof USER_ROLE];
+
+export const STAFF_ROLES: readonly UserRole[] = [USER_ROLE.ADMIN, USER_ROLE.SUPERADMIN];
+
+export function isSuperadminRole(role?: UserRole | null): boolean {
+  return role === USER_ROLE.SUPERADMIN;
+}
+
+export function isStaffRole(role?: UserRole | null): boolean {
+  return role === USER_ROLE.ADMIN || role === USER_ROLE.SUPERADMIN;
+}
+
+export const TEAM_MEMBER_STATUS = {
+  ACTIVE: 'ACTIVE',
+  PENDING_ACTIVATION: 'PENDING_ACTIVATION',
+  INACTIVE: 'INACTIVE',
+} as const;
+export type TeamMemberStatus = (typeof TEAM_MEMBER_STATUS)[keyof typeof TEAM_MEMBER_STATUS];
+
+export const ADMIN_AUDIT_ACTION = {
+  TEAM_STAFF_INVITED: 'TEAM_STAFF_INVITED',
+  TEAM_INVITE_RESENT: 'TEAM_INVITE_RESENT',
+  TEAM_STAFF_DEACTIVATED: 'TEAM_STAFF_DEACTIVATED',
+  TEAM_STAFF_REACTIVATED: 'TEAM_STAFF_REACTIVATED',
+  TEAM_ROLE_CHANGED: 'TEAM_ROLE_CHANGED',
+  PAYMENT_ACCOUNT_CREATED: 'PAYMENT_ACCOUNT_CREATED',
+  PAYMENT_ACCOUNT_UPDATED: 'PAYMENT_ACCOUNT_UPDATED',
+  PAYMENT_ACCOUNT_DEACTIVATED: 'PAYMENT_ACCOUNT_DEACTIVATED',
+  SETTINGS_UPDATED: 'SETTINGS_UPDATED',
+} as const;
+export type AdminAuditAction = (typeof ADMIN_AUDIT_ACTION)[keyof typeof ADMIN_AUDIT_ACTION];
 
 export const PAYMENT_METHOD = {
   QRIS: 'QRIS',

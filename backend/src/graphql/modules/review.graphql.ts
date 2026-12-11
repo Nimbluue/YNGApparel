@@ -1,9 +1,8 @@
-import {
-  USER_ROLE,
-  type AdminProductReviewDto,
-  type ModelReviewsResponseDto,
-  type OrderReviewSummaryDto,
-  type PaginationMeta,
+import type {
+  AdminProductReviewDto,
+  ModelReviewsResponseDto,
+  OrderReviewSummaryDto,
+  PaginationMeta,
 } from '@yng/shared';
 import {
   adminReviewsFilterSchema,
@@ -13,7 +12,7 @@ import {
   reviewUuidParamSchema,
 } from '../../controllers/reviewController.js';
 import defaultReviewService, { type ReviewService } from '../../services/reviewService.js';
-import { requireGraphQLAuth, requireGraphQLRole, type GraphQLContext } from '../context.js';
+import { requireGraphQLAuth, requireGraphQLStaff, type GraphQLContext } from '../context.js';
 
 export const reviewTypeDefs = `#graphql
   type PublicProductReview {
@@ -128,7 +127,7 @@ export function createReviewResolvers(service: ReviewService = defaultReviewServ
         args: { filter?: unknown },
         ctx: GraphQLContext
       ): Promise<{ items: AdminProductReviewDto[]; meta: PaginationMeta }> => {
-        requireGraphQLRole(ctx, USER_ROLE.ADMIN);
+        requireGraphQLStaff(ctx);
         ctx.res.setHeader('Cache-Control', 'no-store');
         const filterObj = sanitizeReviewObject(args.filter ?? {});
         const parsed = adminReviewsFilterSchema.parse({
@@ -171,12 +170,12 @@ export function createReviewResolvers(service: ReviewService = defaultReviewServ
         args: { reviewUuid: string; input: unknown },
         ctx: GraphQLContext
       ): Promise<AdminProductReviewDto> => {
-        const admin = requireGraphQLRole(ctx, USER_ROLE.ADMIN);
+        const staff = requireGraphQLStaff(ctx);
         ctx.res.setHeader('Cache-Control', 'no-store');
         const { reviewUuid } = reviewUuidParamSchema.parse({ reviewUuid: args.reviewUuid });
         const body = moderateAdminReviewBodySchema.parse(sanitizeReviewObject(args.input));
         return service.moderateAdminReview({
-          adminUserId: admin.id,
+          adminUserId: staff.id,
           reviewUuid,
           isHidden: body.isHidden,
           reason: body.reason ?? null,

@@ -1,4 +1,4 @@
-import { USER_ROLE } from '@yng/shared';
+import { isStaffRole } from '@yng/shared';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -326,7 +326,7 @@ export function AccountSecurityTab() {
           </h2>
         </div>
 
-        {user?.role === USER_ROLE.ADMIN ? (
+        {isStaffRole(user?.role) ? (
           <p className="mt-4 text-sm leading-relaxed text-neutral-600">
             {t('account.deactivateAdminNotice')}
           </p>

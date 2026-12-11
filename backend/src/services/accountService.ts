@@ -1,5 +1,6 @@
 import {
   USER_ROLE,
+  isStaffRole,
   type AuthUserDto,
   type CreateUserAddressDto,
   type UpdateProfileRequestDto,
@@ -68,9 +69,12 @@ export function createAccountService(deps: AccountServiceDeps) {
     },
 
     async deactivateAccount(user: AuthenticatedUser, currentPassword: string): Promise<void> {
-      if (user.role === USER_ROLE.ADMIN) {
-        // ASSUMPTION: akun ADMIN tidak boleh dinonaktifkan mandiri lewat UI agar akses operasional tidak terkunci.
-        throw new AppError('Akun ADMIN tidak dapat dinonaktifkan melalui halaman akun.', 403);
+      if (isStaffRole(user.role)) {
+        // ASSUMPTION: akun staf/superadmin tidak boleh dinonaktifkan mandiri lewat UI agar akses operasional tidak terkunci.
+        throw new AppError(
+          'Akun staf/superadmin tidak dapat dinonaktifkan melalui halaman akun.',
+          403
+        );
       }
 
       const dbUser = await accountRepo.findUserWithPasswordById(user.id);

@@ -489,7 +489,7 @@ export const idDictionary = {
   'account.hidePassword': 'Sembunyikan kata sandi',
   'account.deactivateTitle': 'Nonaktifkan Akun',
   'account.deactivateAdminNotice':
-    'Akun ADMIN tidak dapat dinonaktifkan dari halaman ini untuk mencegah terkuncinya akses operasional studio.',
+    'Akun Staf Admin/Superadmin tidak dapat dinonaktifkan dari halaman ini untuk mencegah terkuncinya akses operasional studio.',
   'account.deactivateBody':
     'Menonaktifkan akun menghentikan akses masuk dan mengakhiri semua sesi aktif. Riwayat pesanan tetap tersimpan dan dapat dipantau via Live Tracker dengan kode order.',
   'account.deactivateButton': 'Nonaktifkan Akun Saya',
@@ -499,6 +499,29 @@ export const idDictionary = {
   'account.deactivateConfirmPasswordPlaceholder': 'Masukkan kata sandi Anda',
   'account.deactivateConfirmButton': 'Konfirmasi Nonaktifkan Akun',
   'account.processing': 'Memproses...',
+  'account.tabTeam': 'Manajemen Tim',
+  'account.teamRoleBadge': 'Superadmin',
+  'account.staffRoleBadge': 'Staf Admin',
+  'account.teamTitle': 'Manajemen Tim Studio',
+  'account.teamSubtitle':
+    'Kelola akses staf operasional dan pantau aktivasi akun undangan dari email resmi YNG Apparel.',
+  'account.teamInviteButton': 'Undang Karyawan',
+  'account.teamEmptyTitle': 'Belum ada staf terdaftar',
+  'account.teamEmptyBody':
+    'Undang anggota tim pertama untuk membantu verifikasi pembayaran dan operasional produksi harian.',
+  'account.teamStatusActive': 'Aktif',
+  'account.teamStatusPending': 'Menunggu Aktivasi',
+  'account.teamStatusInactive': 'Nonaktif',
+  'account.teamResendInvite': 'Kirim Ulang Undangan',
+  'account.teamDeactivateAccess': 'Nonaktifkan Akses',
+  'account.teamReactivateAccess': 'Aktifkan Kembali',
+  'account.teamInviteModalTitle': 'Undang Karyawan Baru',
+  'account.teamInviteModalNote':
+    'Tautan aktivasi kata sandi sekali pakai (berlaku 24 jam) akan dikirim ke email karyawan via @yngapparel.web.id dengan role Staf Admin.',
+  'account.teamRecentLogsTitle': 'Aktivitas Tim Terbaru',
+  'account.teamViewAllLogs': 'Lihat Audit Log Penuh',
+  'account.teamInvitedBy': 'Diundang oleh {name}',
+  'account.auditLogMenu': 'Audit Log',
 
   'order.copyCode': 'Salin Kode',
   'order.paymentDueBadge': 'Batas bayar: {date}',
@@ -1065,7 +1088,7 @@ export const enDictionary: Record<TranslationKey, string> = {
   'account.hidePassword': 'Hide password',
   'account.deactivateTitle': 'Deactivate Account',
   'account.deactivateAdminNotice':
-    'ADMIN accounts cannot be deactivated from this page to prevent locking out studio operations.',
+    'Admin Staff/Superadmin accounts cannot be deactivated from this page to prevent locking out studio operations.',
   'account.deactivateBody':
     'Deactivating your account ends login access and all active sessions. Past orders remain archived and trackable via Live Tracker using your order code.',
   'account.deactivateButton': 'Deactivate My Account',
@@ -1075,6 +1098,29 @@ export const enDictionary: Record<TranslationKey, string> = {
   'account.deactivateConfirmPasswordPlaceholder': 'Enter your password',
   'account.deactivateConfirmButton': 'Confirm Account Deactivation',
   'account.processing': 'Processing...',
+  'account.tabTeam': 'Team Management',
+  'account.teamRoleBadge': 'Superadmin',
+  'account.staffRoleBadge': 'Admin Staff',
+  'account.teamTitle': 'Studio Team Management',
+  'account.teamSubtitle':
+    'Manage operational staff access and monitor activation of invited accounts via official YNG Apparel email.',
+  'account.teamInviteButton': 'Invite Staff',
+  'account.teamEmptyTitle': 'No staff members yet',
+  'account.teamEmptyBody':
+    'Invite your first team member to help verify payments and handle daily production operations.',
+  'account.teamStatusActive': 'Active',
+  'account.teamStatusPending': 'Pending Activation',
+  'account.teamStatusInactive': 'Inactive',
+  'account.teamResendInvite': 'Resend Invite',
+  'account.teamDeactivateAccess': 'Deactivate Access',
+  'account.teamReactivateAccess': 'Reactivate Access',
+  'account.teamInviteModalTitle': 'Invite New Staff Member',
+  'account.teamInviteModalNote':
+    'A single-use password activation link (valid for 24 hours) will be sent to the staff email via @yngapparel.web.id with the Admin Staff role.',
+  'account.teamRecentLogsTitle': 'Recent Team Activity',
+  'account.teamViewAllLogs': 'View Full Audit Log',
+  'account.teamInvitedBy': 'Invited by {name}',
+  'account.auditLogMenu': 'Audit Logs',
 
   'order.copyCode': 'Copy Code',
   'order.paymentDueBadge': 'Payment due: {date}',
