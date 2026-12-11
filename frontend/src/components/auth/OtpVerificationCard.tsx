@@ -13,6 +13,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { ApiClientError } from '../../services/api';
 import { resendRegistrationOtp } from '../../services/authService';
 import { EditorialButton } from '../ui/EditorialButton';
+import { TurnstileWidget } from './TurnstileWidget';
 
 const OTP_LENGTH = 6;
 
@@ -40,6 +41,9 @@ export function OtpVerificationCard({
   const [resending, setResending] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [turnstileEnabled, setTurnstileEnabled] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   useEffect(() => {
@@ -163,12 +167,25 @@ export function OtpVerificationCard({
 
   async function handleResend() {
     if (resending || cooldown > 0) return;
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorMessage(
+        pick(
+          'Selesaikan verifikasi keamanan anti-bot terlebih dahulu sebelum mengirim ulang OTP.',
+          'Please complete the anti-bot security check before resending OTP.'
+        )
+      );
+      return;
+    }
+
     setErrorMessage(null);
     setStatusMessage(null);
     setResending(true);
 
     try {
-      const response = await resendRegistrationOtp({ email });
+      const response = await resendRegistrationOtp({
+        email,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      });
       setCooldown(response.cooldownSeconds || 60);
       setDigits(Array(OTP_LENGTH).fill(''));
       setStatusMessage(
@@ -196,6 +213,7 @@ export function OtpVerificationCard({
       }
     } finally {
       setResending(false);
+      setTurnstileResetKey((prev) => prev + 1);
     }
   }
 
@@ -286,37 +304,44 @@ export function OtpVerificationCard({
         </EditorialButton>
       </form>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs">
-        <button
-          type="button"
-          disabled={resending || cooldown > 0}
-          onClick={() => void handleResend()}
-          className="inline-flex min-h-touch items-center gap-1.5 font-semibold text-ink transition-colors hover:text-crimson disabled:cursor-not-allowed disabled:text-muted"
-        >
-          <RefreshCw
-            className={`h-3.5 w-3.5 ${resending ? 'animate-spin' : ''}`}
-            strokeWidth={1.75}
-            aria-hidden="true"
-          />
-          <span>
-            {cooldown > 0
-              ? pick(`Kirim Ulang Kode (${cooldown}d)`, `Resend Code (${cooldown}s)`)
-              : resending
-                ? pick('Mengirim ulang...', 'Resending...')
-                : pick('Kirim Ulang Kode', 'Resend Code')}
-          </span>
-        </button>
-
-        {onBack ? (
+      <div className="space-y-3 border-t border-line pt-4">
+        <TurnstileWidget
+          onTokenChange={setTurnstileToken}
+          resetSignal={turnstileResetKey}
+          onStatusChange={setTurnstileEnabled}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
           <button
             type="button"
-            onClick={onBack}
-            className="inline-flex min-h-touch items-center gap-1 font-medium text-muted transition-colors hover:text-ink"
+            disabled={resending || cooldown > 0}
+            onClick={() => void handleResend()}
+            className="inline-flex min-h-touch items-center gap-1.5 font-semibold text-ink transition-colors hover:text-crimson disabled:cursor-not-allowed disabled:text-muted"
           >
-            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>{backLabel ?? pick('Ubah Data / Kembali', 'Change Details / Back')}</span>
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${resending ? 'animate-spin' : ''}`}
+              strokeWidth={1.75}
+              aria-hidden="true"
+            />
+            <span>
+              {cooldown > 0
+                ? pick(`Kirim Ulang Kode (${cooldown}d)`, `Resend Code (${cooldown}s)`)
+                : resending
+                  ? pick('Mengirim ulang...', 'Resending...')
+                  : pick('Kirim Ulang Kode', 'Resend Code')}
+            </span>
           </button>
-        ) : null}
+
+          {onBack ? (
+            <button
+              type="button"
+              onClick={onBack}
+              className="inline-flex min-h-touch items-center gap-1 font-medium text-muted transition-colors hover:text-ink"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span>{backLabel ?? pick('Ubah Data / Kembali', 'Change Details / Back')}</span>
+            </button>
+          ) : null}
+        </div>
       </div>
     </div>
   );

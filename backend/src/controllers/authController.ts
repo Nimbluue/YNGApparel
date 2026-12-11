@@ -42,6 +42,15 @@ const emailSchema = z
   .email('Format email tidak valid.')
   .transform((val) => val.toLowerCase());
 
+const turnstileTokenField = z
+  .string({
+    invalid_type_error: 'Token keamanan harus berupa teks.',
+  })
+  .trim()
+  .max(4096, 'Token keamanan tidak valid.')
+  .nullable()
+  .optional();
+
 export const registerBodySchema = z.object({
   fullName: z
     .string({
@@ -74,6 +83,8 @@ export const registerBodySchema = z.object({
     (val) => val.length >= PASSWORD_MIN_LENGTH,
     `Password minimal ${PASSWORD_MIN_LENGTH} karakter.`
   ),
+  acceptedTerms: z.boolean().optional(),
+  turnstileToken: turnstileTokenField,
 });
 
 export const loginBodySchema = z.object({
@@ -82,7 +93,28 @@ export const loginBodySchema = z.object({
     (val) => val.length >= 1,
     'Password wajib diisi.'
   ),
+  turnstileToken: turnstileTokenField,
 });
+
+export const googleLoginBodySchema = z
+  .object({
+    idToken: z
+      .string({
+        required_error: 'Token Google wajib diisi.',
+        invalid_type_error: 'Token Google harus berupa teks.',
+      })
+      .trim()
+      .min(10, 'Token Google tidak valid.')
+      .max(8192, 'Token Google tidak valid.'),
+    acceptedTerms: z.boolean().optional(),
+    guestSessionId: z
+      .string({ invalid_type_error: 'ID sesi tamu harus berupa teks.' })
+      .trim()
+      .max(128)
+      .nullable()
+      .optional(),
+  })
+  .strict();
 
 export const changePasswordBodySchema = z.object({
   currentPassword: passwordWithinByteLimit('Password lama').refine(
@@ -114,12 +146,14 @@ export const verifyRegistrationOtpBodySchema = z
 export const resendRegistrationOtpBodySchema = z
   .object({
     email: emailSchema,
+    turnstileToken: turnstileTokenField,
   })
   .strict();
 
 export const requestPasswordResetBodySchema = z
   .object({
     email: emailSchema,
+    turnstileToken: turnstileTokenField,
   })
   .strict();
 

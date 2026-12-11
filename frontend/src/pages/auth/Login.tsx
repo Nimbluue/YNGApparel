@@ -8,7 +8,9 @@ import { Eye, EyeOff, MailWarning } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthEditorialShell } from '../../components/auth/AuthEditorialShell';
+import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { OtpVerificationCard } from '../../components/auth/OtpVerificationCard';
+import { TurnstileWidget } from '../../components/auth/TurnstileWidget';
 import { EditorialButton } from '../../components/ui/EditorialButton';
 import { IconTooltip } from '../../components/ui/IconTooltip';
 import { useAuth } from '../../context/AuthContext';
@@ -72,7 +74,7 @@ function resolvePostLoginTarget(role: UserRole, fromPath: string | null): string
 }
 
 export default function Login() {
-  const { user, isGuest, checked, login } = useAuth();
+  const { user, isGuest, checked, login, loginWithGoogle } = useAuth();
   const { t, pick } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
@@ -89,6 +91,9 @@ export default function Login() {
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [otpView, setOtpView] = useState<{ email: string; cooldownSeconds: number } | null>(null);
   const [openingOtp, setOpeningOtp] = useState(false);
+  const [turnstileEnabled, setTurnstileEnabled] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   if (checked && !isGuest && user) {
     return <Navigate to={resolvePostLoginTarget(user.role, fromPath)} replace />;
@@ -99,12 +104,44 @@ export default function Login() {
     navigate(target, { replace: true });
   }
 
+  async function handleGoogleCredential(idToken: string) {
+    setErrorMessage(null);
+    setUnverifiedEmail(null);
+    setSubmitting(true);
+    try {
+      const loggedInUser = await loginWithGoogle(idToken, true);
+      const target = resolvePostLoginTarget(loggedInUser.role, fromPath);
+      navigate(target, { replace: true });
+    } catch (err: unknown) {
+      if (err instanceof ApiClientError) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage(
+          pick(
+            'Gagal masuk dengan Google. Silakan coba lagi.',
+            'Google sign in failed. Please try again.'
+          )
+        );
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function handleOpenOtpVerification() {
     if (!unverifiedEmail || openingOtp) return;
+    if (turnstileEnabled && !turnstileToken) {
+      setOtpView({ email: unverifiedEmail, cooldownSeconds: 0 });
+      return;
+    }
+
     setOpeningOtp(true);
     let cooldownSeconds = 0;
     try {
-      const res = await resendRegistrationOtp({ email: unverifiedEmail });
+      const res = await resendRegistrationOtp({
+        email: unverifiedEmail,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      });
       cooldownSeconds = res.cooldownSeconds || 60;
     } catch (err: unknown) {
       if (
@@ -118,6 +155,7 @@ export default function Login() {
       }
     } finally {
       setOpeningOtp(false);
+      setTurnstileResetKey((prev) => prev + 1);
       setOtpView({ email: unverifiedEmail, cooldownSeconds });
     }
   }
@@ -148,12 +186,23 @@ export default function Login() {
       return;
     }
 
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorMessage(
+        pick(
+          'Selesaikan verifikasi keamanan anti-bot terlebih dahulu.',
+          'Please complete the anti-bot security check first.'
+        )
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const loggedInUser = await login(trimmedEmail, password);
+      const loggedInUser = await login(trimmedEmail, password, turnstileToken);
       const target = resolvePostLoginTarget(loggedInUser.role, fromPath);
       navigate(target, { replace: true });
     } catch (err: unknown) {
+      setTurnstileResetKey((prev) => prev + 1);
       if (err instanceof GraphQLClientError && err.code === 'EMAIL_NOT_VERIFIED') {
         const payloadEmail =
           err.details &&
@@ -277,6 +326,13 @@ export default function Login() {
             </div>
           ) : null}
 
+          <GoogleSignInButton
+            mode="login"
+            disabled={submitting}
+            onCredential={handleGoogleCredential}
+            onError={(msg) => setErrorMessage(msg)}
+          />
+
           <form onSubmit={(event) => void handleSubmit(event)} className="space-y-5" noValidate>
             <div>
               <label htmlFor="login-email" className="block text-sm font-medium text-ink">
@@ -340,6 +396,12 @@ export default function Login() {
                 </div>
               </div>
             </div>
+
+            <TurnstileWidget
+              onTokenChange={setTurnstileToken}
+              resetSignal={turnstileResetKey}
+              onStatusChange={setTurnstileEnabled}
+            />
 
             <EditorialButton type="submit" variant="primary" fullWidth loading={submitting}>
               {submitting ? t('auth.loginSubmitting') : t('auth.loginSubmit')}

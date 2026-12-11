@@ -225,6 +225,7 @@ describe('Security Hardening & Regression Test Suite', () => {
     const accountRepo: AccountRepository = {
       findUserWithPasswordById: async () => null,
       updateUserProfile: async () => null,
+      countActiveOrdersByUser: async () => 0,
       deactivateCustomerAccount: async () => false,
       listAddressesByUser: async () => [],
       createAddressAtomic: notImpl,

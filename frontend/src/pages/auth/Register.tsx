@@ -9,7 +9,9 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthEditorialShell } from '../../components/auth/AuthEditorialShell';
+import { GoogleSignInButton } from '../../components/auth/GoogleSignInButton';
 import { OtpVerificationCard } from '../../components/auth/OtpVerificationCard';
+import { TurnstileWidget } from '../../components/auth/TurnstileWidget';
 import { EditorialButton } from '../../components/ui/EditorialButton';
 import { IconTooltip } from '../../components/ui/IconTooltip';
 import { PhoneInput } from '../../components/ui/PhoneInput';
@@ -61,7 +63,7 @@ function extractRedirectTarget(state: AuthRedirectState | null, search: string):
 }
 
 export default function Register() {
-  const { user, isGuest, checked, register } = useAuth();
+  const { user, isGuest, checked, register, loginWithGoogle } = useAuth();
   const { t, pick } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
@@ -74,11 +76,15 @@ export default function Register() {
   const [whatsapp, setWhatsapp] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ValidationErrorItem[]>([]);
+  const [turnstileEnabled, setTurnstileEnabled] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [pendingOtp, setPendingOtp] = useState<{
     email: string;
     cooldownSeconds: number;
@@ -93,6 +99,29 @@ export default function Register() {
       ? '/admin'
       : extractRedirectTarget(routeState, location.search);
     navigate(target, { replace: true });
+  }
+
+  async function handleGoogleCredential(idToken: string) {
+    setErrorMessage(null);
+    setFieldErrors([]);
+    setSubmitting(true);
+    try {
+      const loggedInUser = await loginWithGoogle(idToken, true);
+      handleVerified(loggedInUser);
+    } catch (err: unknown) {
+      if (err instanceof ApiClientError) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage(
+          pick(
+            'Gagal mendaftar dengan Google. Silakan coba lagi.',
+            'Google sign up failed. Please try again.'
+          )
+        );
+      }
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -155,6 +184,26 @@ export default function Register() {
       return;
     }
 
+    if (!acceptedTerms) {
+      setErrorMessage(
+        pick(
+          'Centang persetujuan Syarat & Ketentuan serta Kebijakan Privasi terlebih dahulu.',
+          'Please agree to the Terms & Conditions and Privacy Policy first.'
+        )
+      );
+      return;
+    }
+
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorMessage(
+        pick(
+          'Selesaikan verifikasi keamanan anti-bot terlebih dahulu.',
+          'Please complete the anti-bot security check first.'
+        )
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
       const result = await register({
@@ -162,6 +211,8 @@ export default function Register() {
         email: trimmedEmail,
         whatsapp: trimmedWa,
         password,
+        acceptedTerms: true,
+        ...(turnstileToken ? { turnstileToken } : {}),
       });
 
       setPendingOtp({
@@ -169,6 +220,7 @@ export default function Register() {
         cooldownSeconds: result.cooldownSeconds || 60,
       });
     } catch (err: unknown) {
+      setTurnstileResetKey((prev) => prev + 1);
       if (err instanceof ApiClientError) {
         setErrorMessage(err.message);
         setFieldErrors(extractValidationErrors(err.data));
@@ -235,6 +287,13 @@ export default function Register() {
               ) : null}
             </div>
           ) : null}
+
+          <GoogleSignInButton
+            mode="register"
+            disabled={submitting}
+            onCredential={handleGoogleCredential}
+            onError={(msg) => setErrorMessage(msg)}
+          />
 
           <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4" noValidate>
             <div>
@@ -363,11 +422,50 @@ export default function Register() {
               </div>
             </div>
 
+            <label className="flex min-h-touch cursor-pointer items-start gap-2.5 pt-1 text-xs leading-relaxed text-ink">
+              <input
+                id="register-accepted-terms"
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(event) => setAcceptedTerms(event.target.checked)}
+                disabled={submitting}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-ink"
+              />
+              <span>
+                {pick('Saya menyetujui ', 'I agree to the ')}
+                <Link
+                  to="/syarat-ketentuan"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:text-crimson hover:decoration-crimson"
+                >
+                  {pick('Syarat & Ketentuan', 'Terms & Conditions')}
+                </Link>
+                {pick(' dan ', ' and ')}
+                <Link
+                  to="/kebijakan-privasi"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:text-crimson hover:decoration-crimson"
+                >
+                  {pick('Kebijakan Privasi', 'Privacy Policy')}
+                </Link>
+                {pick(' YNG Apparel.', ' of YNG Apparel.')}
+              </span>
+            </label>
+
+            <TurnstileWidget
+              onTokenChange={setTurnstileToken}
+              resetSignal={turnstileResetKey}
+              onStatusChange={setTurnstileEnabled}
+            />
+
             <EditorialButton
               type="submit"
               variant="primary"
               fullWidth
               loading={submitting}
+              disabled={!acceptedTerms || submitting}
               className="mt-2"
             >
               {submitting ? t('auth.registerSubmitting') : t('auth.registerSubmit')}

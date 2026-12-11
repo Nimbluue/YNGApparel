@@ -130,6 +130,9 @@ function createBatch6Harness() {
       }
       return null;
     },
+    async findByGoogleSub() {
+      return null;
+    },
     async findById(id) {
       const user = usersById.get(id);
       return user ? { ...user } : null;
@@ -178,6 +181,12 @@ function createBatch6Harness() {
         token_version: created.token_version,
         email_verified_at: created.email_verified_at,
       };
+    },
+    async createGoogleCustomer() {
+      throw new Error('not needed');
+    },
+    async linkGoogleAccount() {
+      return null;
     },
     async updateUnverifiedCustomer(id: number, input: UpdateUnverifiedCustomerInput) {
       const user = usersById.get(id);
@@ -801,6 +810,7 @@ describe('Batch 6 — Web Push (VAPID) + Transactional Email Auth (OTP 6 Digit &
               email: 'Citra@Example.com',
               whatsapp: '081234567899',
               password: 'PasswordKuat123',
+              acceptedTerms: true,
             },
           },
         });

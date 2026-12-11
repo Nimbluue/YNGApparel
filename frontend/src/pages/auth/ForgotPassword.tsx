@@ -3,6 +3,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { AuthEditorialShell } from '../../components/auth/AuthEditorialShell';
+import { TurnstileWidget } from '../../components/auth/TurnstileWidget';
 import { EditorialButton } from '../../components/ui/EditorialButton';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -22,6 +23,9 @@ export default function ForgotPassword() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
+  const [turnstileEnabled, setTurnstileEnabled] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
 
   if (checked && !isGuest && user) {
     return <Navigate to={isStaffRole(user.role) ? '/admin' : '/'} replace />;
@@ -39,9 +43,22 @@ export default function ForgotPassword() {
       return;
     }
 
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorMessage(
+        pick(
+          'Selesaikan verifikasi keamanan anti-bot terlebih dahulu.',
+          'Please complete the anti-bot security check first.'
+        )
+      );
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const result = await requestPasswordReset({ email: trimmedEmail });
+      const result = await requestPasswordReset({
+        email: trimmedEmail,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      });
       setSubmittedMessage(
         result.message ||
           pick(
@@ -50,6 +67,7 @@ export default function ForgotPassword() {
           )
       );
     } catch (err: unknown) {
+      setTurnstileResetKey((prev) => prev + 1);
       if (err instanceof ApiClientError) {
         setErrorMessage(err.message);
       } else {
@@ -151,6 +169,12 @@ export default function ForgotPassword() {
                 disabled={submitting}
               />
             </div>
+
+            <TurnstileWidget
+              onTokenChange={setTurnstileToken}
+              resetSignal={turnstileResetKey}
+              onStatusChange={setTurnstileEnabled}
+            />
 
             <EditorialButton type="submit" variant="primary" fullWidth loading={submitting}>
               {submitting

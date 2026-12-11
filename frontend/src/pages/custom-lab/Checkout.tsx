@@ -939,6 +939,14 @@ export default function Checkout() {
                         }
                         required
                       />
+                      {user && !user.whatsapp && !shippingForm.recipientWhatsapp.trim() ? (
+                        <p className="mt-1.5 text-[11px] font-medium text-crimson">
+                          {pick(
+                            'Akun Google Anda belum menyimpan nomor telepon — lengkapi nomor aktif di atas sebelum membuat pesanan.',
+                            'Your Google account has no saved phone number yet — please enter an active number above before placing your order.'
+                          )}
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className="sm:col-span-2">
@@ -1148,6 +1156,14 @@ export default function Checkout() {
                       onChange={setPickupWhatsapp}
                       required
                     />
+                    {user && !user.whatsapp && !pickupWhatsapp.trim() ? (
+                      <p className="mt-1.5 text-[11px] font-medium text-crimson">
+                        {pick(
+                          'Akun Google Anda belum menyimpan nomor telepon — lengkapi nomor aktif di atas sebelum membuat pesanan.',
+                          'Your Google account has no saved phone number yet — please enter an active number above before placing your order.'
+                        )}
+                      </p>
+                    ) : null}
                   </div>
                 </div>
               </div>

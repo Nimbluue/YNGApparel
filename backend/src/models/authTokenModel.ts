@@ -66,7 +66,7 @@ const OTP_COLUMNS =
   'id, user_id, email, otp_hash, attempts, max_attempts, expires_at, consumed_at, created_at';
 const RESET_TOKEN_COLUMNS = 'id, user_id, token_hash, expires_at, used_at, created_at';
 const PUBLIC_AUTH_COLUMNS =
-  'id, user_uuid, role, full_name, email, whatsapp, is_active, token_version, email_verified_at';
+  'id, user_uuid, role, full_name, email, whatsapp, is_active, token_version, email_verified_at, google_sub, has_local_password';
 
 /**
  * Repository OTP verifikasi registrasi dan token pemulihan kata sandi (`pg` raw query `$1, $2`).
@@ -244,6 +244,7 @@ export function createAuthTokenModel(deps: AuthTokenModelDeps = {}): AuthTokenRe
         const userRes = await client.query<AuthDbUserRow>(
           `UPDATE users
            SET password_hash = $1,
+               has_local_password = TRUE,
                token_version = token_version + 1,
                email_verified_at = COALESCE(email_verified_at, NOW())
            WHERE id = $2

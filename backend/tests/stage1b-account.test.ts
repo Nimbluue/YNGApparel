@@ -86,6 +86,10 @@ function createInMemoryAccountStore(seedUsers: StoredUser[]) {
       };
     },
 
+    async countActiveOrdersByUser() {
+      return 0;
+    },
+
     async deactivateCustomerAccount(userId) {
       const user = users.get(userId);
       if (!user || user.role !== USER_ROLE.USER || !user.is_active) {
@@ -267,11 +271,16 @@ describe('Tahap 1b — Akun Pelanggan, Alamat Tersimpan (Maks 5 & Isolasi User),
     const stubAuthService = createAuthService({
       userRepo: {
         findByEmail: async () => null,
+        findByGoogleSub: async () => null,
         findById: async (id) => store.accountRepo.findUserWithPasswordById(id),
         findByUuid: store.findUserByUuid,
         createCustomer: async () => {
           throw new Error('unused');
         },
+        createGoogleCustomer: async () => {
+          throw new Error('unused');
+        },
+        linkGoogleAccount: async () => null,
         updateUnverifiedCustomer: async () => null,
         markEmailVerified: async () => null,
         updateLastLoginAt: async () => {},

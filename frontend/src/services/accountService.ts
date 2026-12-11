@@ -29,6 +29,8 @@ const AUTH_USER_FIELDS = `
   email
   whatsapp
   role
+  hasLocalPassword
+  googleLinked
 `;
 
 const UPDATE_PROFILE_MUTATION = `
@@ -40,8 +42,8 @@ const UPDATE_PROFILE_MUTATION = `
 `;
 
 const DEACTIVATE_ACCOUNT_MUTATION = `
-  mutation DeactivateAccount($input: DeactivateAccountInput!) {
-    deactivateAccount(input: $input)
+  mutation DeactivateMyAccount($input: DeactivateAccountInput!) {
+    deactivateMyAccount(input: $input)
   }
 `;
 
@@ -88,12 +90,14 @@ export async function updateProfile(payload: UpdateProfileRequestDto): Promise<A
 }
 
 export async function deactivateAccount(payload: DeactivateAccountRequestDto): Promise<void> {
-  await graphqlRequest<{ deactivateAccount: boolean }, { input: DeactivateAccountRequestDto }>({
-    operationName: 'DeactivateAccount',
+  await graphqlRequest<{ deactivateMyAccount: boolean }, { input: DeactivateAccountRequestDto }>({
+    operationName: 'DeactivateMyAccount',
     query: DEACTIVATE_ACCOUNT_MUTATION,
     variables: { input: payload },
   });
 }
+
+export const deactivateMyAccount = deactivateAccount;
 
 export async function listAddresses(): Promise<UserAddressDto[]> {
   const data = await graphqlRequest<{ myAddresses: UserAddressDto[] }>({

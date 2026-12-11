@@ -28,6 +28,7 @@ export interface UserAddressRow {
 export interface AccountRepository {
   findUserWithPasswordById(userId: number): Promise<AuthDbUserWithPasswordRow | null>;
   updateUserProfile(userId: number, patch: UpdateProfileRequestDto): Promise<AuthDbUserRow | null>;
+  countActiveOrdersByUser(userId: number): Promise<number>;
   deactivateCustomerAccount(userId: number): Promise<boolean>;
 
   listAddressesByUser(userId: number): Promise<UserAddressRow[]>;
@@ -45,7 +46,7 @@ export interface AccountRepository {
 }
 
 const USER_PUBLIC_COLUMNS =
-  'id, user_uuid, role, full_name, email, whatsapp, is_active, token_version';
+  'id, user_uuid, role, full_name, email, whatsapp, is_active, token_version, email_verified_at, google_sub, has_local_password';
 const USER_WITH_PASSWORD_COLUMNS = `${USER_PUBLIC_COLUMNS}, password_hash, last_login_at`;
 const ADDRESS_COLUMNS =
   'id, address_uuid, user_id, label, recipient_name, recipient_whatsapp, province_name, city_name, district_name, postal_code, full_address, is_default, created_at, updated_at';
@@ -95,18 +96,89 @@ export const accountModel: AccountRepository = {
     return result.rows[0] ?? null;
   },
 
-  async deactivateCustomerAccount(userId: number) {
-    const result = await query<{ id: number }>(
-      `UPDATE users
-       SET is_active = FALSE,
-           token_version = token_version + 1
-       WHERE id = $1
-         AND role = $2
-         AND is_active = TRUE
-       RETURNING id`,
-      [userId, USER_ROLE.USER]
+  async countActiveOrdersByUser(userId: number) {
+    const result = await query<{ total: number }>(
+      `SELECT COUNT(*)::int AS total
+       FROM orders
+       WHERE user_id = $1
+         AND (
+           production_status NOT IN ('COMPLETED', 'CANCELLED')
+           OR refund_status = 'PENDING_TRANSFER'
+         )`,
+      [userId]
     );
-    return result.rows.length > 0;
+    return Number(result.rows[0]?.total ?? 0);
+  },
+
+  async deactivateCustomerAccount(userId: number) {
+    return withTransaction(async (client) => {
+      const locked = await client.query<{ id: number; role: string; is_active: boolean }>(
+        `SELECT id, role, is_active
+         FROM users
+         WHERE id = $1
+         FOR UPDATE`,
+        [userId]
+      );
+      const userRow = locked.rows[0];
+      if (!userRow || userRow.role !== USER_ROLE.USER || !userRow.is_active) {
+        return false;
+      }
+
+      const activeOrdersResult = await client.query<{ total: number }>(
+        `SELECT COUNT(*)::int AS total
+         FROM orders
+         WHERE user_id = $1
+           AND (
+             production_status NOT IN ('COMPLETED', 'CANCELLED')
+             OR refund_status = 'PENDING_TRANSFER'
+           )`,
+        [userId]
+      );
+      const activeOrdersCount = Number(activeOrdersResult.rows[0]?.total ?? 0);
+      if (activeOrdersCount > 0) {
+        throw new AppError(
+          'Akun tidak dapat dinonaktifkan karena masih ada pesanan aktif atau pengembalian dana yang sedang diproses.',
+          409,
+          { activeOrderCount: activeOrdersCount },
+          'ACTIVE_ORDERS_EXIST'
+        );
+      }
+
+      const result = await client.query<{ id: number }>(
+        `UPDATE users
+         SET is_active = FALSE,
+             deactivated_at = NOW(),
+             token_version = token_version + 1,
+             updated_at = NOW()
+         WHERE id = $1
+           AND role = $2
+           AND is_active = TRUE
+         RETURNING id`,
+        [userId, USER_ROLE.USER]
+      );
+      if (result.rows.length === 0) {
+        return false;
+      }
+
+      await client.query(`DELETE FROM push_subscriptions WHERE user_id = $1`, [userId]);
+      await client.query(
+        `UPDATE password_reset_tokens
+         SET used_at = NOW()
+         WHERE user_id = $1
+           AND used_at IS NULL`,
+        [userId]
+      );
+      await client.query(
+        `UPDATE email_verification_otps
+         SET consumed_at = NOW()
+         WHERE user_id = $1
+           AND consumed_at IS NULL`,
+        [userId]
+      );
+
+      // Baris orders TIDAK dihapus untuk menjaga integritas pembukuan & audit produksi.
+      return true;
+    });
   },
 
   async listAddressesByUser(userId: number) {

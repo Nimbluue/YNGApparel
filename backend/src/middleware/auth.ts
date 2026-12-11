@@ -100,6 +100,8 @@ export function toAuthenticatedUser(row: AuthDbUserRow): AuthenticatedUser {
     role: row.role,
     whatsapp: row.whatsapp,
     tokenVersion: row.token_version,
+    hasLocalPassword: row.has_local_password ?? true,
+    googleLinked: Boolean(row.google_sub),
   };
 }
 
@@ -110,12 +112,15 @@ export function toAuthUserDto(user: AuthenticatedUser): AuthUserDto {
     email: user.email,
     whatsapp: user.whatsapp,
     role: user.role,
+    hasLocalPassword: user.hasLocalPassword ?? true,
+    googleLinked: user.googleLinked ?? false,
   };
 }
 
 export async function defaultFindUserByUuid(userUuid: string): Promise<AuthDbUserRow | null> {
   const result = await query<AuthDbUserRow>(
-    `SELECT id, user_uuid, role, full_name, email, whatsapp, is_active, token_version
+    `SELECT id, user_uuid, role, full_name, email, whatsapp, is_active, token_version,
+            email_verified_at, google_sub, has_local_password
      FROM users
      WHERE user_uuid = $1
      LIMIT 1`,

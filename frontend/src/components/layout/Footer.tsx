@@ -202,9 +202,28 @@ export function Footer({ dpPercent = 70, waHref = null }: FooterProps) {
       {/* Bottom Bar */}
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 py-5 pl-4 pr-16 text-xs text-neutral-400 sm:flex-row sm:items-center sm:justify-between sm:pl-6 sm:pr-20 lg:pl-8 lg:pr-20">
-          <p>
-            © {currentYear} YNG Apparel. {t('footer.rights')}
-          </p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <p>
+              © {currentYear} YNG Apparel. {t('footer.rights')}
+            </p>
+            <nav aria-label="Legal" className="flex items-center gap-3 text-neutral-300">
+              <Link
+                to="/kebijakan-privasi"
+                className="underline decoration-white/25 underline-offset-4 transition-colors duration-[180ms] hover:text-white hover:decoration-white"
+              >
+                {t('footer.privacyPolicy')}
+              </Link>
+              <span aria-hidden="true" className="text-white/25">
+                ·
+              </span>
+              <Link
+                to="/syarat-ketentuan"
+                className="underline decoration-white/25 underline-offset-4 transition-colors duration-[180ms] hover:text-white hover:decoration-white"
+              >
+                {t('footer.termsOfService')}
+              </Link>
+            </nav>
+          </div>
           <p className="inline-flex items-center gap-1.5">
             <MapPin size={13} strokeWidth={1.5} aria-hidden="true" className="text-neutral-400" />
             <span>{t('footer.location')}</span>

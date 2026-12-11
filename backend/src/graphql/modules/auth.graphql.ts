@@ -1,5 +1,6 @@
 import type {
   AuthUserDto,
+  PublicAuthConfigDto,
   RegisterResponseDto,
   RequestPasswordResetResponseDto,
   ResendRegistrationOtpResponseDto,
@@ -7,6 +8,7 @@ import type {
 } from '@yng/shared';
 import {
   changePasswordBodySchema,
+  googleLoginBodySchema,
   loginBodySchema,
   registerBodySchema,
   requestPasswordResetBodySchema,
@@ -21,6 +23,10 @@ import {
   toAuthUserDto,
 } from '../../middleware/auth.js';
 import { authService, type AuthService } from '../../services/authService.js';
+import defaultGoogleAuthService, {
+  type GoogleAuthService,
+} from '../../services/googleAuthService.js';
+import defaultTurnstileService, { type TurnstileService } from '../../services/turnstileService.js';
 import { requireGraphQLAuth, type GraphQLContext } from '../context.js';
 
 export const authTypeDefs = `#graphql
@@ -36,6 +42,15 @@ export const authTypeDefs = `#graphql
     email: String!
     whatsapp: String
     role: UserRole!
+    hasLocalPassword: Boolean!
+    googleLinked: Boolean!
+  }
+
+  type PublicAuthConfig {
+    googleEnabled: Boolean!
+    googleClientId: String
+    turnstileEnabled: Boolean!
+    turnstileSiteKey: String
   }
 
   type AuthPayload {
@@ -68,11 +83,20 @@ export const authTypeDefs = `#graphql
     email: String!
     whatsapp: String!
     password: String!
+    acceptedTerms: Boolean
+    turnstileToken: String
   }
 
   input LoginInput {
     email: String!
     password: String!
+    turnstileToken: String
+  }
+
+  input GoogleLoginInput {
+    idToken: String!
+    acceptedTerms: Boolean
+    guestSessionId: String
   }
 
   input ChangePasswordInput {
@@ -87,10 +111,12 @@ export const authTypeDefs = `#graphql
 
   input ResendRegistrationOtpInput {
     email: String!
+    turnstileToken: String
   }
 
   input RequestPasswordResetInput {
     email: String!
+    turnstileToken: String
   }
 
   input ResetPasswordInput {
@@ -100,6 +126,7 @@ export const authTypeDefs = `#graphql
 
   extend type Query {
     me: AuthUser
+    publicAuthConfig: PublicAuthConfig!
   }
 
   extend type Mutation {
@@ -107,6 +134,7 @@ export const authTypeDefs = `#graphql
     verifyRegistrationOtp(input: VerifyRegistrationOtpInput!): AuthPayload!
     resendRegistrationOtp(input: ResendRegistrationOtpInput!): ResendOtpPayload!
     login(input: LoginInput!): AuthPayload!
+    loginWithGoogle(input: GoogleLoginInput!): AuthPayload!
     logout: Boolean!
     changePassword(input: ChangePasswordInput!): AuthPayload!
     requestPasswordReset(input: RequestPasswordResetInput!): MessagePayload!
@@ -119,12 +147,32 @@ export interface AuthGraphQLPayload {
   message: string;
 }
 
-export function createAuthResolvers(service: AuthService = authService) {
+export function createAuthResolvers(
+  service: AuthService = authService,
+  googleAuth: GoogleAuthService = defaultGoogleAuthService,
+  turnstile: TurnstileService = defaultTurnstileService
+) {
   return {
     Query: {
       me: (_parent: unknown, _args: unknown, ctx: GraphQLContext): AuthUserDto | null => {
         ctx.res.setHeader('Cache-Control', 'no-store');
         return ctx.user ? toAuthUserDto(ctx.user) : null;
+      },
+
+      publicAuthConfig: (
+        _parent: unknown,
+        _args: unknown,
+        ctx: GraphQLContext
+      ): PublicAuthConfigDto => {
+        ctx.res.setHeader('Cache-Control', 'no-store');
+        const googleCfg = googleAuth.getPublicConfig();
+        const turnstileCfg = turnstile.getPublicConfig();
+        return {
+          googleEnabled: googleCfg.enabled,
+          googleClientId: googleCfg.clientId,
+          turnstileEnabled: turnstileCfg.enabled,
+          turnstileSiteKey: turnstileCfg.siteKey,
+        };
       },
     },
 
@@ -136,6 +184,7 @@ export function createAuthResolvers(service: AuthService = authService) {
       ): Promise<RegisterResponseDto> => {
         ctx.res.setHeader('Cache-Control', 'no-store');
         const input = registerBodySchema.parse(args.input);
+        await turnstile.verifyToken(input.turnstileToken, ctx.req.ip);
         const result = await service.register(input);
 
         return {
@@ -177,6 +226,7 @@ export function createAuthResolvers(service: AuthService = authService) {
       ): Promise<ResendRegistrationOtpResponseDto> => {
         ctx.res.setHeader('Cache-Control', 'no-store');
         const input = resendRegistrationOtpBodySchema.parse(args.input);
+        await turnstile.verifyToken(input.turnstileToken, ctx.req.ip);
         return service.resendRegistrationOtp(input);
       },
 
@@ -187,6 +237,7 @@ export function createAuthResolvers(service: AuthService = authService) {
       ): Promise<AuthGraphQLPayload> => {
         ctx.res.setHeader('Cache-Control', 'no-store');
         const input = loginBodySchema.parse(args.input);
+        await turnstile.verifyToken(input.turnstileToken, ctx.req.ip);
         const user = await service.login(input);
 
         const token = signAuthToken({
@@ -199,6 +250,28 @@ export function createAuthResolvers(service: AuthService = authService) {
         return {
           user: toAuthUserDto(user),
           message: 'Login berhasil.',
+        };
+      },
+
+      loginWithGoogle: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<AuthGraphQLPayload> => {
+        ctx.res.setHeader('Cache-Control', 'no-store');
+        const input = googleLoginBodySchema.parse(args.input);
+        const user = await service.loginWithGoogle(input);
+
+        const token = signAuthToken({
+          userUuid: user.userUuid,
+          role: user.role,
+          tokenVersion: user.tokenVersion,
+        });
+        setAuthCookie(ctx.res, token);
+
+        return {
+          user: toAuthUserDto(user),
+          message: 'Berhasil masuk dengan Google.',
         };
       },
 
@@ -242,6 +315,7 @@ export function createAuthResolvers(service: AuthService = authService) {
       ): Promise<RequestPasswordResetResponseDto> => {
         ctx.res.setHeader('Cache-Control', 'no-store');
         const input = requestPasswordResetBodySchema.parse(args.input);
+        await turnstile.verifyToken(input.turnstileToken, ctx.req.ip);
         return service.requestPasswordReset(input);
       },
 

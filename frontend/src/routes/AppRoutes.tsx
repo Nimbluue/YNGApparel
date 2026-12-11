@@ -26,6 +26,8 @@ import ResetPassword from '../pages/auth/ResetPassword';
 import Cart from '../pages/custom-lab/Cart';
 import Checkout from '../pages/custom-lab/Checkout';
 import CustomLab from '../pages/custom-lab/CustomLab';
+import PrivacyPolicy from '../pages/legal/PrivacyPolicy';
+import TermsOfService from '../pages/legal/TermsOfService';
 import TrackDetail from '../pages/track/TrackDetail';
 import TrackLookup from '../pages/track/TrackLookup';
 import { ScrollToTop } from '../components/ui/ScrollToTop';
@@ -54,6 +56,10 @@ export default function AppRoutes() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/atur-ulang-sandi" element={<ResetPassword />} />
+          <Route path="/kebijakan-privasi" element={<PrivacyPolicy />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/syarat-ketentuan" element={<TermsOfService />} />
+          <Route path="/terms" element={<TermsOfService />} />
           <Route path="/custom-lab" element={<CustomLab />} />
 
           {/* Live Tracker — Publik (Tahap 4) */}

@@ -313,6 +313,9 @@ describe('GraphQL & Apollo Server — Gelombang 2 (Alur Pelanggan & Live Tracker
           token_version: user.token_version,
         };
       },
+      async countActiveOrdersByUser() {
+        return 0;
+      },
       async deactivateCustomerAccount(userId) {
         const user = usersById.get(userId);
         if (!user || !user.is_active || user.role !== USER_ROLE.USER) return false;

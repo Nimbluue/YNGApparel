@@ -244,6 +244,8 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
           email: userARow.email,
           whatsapp: userARow.whatsapp,
           role: userARow.role,
+          hasLocalPassword: true,
+          googleLinked: false,
           tokenVersion: userARow.token_version,
         },
       };
@@ -261,6 +263,9 @@ describe('Migrasi GraphQL & Apollo Server — Gelombang 4 (Cutover Final & Regre
     },
     async login() {
       throw new AppError('Email atau password salah.', 401);
+    },
+    async loginWithGoogle() {
+      throw new AppError('Token Google tidak valid.', 401);
     },
     async changePassword() {
       throw new AppError('Tidak diimplementasikan pada mock.', 400);

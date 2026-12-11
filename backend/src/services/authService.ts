@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type {
   ChangePasswordRequestDto,
+  GoogleLoginRequestDto,
   LoginRequestDto,
   RegisterRequestDto,
   RequestPasswordResetRequestDto,
@@ -30,6 +31,7 @@ import authTokenModel, { type AuthTokenRepository } from '../models/authTokenMod
 import { userModel, type UserRepository } from '../models/userModel.js';
 import type { AuthDbUserRow, AuthenticatedUser } from '../types/auth.js';
 import defaultEmailService, { type AuthEmailSender } from './emailService.js';
+import defaultGoogleAuthService, { type GoogleAuthService } from './googleAuthService.js';
 
 export const GENERIC_LOGIN_ERROR = 'Email atau password salah.';
 export const GENERIC_PASSWORD_RESET_MESSAGE =
@@ -86,6 +88,7 @@ export interface AuthServiceDeps {
   userRepo: UserRepository;
   authTokenRepo?: AuthTokenRepository;
   emailService?: AuthEmailSender;
+  googleAuthService?: GoogleAuthService;
   hashPassword?: (plain: string, saltRounds: number) => Promise<string>;
   comparePassword?: (plain: string, hash: string) => Promise<boolean>;
   saltRounds?: number;
@@ -102,6 +105,7 @@ export interface AuthService {
     input: ResendRegistrationOtpRequestDto
   ): Promise<ResendRegistrationOtpResponseDto>;
   login(input: LoginRequestDto): Promise<AuthenticatedUser>;
+  loginWithGoogle(input: GoogleLoginRequestDto): Promise<AuthenticatedUser>;
   changePassword(input: ChangePasswordRequestDto & { userId: number }): Promise<AuthenticatedUser>;
   requestPasswordReset(
     input: RequestPasswordResetRequestDto
@@ -118,6 +122,7 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
     userRepo,
     authTokenRepo = authTokenModel,
     emailService = defaultEmailService,
+    googleAuthService = defaultGoogleAuthService,
     hashPassword = bcrypt.hash,
     comparePassword = bcrypt.compare,
     saltRounds = BCRYPT_SALT_ROUNDS,
@@ -182,6 +187,15 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
 
   return {
     async register(input: RegisterRequestDto): Promise<RegisterAuthResult> {
+      if (input.acceptedTerms !== true) {
+        throw new AppError(
+          'Anda wajib menyetujui Syarat & Ketentuan serta Kebijakan Privasi sebelum mendaftar.',
+          400,
+          null,
+          'TERMS_NOT_ACCEPTED'
+        );
+      }
+
       const emailLower = input.email.trim().toLowerCase();
       const existing = await userRepo.findByEmail(emailLower);
 
@@ -377,12 +391,83 @@ export function createAuthService(deps: AuthServiceDeps): AuthService {
       return toAuthenticatedUser(dbUser);
     },
 
+    async loginWithGoogle(input: GoogleLoginRequestDto): Promise<AuthenticatedUser> {
+      const profile = await googleAuthService.verifyIdToken(input.idToken);
+
+      const existingBySub = await userRepo.findByGoogleSub(profile.sub);
+      if (existingBySub) {
+        if (!existingBySub.is_active) {
+          throw new AppError(
+            'Akun ini telah dinonaktifkan. Hubungi layanan pelanggan YNG Apparel bila Anda ingin mengaktifkan kembali akses.',
+            403,
+            null,
+            'ACCOUNT_DEACTIVATED'
+          );
+        }
+        await userRepo.updateLastLoginAt(existingBySub.id);
+        return toAuthenticatedUser(existingBySub);
+      }
+
+      const existingByEmail = await userRepo.findByEmail(profile.email);
+      if (existingByEmail) {
+        if (!existingByEmail.is_active) {
+          throw new AppError(
+            'Akun ini telah dinonaktifkan. Hubungi layanan pelanggan YNG Apparel bila Anda ingin mengaktifkan kembali akses.',
+            403,
+            null,
+            'ACCOUNT_DEACTIVATED'
+          );
+        }
+        if (existingByEmail.google_sub && existingByEmail.google_sub !== profile.sub) {
+          throw new AppError(
+            'Email ini sudah terhubung dengan akun Google lain.',
+            409,
+            null,
+            'GOOGLE_ACCOUNT_CONFLICT'
+          );
+        }
+        const linked = await userRepo.linkGoogleAccount(existingByEmail.id, profile.sub);
+        if (!linked) {
+          throw new AppError('Akun ini telah dinonaktifkan.', 403, null, 'ACCOUNT_DEACTIVATED');
+        }
+        return toAuthenticatedUser(linked);
+      }
+
+      if (input.acceptedTerms === false) {
+        throw new AppError(
+          'Anda wajib menyetujui Syarat & Ketentuan serta Kebijakan Privasi sebelum melanjutkan.',
+          400,
+          null,
+          'TERMS_NOT_ACCEPTED'
+        );
+      }
+
+      // Akun Google-only mendapat hash bcrypt acak kriptografis agar password_hash NOT NULL tetap aman
+      const randomPassword = crypto.randomBytes(32).toString('hex');
+      const passwordHash = await hashPassword(randomPassword, saltRounds);
+      const created = await userRepo.createGoogleCustomer({
+        fullName: profile.fullName,
+        email: profile.email,
+        googleSub: profile.sub,
+        passwordHash,
+      });
+      return toAuthenticatedUser(created);
+    },
+
     async changePassword(
       input: ChangePasswordRequestDto & { userId: number }
     ): Promise<AuthenticatedUser> {
       const dbUser = await userRepo.findById(input.userId);
       if (!dbUser || !dbUser.is_active) {
         throw new AppError('Sesi tidak valid atau akun nonaktif.', 401);
+      }
+      if (dbUser.has_local_password === false) {
+        throw new AppError(
+          'Akun ini masuk melalui Google dan belum memiliki kata sandi lokal. Gunakan menu Atur Kata Sandi Lokal melalui email.',
+          400,
+          null,
+          'NO_LOCAL_PASSWORD'
+        );
       }
 
       const isCurrentValid = await comparePassword(input.currentPassword, dbUser.password_hash);
