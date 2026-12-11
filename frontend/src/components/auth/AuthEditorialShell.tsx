@@ -6,7 +6,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { catalogQueryKeys, getCatalogModels } from '../../services/catalogService';
 
 export interface AuthEditorialShellProps {
-  mode: 'login' | 'register';
+  mode: 'login' | 'register' | 'recovery';
   heading: string;
   subheading: string;
   redirectState?: unknown;
@@ -15,7 +15,8 @@ export interface AuthEditorialShellProps {
 }
 
 /**
- * Kontainer split editorial 2 kolom terpadu untuk halaman Masuk (`/login`) dan Daftar (`/register`).
+ * Kontainer split editorial 2 kolom terpadu untuk halaman Masuk (`/login`), Daftar (`/register`),
+ * dan pemulihan sandi (`/lupa-sandi`, `/reset-password`).
  */
 export function AuthEditorialShell({
   mode,
@@ -25,7 +26,7 @@ export function AuthEditorialShell({
   children,
   footer,
 }: AuthEditorialShellProps) {
-  const { t } = useLanguage();
+  const { t, pick } = useLanguage();
   const location = useLocation();
 
   const modelsQuery = useQuery({
@@ -46,6 +47,11 @@ export function AuthEditorialShell({
         ? 'border-crimson text-ink'
         : 'border-transparent text-muted hover:border-line-strong hover:text-ink',
     ].join(' ');
+
+  const visualTitle =
+    mode === 'recovery'
+      ? pick('PULIHKAN AKSES AKUN.', 'RECOVER ACCOUNT ACCESS.')
+      : t(mode === 'login' ? 'auth.visualLoginTitle' : 'auth.visualRegisterTitle');
 
   return (
     <section className="mx-auto w-full max-w-5xl py-2 sm:py-6">
@@ -79,34 +85,42 @@ export function AuthEditorialShell({
               {t('auth.eyebrow')}
             </p>
             <h2 className="font-display text-3xl font-semibold uppercase leading-[1.1] tracking-[0.04em] text-white">
-              {t(mode === 'login' ? 'auth.visualLoginTitle' : 'auth.visualRegisterTitle')}
+              {visualTitle}
             </h2>
             <p className="text-sm leading-relaxed text-neutral-300">{t('auth.visualSyncNote')}</p>
           </div>
         </aside>
 
         <div className="flex flex-col justify-center bg-surface p-6 sm:p-10 lg:p-12">
-          <nav
-            aria-label={t('auth.tabsAria')}
-            className="mb-8 grid grid-cols-2 border-b border-line"
-          >
-            <Link
-              to={{ pathname: '/login', search: location.search }}
-              state={redirectState}
-              aria-current={mode === 'login' ? 'page' : undefined}
-              className={tabClass(mode === 'login')}
+          {mode !== 'recovery' ? (
+            <nav
+              aria-label={t('auth.tabsAria')}
+              className="mb-8 grid grid-cols-2 border-b border-line"
             >
-              {t('auth.tabLogin')}
-            </Link>
-            <Link
-              to={{ pathname: '/register', search: location.search }}
-              state={redirectState}
-              aria-current={mode === 'register' ? 'page' : undefined}
-              className={tabClass(mode === 'register')}
-            >
-              {t('auth.tabRegister')}
-            </Link>
-          </nav>
+              <Link
+                to={{ pathname: '/login', search: location.search }}
+                state={redirectState}
+                aria-current={mode === 'login' ? 'page' : undefined}
+                className={tabClass(mode === 'login')}
+              >
+                {t('auth.tabLogin')}
+              </Link>
+              <Link
+                to={{ pathname: '/register', search: location.search }}
+                state={redirectState}
+                aria-current={mode === 'register' ? 'page' : undefined}
+                className={tabClass(mode === 'register')}
+              >
+                {t('auth.tabRegister')}
+              </Link>
+            </nav>
+          ) : (
+            <div className="mb-6 border-b border-line pb-3">
+              <span className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-muted">
+                {pick('Keamanan & Pemulihan Akun', 'Account Security & Recovery')}
+              </span>
+            </div>
+          )}
 
           <header className="mb-6 space-y-1.5">
             <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">

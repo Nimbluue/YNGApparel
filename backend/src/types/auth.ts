@@ -9,6 +9,7 @@ export interface AuthDbUserRow {
   whatsapp: string | null;
   is_active: boolean;
   token_version: number;
+  email_verified_at?: Date | string | null;
 }
 
 export interface AuthDbUserWithPasswordRow extends AuthDbUserRow {

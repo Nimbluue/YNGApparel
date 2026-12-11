@@ -99,6 +99,48 @@ export interface ChangePasswordRequestDto {
   newPassword: string;
 }
 
+export interface RegisterResponseDto {
+  requiresVerification: boolean;
+  email: string;
+  cooldownSeconds: number;
+  expiresInSeconds: number;
+  message: string;
+  user: AuthUserDto;
+}
+
+export interface VerifyRegistrationOtpRequestDto {
+  email: string;
+  otp: string;
+}
+
+export interface ResendRegistrationOtpRequestDto {
+  email: string;
+}
+
+export interface ResendRegistrationOtpResponseDto {
+  message: string;
+  email: string;
+  cooldownSeconds: number;
+  expiresInSeconds: number;
+}
+
+export interface RequestPasswordResetRequestDto {
+  email: string;
+}
+
+export interface RequestPasswordResetResponseDto {
+  message: string;
+}
+
+export interface ResetPasswordRequestDto {
+  token: string;
+  newPassword: string;
+}
+
+export interface ResetPasswordResponseDto {
+  message: string;
+}
+
 export type CatalogImageFolder =
   'models' | 'model-variants' | 'fabrics' | 'qris' | 'logs' | 'ready' | 'size-charts';
 
@@ -1787,4 +1829,20 @@ export interface NotificationItemDto {
 export interface NotificationListResponseDto {
   items: NotificationItemDto[];
   unreadCount: number;
+}
+
+export interface WebPushConfigDto {
+  enabled: boolean;
+  publicKey: string | null;
+}
+
+export interface RegisterPushSubscriptionKeysDto {
+  p256dh: string;
+  auth: string;
+}
+
+export interface RegisterPushSubscriptionInputDto {
+  endpoint: string;
+  keys: RegisterPushSubscriptionKeysDto;
+  userAgent?: string | null;
 }

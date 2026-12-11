@@ -39,7 +39,14 @@ export function sanitizeInternalRedirectPath(candidate: string | null | undefine
     return null;
   }
 
-  if (parsed.pathname === '/login' || parsed.pathname === '/register') {
+  if (
+    parsed.pathname === '/login' ||
+    parsed.pathname === '/register' ||
+    parsed.pathname === '/lupa-sandi' ||
+    parsed.pathname === '/forgot-password' ||
+    parsed.pathname === '/reset-password' ||
+    parsed.pathname === '/atur-ulang-sandi'
+  ) {
     return null;
   }
 

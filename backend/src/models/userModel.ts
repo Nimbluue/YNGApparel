@@ -9,11 +9,22 @@ export interface CreateCustomerUserInput {
   passwordHash: string;
 }
 
+export interface UpdateUnverifiedCustomerInput {
+  fullName: string;
+  whatsapp: string;
+  passwordHash: string;
+}
+
 export interface UserRepository {
   findByEmail(emailLower: string): Promise<AuthDbUserWithPasswordRow | null>;
   findById(id: number): Promise<AuthDbUserWithPasswordRow | null>;
   findByUuid(userUuid: string): Promise<AuthDbUserRow | null>;
   createCustomer(input: CreateCustomerUserInput): Promise<AuthDbUserRow>;
+  updateUnverifiedCustomer(
+    id: number,
+    input: UpdateUnverifiedCustomerInput
+  ): Promise<AuthDbUserRow | null>;
+  markEmailVerified(id: number): Promise<AuthDbUserRow | null>;
   updateLastLoginAt(id: number): Promise<void>;
   updatePasswordAndBumpTokenVersion(
     id: number,
@@ -22,7 +33,7 @@ export interface UserRepository {
 }
 
 const PUBLIC_AUTH_COLUMNS =
-  'id, user_uuid, role, full_name, email, whatsapp, is_active, token_version';
+  'id, user_uuid, role, full_name, email, whatsapp, is_active, token_version, email_verified_at';
 const AUTH_WITH_PASSWORD_COLUMNS = `${PUBLIC_AUTH_COLUMNS}, password_hash, last_login_at`;
 
 export const userModel: UserRepository = {
@@ -60,14 +71,47 @@ export const userModel: UserRepository = {
   },
 
   async createCustomer(input: CreateCustomerUserInput): Promise<AuthDbUserRow> {
-    // Registrasi publik selalu menetapkan role USER; role tidak pernah diterima dari client.
+    // Registrasi publik selalu menetapkan role USER dan menunggu verifikasi OTP email.
     const result = await query<AuthDbUserRow>(
-      `INSERT INTO users (role, full_name, email, whatsapp, password_hash)
-       VALUES ($1, $2, $3, $4, $5)
+      `INSERT INTO users (role, full_name, email, whatsapp, password_hash, email_verified_at)
+       VALUES ($1, $2, $3, $4, $5, NULL)
        RETURNING ${PUBLIC_AUTH_COLUMNS}`,
       [USER_ROLE.USER, input.fullName, input.email, input.whatsapp, input.passwordHash]
     );
     return result.rows[0];
+  },
+
+  async updateUnverifiedCustomer(
+    id: number,
+    input: UpdateUnverifiedCustomerInput
+  ): Promise<AuthDbUserRow | null> {
+    const result = await query<AuthDbUserRow>(
+      `UPDATE users
+       SET full_name = $1,
+           whatsapp = $2,
+           password_hash = $3,
+           updated_at = NOW()
+       WHERE id = $4
+         AND role = $5
+         AND is_active = TRUE
+         AND email_verified_at IS NULL
+       RETURNING ${PUBLIC_AUTH_COLUMNS}`,
+      [input.fullName, input.whatsapp, input.passwordHash, id, USER_ROLE.USER]
+    );
+    return result.rows[0] ?? null;
+  },
+
+  async markEmailVerified(id: number): Promise<AuthDbUserRow | null> {
+    const result = await query<AuthDbUserRow>(
+      `UPDATE users
+       SET email_verified_at = COALESCE(email_verified_at, NOW()),
+           last_login_at = NOW()
+       WHERE id = $1
+         AND is_active = TRUE
+       RETURNING ${PUBLIC_AUTH_COLUMNS}`,
+      [id]
+    );
+    return result.rows[0] ?? null;
   },
 
   async updateLastLoginAt(id: number): Promise<void> {

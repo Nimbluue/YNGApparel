@@ -18,8 +18,10 @@ import PaymentAccounts from '../pages/admin/PaymentAccounts';
 import PaymentsQueue from '../pages/admin/PaymentsQueue';
 import Reports from '../pages/admin/Reports';
 import Settings from '../pages/admin/Settings';
+import ForgotPassword from '../pages/auth/ForgotPassword';
 import Login from '../pages/auth/Login';
 import Register from '../pages/auth/Register';
+import ResetPassword from '../pages/auth/ResetPassword';
 import Cart from '../pages/custom-lab/Cart';
 import Checkout from '../pages/custom-lab/Checkout';
 import CustomLab from '../pages/custom-lab/CustomLab';
@@ -46,6 +48,10 @@ export default function AppRoutes() {
           <Route path="/wishlist" element={<Wishlist />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/lupa-sandi" element={<ForgotPassword />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/atur-ulang-sandi" element={<ResetPassword />} />
           <Route path="/custom-lab" element={<CustomLab />} />
 
           {/* Live Tracker — Publik (Tahap 4) */}

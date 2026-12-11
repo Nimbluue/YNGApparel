@@ -1,8 +1,15 @@
-import { USER_ROLE, type ValidationErrorItem, type ValidationErrorPayload } from '@yng/shared';
+import {
+  USER_ROLE,
+  sanitizeInternalRedirectPath,
+  type AuthUserDto,
+  type ValidationErrorItem,
+  type ValidationErrorPayload,
+} from '@yng/shared';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthEditorialShell } from '../../components/auth/AuthEditorialShell';
+import { OtpVerificationCard } from '../../components/auth/OtpVerificationCard';
 import { EditorialButton } from '../../components/ui/EditorialButton';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -33,6 +40,24 @@ function isLikelyIndonesianWhatsApp(raw: string): boolean {
   return /^62[0-9]{7,15}$/.test(normalized);
 }
 
+function extractRedirectTarget(state: AuthRedirectState | null, search: string): string {
+  const queryRedirect = sanitizeInternalRedirectPath(new URLSearchParams(search).get('redirect'));
+  if (queryRedirect) return queryRedirect;
+  if (state?.from) {
+    if (typeof state.from === 'string') {
+      return sanitizeInternalRedirectPath(state.from) ?? '/';
+    }
+    if (typeof state.from === 'object' && typeof state.from.pathname === 'string') {
+      return (
+        sanitizeInternalRedirectPath(
+          `${state.from.pathname}${state.from.search ?? ''}${state.from.hash ?? ''}`
+        ) ?? '/'
+      );
+    }
+  }
+  return '/';
+}
+
 export default function Register() {
   const { user, isGuest, checked, register } = useAuth();
   const { t, pick } = useLanguage();
@@ -52,9 +77,21 @@ export default function Register() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<ValidationErrorItem[]>([]);
+  const [pendingOtp, setPendingOtp] = useState<{
+    email: string;
+    cooldownSeconds: number;
+  } | null>(null);
 
   if (checked && !isGuest && user) {
     return <Navigate to={user.role === USER_ROLE.ADMIN ? '/admin' : '/'} replace />;
+  }
+
+  function handleVerified(verifiedUser: AuthUserDto) {
+    const target =
+      verifiedUser.role === USER_ROLE.ADMIN
+        ? '/admin'
+        : extractRedirectTarget(routeState, location.search);
+    navigate(target, { replace: true });
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -119,27 +156,17 @@ export default function Register() {
 
     setSubmitting(true);
     try {
-      const created = await register({
+      const result = await register({
         fullName: trimmedName,
         email: trimmedEmail,
         whatsapp: trimmedWa,
         password,
       });
 
-      navigate(
-        { pathname: '/login', search: location.search },
-        {
-          replace: true,
-          state: {
-            from: routeState?.from,
-            registeredMessage: pick(
-              'Pendaftaran berhasil. Silakan masuk dengan akun Anda.',
-              'Registration succeeded. Please sign in with your new account.'
-            ),
-            registeredEmail: created.email,
-          },
-        }
-      );
+      setPendingOtp({
+        email: result.email || trimmedEmail.toLowerCase(),
+        cooldownSeconds: result.cooldownSeconds || 60,
+      });
     } catch (err: unknown) {
       if (err instanceof ApiClientError) {
         setErrorMessage(err.message);
@@ -157,8 +184,17 @@ export default function Register() {
   return (
     <AuthEditorialShell
       mode="register"
-      heading={t('auth.registerHeading')}
-      subheading={t('auth.registerSubheading')}
+      heading={
+        pendingOtp ? pick('Verifikasi Email Anda', 'Verify Your Email') : t('auth.registerHeading')
+      }
+      subheading={
+        pendingOtp
+          ? pick(
+              'Masukkan kode OTP 6 digit untuk mengaktifkan akun dan langsung masuk.',
+              'Enter the 6-digit OTP code to activate your account and sign in.'
+            )
+          : t('auth.registerSubheading')
+      }
       redirectState={preservedState}
       footer={
         <p>
@@ -173,162 +209,177 @@ export default function Register() {
         </p>
       }
     >
-      {errorMessage ? (
-        <div
-          role="alert"
-          className="mb-5 rounded-sm border border-red-200 bg-red-50 px-4 py-3 text-sm text-status-err"
-        >
-          <p className="font-medium">{errorMessage}</p>
-          {fieldErrors.length > 1 ? (
-            <ul className="mt-2 list-disc space-y-1 pl-4 text-xs">
-              {fieldErrors.map((item, index) => (
-                <li key={`${item.field}-${index}`}>{item.message}</li>
-              ))}
-            </ul>
+      {pendingOtp ? (
+        <OtpVerificationCard
+          email={pendingOtp.email}
+          initialCooldownSeconds={pendingOtp.cooldownSeconds}
+          onVerified={handleVerified}
+          onBack={() => setPendingOtp(null)}
+          backLabel={pick('Edit Data Pendaftaran', 'Edit Registration Details')}
+        />
+      ) : (
+        <>
+          {errorMessage ? (
+            <div
+              role="alert"
+              className="mb-5 rounded-sm border border-red-200 bg-red-50 px-4 py-3 text-sm text-status-err"
+            >
+              <p className="font-medium">{errorMessage}</p>
+              {fieldErrors.length > 1 ? (
+                <ul className="mt-2 list-disc space-y-1 pl-4 text-xs">
+                  {fieldErrors.map((item, index) => (
+                    <li key={`${item.field}-${index}`}>{item.message}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
           ) : null}
-        </div>
-      ) : null}
 
-      <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4" noValidate>
-        <div>
-          <label htmlFor="register-fullname" className="block text-sm font-medium text-ink">
-            {pick('Nama Lengkap', 'Full Name')}
-          </label>
-          <input
-            id="register-fullname"
-            name="fullName"
-            type="text"
-            autoComplete="name"
-            required
-            value={fullName}
-            onChange={(event) => setFullName(event.target.value)}
-            placeholder="Budi Santoso"
-            className="input-sharp mt-1.5"
-            disabled={submitting}
-          />
-        </div>
+          <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4" noValidate>
+            <div>
+              <label htmlFor="register-fullname" className="block text-sm font-medium text-ink">
+                {pick('Nama Lengkap', 'Full Name')}
+              </label>
+              <input
+                id="register-fullname"
+                name="fullName"
+                type="text"
+                autoComplete="name"
+                required
+                value={fullName}
+                onChange={(event) => setFullName(event.target.value)}
+                placeholder="Budi Santoso"
+                className="input-sharp mt-1.5"
+                disabled={submitting}
+              />
+            </div>
 
-        <div>
-          <label htmlFor="register-email" className="block text-sm font-medium text-ink">
-            Email
-          </label>
-          <input
-            id="register-email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="budi@email.com"
-            className="input-sharp mt-1.5"
-            disabled={submitting}
-          />
-        </div>
+            <div>
+              <label htmlFor="register-email" className="block text-sm font-medium text-ink">
+                Email
+              </label>
+              <input
+                id="register-email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="budi@email.com"
+                className="input-sharp mt-1.5"
+                disabled={submitting}
+              />
+            </div>
 
-        <div>
-          <label htmlFor="register-whatsapp" className="block text-sm font-medium text-ink">
-            {pick('Nomor WhatsApp', 'WhatsApp Number')}
-          </label>
-          <input
-            id="register-whatsapp"
-            name="whatsapp"
-            type="tel"
-            autoComplete="tel"
-            required
-            value={whatsapp}
-            onChange={(event) => setWhatsapp(event.target.value)}
-            placeholder="081234567890"
-            className="input-sharp mt-1.5 font-mono"
-            disabled={submitting}
-          />
-          <p className="mt-1.5 text-xs text-muted">
-            {pick(
-              'Contoh: 081234567890 atau 6281234567890 (otomatis dinormalisasi ke format 62).',
-              'Example: 081234567890 or 6281234567890 (auto-normalized to 62 format).'
-            )}
-          </p>
-        </div>
+            <div>
+              <label htmlFor="register-whatsapp" className="block text-sm font-medium text-ink">
+                {pick('Nomor WhatsApp', 'WhatsApp Number')}
+              </label>
+              <input
+                id="register-whatsapp"
+                name="whatsapp"
+                type="tel"
+                autoComplete="tel"
+                required
+                value={whatsapp}
+                onChange={(event) => setWhatsapp(event.target.value)}
+                placeholder="081234567890"
+                className="input-sharp mt-1.5 font-mono"
+                disabled={submitting}
+              />
+              <p className="mt-1.5 text-xs text-muted">
+                {pick(
+                  'Contoh: 081234567890 atau 6281234567890 (otomatis dinormalisasi ke format 62).',
+                  'Example: 081234567890 or 6281234567890 (auto-normalized to 62 format).'
+                )}
+              </p>
+            </div>
 
-        <div>
-          <label htmlFor="register-password" className="block text-sm font-medium text-ink">
-            Password
-          </label>
-          <div className="relative mt-1.5">
-            <input
-              id="register-password"
-              name="password"
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="new-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder={pick(
-                'Minimal 8 karakter (maks 72 byte)',
-                'Minimum 8 characters (max 72 bytes)'
-              )}
-              className="input-sharp pr-12"
-              disabled={submitting}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-              aria-pressed={showPassword}
-              className="absolute right-1.5 top-1/2 flex h-9 w-9 min-h-0 -translate-y-1/2 items-center justify-center rounded-sm text-neutral-500 transition-colors hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+            <div>
+              <label htmlFor="register-password" className="block text-sm font-medium text-ink">
+                Password
+              </label>
+              <div className="relative mt-1.5">
+                <input
+                  id="register-password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder={pick(
+                    'Minimal 8 karakter (maks 72 byte)',
+                    'Minimum 8 characters (max 72 bytes)'
+                  )}
+                  className="input-sharp pr-12"
+                  disabled={submitting}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                  aria-pressed={showPassword}
+                  className="absolute right-1.5 top-1/2 flex h-9 w-9 min-h-0 -translate-y-1/2 items-center justify-center rounded-sm text-neutral-500 transition-colors hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="register-confirm-password"
+                className="block text-sm font-medium text-ink"
+              >
+                {pick('Konfirmasi Password', 'Confirm Password')}
+              </label>
+              <div className="relative mt-1.5">
+                <input
+                  id="register-confirm-password"
+                  name="confirmPassword"
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  placeholder={pick('Ulangi password', 'Repeat password')}
+                  className="input-sharp pr-12"
+                  disabled={submitting}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                  aria-pressed={showConfirmPassword}
+                  className="absolute right-1.5 top-1/2 flex h-9 w-9 min-h-0 -translate-y-1/2 items-center justify-center rounded-sm text-neutral-500 transition-colors hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <EditorialButton
+              type="submit"
+              variant="primary"
+              fullWidth
+              loading={submitting}
+              className="mt-2"
             >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              ) : (
-                <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <label htmlFor="register-confirm-password" className="block text-sm font-medium text-ink">
-            {pick('Konfirmasi Password', 'Confirm Password')}
-          </label>
-          <div className="relative mt-1.5">
-            <input
-              id="register-confirm-password"
-              name="confirmPassword"
-              type={showConfirmPassword ? 'text' : 'password'}
-              autoComplete="new-password"
-              required
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              placeholder={pick('Ulangi password', 'Repeat password')}
-              className="input-sharp pr-12"
-              disabled={submitting}
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirmPassword((prev) => !prev)}
-              aria-label={showConfirmPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-              aria-pressed={showConfirmPassword}
-              className="absolute right-1.5 top-1/2 flex h-9 w-9 min-h-0 -translate-y-1/2 items-center justify-center rounded-sm text-neutral-500 transition-colors hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
-            >
-              {showConfirmPassword ? (
-                <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              ) : (
-                <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        <EditorialButton
-          type="submit"
-          variant="primary"
-          fullWidth
-          loading={submitting}
-          className="mt-2"
-        >
-          {submitting ? t('auth.registerSubmitting') : t('auth.registerSubmit')}
-        </EditorialButton>
-      </form>
+              {submitting ? t('auth.registerSubmitting') : t('auth.registerSubmit')}
+            </EditorialButton>
+          </form>
+        </>
+      )}
     </AuthEditorialShell>
   );
 }

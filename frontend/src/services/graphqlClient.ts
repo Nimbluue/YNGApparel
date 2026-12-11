@@ -39,7 +39,15 @@ export class GraphQLClientError extends ApiClientError {
   }
 }
 
-const PUBLIC_AUTH_PROBE_OPERATIONS = new Set(['Me', 'Login', 'Register']);
+const PUBLIC_AUTH_PROBE_OPERATIONS = new Set([
+  'Me',
+  'Login',
+  'Register',
+  'VerifyRegistrationOtp',
+  'ResendRegistrationOtp',
+  'RequestPasswordReset',
+  'ResetPassword',
+]);
 
 function resolveGraphQLBaseUrl(rawBaseUrl: string | undefined): string {
   const trimmed = String(rawBaseUrl ?? '')
@@ -79,7 +87,7 @@ function dispatchAuthEvents(httpStatus: number, operationName?: string): void {
   if (httpStatus === 401 && !isPublicProbe) {
     window.dispatchEvent(new CustomEvent('yng:unauthorized'));
   }
-  if (httpStatus === 403) {
+  if (httpStatus === 403 && !isPublicProbe) {
     window.dispatchEvent(new CustomEvent('yng:forbidden'));
   }
 }

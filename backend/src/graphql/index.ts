@@ -78,6 +78,8 @@ export async function mountGraphQL(
       loginLimiter: deps.loginLimiter,
       registerLimiter: deps.registerLimiter,
       passwordLimiter: deps.passwordLimiter,
+      otpLimiter: deps.otpLimiter,
+      passwordResetLimiter: deps.passwordResetLimiter,
       trackerLimiter: deps.trackerLimiter,
       orderMutationLimiter: deps.orderMutationLimiter,
     })

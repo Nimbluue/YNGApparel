@@ -70,8 +70,8 @@ async function main(): Promise<void> {
     const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
 
     const inserted = await query<Pick<SeedUserRow, 'id' | 'user_uuid' | 'email'>>(
-      `INSERT INTO users (role, full_name, email, password_hash)
-       VALUES ($1, $2, $3, $4)
+      `INSERT INTO users (role, full_name, email, password_hash, email_verified_at)
+       VALUES ($1, $2, $3, $4, NOW())
        RETURNING id, user_uuid, email`,
       [USER_ROLE.ADMIN, name, email, passwordHash]
     );

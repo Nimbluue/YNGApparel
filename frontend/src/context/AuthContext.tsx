@@ -1,4 +1,4 @@
-import type { AuthUserDto, RegisterRequestDto, UserRole } from '@yng/shared';
+import type { AuthUserDto, RegisterRequestDto, RegisterResponseDto, UserRole } from '@yng/shared';
 import {
   createContext,
   useCallback,
@@ -20,9 +20,19 @@ interface AuthContextValue {
   checked: boolean;
   checkSession: () => Promise<void>;
   login: (email: string, password: string) => Promise<AuthUserDto>;
-  register: (payload: RegisterRequestDto) => Promise<AuthUserDto>;
+  register: (payload: RegisterRequestDto) => Promise<RegisterResponseDto>;
+  verifyRegistrationOtp: (email: string, otp: string) => Promise<AuthUserDto>;
   logout: () => Promise<void>;
 }
+
+const AUTH_RECOVERY_PATHS = new Set([
+  '/login',
+  '/register',
+  '/lupa-sandi',
+  '/forgot-password',
+  '/reset-password',
+  '/atur-ulang-sandi',
+]);
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -68,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const wasLoggedIn = userRef.current !== null;
       setUser(null);
       setChecked(true);
-      if (wasLoggedIn && location.pathname !== '/login' && location.pathname !== '/register') {
+      if (wasLoggedIn && !AUTH_RECOVERY_PATHS.has(location.pathname)) {
         navigate('/login', { replace: true, state: { from: location } });
       }
     };
@@ -89,6 +99,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (payload: RegisterRequestDto) => {
     return authService.register(payload);
+  }, []);
+
+  const verifyRegistrationOtp = useCallback(async (email: string, otp: string) => {
+    const verifiedUser = await authService.verifyRegistrationOtp({ email, otp });
+    setUser(verifiedUser);
+    setChecked(true);
+    return verifiedUser;
   }, []);
 
   const logout = useCallback(async () => {
@@ -112,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         checkSession,
         login,
         register,
+        verifyRegistrationOtp,
         logout,
       }}
     >

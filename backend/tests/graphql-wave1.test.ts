@@ -37,7 +37,16 @@ import type {
   PrintSizeRow,
   SizeRow,
 } from '../src/models/masterModel.js';
-import type { CreateCustomerUserInput, UserRepository } from '../src/models/userModel.js';
+import type {
+  CreateCustomerUserInput,
+  UpdateUnverifiedCustomerInput,
+  UserRepository,
+} from '../src/models/userModel.js';
+import type {
+  AuthTokenRepository,
+  EmailVerificationOtpRow,
+  PasswordResetTokenRow,
+} from '../src/models/authTokenModel.js';
 import type { AuthDbUserRow, AuthDbUserWithPasswordRow } from '../src/types/auth.js';
 
 process.env.SKIP_DOTENV = 'true';
@@ -49,6 +58,7 @@ const { env } = await import('../src/config/env.js');
 const { createGraphQLTestApp } = await import('../src/graphql/index.js');
 const { JSONObjectScalar } = await import('../src/graphql/scalars.js');
 const { createAuthService } = await import('../src/services/authService.js');
+const { NOOP_AUTH_EMAIL_SENDER } = await import('../src/services/emailService.js');
 const { createCatalogService } = await import('../src/services/catalogService.js');
 const { createPricingService } = await import('../src/services/pricingService.js');
 
@@ -111,6 +121,7 @@ function createInMemoryUserRepo(seedUsers: StoredUser[]) {
         password_hash: input.passwordHash,
         is_active: true,
         token_version: 0,
+        email_verified_at: null,
         last_login_at: null,
       };
       usersById.set(created.id, created);
@@ -123,6 +134,51 @@ function createInMemoryUserRepo(seedUsers: StoredUser[]) {
         whatsapp: created.whatsapp,
         is_active: created.is_active,
         token_version: created.token_version,
+        email_verified_at: created.email_verified_at,
+      };
+    },
+
+    async updateUnverifiedCustomer(
+      id: number,
+      input: UpdateUnverifiedCustomerInput
+    ): Promise<AuthDbUserRow | null> {
+      const user = usersById.get(id);
+      if (!user || !user.is_active || user.email_verified_at !== null) {
+        return null;
+      }
+      user.full_name = input.fullName;
+      user.whatsapp = input.whatsapp;
+      user.password_hash = input.passwordHash;
+      return {
+        id: user.id,
+        user_uuid: user.user_uuid,
+        role: user.role,
+        full_name: user.full_name,
+        email: user.email,
+        whatsapp: user.whatsapp,
+        is_active: user.is_active,
+        token_version: user.token_version,
+        email_verified_at: user.email_verified_at,
+      };
+    },
+
+    async markEmailVerified(id: number): Promise<AuthDbUserRow | null> {
+      const user = usersById.get(id);
+      if (!user || !user.is_active) {
+        return null;
+      }
+      user.email_verified_at = user.email_verified_at ?? new Date().toISOString();
+      user.last_login_at = new Date().toISOString();
+      return {
+        id: user.id,
+        user_uuid: user.user_uuid,
+        role: user.role,
+        full_name: user.full_name,
+        email: user.email,
+        whatsapp: user.whatsapp,
+        is_active: user.is_active,
+        token_version: user.token_version,
+        email_verified_at: user.email_verified_at,
       };
     },
 
@@ -157,6 +213,109 @@ function createInMemoryUserRepo(seedUsers: StoredUser[]) {
   };
 
   return { repo, usersById };
+}
+
+function createInMemoryAuthTokenRepo(usersById: Map<number, StoredUser>): AuthTokenRepository {
+  const otps: EmailVerificationOtpRow[] = [];
+  const resetTokens: PasswordResetTokenRow[] = [];
+  let seq = 1;
+
+  return {
+    async getLatestOtpByEmail(emailLower) {
+      return otps.find((row) => row.email.toLowerCase() === emailLower.toLowerCase()) ?? null;
+    },
+    async countRecentOtpsByEmail(emailLower, since) {
+      return otps.filter(
+        (row) =>
+          row.email.toLowerCase() === emailLower.toLowerCase() &&
+          new Date(row.created_at).getTime() >= since.getTime()
+      ).length;
+    },
+    async createOtp(input) {
+      const nowIso = new Date().toISOString();
+      for (const row of otps) {
+        if (row.user_id === input.userId && row.consumed_at === null) {
+          row.consumed_at = nowIso;
+        }
+      }
+      const created: EmailVerificationOtpRow = {
+        id: seq++,
+        user_id: input.userId,
+        email: input.email.toLowerCase(),
+        otp_hash: input.otpHash,
+        attempts: 0,
+        max_attempts: input.maxAttempts,
+        expires_at: input.expiresAt.toISOString(),
+        consumed_at: null,
+        created_at: nowIso,
+      };
+      otps.unshift(created);
+      return { ...created };
+    },
+    async findActiveOtpByEmail(emailLower) {
+      return (
+        otps.find(
+          (row) => row.email.toLowerCase() === emailLower.toLowerCase() && row.consumed_at === null
+        ) ?? null
+      );
+    },
+    async incrementOtpAttempts(otpId) {
+      const row = otps.find((item) => item.id === otpId && item.consumed_at === null);
+      if (!row) return null;
+      row.attempts += 1;
+      if (row.attempts >= row.max_attempts) {
+        row.consumed_at = new Date().toISOString();
+      }
+      return { ...row };
+    },
+    async consumeOtpAndVerifyUserAtomic(otpId, userId) {
+      const row = otps.find((item) => item.id === otpId && item.user_id === userId);
+      if (!row || row.consumed_at !== null) return null;
+      row.consumed_at = new Date().toISOString();
+      const user = usersById.get(userId);
+      if (!user || !user.is_active) return null;
+      user.email_verified_at = user.email_verified_at ?? new Date().toISOString();
+      user.last_login_at = new Date().toISOString();
+      return { ...user };
+    },
+    async getLatestPasswordResetByUser(userId) {
+      return resetTokens.find((row) => row.user_id === userId) ?? null;
+    },
+    async countRecentPasswordResetsByUser(userId, since) {
+      return resetTokens.filter(
+        (row) => row.user_id === userId && new Date(row.created_at).getTime() >= since.getTime()
+      ).length;
+    },
+    async createPasswordResetToken(input) {
+      const created: PasswordResetTokenRow = {
+        id: seq++,
+        user_id: input.userId,
+        token_hash: input.tokenHash,
+        expires_at: input.expiresAt.toISOString(),
+        used_at: null,
+        created_at: new Date().toISOString(),
+      };
+      resetTokens.unshift(created);
+      return { ...created };
+    },
+    async consumeResetTokenAndUpdatePasswordAtomic({ tokenHash, newPasswordHash }) {
+      const row = resetTokens.find((item) => item.token_hash === tokenHash);
+      if (!row || row.used_at !== null) return null;
+      if (new Date(row.expires_at).getTime() <= Date.now()) return null;
+      const user = usersById.get(row.user_id);
+      if (!user || !user.is_active) return null;
+      user.password_hash = newPasswordHash;
+      user.token_version += 1;
+      user.email_verified_at = user.email_verified_at ?? new Date().toISOString();
+      const usedAt = new Date().toISOString();
+      for (const item of resetTokens) {
+        if (item.user_id === row.user_id && item.used_at === null) {
+          item.used_at = usedAt;
+        }
+      }
+      return { ...user };
+    },
+  };
 }
 
 function createInMemoryCatalogStore() {
@@ -644,7 +803,11 @@ describe('GraphQL & Apollo Server — Gelombang 1', () => {
     const catalogStore = createInMemoryCatalogStore();
     expectedHomepageConfig = catalogStore.homepageConfig;
 
-    const authService = createAuthService({ userRepo: userStore.repo });
+    const authService = createAuthService({
+      userRepo: userStore.repo,
+      authTokenRepo: createInMemoryAuthTokenRepo(userStore.usersById),
+      emailService: NOOP_AUTH_EMAIL_SENDER,
+    });
     const catalogService = createCatalogService({
       catalogRepo: catalogStore.repo,
       getPublicCatalogUrl: (filePath) =>
@@ -742,6 +905,13 @@ describe('GraphQL & Apollo Server — Gelombang 1', () => {
         whatsapp: '6281299887766',
         role: 'USER',
       });
+
+      // Tandai akun Siti terverifikasi sebelum uji penolakan duplikat 409
+      for (const user of usersById.values()) {
+        if (user.email === 'siti@example.com') {
+          user.email_verified_at = new Date().toISOString();
+        }
+      }
 
       const dupRes = await request(app)
         .post('/graphql')
