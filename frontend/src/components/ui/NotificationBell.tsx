@@ -1,5 +1,6 @@
 import { sanitizeInternalRedirectPath, type NotificationItemDto } from '@yng/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Bell, BellOff, BellRing, CheckCheck, Info } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -35,6 +36,7 @@ import {
   subscribeWebPush,
   unsubscribeWebPush,
 } from '../../utils/pushNotifications';
+import { PANEL_TRANSITION } from '../../utils/motion';
 import { IconTooltip } from './IconTooltip';
 
 interface NotificationBellProps {
@@ -307,159 +309,167 @@ export function NotificationBell({ tone = 'dark', variant = 'public' }: Notifica
         {badgeText ? (
           <span
             aria-hidden="true"
-            className="absolute right-0.5 top-0.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-sm bg-crimson px-1 font-mono text-[10px] font-semibold leading-none text-white ring-2 ring-obsidian tabular-nums"
+            className={`absolute right-0.5 top-0.5 inline-flex h-4 min-w-[16px] items-center justify-center rounded-[2px] bg-crimson px-1 font-sans text-[10px] font-semibold leading-none text-white ring-2 tabular-nums ${
+              tone === 'dark' ? 'ring-obsidian' : 'ring-bone'
+            }`}
           >
             {badgeText}
           </span>
         ) : null}
       </IconTooltip>
 
-      {open ? (
-        <div
-          id={panelId}
-          role="dialog"
-          aria-label={bellLabel}
-          className="fixed inset-x-3 top-[68px] z-50 flex max-h-[75vh] flex-col overflow-hidden rounded-sm border border-line-strong bg-surface text-ink shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96"
-        >
-          {/* Header Dropdown */}
-          <div className="flex items-center justify-between gap-2 border-b border-line bg-parchment px-4 py-3">
-            <div className="flex min-w-0 items-center gap-2">
-              <p className="font-display text-sm font-semibold text-ink">{bellLabel}</p>
-              {unreadCount > 0 ? (
-                <span className="rounded-sm bg-crimson px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white tabular-nums">
-                  {unreadCount}
-                </span>
-              ) : null}
-            </div>
-
-            {unreadCount > 0 ? (
-              <button
-                type="button"
-                disabled={markAllReadMutation.isPending}
-                onClick={() => markAllReadMutation.mutate()}
-                className="inline-flex items-center gap-1 rounded-sm px-2 py-1 text-[11px] font-semibold text-ink transition-colors hover:bg-surface hover:text-crimson disabled:opacity-50"
-              >
-                <CheckCheck size={13} strokeWidth={1.75} aria-hidden="true" />
-                <span>{text('Tandai semua dibaca', 'Mark all read')}</span>
-              </button>
-            ) : null}
-          </div>
-
-          {/* Kontrol Notifikasi Web Push & Browser */}
-          {permission !== 'unsupported' ? (
-            <div className="border-b border-line bg-surface px-4 py-2.5 text-[11px]">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-1.5 text-muted">
-                  {isNotificationActive ? (
-                    <BellRing size={13} className="shrink-0 text-[#059669]" aria-hidden="true" />
-                  ) : (
-                    <BellOff size={13} className="shrink-0 text-muted" aria-hidden="true" />
-                  )}
-                  <span className="truncate">
-                    {permission === 'denied'
-                      ? text(
-                          'Izin notifikasi diblokir di pengaturan browser.',
-                          'Notifications blocked in browser settings.'
-                        )
-                      : isNotificationActive
-                        ? pushSubscribed
-                          ? text('Push latar belakang aktif', 'Background push active')
-                          : text('Notifikasi browser aktif', 'Browser notifications on')
-                        : text('Aktifkan Notifikasi', 'Enable Notifications')}
+      <AnimatePresence>
+        {open ? (
+          <motion.div
+            id={panelId}
+            role="dialog"
+            aria-label={bellLabel}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 6 }}
+            transition={PANEL_TRANSITION}
+            className="fixed inset-x-3 top-[68px] z-50 flex max-h-[75vh] flex-col overflow-hidden rounded-[2px] border border-line-strong bg-surface text-ink shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96"
+          >
+            {/* Header Dropdown */}
+            <div className="flex items-center justify-between gap-2 border-b border-line bg-parchment px-4 py-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <p className="font-display text-sm font-semibold text-ink">{bellLabel}</p>
+                {unreadCount > 0 ? (
+                  <span className="rounded-[2px] bg-crimson px-1.5 py-0.5 font-sans text-[10px] font-semibold text-white tabular-nums">
+                    {unreadCount}
                   </span>
-                </div>
-
-                {permission !== 'denied' ? (
-                  <button
-                    type="button"
-                    disabled={pushBusy}
-                    onClick={() => void handleToggleNotificationSubscription()}
-                    className={`shrink-0 rounded-sm border px-2.5 py-1 text-[10px] font-semibold transition-colors disabled:opacity-50 ${
-                      isNotificationActive
-                        ? 'border-[#059669]/30 bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5]'
-                        : 'border-line-strong bg-parchment text-ink hover:border-ink'
-                    }`}
-                  >
-                    {pushBusy
-                      ? text('Menyimpan...', 'Saving...')
-                      : isNotificationActive
-                        ? text('Matikan', 'Turn Off')
-                        : text('Aktifkan Notifikasi', 'Enable Notifications')}
-                  </button>
                 ) : null}
               </div>
 
-              {pushFeedback ? (
-                <p className="mt-1.5 text-[10px] text-[#B91C1C]">{pushFeedback}</p>
+              {unreadCount > 0 ? (
+                <button
+                  type="button"
+                  disabled={markAllReadMutation.isPending}
+                  onClick={() => markAllReadMutation.mutate()}
+                  className="inline-flex items-center gap-1 rounded-sm px-2 py-1 text-[11px] font-semibold text-ink transition-colors hover:bg-surface hover:text-crimson disabled:opacity-50"
+                >
+                  <CheckCheck size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{text('Tandai semua dibaca', 'Mark all read')}</span>
+                </button>
               ) : null}
             </div>
-          ) : null}
 
-          {showIosStandaloneHint ? (
-            <div className="flex items-start gap-2 border-b border-line bg-parchment/70 px-4 py-2 text-[10px] leading-relaxed text-muted">
-              <Info size={12} className="mt-0.5 shrink-0 text-ink" aria-hidden="true" />
-              <span>
-                {text(
-                  'Di iOS Safari, ketuk Share → Add to Home Screen agar notifikasi push latar belakang dapat aktif.',
-                  'On iOS Safari, tap Share → Add to Home Screen to enable background push notifications.'
-                )}
-              </span>
-            </div>
-          ) : null}
+            {/* Kontrol Notifikasi Web Push & Browser */}
+            {permission !== 'unsupported' ? (
+              <div className="border-b border-line bg-surface px-4 py-2.5 text-[11px]">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-1.5 text-muted">
+                    {isNotificationActive ? (
+                      <BellRing size={13} className="shrink-0 text-[#059669]" aria-hidden="true" />
+                    ) : (
+                      <BellOff size={13} className="shrink-0 text-muted" aria-hidden="true" />
+                    )}
+                    <span className="truncate">
+                      {permission === 'denied'
+                        ? text(
+                            'Izin notifikasi diblokir di pengaturan browser.',
+                            'Notifications blocked in browser settings.'
+                          )
+                        : isNotificationActive
+                          ? pushSubscribed
+                            ? text('Push latar belakang aktif', 'Background push active')
+                            : text('Notifikasi browser aktif', 'Browser notifications on')
+                          : text('Aktifkan Notifikasi', 'Enable Notifications')}
+                    </span>
+                  </div>
 
-          {/* Daftar Notifikasi */}
-          <div className="flex-1 overflow-y-auto divide-y divide-line">
-            {notificationsQuery.isLoading ? (
-              <p className="px-4 py-8 text-center text-xs text-muted">
-                {text('Memuat notifikasi...', 'Loading notifications...')}
-              </p>
-            ) : items.length === 0 ? (
-              <p className="px-4 py-8 text-center text-xs text-muted">
-                {text('Belum ada notifikasi saat ini.', 'No notifications yet.')}
-              </p>
-            ) : (
-              items.map((item) => (
-                <button
-                  key={item.uuid}
-                  type="button"
-                  onClick={() => handleSelectItem(item)}
-                  className={`flex w-full items-start gap-2.5 px-4 py-3 text-left transition-colors hover:bg-parchment/80 ${
-                    item.isRead ? 'bg-surface' : 'bg-parchment/45'
-                  }`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                      item.isRead ? 'bg-transparent' : 'bg-crimson'
-                    }`}
-                  />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <p
-                        className={`truncate font-display text-xs ${
-                          item.isRead ? 'font-medium text-ink-muted' : 'font-semibold text-ink'
-                        }`}
-                      >
-                        {item.title}
-                      </p>
-                      <span className="shrink-0 font-mono text-[10px] text-muted tabular-nums">
-                        {formatRelativeNotificationTime(item.createdAt, locale)}
-                      </span>
-                    </div>
-                    <p
-                      className={`line-clamp-2 text-xs leading-relaxed ${
-                        item.isRead ? 'text-muted' : 'text-ink'
+                  {permission !== 'denied' ? (
+                    <button
+                      type="button"
+                      disabled={pushBusy}
+                      onClick={() => void handleToggleNotificationSubscription()}
+                      className={`shrink-0 rounded-sm border px-2.5 py-1 text-[10px] font-semibold transition-colors disabled:opacity-50 ${
+                        isNotificationActive
+                          ? 'border-[#059669]/30 bg-[#ECFDF5] text-[#047857] hover:bg-[#D1FAE5]'
+                          : 'border-line-strong bg-parchment text-ink hover:border-ink'
                       }`}
                     >
-                      {item.message}
-                    </p>
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-      ) : null}
+                      {pushBusy
+                        ? text('Menyimpan...', 'Saving...')
+                        : isNotificationActive
+                          ? text('Matikan', 'Turn Off')
+                          : text('Aktifkan Notifikasi', 'Enable Notifications')}
+                    </button>
+                  ) : null}
+                </div>
+
+                {pushFeedback ? (
+                  <p className="mt-1.5 text-[10px] text-[#B91C1C]">{pushFeedback}</p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {showIosStandaloneHint ? (
+              <div className="flex items-start gap-2 border-b border-line bg-parchment/70 px-4 py-2 text-[10px] leading-relaxed text-muted">
+                <Info size={12} className="mt-0.5 shrink-0 text-ink" aria-hidden="true" />
+                <span>
+                  {text(
+                    'Di iOS Safari, ketuk Share → Add to Home Screen agar notifikasi push latar belakang dapat aktif.',
+                    'On iOS Safari, tap Share → Add to Home Screen to enable background push notifications.'
+                  )}
+                </span>
+              </div>
+            ) : null}
+
+            {/* Daftar Notifikasi */}
+            <div className="flex-1 overflow-y-auto divide-y divide-line">
+              {notificationsQuery.isLoading ? (
+                <p className="px-4 py-8 text-center text-xs text-muted">
+                  {text('Memuat notifikasi...', 'Loading notifications...')}
+                </p>
+              ) : items.length === 0 ? (
+                <p className="px-4 py-8 text-center text-xs text-muted">
+                  {text('Belum ada notifikasi saat ini.', 'No notifications yet.')}
+                </p>
+              ) : (
+                items.map((item) => (
+                  <button
+                    key={item.uuid}
+                    type="button"
+                    onClick={() => handleSelectItem(item)}
+                    className={`flex w-full items-start gap-2.5 px-4 py-3 text-left transition-colors hover:bg-parchment/80 ${
+                      item.isRead ? 'bg-surface' : 'bg-parchment/45'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                        item.isRead ? 'bg-transparent' : 'bg-crimson'
+                      }`}
+                    />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <p
+                          className={`truncate font-display text-xs ${
+                            item.isRead ? 'font-medium text-ink-muted' : 'font-semibold text-ink'
+                          }`}
+                        >
+                          {item.title}
+                        </p>
+                        <span className="shrink-0 font-sans text-[10px] text-muted tabular-nums">
+                          {formatRelativeNotificationTime(item.createdAt, locale)}
+                        </span>
+                      </div>
+                      <p
+                        className={`line-clamp-2 text-xs leading-relaxed ${
+                          item.isRead ? 'text-muted' : 'text-ink'
+                        }`}
+                      >
+                        {item.message}
+                      </p>
+                    </div>
+                  </button>
+                ))
+              )}
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }

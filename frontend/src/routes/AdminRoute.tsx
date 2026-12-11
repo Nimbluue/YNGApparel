@@ -1,6 +1,12 @@
-import { USER_ROLE } from '@yng/shared';
+import { STAFF_ROLES } from '@yng/shared';
 import ProtectedRoute from './ProtectedRoute';
 
 export default function AdminRoute() {
-  return <ProtectedRoute role={USER_ROLE.ADMIN} />;
+  return (
+    <ProtectedRoute
+      allowedRoles={STAFF_ROLES}
+      forbiddenTitle="Akses Ruang Produksi Ditolak"
+      forbiddenMessage="Halaman ini hanya tersedia untuk staf operasional dan pemilik toko YNG Apparel."
+    />
+  );
 }

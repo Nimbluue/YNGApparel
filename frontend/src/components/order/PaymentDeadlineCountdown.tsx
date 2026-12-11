@@ -53,7 +53,7 @@ export function PaymentDeadlineCountdown({
   if (variant === 'badge') {
     return (
       <span
-        className={`tabular-price inline-flex min-h-[32px] items-center gap-1.5 rounded-sm border px-3 py-1 font-mono text-xs font-semibold ${
+        className={`tabular-price inline-flex min-h-[32px] items-center gap-1.5 rounded-sm border px-3 py-1 font-sans text-xs font-semibold ${
           expired
             ? 'border-crimson/40 bg-crimson-soft text-crimson'
             : 'border-amber-300 bg-amber-50 text-status-warn'

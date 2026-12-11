@@ -3,6 +3,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AuthEditorialShell } from '../../components/auth/AuthEditorialShell';
 import { EditorialButton } from '../../components/ui/EditorialButton';
+import { IconTooltip } from '../../components/ui/IconTooltip';
 import { useToast } from '../../components/ui/toastContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { ApiClientError } from '../../services/api';
@@ -19,6 +20,7 @@ export default function ResetPassword() {
   const { toast } = useToast();
 
   const token = (searchParams.get('token') ?? '').trim();
+  const isInvite = searchParams.get('invite') === '1';
   const hasValidTokenParam = token.length >= 16;
 
   const [newPassword, setNewPassword] = useState('');
@@ -82,20 +84,30 @@ export default function ResetPassword() {
     try {
       const response = await resetPassword({ token, newPassword });
       toast(
-        response.message ||
-          pick(
-            'Kata sandi berhasil diperbarui. Silakan masuk.',
-            'Password updated successfully. Please sign in.'
-          ),
+        isInvite
+          ? pick(
+              'Akun tim berhasil diaktifkan. Silakan masuk ke Ruang Produksi.',
+              'Team account activated successfully. Please sign in to Production Studio.'
+            )
+          : response.message ||
+              pick(
+                'Kata sandi berhasil diperbarui. Silakan masuk.',
+                'Password updated successfully. Please sign in.'
+              ),
         'ok'
       );
       navigate('/login', {
         replace: true,
         state: {
-          statusMessage: pick(
-            'Kata sandi Anda telah diperbarui. Silakan masuk dengan kata sandi baru.',
-            'Your password has been updated. Please sign in with your new password.'
-          ),
+          statusMessage: isInvite
+            ? pick(
+                'Akun staf tim YNG Apparel Anda telah aktif. Silakan masuk dengan email kerja dan kata sandi baru Anda.',
+                'Your YNG Apparel staff account is now active. Sign in with your work email and new password.'
+              )
+            : pick(
+                'Kata sandi Anda telah diperbarui. Silakan masuk dengan kata sandi baru.',
+                'Your password has been updated. Please sign in with your new password.'
+              ),
         },
       });
     } catch (err: unknown) {
@@ -117,11 +129,25 @@ export default function ResetPassword() {
   return (
     <AuthEditorialShell
       mode="recovery"
-      heading={pick('Atur Ulang Kata Sandi', 'Reset Password')}
-      subheading={pick(
-        'Buat kata sandi baru yang kuat untuk mengamankan kembali akun YNG Apparel Anda.',
-        'Create a strong new password to secure your YNG Apparel account.'
-      )}
+      heading={
+        isInvite
+          ? pick(
+              'Aktivasi Akun Tim YNG Apparel — Atur Kata Sandi Anda',
+              'Activate YNG Apparel Team Account — Set Your Password'
+            )
+          : pick('Atur Ulang Kata Sandi', 'Reset Password')
+      }
+      subheading={
+        isInvite
+          ? pick(
+              'Buat kata sandi pribadi untuk mengaktifkan akun Staf Admin Anda di Ruang Produksi YNG Apparel.',
+              'Create a personal password to activate your Admin Staff account in YNG Apparel Studio.'
+            )
+          : pick(
+              'Buat kata sandi baru yang kuat untuk mengamankan kembali akun YNG Apparel Anda.',
+              'Create a strong new password to secure your YNG Apparel account.'
+            )
+      }
       footer={
         <p>
           <Link
@@ -140,18 +166,27 @@ export default function ResetPassword() {
             className="rounded-sm border border-[#DC2626]/25 bg-[#FEE2E2] px-4 py-3.5 text-sm text-[#B91C1C]"
           >
             <p className="font-semibold">
-              {pick('Tautan pemulihan tidak valid', 'Invalid reset link')}
+              {isInvite
+                ? pick('Tautan aktivasi tim tidak valid', 'Invalid team activation link')
+                : pick('Tautan pemulihan tidak valid', 'Invalid reset link')}
             </p>
             <p className="mt-1 text-xs leading-relaxed">
-              {pick(
-                'Token pengaturan ulang kata sandi tidak ditemukan atau tidak lengkap. Silakan minta tautan baru.',
-                'The password reset token is missing or incomplete. Please request a new link.'
-              )}
+              {isInvite
+                ? pick(
+                    'Token aktivasi akun tim tidak ditemukan atau kedaluwarsa. Minta Superadmin mengirim ulang undangan dari menu Manajemen Tim.',
+                    'The team activation token is missing or expired. Ask the Superadmin to resend the invitation from Team Management.'
+                  )
+                : pick(
+                    'Token pengaturan ulang kata sandi tidak ditemukan atau tidak lengkap. Silakan minta tautan baru.',
+                    'The password reset token is missing or incomplete. Please request a new link.'
+                  )}
             </p>
           </div>
-          <Link to="/lupa-sandi" className="block">
+          <Link to={isInvite ? '/login' : '/lupa-sandi'} className="block">
             <EditorialButton type="button" variant="primary" fullWidth>
-              {pick('Minta Tautan Baru', 'Request New Link')}
+              {isInvite
+                ? pick('Ke Halaman Masuk', 'Go to Sign In')
+                : pick('Minta Tautan Baru', 'Request New Link')}
             </EditorialButton>
           </Link>
         </div>
@@ -184,19 +219,22 @@ export default function ResetPassword() {
                   className="input-sharp pr-12"
                   disabled={submitting}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                  aria-pressed={showPassword}
-                  className="absolute right-1.5 top-1/2 flex h-9 w-9 min-h-0 -translate-y-1/2 items-center justify-center rounded-sm text-neutral-500 transition-colors hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  ) : (
-                    <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  )}
-                </button>
+                <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
+                  <IconTooltip
+                    label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                    compact
+                    tooltipAlign="right"
+                    ariaPressed={showPassword}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="h-9 w-9 text-neutral-500 hover:bg-parchment hover:text-ink"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    )}
+                  </IconTooltip>
+                </div>
               </div>
             </div>
 
@@ -220,19 +258,22 @@ export default function ResetPassword() {
                   className="input-sharp pr-12"
                   disabled={submitting}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword((prev) => !prev)}
-                  aria-label={showConfirmPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                  aria-pressed={showConfirmPassword}
-                  className="absolute right-1.5 top-1/2 flex h-9 w-9 min-h-0 -translate-y-1/2 items-center justify-center rounded-sm text-neutral-500 transition-colors hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  ) : (
-                    <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  )}
-                </button>
+                <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
+                  <IconTooltip
+                    label={showConfirmPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                    compact
+                    tooltipAlign="right"
+                    ariaPressed={showConfirmPassword}
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    className="h-9 w-9 text-neutral-500 hover:bg-parchment hover:text-ink"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    )}
+                  </IconTooltip>
+                </div>
               </div>
             </div>
 

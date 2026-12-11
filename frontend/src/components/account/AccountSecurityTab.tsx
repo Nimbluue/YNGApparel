@@ -1,4 +1,4 @@
-import { USER_ROLE } from '@yng/shared';
+import { isStaffRole } from '@yng/shared';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -8,6 +8,8 @@ import { deactivateAccount } from '../../services/accountService';
 import { changePassword } from '../../services/authService';
 import { extractApiError } from '../../utils/apiError';
 import { AdminFeedbackBanner } from '../admin/AdminFeedbackBanner';
+import { Button } from '../ui/Button';
+import { IconTooltip } from '../ui/IconTooltip';
 import { useToast } from '../ui/toastContext';
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -61,19 +63,22 @@ function PasswordInputWithToggle({
           className="input-sharp pr-10"
           disabled={disabled}
         />
-        <button
-          type="button"
-          onClick={() => setVisible((prev) => !prev)}
-          disabled={disabled}
-          aria-label={visible ? hideLabel : showLabel}
-          className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-sm text-muted transition-colors hover:bg-parchment hover:text-ink disabled:opacity-40"
-        >
-          {visible ? (
-            <EyeOff size={16} strokeWidth={1.5} aria-hidden="true" />
-          ) : (
-            <Eye size={16} strokeWidth={1.5} aria-hidden="true" />
-          )}
-        </button>
+        <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
+          <IconTooltip
+            label={visible ? hideLabel : showLabel}
+            compact
+            tooltipAlign="right"
+            disabled={disabled}
+            onClick={() => setVisible((prev) => !prev)}
+            className="h-8 w-8 text-muted hover:bg-parchment hover:text-ink"
+          >
+            {visible ? (
+              <EyeOff size={16} strokeWidth={1.5} aria-hidden="true" />
+            ) : (
+              <Eye size={16} strokeWidth={1.5} aria-hidden="true" />
+            )}
+          </IconTooltip>
+        </div>
       </div>
     </div>
   );
@@ -240,8 +245,8 @@ export function AccountSecurityTab() {
   }
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
+    <div className="space-y-10">
+      <section>
         <div className="border-b border-line pb-4">
           <h2 className="font-display text-lg font-semibold text-ink">
             {t('account.securityTitle')}
@@ -302,25 +307,26 @@ export function AccountSecurityTab() {
           </div>
 
           <div className="pt-1">
-            <button
+            <Button
               type="submit"
-              className="btn-primary w-full rounded-sm sm:w-auto"
-              disabled={savingPassword}
+              variant="primary"
+              loading={savingPassword}
+              className="w-full sm:w-auto"
             >
               {savingPassword ? t('account.updating') : t('account.updatePassword')}
-            </button>
+            </Button>
           </div>
         </form>
       </section>
 
-      <section className="rounded-sm border border-crimson/30 bg-surface p-5 sm:p-6">
+      <section className="border-t border-line pt-8">
         <div className="border-b border-line pb-4">
           <h2 className="font-display text-lg font-semibold text-crimson">
             {t('account.deactivateTitle')}
           </h2>
         </div>
 
-        {user?.role === USER_ROLE.ADMIN ? (
+        {isStaffRole(user?.role) ? (
           <p className="mt-4 text-sm leading-relaxed text-neutral-600">
             {t('account.deactivateAdminNotice')}
           </p>

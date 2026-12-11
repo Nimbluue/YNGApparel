@@ -23,7 +23,7 @@ export default function MasterData() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
+      <section className="border-b border-line pb-0">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="eyebrow">Ruang Produksi · Katalog &amp; Harga</p>
@@ -36,7 +36,7 @@ export default function MasterData() {
           </div>
 
           {activeTab !== 'models' ? (
-            <label className="inline-flex min-h-touch shrink-0 cursor-pointer items-center gap-2.5 rounded-sm border border-line bg-parchment px-4 py-2 text-xs font-semibold text-ink">
+            <label className="inline-flex min-h-touch shrink-0 cursor-pointer items-center gap-2.5 rounded-[2px] border border-line bg-surface px-4 py-2 text-xs font-semibold text-ink">
               <input
                 type="checkbox"
                 checked={includeInactive}
@@ -51,7 +51,7 @@ export default function MasterData() {
         <div
           role="tablist"
           aria-label="Kategori master data"
-          className="mt-6 flex gap-1 overflow-x-auto border-b border-line pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="mt-6 flex gap-1 overflow-x-auto pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {MASTER_TABS.map((tab) => {
             const isActive = activeTab === tab.key;

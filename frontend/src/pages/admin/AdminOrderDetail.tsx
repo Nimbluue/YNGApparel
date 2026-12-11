@@ -13,6 +13,7 @@ import {
   type ProductionStatus,
 } from '@yng/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Copy } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AdminOrderActionPanels } from '../../components/admin/AdminOrderActionPanels';
@@ -21,6 +22,7 @@ import { getOrderNextStepGuide, isImageFileName } from '../../components/admin/a
 import { Badge, DesignBadge, PaymentBadge, ProductionBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { IconTooltip } from '../../components/ui/IconTooltip';
 import { Textarea } from '../../components/ui/Input';
 import { LiveSyncIndicator } from '../../components/ui/LiveSyncIndicator';
 import { ConfirmDialog, Modal } from '../../components/ui/Modal';
@@ -253,7 +255,7 @@ export default function AdminOrderDetail() {
 
   if (detailQuery.isLoading) {
     return (
-      <div className="flex min-h-72 items-center justify-center rounded-sm border border-line bg-surface p-10 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+      <div className="flex min-h-72 items-center justify-center rounded-[2px] border border-line bg-surface p-10">
         <Spinner label="Memuat detail order admin..." />
       </div>
     );
@@ -281,7 +283,7 @@ export default function AdminOrderDetail() {
   return (
     <div className="w-full min-w-0 space-y-6">
       {/* Header Atas Detail Order */}
-      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
+      <section className="border-b border-line pb-6">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <Link to="/admin/kanban" className="transition-colors hover:text-crimson hover:underline">
             Kanban
@@ -291,13 +293,13 @@ export default function AdminOrderDetail() {
             Semua Order
           </Link>
           <span>/</span>
-          <span className="font-mono font-semibold text-ink tabular-nums">#{order.orderCode}</span>
+          <span className="order-code font-semibold text-ink">#{order.orderCode}</span>
         </div>
 
         <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 space-y-2.5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-mono text-2xl font-bold tracking-wider text-ink tabular-nums sm:text-3xl">
+              <h1 className="order-code text-2xl font-bold text-ink sm:text-3xl">
                 #{order.orderCode}
               </h1>
               <ProductionBadge
@@ -322,7 +324,7 @@ export default function AdminOrderDetail() {
                 </Badge>
               ) : null}
             </div>
-            <p className="font-mono text-xs text-muted tabular-nums">
+            <p className="font-sans text-xs text-muted tabular-nums">
               Masuk: {formatWibDateTime(order.createdAt)} · {order.totalQty} pcs ·{' '}
               {getFulfillmentLabel(order.fulfillmentType)} ·{' '}
               {getPaymentSchemeLabel(order.paymentScheme, order.dpPercentSnapshot)}
@@ -352,7 +354,7 @@ export default function AdminOrderDetail() {
       </section>
 
       {/* Kartu Panduan "Langkah Selanjutnya" */}
-      <section className="rounded-sm border border-ink bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
+      <section className="rounded-[2px] border border-ink bg-surface p-5 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 flex-1 space-y-3">
             <div>
@@ -375,7 +377,7 @@ export default function AdminOrderDetail() {
                   >
                     <span
                       aria-hidden="true"
-                      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm font-mono text-[11px] font-bold ${
+                      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] font-sans text-[11px] font-bold ${
                         item.done
                           ? 'bg-[#059669] text-white'
                           : item.required
@@ -423,7 +425,7 @@ export default function AdminOrderDetail() {
         {/* Kolom Kiri — Informasi Lengkap Order */}
         <div className="w-full min-w-0 space-y-6 lg:col-span-7 xl:col-span-8">
           {/* 1. Data Pelanggan & Pengiriman (Unmasked) */}
-          <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
+          <section className="rounded-[2px] border border-line bg-surface p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <p className="eyebrow">Data Pelanggan &amp; Tujuan</p>
@@ -448,18 +450,20 @@ export default function AdminOrderDetail() {
 
             <div className="mt-4 grid w-full grid-cols-1 gap-4 border-t border-line pt-4 sm:grid-cols-2">
               <div className="space-y-1">
-                <p className="text-xs text-muted">Nomor WhatsApp</p>
+                <p className="text-xs text-muted">Nomor Telepon</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-sm font-semibold text-ink tabular-nums">
+                  <span className="font-sans text-sm font-semibold text-ink tabular-nums">
                     {order.customerWhatsapp}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopyText('Nomor WhatsApp', order.customerWhatsapp)}
-                    className="rounded-sm border border-line bg-parchment px-2.5 py-0.5 text-[11px] font-semibold text-ink transition-colors hover:border-ink"
+                  <IconTooltip
+                    label="Salin Nomor Telepon"
+                    compact
+                    tooltipPosition="top"
+                    onClick={() => void handleCopyText('Nomor Telepon', order.customerWhatsapp)}
+                    className="h-7 w-7 border border-line bg-parchment text-ink hover:border-ink"
                   >
-                    Salin
-                  </button>
+                    <Copy size={13} strokeWidth={1.5} aria-hidden="true" />
+                  </IconTooltip>
                 </div>
               </div>
 
@@ -477,7 +481,7 @@ export default function AdminOrderDetail() {
                       })`}
                 </p>
                 {order.totalWeightGram > 0 || order.shippingEtd ? (
-                  <p className="font-mono text-xs text-muted tabular-nums">
+                  <p className="font-sans text-xs text-muted tabular-nums">
                     {order.totalWeightGram > 0 ? formatWeightGram(order.totalWeightGram) : ''}
                     {order.totalWeightGram > 0 && order.shippingEtd ? ' · ' : ''}
                     {order.shippingEtd ? `ETD: ${order.shippingEtd}` : ''}
@@ -514,7 +518,7 @@ export default function AdminOrderDetail() {
 
               <div className="space-y-1">
                 <p className="text-xs text-muted">Estimasi Selesai</p>
-                <p className="font-mono text-sm font-medium text-ink tabular-nums">
+                <p className="font-sans text-sm font-medium text-ink tabular-nums">
                   {order.estimatedFinishDate
                     ? formatWibDate(order.estimatedFinishDate)
                     : 'Belum ditentukan'}
@@ -524,7 +528,7 @@ export default function AdminOrderDetail() {
               <div className="space-y-1">
                 <p className="text-xs text-muted">Kurir, Layanan &amp; Resi</p>
                 {order.trackingReceiptNumber ? (
-                  <p className="font-mono text-sm font-semibold text-ink tabular-nums">
+                  <p className="font-sans text-sm font-semibold text-ink tabular-nums">
                     {order.courierInfo?.name ?? order.shippingCourier ?? '-'}
                     {order.shippingService ? ` (${order.shippingService})` : ''} ·{' '}
                     {order.trackingReceiptNumber}
@@ -557,7 +561,7 @@ export default function AdminOrderDetail() {
             {order.cancelledReason ? (
               <div className="mt-3 rounded-sm border border-[#DC2626]/25 bg-[#FEE2E2]/70 p-3 text-xs text-[#B91C1C]">
                 <p className="font-semibold">Pesanan Dibatalkan: {order.cancelledReason}</p>
-                <p className="mt-1 font-mono tabular-nums">
+                <p className="mt-1 font-sans tabular-nums">
                   Refund tercatat: {formatRupiah(order.refundedAmount)} ·{' '}
                   {formatWibDateTime(order.cancelledAt)}
                 </p>
@@ -566,7 +570,7 @@ export default function AdminOrderDetail() {
           </section>
 
           {/* 2. Rincian Item & File Desain */}
-          <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
+          <section className="rounded-[2px] border border-line bg-surface p-5 sm:p-6">
             <div className="flex items-center justify-between gap-2">
               <div>
                 <p className="eyebrow">Spesifikasi Produksi</p>
@@ -574,7 +578,7 @@ export default function AdminOrderDetail() {
                   Rincian Item &amp; Desain ({order.items.length})
                 </h2>
               </div>
-              <span className="font-mono text-sm font-semibold text-ink tabular-nums">
+              <span className="font-sans text-sm font-semibold text-ink tabular-nums">
                 Total {order.totalQty} pcs
               </span>
             </div>
@@ -583,12 +587,12 @@ export default function AdminOrderDetail() {
               {order.items.map((item, idx) => (
                 <article
                   key={item.id}
-                  className="space-y-3 rounded-sm border border-line bg-parchment/60 p-4"
+                  className="space-y-3 rounded-[2px] border border-line bg-parchment/50 p-4"
                 >
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
                       <p className="font-display text-base font-semibold text-ink">
-                        <span className="font-mono tabular-nums">{idx + 1}.</span> {item.modelName}{' '}
+                        <span className="font-sans tabular-nums">{idx + 1}.</span> {item.modelName}{' '}
                         — {item.fabricName}
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
@@ -620,7 +624,7 @@ export default function AdminOrderDetail() {
                     {item.sizes.map((sz) => (
                       <span
                         key={sz.sizeCode}
-                        className="rounded-sm border border-line bg-surface px-2.5 py-1 font-mono text-xs text-ink tabular-nums"
+                        className="rounded-[2px] border border-line bg-surface px-2.5 py-1 font-sans text-xs text-ink tabular-nums"
                       >
                         {sz.sizeCode}: <strong>{sz.qty}</strong>
                         {sz.lockedExtraCharge > 0
@@ -654,13 +658,13 @@ export default function AdminOrderDetail() {
                               <div className="min-w-0">
                                 <p className="text-xs font-semibold text-ink">
                                   {PRINT_POSITION_LABELS[print.printPosition]} ·{' '}
-                                  <span className="font-mono">{print.printSizeCode}</span>
+                                  <span className="font-sans">{print.printSizeCode}</span>
                                 </p>
                                 <p className="tabular-price text-[11px] text-muted">
                                   {formatRupiah(print.lockedSpotPrice)}/pcs
                                 </p>
                                 {print.designFileName ? (
-                                  <p className="mt-1 truncate font-mono text-[11px] text-ink">
+                                  <p className="mt-1 truncate font-sans text-[11px] text-ink">
                                     {print.designFileName}
                                   </p>
                                 ) : (
@@ -707,7 +711,7 @@ export default function AdminOrderDetail() {
           </section>
 
           {/* 3. Rincian Tagihan & Daftar Pembayaran */}
-          <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
+          <section className="rounded-[2px] border border-line bg-surface p-5 sm:p-6">
             <p className="eyebrow">Tagihan &amp; Mutasi</p>
             <h2 className="mt-1 font-display text-xl font-semibold text-ink">
               Ringkasan Keuangan &amp; Pembayaran
@@ -743,7 +747,7 @@ export default function AdminOrderDetail() {
                     shippingCost: order.shippingCost,
                   });
                   return breakdownLine ? (
-                    <p className="mt-0.5 text-right font-mono text-[11px] text-neutral-400 tabular-nums">
+                    <p className="mt-0.5 text-right font-sans text-[11px] text-neutral-400 tabular-nums">
                       {breakdownLine}
                     </p>
                   ) : null;
@@ -768,7 +772,7 @@ export default function AdminOrderDetail() {
             <div className="mt-5 space-y-3 border-t border-line pt-5">
               <h3 className="font-display text-sm font-semibold text-ink">
                 Daftar Tagihan (
-                <span className="font-mono tabular-nums">{order.payments.length}</span>)
+                <span className="font-sans tabular-nums">{order.payments.length}</span>)
               </h3>
 
               {order.payments.map((payment) => (
@@ -789,7 +793,7 @@ export default function AdminOrderDetail() {
                     <p className="tabular-price text-lg font-bold text-ink">
                       {formatRupiah(payment.amount)}
                     </p>
-                    <p className="font-mono text-xs text-muted tabular-nums">
+                    <p className="font-sans text-xs text-muted tabular-nums">
                       {payment.proofUploadedAt
                         ? `Bukti diunggah: ${formatWibDateTime(payment.proofUploadedAt)}`
                         : `Dibuat: ${formatWibDateTime(payment.createdAt)}`}
@@ -853,7 +857,7 @@ export default function AdminOrderDetail() {
           </section>
 
           {/* 4. Foto Hasil QC (Multi Upload & Hapus) */}
-          <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
+          <section className="rounded-[2px] border border-line bg-surface p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="eyebrow">Quality Control</p>
@@ -910,7 +914,7 @@ export default function AdminOrderDetail() {
                     {selectedQcFiles.map((file) => (
                       <span
                         key={`${file.name}-${file.size}`}
-                        className="rounded-sm border border-line bg-surface px-3 py-1 font-mono text-[11px] text-ink tabular-nums"
+                        className="rounded-[2px] border border-line bg-surface px-3 py-1 font-sans text-[11px] text-ink tabular-nums"
                       >
                         {file.name} ({Math.max(1, Math.round(file.size / 1024))} KB)
                       </span>
@@ -947,7 +951,7 @@ export default function AdminOrderDetail() {
                       />
                     </button>
                     <div className="flex items-center justify-between gap-2 bg-surface px-2.5 py-2">
-                      <span className="truncate font-mono text-[11px] text-muted tabular-nums">
+                      <span className="truncate font-sans text-[11px] text-muted tabular-nums">
                         {formatWibDate(photo.createdAt)}
                       </span>
                       <button
@@ -965,7 +969,7 @@ export default function AdminOrderDetail() {
           </section>
 
           {/* 5. Riwayat Status Produksi */}
-          <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
+          <section className="rounded-[2px] border border-line bg-surface p-5 sm:p-6">
             <p className="eyebrow">Audit Log</p>
             <h2 className="mt-1 font-display text-xl font-semibold text-ink">
               Riwayat Status ({order.statusHistory.length})

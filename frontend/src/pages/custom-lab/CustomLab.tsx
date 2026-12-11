@@ -14,7 +14,7 @@ import {
   type UpsertCartItemRequestDto,
 } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Check, Ruler, Search, Shirt, SlidersHorizontal, Star, X } from 'lucide-react';
+import { ArrowRight, Ruler, Search, Shirt, SlidersHorizontal, Star, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ModelReviewsSection } from '../../components/catalog/ModelReviewsSection';
@@ -26,10 +26,12 @@ import {
   type PrintSpotDraft,
 } from '../../components/custom-lab/printSpotHelpers';
 import { SizeMatrix } from '../../components/custom-lab/SizeMatrix';
+import { ScrollReveal } from '../../components/motion/MotionPrimitives';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
 import { EditorialButton } from '../../components/ui/EditorialButton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
+import { IconTooltip } from '../../components/ui/IconTooltip';
 import { Modal } from '../../components/ui/Modal';
 import { CardSkeleton, Skeleton } from '../../components/ui/Skeleton';
 import { WishlistHeartButton } from '../../components/ui/WishlistHeartButton';
@@ -66,6 +68,7 @@ import {
   DRAWER_TRANSITION,
   IMAGE_CROSSFADE_TRANSITION,
   PANEL_TRANSITION,
+  TAB_SPRING,
 } from '../../utils/motion';
 import { estimateCustomLabPricing, resolveActivePaymentScheme } from '../../utils/pricing';
 import { rememberViewedModel } from '../../utils/recentlyViewed';
@@ -1426,45 +1429,49 @@ export default function CustomLab() {
   function renderStepIndicator(activeStep: 1 | 2) {
     return (
       <nav
-        aria-label={pick('Tahapan Custom Lab', 'Custom Lab steps')}
-        className="mb-6 flex flex-wrap items-center gap-2.5 sm:gap-4"
+        aria-label={pick('Navigasi Custom Lab', 'Custom Lab navigation')}
+        className="mb-6 flex items-center gap-6 border-b border-line"
       >
         {activeStep === 2 && !editCartItemUuid ? (
           <button
             type="button"
             onClick={handleReturnToModelPicker}
-            className="inline-flex min-h-[36px] items-center gap-2 rounded-sm border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment"
+            className="relative inline-flex min-h-touch items-center pb-3 font-display text-xs font-medium uppercase tracking-[0.08em] text-ink-muted transition-colors hover:text-ink"
           >
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded-sm bg-ink text-white">
-              <Check size={12} strokeWidth={2.2} aria-hidden="true" />
-            </span>
-            <span className="font-mono text-[11px] text-ink-muted tabular-nums">01</span>
             <span>{t('lab.step1Title')}</span>
           </button>
         ) : (
           <div
-            className={`inline-flex min-h-[36px] items-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-semibold ${
-              activeStep === 1
-                ? 'border-crimson bg-crimson text-white'
-                : 'border-line bg-surface text-ink'
+            className={`relative inline-flex min-h-touch items-center pb-3 font-display text-xs uppercase tracking-[0.08em] ${
+              activeStep === 1 ? 'font-semibold text-ink' : 'font-medium text-ink-muted'
             }`}
           >
-            <span className="font-mono text-[11px] tabular-nums">01</span>
             <span>{t('lab.step1Title')}</span>
+            {activeStep === 1 ? (
+              <motion.span
+                layoutId="custom-lab-step-underline"
+                transition={TAB_SPRING}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-crimson"
+              />
+            ) : null}
           </div>
         )}
 
-        <span aria-hidden="true" className="h-px w-6 bg-line-strong sm:w-10" />
-
         <div
-          className={`inline-flex min-h-[36px] items-center gap-2 rounded-sm border px-3 py-1.5 text-xs font-semibold ${
-            activeStep === 2
-              ? 'border-crimson bg-crimson text-white'
-              : 'border-line bg-surface text-ink-muted'
+          className={`relative inline-flex min-h-touch items-center pb-3 font-display text-xs uppercase tracking-[0.08em] ${
+            activeStep === 2 ? 'font-semibold text-ink' : 'font-medium text-ink-muted'
           }`}
         >
-          <span className="font-mono text-[11px] tabular-nums">02</span>
           <span>{t('lab.step2Title')}</span>
+          {activeStep === 2 ? (
+            <motion.span
+              layoutId="custom-lab-step-underline"
+              transition={TAB_SPRING}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-crimson"
+            />
+          ) : null}
         </div>
       </nav>
     );
@@ -1655,7 +1662,7 @@ export default function CustomLab() {
                     <h2 className="line-clamp-1 font-display text-sm font-semibold text-ink transition-colors duration-[180ms] group-hover:text-crimson sm:text-base">
                       {model.name}
                     </h2>
-                    <p className="font-mono text-xs font-semibold text-ink tabular-nums sm:text-sm">
+                    <p className="font-sans text-xs font-semibold text-ink tabular-nums sm:text-sm">
                       {t('catalog.startingFrom', { price: formatRupiah(model.basePrice) })}
                     </p>
                   </div>
@@ -1782,8 +1789,8 @@ export default function CustomLab() {
         </div>
 
         {/* Kolom Kanan PDP: Panel Konfigurasi (#FFFFFF) + PriceSummary Deep Obsidian */}
-        <div className="min-w-0 space-y-6">
-          <div className="space-y-7 rounded-sm border border-line bg-surface p-5 sm:p-7">
+        <ScrollReveal className="min-w-0 space-y-6">
+          <div className="space-y-7 rounded-[2px] border border-line bg-surface p-5 sm:p-7">
             <header className="border-b border-line pb-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="eyebrow">Custom Lab · {config.storeName}</p>
@@ -1826,7 +1833,7 @@ export default function CustomLab() {
                   })}
                 </span>
                 {selectedModel && selectedModel.reviewCount > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-parchment px-2.5 py-1 font-mono text-xs font-semibold text-ink tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-line bg-parchment px-2.5 py-1 font-sans text-xs font-semibold text-ink tabular-nums">
                     <Star size={13} className="fill-amber-400 text-amber-500" aria-hidden="true" />
                     <span>{selectedModel.averageRating.toFixed(1)}</span>
                     <span className="font-sans text-[11px] font-medium text-ink-muted">
@@ -1915,7 +1922,7 @@ export default function CustomLab() {
                       {singleCompatibleFabric.name}
                     </span>
                     {singleCompatibleFabric.gsmWeight ? (
-                      <span className="rounded-sm border border-line bg-surface px-2 py-0.5 font-mono text-[11px] text-ink-muted tabular-nums">
+                      <span className="rounded-[2px] border border-line bg-surface px-2 py-0.5 font-sans text-[11px] text-ink-muted tabular-nums">
                         {singleCompatibleFabric.gsmWeight} GSM
                       </span>
                     ) : null}
@@ -1954,7 +1961,7 @@ export default function CustomLab() {
                               <p className="font-display text-sm font-semibold">{fabric.name}</p>
                               {fabric.gsmWeight ? (
                                 <span
-                                  className={`shrink-0 rounded-sm px-2 py-0.5 font-mono text-[11px] tabular-nums ${
+                                  className={`shrink-0 rounded-[2px] px-2 py-0.5 font-sans text-[11px] tabular-nums ${
                                     isSelected
                                       ? 'bg-white/15 text-neutral-200'
                                       : 'bg-parchment text-ink-muted'
@@ -2213,7 +2220,7 @@ export default function CustomLab() {
                     placeholder={t('notes.productionPlaceholder')}
                     className="input-sharp min-h-[84px] resize-y py-2.5"
                   />
-                  <p className="text-right font-mono text-[11px] text-ink-muted tabular-nums">
+                  <p className="text-right font-sans text-[11px] text-ink-muted tabular-nums">
                     {draft.productionNotes.length}/500
                   </p>
                 </div>
@@ -2251,7 +2258,7 @@ export default function CustomLab() {
             onAddToCart={handleAddToCart}
             onAskWhatsApp={handleAskWhatsApp}
           />
-        </div>
+        </ScrollReveal>
       </div>
 
       {selectedModel ? <ModelReviewsSection modelSlug={selectedModel.slug} /> : null}
@@ -2284,14 +2291,15 @@ export default function CustomLab() {
                 <h2 className="font-display text-sm font-bold uppercase tracking-[0.08em] text-ink">
                   {t('lab.switcherTitle')}
                 </h2>
-                <button
-                  type="button"
+                <IconTooltip
+                  label={t('lab.switcherClose')}
+                  compact
+                  tooltipAlign="right"
                   onClick={() => setSwitcherDrawerOpen(false)}
-                  aria-label={t('lab.switcherClose')}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink transition-colors duration-[180ms] hover:bg-parchment"
+                  className="h-10 w-10 text-ink hover:bg-parchment"
                 >
                   <X size={20} strokeWidth={1.5} aria-hidden="true" />
-                </button>
+                </IconTooltip>
               </div>
 
               <div className="shrink-0 border-b border-line bg-parchment/70 p-4">
@@ -2339,7 +2347,7 @@ export default function CustomLab() {
                               {model.name}
                             </p>
                             <p
-                              className={`font-mono text-[11px] font-semibold tabular-nums ${
+                              className={`font-sans text-[11px] font-semibold tabular-nums ${
                                 isSelected ? 'text-neutral-300' : 'text-ink-muted'
                               }`}
                             >

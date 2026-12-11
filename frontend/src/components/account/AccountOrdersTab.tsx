@@ -64,9 +64,7 @@ export function AccountOrdersTab() {
         <div>
           <h2 className="font-display text-lg font-semibold text-ink">
             {t('account.ordersTitle')}{' '}
-            <span className="tabular-price font-mono text-sm font-normal text-muted">
-              ({total})
-            </span>
+            <span className="tabular-price text-sm font-normal text-muted">({total})</span>
           </h2>
           <p className="mt-1 text-xs text-muted">{t('account.ordersSubtitle')}</p>
         </div>

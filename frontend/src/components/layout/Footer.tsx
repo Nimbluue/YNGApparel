@@ -18,8 +18,8 @@ const FALLBACK_CATEGORIES = [
 ];
 
 /**
- * Footer editorial 4-kolom Deep Obsidian (#111110) dengan proporsi simetris flagship,
- * tipografi Plus Jakarta Sans bersih tanpa font-mono, tautan kategori langsung, dan ikon tipis.
+ * Footer editorial 4-kolom Deep Obsidian (#111111) dengan proporsi simetris flagship,
+ * tipografi Inter + Geist yang bersih, tautan kategori langsung, dan ikon tipis.
  */
 export function Footer({ dpPercent = 70, waHref = null }: FooterProps) {
   const { t } = useLanguage();
@@ -134,8 +134,8 @@ export function Footer({ dpPercent = 70, waHref = null }: FooterProps) {
                   </Link>
                 </li>
                 <li>
-                  <Link to="/track" className="transition-colors duration-[180ms] hover:text-white">
-                    {t('nav.track')}
+                  <Link to="/lacak" className="transition-colors duration-[180ms] hover:text-white">
+                    {t('nav.trackInvoice')}
                   </Link>
                 </li>
                 <li>

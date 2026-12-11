@@ -1,4 +1,3 @@
-import { USER_ROLE } from '@yng/shared';
 import { Router, type RequestHandler } from 'express';
 import {
   createAdminMasterController,
@@ -26,7 +25,12 @@ import {
   trackUploadProofBodySchema,
 } from '../controllers/trackerController.js';
 import { createUploadController } from '../controllers/uploadController.js';
-import { createRequireAuth, requireAuth, requireRole } from '../middleware/auth.js';
+import {
+  createRequireAuth,
+  requireAuth,
+  requireStaff,
+  requireSuperadmin,
+} from '../middleware/auth.js';
 import { trackerLimiter, uploadLimiter } from '../middleware/rateLimiter.js';
 import {
   catalogImageUploadMiddleware,
@@ -114,46 +118,46 @@ export function createBinaryRouter(options: BinaryRouterOptions = {}): Router {
     trackerController.uploadPaymentProof
   );
 
-  // 4. Upload gambar katalog / QRIS / varian warna admin (ADMIN only + magic bytes + sharp)
+  // 4. Upload gambar katalog / QRIS / varian warna admin (ADMIN/SUPERADMIN + magic bytes + sharp)
   router.post(
     '/admin/uploads/image',
     setNoStoreHeader,
     requireAuthMiddleware,
-    requireRole(USER_ROLE.ADMIN),
+    requireStaff,
     uploadLimiterMiddleware,
     catalogImageUploadMiddleware,
     validate({ body: uploadImageBodySchema, query: uploadImageQuerySchema }),
     masterController.uploadImage
   );
 
-  // 5. Multi-upload foto QC pesanan admin (ADMIN only + magic bytes + sharp)
+  // 5. Multi-upload foto QC pesanan admin (ADMIN/SUPERADMIN + magic bytes + sharp)
   router.post(
     '/admin/orders/:uuid/qc-photos',
     setNoStoreHeader,
     requireAuthMiddleware,
-    requireRole(USER_ROLE.ADMIN),
+    requireStaff,
     uploadLimiterMiddleware,
     qcPhotosUploadMiddleware,
     validate({ params: adminOrderUuidParamSchema }),
     adminOrderController.uploadQcPhotos
   );
 
-  // 6. Unduh SPK PDF produksi tanpa harga (ADMIN only, application/pdf, Cache-Control: no-store)
+  // 6. Unduh SPK PDF produksi tanpa harga (ADMIN/SUPERADMIN, application/pdf, Cache-Control: no-store)
   router.get(
     '/admin/orders/:uuid/spk',
     setNoStoreHeader,
     requireAuthMiddleware,
-    requireRole(USER_ROLE.ADMIN),
+    requireStaff,
     validate({ params: adminOrderUuidParamSchema }),
     adminOrderController.downloadSpkPdf
   );
 
-  // 7. Ekspor CSV laporan admin (+ alias /csv; ADMIN only, text/csv, Cache-Control: no-store)
+  // 7. Ekspor CSV laporan keuangan admin (+ alias /csv; SUPERADMIN only, text/csv, Cache-Control: no-store)
   router.get(
     '/admin/reports/export',
     setNoStoreHeader,
     requireAuthMiddleware,
-    requireRole(USER_ROLE.ADMIN),
+    requireSuperadmin,
     validate({ query: reportExportQuerySchema }),
     adminReportController.exportCsv
   );
@@ -161,17 +165,17 @@ export function createBinaryRouter(options: BinaryRouterOptions = {}): Router {
     '/admin/reports/csv',
     setNoStoreHeader,
     requireAuthMiddleware,
-    requireRole(USER_ROLE.ADMIN),
+    requireSuperadmin,
     validate({ query: reportExportQuerySchema }),
     adminReportController.exportCsv
   );
 
-  // 8. Upload bukti transfer refund pesanan oleh Admin (ADMIN only + magic bytes + sharp, bucket privat payment-proofs)
+  // 8. Upload bukti transfer refund pesanan oleh Staf/Superadmin (magic bytes + sharp, bucket privat payment-proofs)
   router.post(
     '/admin/orders/:uuid/refund-proof',
     setNoStoreHeader,
     requireAuthMiddleware,
-    requireRole(USER_ROLE.ADMIN),
+    requireStaff,
     uploadLimiterMiddleware,
     paymentProofUploadMiddleware,
     validate({ params: adminOrderUuidParamSchema }),

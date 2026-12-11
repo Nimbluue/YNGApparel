@@ -23,6 +23,7 @@ import {
 } from '../../components/ui/IndonesiaRegionFields';
 import { CardSkeleton, Skeleton } from '../../components/ui/Skeleton';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import { useToast } from '../../components/ui/toastContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -530,8 +531,8 @@ export default function Checkout() {
       if (!normalizedWa) {
         setFormError(
           pick(
-            'Format WhatsApp penerima tidak valid. Gunakan awalan 08 atau 62.',
-            'Invalid recipient WhatsApp format. Use 08 or 62 prefix.'
+            'Format nomor telepon penerima tidak valid.',
+            'Invalid recipient phone number format.'
           )
         );
         return;
@@ -604,8 +605,8 @@ export default function Checkout() {
     if (!normalizedPickupWa) {
       setFormError(
         pick(
-          'Format nomor WhatsApp pengambil pesanan tidak valid.',
-          'Invalid pickup WhatsApp number format.'
+          'Format nomor telepon pengambil pesanan tidak valid.',
+          'Invalid pickup phone number format.'
         )
       );
       return;
@@ -797,7 +798,7 @@ export default function Checkout() {
                     <span className="font-display text-sm font-semibold">
                       {pick('Ambil di Workshop', 'Workshop Pickup')}
                     </span>
-                    <span className="tabular-price font-mono text-xs font-bold">Rp 0</span>
+                    <span className="tabular-price text-xs font-bold">Rp 0</span>
                   </div>
                   <span
                     className={`mt-1 text-xs ${
@@ -926,26 +927,17 @@ export default function Checkout() {
                     </div>
 
                     <div>
-                      <label
-                        htmlFor="checkout-recipient-wa"
-                        className="block text-xs font-semibold text-ink"
-                      >
-                        {pick('WhatsApp Penerima', 'Recipient WhatsApp')}
-                      </label>
-                      <input
+                      <PhoneInput
                         id="checkout-recipient-wa"
-                        type="tel"
-                        required
-                        maxLength={25}
+                        label={pick('Nomor Telepon Penerima', 'Recipient Phone Number')}
                         value={shippingForm.recipientWhatsapp}
-                        onChange={(e) =>
+                        onChange={(next) =>
                           setShippingForm((prev) => ({
                             ...prev,
-                            recipientWhatsapp: e.target.value,
+                            recipientWhatsapp: next,
                           }))
                         }
-                        placeholder="0812xxxxxxxx"
-                        className="input-sharp tabular-price mt-1.5"
+                        required
                       />
                     </div>
 
@@ -1008,7 +1000,7 @@ export default function Checkout() {
                       </h3>
                     </div>
                     {shippingRatesQuery.data ? (
-                      <span className="tabular-price rounded-sm border border-line bg-parchment px-2.5 py-1 font-mono text-xs font-medium text-ink">
+                      <span className="tabular-price rounded-[2px] border border-line bg-parchment px-2.5 py-1 text-xs font-medium text-ink">
                         {pick('Estimasi berat:', 'Est. weight:')}{' '}
                         {formatWeightGram(shippingRatesQuery.data.totalWeightGram)} &rarr;{' '}
                         {pick('dibulatkan', 'chargeable')}{' '}
@@ -1101,7 +1093,7 @@ export default function Checkout() {
                     <p className="font-semibold text-ink">
                       {pick('Pengambilan Langsung di Workshop', 'Direct Workshop Pickup')}
                     </p>
-                    <span className="tabular-price font-mono font-semibold text-ink">Rp 0</span>
+                    <span className="tabular-price font-semibold text-ink">Rp 0</span>
                   </div>
                   <p className="mt-1.5">
                     {publicShippingConfig?.pickupAddress ??
@@ -1149,21 +1141,12 @@ export default function Checkout() {
                     />
                   </div>
                   <div>
-                    <label
-                      htmlFor="checkout-pickup-wa"
-                      className="block text-xs font-semibold text-ink"
-                    >
-                      {pick('WhatsApp Pengambil', 'Pickup WhatsApp')}
-                    </label>
-                    <input
+                    <PhoneInput
                       id="checkout-pickup-wa"
-                      type="tel"
-                      required
-                      maxLength={25}
+                      label={pick('Nomor Telepon Pengambil', 'Pickup Phone Number')}
                       value={pickupWhatsapp}
-                      onChange={(e) => setPickupWhatsapp(e.target.value)}
-                      placeholder="0812xxxxxxxx"
-                      className="input-sharp tabular-price mt-1.5"
+                      onChange={setPickupWhatsapp}
+                      required
                     />
                   </div>
                 </div>
@@ -1297,7 +1280,7 @@ export default function Checkout() {
                   {selectedItems.length})
                 </h2>
               </div>
-              <span className="tabular-price font-mono text-xs font-semibold text-ink-muted">
+              <span className="tabular-price text-xs font-semibold text-ink-muted">
                 {checkoutSummary.totalQty} pcs
               </span>
             </div>
@@ -1382,7 +1365,7 @@ export default function Checkout() {
                             key={s.sizeId}
                             className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 py-1 text-xs"
                           >
-                            <span className="font-mono font-semibold text-ink">{s.sizeCode}</span>
+                            <span className="font-sans font-semibold text-ink">{s.sizeCode}</span>
                             <span className="tabular-price text-ink-muted">× {s.qty}</span>
                             <span className="tabular-price text-ink">
                               ({formatRupiah(s.unitPrice)})
@@ -1411,7 +1394,7 @@ export default function Checkout() {
                                   {pick('Bantuan Desain Gratis', 'Free Design Help')}
                                 </span>
                               ) : (
-                                <span className="truncate font-mono text-[11px] text-ink">
+                                <span className="truncate font-sans text-[11px] text-ink">
                                   {spot.fileName ?? pick('File terunggah', 'File uploaded')}
                                 </span>
                               )}
@@ -1527,7 +1510,7 @@ export default function Checkout() {
                         ? formatShippingRateSourceLabel(selectedShippingOption.source, locale)
                         : null;
                   return (
-                    <p className="mt-1 text-right font-mono text-[11px] text-neutral-400 tabular-nums">
+                    <p className="mt-1 text-right font-sans text-[11px] text-neutral-400 tabular-nums">
                       {breakdownLine}
                       {sourceText ? ` · ${sourceText}` : ''}
                     </p>

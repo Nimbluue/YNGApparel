@@ -26,7 +26,7 @@ interface SectionMeta {
 const SECTION_META: Record<HomepageSectionId, SectionMeta> = {
   hero: {
     title: 'Hero Full-Bleed & Mosaic',
-    description: 'Panggung utama 55/45 dengan 1 foto besar, gradien gelap, CTA, dan mosaic 2×2.',
+    description: 'Panggung utama 55/45 dengan 1 foto besar, gradien gelap, CTA, dan mosaic 2Ã—2.',
   },
   categories: {
     title: 'Strip 3 Kategori',
@@ -35,19 +35,19 @@ const SECTION_META: Record<HomepageSectionId, SectionMeta> = {
   collection_chapters: {
     title: 'Bab Koleksi 50/50',
     description:
-      'Blok koleksi asimetris 50/50 (1 Feature Tile + 4 produk 2×2 untuk koleksi ≥ 5 visual).',
+      'Blok koleksi asimetris 50/50 (1 Feature Tile + 4 produk 2Ã—2 untuk koleksi â‰¥ 5 visual).',
   },
   capsule_drops: {
     title: 'Capsule & Limited Drops',
     description:
-      'Etalase kompak khusus koleksi aktif yang memiliki 1–4 visual agar nol ruang kosong.',
+      'Etalase kompak khusus koleksi aktif yang memiliki 1â€“4 visual agar nol ruang kosong.',
   },
   catalog_callout: {
     title: 'Pita Ajakan Katalog',
     description: 'Pita gelap ajakan menjelajahi seluruh katalog lengkap studio.',
   },
   studio_process: {
-    title: 'Proses Studio 01–03',
+    title: 'Proses Studio 01â€“03',
     description:
       'Ringkasan 3 langkah pemesanan custom di studio (Pilih, Desain, Produksi & Lacak).',
   },
@@ -170,7 +170,7 @@ export function HomepageLayoutTab({
                     className="flex min-w-0 flex-1 items-center gap-3 px-3 py-3 text-left focus:outline-none"
                   >
                     <span
-                      className={`font-mono text-xs font-bold tabular-nums ${
+                      className={`font-sans text-xs font-bold tabular-nums ${
                         isSelected ? 'text-crimson' : 'text-ink-muted'
                       }`}
                     >
@@ -334,8 +334,8 @@ export function HomepageLayoutTab({
                     Judul Seksi Capsule Drops (Opsional)
                   </h3>
                   <p className="mt-0.5 text-xs text-ink-muted">
-                    Kosongkan untuk memakai judul bawaan kamus. Penyaluran koleksi 1–4 visual tetap
-                    berjalan otomatis agar bebas ruang kosong.
+                    Kosongkan untuk memakai judul bawaan kamus. Penyaluran koleksi 1â€“4 visual
+                    tetap berjalan otomatis agar bebas ruang kosong.
                   </p>
                 </div>
 
@@ -343,9 +343,9 @@ export function HomepageLayoutTab({
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <label htmlFor="capsule-title-id" className="text-xs font-medium text-ink">
-                        Judul Seksi · ID
+                        Judul Seksi Â· ID
                       </label>
-                      <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                      <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                         {draft.capsuleDrops.titleId.length}/
                         {HOMEPAGE_CONFIG_LIMITS.CAPSULE_TITLE_MAX_LEN}
                       </span>
@@ -370,9 +370,9 @@ export function HomepageLayoutTab({
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <label htmlFor="capsule-title-en" className="text-xs font-medium text-ink">
-                        Judul Seksi · EN
+                        Judul Seksi Â· EN
                       </label>
-                      <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                      <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                         {draft.capsuleDrops.titleEn.length}/
                         {HOMEPAGE_CONFIG_LIMITS.CAPSULE_TITLE_MAX_LEN}
                       </span>
@@ -398,7 +398,7 @@ export function HomepageLayoutTab({
 
               <div className="space-y-2 rounded-sm border border-line bg-surface p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-muted">
-                  Koleksi Terdeteksi Otomatis (1–4 Visual · {capsuleBundles.length} koleksi)
+                  Koleksi Terdeteksi Otomatis (1â€“4 Visual Â· {capsuleBundles.length} koleksi)
                 </p>
                 {capsuleBundles.length > 0 ? (
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -420,8 +420,8 @@ export function HomepageLayoutTab({
                           <p className="truncate text-xs font-semibold text-ink">
                             {bundle.collection.name}
                           </p>
-                          <p className="font-mono text-[11px] text-ink-muted tabular-nums">
-                            {bundle.tiles.length} visual · {bundle.modelCount} model
+                          <p className="font-sans text-[11px] text-ink-muted tabular-nums">
+                            {bundle.tiles.length} visual Â· {bundle.modelCount} model
                           </p>
                         </div>
                       </div>
@@ -429,7 +429,7 @@ export function HomepageLayoutTab({
                   </div>
                 ) : (
                   <p className="rounded-sm border border-dashed border-line-strong bg-parchment/40 p-3 text-xs text-ink-muted">
-                    Belum ada koleksi berjumlah 1–4 visual saat ini. Seksi otomatis disembunyikan
+                    Belum ada koleksi berjumlah 1â€“4 visual saat ini. Seksi otomatis disembunyikan
                     hingga ada koleksi yang sesuai.
                   </p>
                 )}
@@ -445,7 +445,7 @@ export function HomepageLayoutTab({
                 </h3>
                 <p className="mt-1 text-xs text-ink-muted">
                   Kosongkan untuk memakai teks bawaan studio yang otomatis menghitung total{' '}
-                  <span className="font-mono font-semibold text-ink tabular-nums">
+                  <span className="font-sans font-semibold text-ink tabular-nums">
                     {activeModels.length}
                   </span>{' '}
                   model aktif.
@@ -456,9 +456,9 @@ export function HomepageLayoutTab({
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <label htmlFor="callout-title-id" className="text-xs font-medium text-ink">
-                      Judul Pita · ID
+                      Judul Pita Â· ID
                     </label>
-                    <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                    <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                       {draft.catalogCallout.titleId.length}/
                       {HOMEPAGE_CONFIG_LIMITS.CALLOUT_TITLE_MAX_LEN}
                     </span>
@@ -483,9 +483,9 @@ export function HomepageLayoutTab({
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <label htmlFor="callout-title-en" className="text-xs font-medium text-ink">
-                      Judul Pita · EN
+                      Judul Pita Â· EN
                     </label>
-                    <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                    <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                       {draft.catalogCallout.titleEn.length}/
                       {HOMEPAGE_CONFIG_LIMITS.CALLOUT_TITLE_MAX_LEN}
                     </span>
@@ -510,9 +510,9 @@ export function HomepageLayoutTab({
                 <div className="sm:col-span-2">
                   <div className="flex items-center justify-between gap-2">
                     <label htmlFor="callout-sub-id" className="text-xs font-medium text-ink">
-                      Subjudul Pita · ID
+                      Subjudul Pita Â· ID
                     </label>
-                    <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                    <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                       {draft.catalogCallout.subtitleId.length}/
                       {HOMEPAGE_CONFIG_LIMITS.CALLOUT_SUBTITLE_MAX_LEN}
                     </span>
@@ -537,9 +537,9 @@ export function HomepageLayoutTab({
                 <div className="sm:col-span-2">
                   <div className="flex items-center justify-between gap-2">
                     <label htmlFor="callout-sub-en" className="text-xs font-medium text-ink">
-                      Subjudul Pita · EN
+                      Subjudul Pita Â· EN
                     </label>
-                    <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                    <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                       {draft.catalogCallout.subtitleEn.length}/
                       {HOMEPAGE_CONFIG_LIMITS.CALLOUT_SUBTITLE_MAX_LEN}
                     </span>

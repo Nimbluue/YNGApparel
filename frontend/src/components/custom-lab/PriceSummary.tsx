@@ -94,11 +94,11 @@ export function PriceSummary({
       <dl className="space-y-2.5 text-sm">
         <div className="flex items-start justify-between gap-3">
           <dt className="text-neutral-400">{pick('Bahan', 'Fabric')}</dt>
-          <dd className="text-right font-medium text-[#F5F3EF]">{fabricName ?? '—'}</dd>
+          <dd className="text-right font-medium text-[#F5F3EF]">{fabricName ?? 'â€”'}</dd>
         </div>
         <div className="flex items-start justify-between gap-3">
           <dt className="text-neutral-400">{pick('Warna', 'Color')}</dt>
-          <dd className="text-right font-medium text-[#F5F3EF]">{colorSummary ?? '—'}</dd>
+          <dd className="text-right font-medium text-[#F5F3EF]">{colorSummary ?? 'â€”'}</dd>
         </div>
         <div className="flex items-start justify-between gap-3">
           <dt className="text-neutral-400">{pick('Desain Sablon', 'Print Design')}</dt>
@@ -139,7 +139,7 @@ export function PriceSummary({
             {sizeRows.map((row) => (
               <div key={row.sizeId} className="flex items-center justify-between gap-2">
                 <span className="text-neutral-200">
-                  <span className="font-mono">{row.sizeCode}</span> ×{' '}
+                  <span className="font-sans">{row.sizeCode}</span> Ã—{' '}
                   <span className="tabular-price">{row.qty}</span> pcs{' '}
                   {row.extraCharge > 0 ? (
                     <span className="text-neutral-400">
@@ -315,8 +315,8 @@ export function PriceSummary({
         </div>
         <p className="text-[11px] text-neutral-400">
           {pick(
-            `Belum termasuk ongkos kirim (diinput/dihitung saat checkout) · Estimasi produksi: ${dynamicLeadTime.minWorkdays}–${dynamicLeadTime.maxWorkdays} hari kerja`,
-            `Shipping fee calculated at checkout · Estimated production: ${dynamicLeadTime.minWorkdays}–${dynamicLeadTime.maxWorkdays} business days`
+            `Belum termasuk ongkos kirim (diinput/dihitung saat checkout) Â· Estimasi produksi: ${dynamicLeadTime.minWorkdays}â€“${dynamicLeadTime.maxWorkdays} hari kerja`,
+            `Shipping fee calculated at checkout Â· Estimated production: ${dynamicLeadTime.minWorkdays}â€“${dynamicLeadTime.maxWorkdays} business days`
           )}
         </p>
       </div>
@@ -399,7 +399,7 @@ export function PriceSummary({
               {formatRupiah(activeSubtotal)}
             </p>
             <p className="truncate text-xs text-neutral-400">
-              <span className="tabular-price font-medium text-white">{activeTotalQty} pcs</span> ·{' '}
+              <span className="tabular-price font-medium text-white">{activeTotalQty} pcs</span> Â·{' '}
               {activeDpEligible ? (
                 pick(`${dpLabel} tersedia`, `${dpLabel} unlocked`)
               ) : (

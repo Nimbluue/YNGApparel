@@ -5,6 +5,7 @@ import { CheckCircle2, ShoppingBag, TrendingUp, Wallet, XCircle } from 'lucide-r
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AdminRefreshButton } from '../../components/admin/AdminRefreshButton';
+import { ScrollReveal } from '../../components/motion/MotionPrimitives';
 import { Badge, ProductionBadge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -162,7 +163,7 @@ export default function Reports() {
   return (
     <div className="w-full min-w-0 space-y-6">
       {/* Header & Filter Rentang Tanggal */}
-      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
+      <section className="border-b border-line pb-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <p className="eyebrow">Ruang Produksi · Analitik Bisnis</p>
@@ -272,7 +273,7 @@ export default function Reports() {
 
       {/* Kartu KPI Periode + Snapshot Operasional Live */}
       {dashboardQuery.isLoading ? (
-        <div className="flex min-h-40 items-center justify-center rounded-sm border border-line bg-surface p-8 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+        <div className="flex min-h-40 items-center justify-center rounded-[2px] border border-line bg-surface p-8">
           <Spinner label="Menghitung ringkasan KPI & laporan..." />
         </div>
       ) : dashboardQuery.isError ? (
@@ -283,198 +284,179 @@ export default function Reports() {
         />
       ) : kpi && operational ? (
         <>
-          <section className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22, ease: STUDIO_EASE }}
-              className="rounded-sm border border-ink bg-ink p-5 text-white shadow-[0_2px_10px_rgba(20,20,19,0.12)]"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="mb-3 h-[2px] w-8 bg-crimson" aria-hidden="true" />
-                  <p className="text-xs font-medium text-neutral-300">Omzet Terverifikasi Bersih</p>
+          <ScrollReveal>
+            <section className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="rounded-[2px] border border-ink bg-ink p-5 text-white">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="mb-3 h-[2px] w-8 bg-crimson" aria-hidden="true" />
+                    <p className="text-xs font-medium text-neutral-300">
+                      Omzet Terverifikasi Bersih
+                    </p>
+                  </div>
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] bg-white/10 text-white">
+                    <TrendingUp size={16} strokeWidth={1.6} aria-hidden="true" />
+                  </span>
                 </div>
-                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-white/10 text-white">
-                  <TrendingUp size={16} strokeWidth={1.6} aria-hidden="true" />
-                </span>
+                <p className="mt-2 font-display text-2xl font-bold tracking-[-0.02em] text-white tabular-nums">
+                  {formatRupiah(kpi.verifiedRevenue)}
+                </p>
+                <p className="mt-1.5 font-sans text-[11px] text-neutral-300 tabular-nums">
+                  Masuk {formatRupiah(kpi.grossVerifiedPayments)} · Refund{' '}
+                  {formatRupiah(kpi.refundedAmount)}
+                </p>
               </div>
-              <p className="mt-2 font-mono text-2xl font-bold text-white tabular-nums">
-                {formatRupiah(kpi.verifiedRevenue)}
-              </p>
-              <p className="mt-1.5 font-mono text-[11px] text-neutral-300 tabular-nums">
-                Masuk {formatRupiah(kpi.grossVerifiedPayments)} · Refund{' '}
-                {formatRupiah(kpi.refundedAmount)}
-              </p>
-            </motion.div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22, delay: 0.03, ease: STUDIO_EASE }}
-              className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] transition-colors hover:border-ink/25"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-xs font-medium text-muted">Total Order Masuk</p>
-                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-parchment text-ink">
-                  <ShoppingBag size={14} strokeWidth={1.6} aria-hidden="true" />
-                </span>
+              <div className="rounded-[2px] border border-line bg-surface p-5 transition-colors hover:border-ink/30">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs font-medium text-muted">Total Order Masuk</p>
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] bg-parchment text-ink">
+                    <ShoppingBag size={14} strokeWidth={1.6} aria-hidden="true" />
+                  </span>
+                </div>
+                <p className="mt-3 font-display text-2xl font-bold tracking-[-0.02em] text-ink tabular-nums">
+                  {kpi.totalOrders}
+                </p>
+                <p className="mt-1.5 font-sans text-xs text-muted tabular-nums">
+                  {kpi.totalQty} pcs · {kpi.activeOrders} aktif
+                </p>
               </div>
-              <p className="mt-3 font-mono text-2xl font-bold text-ink tabular-nums">
-                {kpi.totalOrders}
-              </p>
-              <p className="mt-1.5 font-mono text-xs text-muted tabular-nums">
-                {kpi.totalQty} pcs · {kpi.activeOrders} aktif
-              </p>
-            </motion.div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22, delay: 0.06, ease: STUDIO_EASE }}
-              className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] transition-colors hover:border-ink/25"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-xs font-medium text-muted">Order Selesai</p>
-                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-[#D1FAE5] text-[#059669]">
-                  <CheckCircle2 size={14} strokeWidth={1.6} aria-hidden="true" />
-                </span>
+              <div className="rounded-[2px] border border-line bg-surface p-5 transition-colors hover:border-ink/30">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs font-medium text-muted">Order Selesai</p>
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] bg-[#D1FAE5] text-[#059669]">
+                    <CheckCircle2 size={14} strokeWidth={1.6} aria-hidden="true" />
+                  </span>
+                </div>
+                <p className="mt-3 font-display text-2xl font-bold tracking-[-0.02em] text-[#047857] tabular-nums">
+                  {kpi.completedOrders}
+                </p>
+                <p className="mt-1.5 text-xs text-muted">Tuntas dikirim / diambil</p>
               </div>
-              <p className="mt-3 font-mono text-2xl font-bold text-[#047857] tabular-nums">
-                {kpi.completedOrders}
-              </p>
-              <p className="mt-1.5 text-xs text-muted">Tuntas dikirim / diambil</p>
-            </motion.div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22, delay: 0.09, ease: STUDIO_EASE }}
-              className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] transition-colors hover:border-ink/25"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-xs font-medium text-muted">Order Dibatalkan</p>
-                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-[#FEE2E2] text-[#DC2626]">
-                  <XCircle size={14} strokeWidth={1.6} aria-hidden="true" />
-                </span>
+              <div className="rounded-[2px] border border-line bg-surface p-5 transition-colors hover:border-ink/30">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs font-medium text-muted">Order Dibatalkan</p>
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] bg-[#FEE2E2] text-[#DC2626]">
+                    <XCircle size={14} strokeWidth={1.6} aria-hidden="true" />
+                  </span>
+                </div>
+                <p className="mt-3 font-display text-2xl font-bold tracking-[-0.02em] text-[#B91C1C] tabular-nums">
+                  {kpi.cancelledOrders}
+                </p>
+                <p className="mt-1.5 font-sans text-xs text-muted tabular-nums">
+                  Refund {formatRupiah(kpi.refundedAmount)}
+                </p>
               </div>
-              <p className="mt-3 font-mono text-2xl font-bold text-[#B91C1C] tabular-nums">
-                {kpi.cancelledOrders}
-              </p>
-              <p className="mt-1.5 font-mono text-xs text-muted tabular-nums">
-                Refund {formatRupiah(kpi.refundedAmount)}
-              </p>
-            </motion.div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22, delay: 0.12, ease: STUDIO_EASE }}
-              className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] transition-colors hover:border-ink/25"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-xs font-medium text-muted">Sisa Piutang Berjalan</p>
-                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-[#FEF3C7] text-[#D97706]">
-                  <Wallet size={14} strokeWidth={1.6} aria-hidden="true" />
-                </span>
+              <div className="rounded-[2px] border border-line bg-surface p-5 transition-colors hover:border-ink/30">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs font-medium text-muted">Sisa Piutang Berjalan</p>
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] bg-[#FEF3C7] text-[#D97706]">
+                    <Wallet size={14} strokeWidth={1.6} aria-hidden="true" />
+                  </span>
+                </div>
+                <p className="mt-3 font-display text-2xl font-bold tracking-[-0.02em] text-[#B45309] tabular-nums">
+                  {formatRupiah(kpi.outstandingBalance)}
+                </p>
+                <p className="mt-1.5 text-xs text-muted">Dari order non-batal</p>
               </div>
-              <p className="mt-3 font-mono text-2xl font-bold text-[#B45309] tabular-nums">
-                {formatRupiah(kpi.outstandingBalance)}
-              </p>
-              <p className="mt-1.5 text-xs text-muted">Dari order non-batal</p>
-            </motion.div>
-          </section>
+            </section>
+          </ScrollReveal>
 
           {/* Strip Snapshot Operasional Saat Ini */}
-          <section className="rounded-sm border border-line bg-surface p-4 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-              <p className="eyebrow">Snapshot Operasional Live</p>
-              <div className="flex flex-wrap gap-3 text-xs">
-                <Link
-                  to="/admin/kanban"
-                  className="font-semibold text-ink transition-colors hover:text-crimson hover:underline"
-                >
-                  Kanban →
-                </Link>
-                <Link
-                  to="/admin/payments"
-                  className="font-semibold text-ink transition-colors hover:text-crimson hover:underline"
-                >
-                  Verifikasi Bayar →
-                </Link>
-              </div>
-            </div>
-
-            <div className="mt-3 grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
-              {[
-                {
-                  label: 'Order Baru',
-                  value: operational.newOrdersCount,
-                  tone: 'neutral' as const,
-                },
-                {
-                  label: 'Bukti Pending',
-                  value: operational.pendingPaymentProofCount,
-                  tone:
-                    operational.pendingPaymentProofCount > 0
-                      ? ('warn' as const)
-                      : ('neutral' as const),
-                },
-                {
-                  label: 'Siap Cetak',
-                  value: operational.readyToProcessCount,
-                  tone: 'neutral' as const,
-                },
-                {
-                  label: 'Antrean Cetak',
-                  value: operational.printQueueCount,
-                  tone: 'neutral' as const,
-                },
-                {
-                  label: 'Tunggu Lunas',
-                  value: operational.awaitingSettlementCount,
-                  tone: 'neutral' as const,
-                },
-                {
-                  label: 'Terlambat',
-                  value: operational.overdueOrdersCount,
-                  tone:
-                    operational.overdueOrdersCount > 0 ? ('err' as const) : ('neutral' as const),
-                },
-                {
-                  label: 'Alamat Kurang',
-                  value: operational.incompleteAddressCount,
-                  tone:
-                    operational.incompleteAddressCount > 0
-                      ? ('warn' as const)
-                      : ('neutral' as const),
-                },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="rounded-sm border border-line bg-parchment/70 px-3 py-2.5"
-                >
-                  <p className="text-[11px] text-muted">{stat.label}</p>
-                  <p
-                    className={`mt-0.5 font-mono text-lg font-bold tabular-nums ${
-                      stat.tone === 'err'
-                        ? 'text-[#DC2626]'
-                        : stat.tone === 'warn'
-                          ? 'text-[#B45309]'
-                          : 'text-ink'
-                    }`}
+          <ScrollReveal delay={0.05}>
+            <section className="border-b border-line pb-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+                <p className="eyebrow">Snapshot Operasional Live</p>
+                <div className="flex flex-wrap gap-3 text-xs">
+                  <Link
+                    to="/admin/kanban"
+                    className="font-semibold text-ink transition-colors hover:text-crimson hover:underline"
                   >
-                    {stat.value}
-                  </p>
+                    Kanban →
+                  </Link>
+                  <Link
+                    to="/admin/payments"
+                    className="font-semibold text-ink transition-colors hover:text-crimson hover:underline"
+                  >
+                    Verifikasi Bayar →
+                  </Link>
                 </div>
-              ))}
-            </div>
-          </section>
+              </div>
+
+              <div className="mt-3 grid w-full grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-7">
+                {[
+                  {
+                    label: 'Order Baru',
+                    value: operational.newOrdersCount,
+                    tone: 'neutral' as const,
+                  },
+                  {
+                    label: 'Bukti Pending',
+                    value: operational.pendingPaymentProofCount,
+                    tone:
+                      operational.pendingPaymentProofCount > 0
+                        ? ('warn' as const)
+                        : ('neutral' as const),
+                  },
+                  {
+                    label: 'Siap Cetak',
+                    value: operational.readyToProcessCount,
+                    tone: 'neutral' as const,
+                  },
+                  {
+                    label: 'Antrean Cetak',
+                    value: operational.printQueueCount,
+                    tone: 'neutral' as const,
+                  },
+                  {
+                    label: 'Tunggu Lunas',
+                    value: operational.awaitingSettlementCount,
+                    tone: 'neutral' as const,
+                  },
+                  {
+                    label: 'Terlambat',
+                    value: operational.overdueOrdersCount,
+                    tone:
+                      operational.overdueOrdersCount > 0 ? ('err' as const) : ('neutral' as const),
+                  },
+                  {
+                    label: 'Alamat Kurang',
+                    value: operational.incompleteAddressCount,
+                    tone:
+                      operational.incompleteAddressCount > 0
+                        ? ('warn' as const)
+                        : ('neutral' as const),
+                  },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="rounded-[2px] border border-line bg-surface px-3 py-2.5"
+                  >
+                    <p className="text-[11px] text-muted">{stat.label}</p>
+                    <p
+                      className={`mt-0.5 font-display text-lg font-bold tabular-nums ${
+                        stat.tone === 'err'
+                          ? 'text-[#DC2626]'
+                          : stat.tone === 'warn'
+                            ? 'text-[#B45309]'
+                            : 'text-ink'
+                      }`}
+                    >
+                      {stat.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </ScrollReveal>
         </>
       ) : null}
 
       {/* Navigasi Tab Laporan */}
-      <section className="space-y-5 rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
+      <section className="space-y-5 pt-2">
         <div
           role="tablist"
           aria-label="Kategori laporan"
@@ -536,7 +518,7 @@ export default function Reports() {
                           <div key={src.source} className="space-y-1 text-xs">
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-semibold text-ink">{src.source}</span>
-                              <span className="font-mono text-muted tabular-nums">
+                              <span className="font-sans text-muted tabular-nums">
                                 {src.orderCount} order · {src.totalQty} pcs ·{' '}
                                 {formatRupiah(src.grandTotal)}
                               </span>
@@ -570,7 +552,7 @@ export default function Reports() {
                           className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-surface px-3 py-2 text-xs"
                         >
                           <ProductionBadge status={st.status} />
-                          <span className="font-mono font-medium text-ink tabular-nums">
+                          <span className="font-sans font-medium text-ink tabular-nums">
                             {st.orderCount} order · {st.totalQty} pcs ·{' '}
                             {formatRupiah(st.grandTotal)}
                           </span>
@@ -642,7 +624,7 @@ export default function Reports() {
                                     }`}
                                   />
                                 </div>
-                                <span className="w-full truncate text-center font-mono text-[10px] text-muted tabular-nums">
+                                <span className="w-full truncate text-center font-sans text-[10px] text-muted tabular-nums">
                                   {row.period.slice(-5)}
                                 </span>
                               </div>
@@ -669,7 +651,7 @@ export default function Reports() {
                         className="space-y-1.5 rounded-sm border border-line bg-parchment/60 p-3.5 text-xs"
                       >
                         <div className="flex justify-between font-semibold text-ink">
-                          <span className="font-mono tabular-nums">{row.period}</span>
+                          <span className="font-sans tabular-nums">{row.period}</span>
                           <span className="tabular-price">{formatRupiah(row.netRevenue)}</span>
                         </div>
                         <p className="tabular-price text-muted">
@@ -698,7 +680,7 @@ export default function Reports() {
                       <tbody className="divide-y divide-line">
                         {salesQuery.data.series.map((row) => (
                           <tr key={row.period} className="transition-colors hover:bg-[#F8F6F1]">
-                            <td className="px-4 py-3 font-mono text-xs font-semibold text-ink tabular-nums">
+                            <td className="px-4 py-3 font-sans text-xs font-semibold text-ink tabular-nums">
                               {row.period}
                             </td>
                             <td className="tabular-price px-4 py-3 text-right">{row.orderCount}</td>
@@ -748,11 +730,10 @@ export default function Reports() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-display text-sm font-bold text-ink">
-                        <span className="font-mono tabular-nums">#{idx + 1}</span> ·{' '}
-                        {item.modelName}
+                        <span className="tabular-nums">#{idx + 1}</span> · {item.modelName}
                       </span>
                       <Badge variant={idx === 0 ? 'crimson' : 'neutral'}>
-                        <span className="font-mono tabular-nums">{item.revenueSharePercent}%</span>
+                        <span className="font-sans tabular-nums">{item.revenueSharePercent}%</span>
                       </Badge>
                     </div>
                     <p className="tabular-price text-muted">
@@ -778,7 +759,7 @@ export default function Reports() {
                   <tbody className="divide-y divide-line">
                     {topModelsQuery.data.items.map((item, idx) => (
                       <tr key={item.modelId} className="transition-colors hover:bg-[#F8F6F1]">
-                        <td className="px-4 py-3 font-mono text-xs font-bold text-ink tabular-nums">
+                        <td className="px-4 py-3 font-sans text-xs font-bold text-ink tabular-nums">
                           #{idx + 1}
                         </td>
                         <td className="px-4 py-3 font-display font-semibold text-ink">
@@ -801,7 +782,7 @@ export default function Reports() {
                                 style={{ width: `${Math.min(100, item.revenueSharePercent)}%` }}
                               />
                             </span>
-                            <span className="tabular-price font-mono text-xs text-ink">
+                            <span className="tabular-price text-xs text-ink">
                               {item.revenueSharePercent}%
                             </span>
                           </div>
@@ -840,14 +821,13 @@ export default function Reports() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-display text-sm font-bold text-ink">
-                        <span className="font-mono tabular-nums">#{idx + 1}</span> ·{' '}
-                        {c.customerName}
+                        <span className="tabular-nums">#{idx + 1}</span> · {c.customerName}
                       </span>
                       <Badge variant={c.hasAccount ? 'ok' : 'neutral'}>
                         {c.hasAccount ? 'Akun Web' : 'WA/Manual'}
                       </Badge>
                     </div>
-                    <p className="font-mono text-muted tabular-nums">{c.customerWhatsapp}</p>
+                    <p className="font-sans text-muted tabular-nums">{c.customerWhatsapp}</p>
                     <p className="tabular-price text-ink">
                       {c.orderCount} order · {c.totalQty} pcs · Belanja{' '}
                       <strong>{formatRupiah(c.totalSpent)}</strong>
@@ -877,7 +857,7 @@ export default function Reports() {
                       <tr key={c.customerWhatsapp} className="transition-colors hover:bg-[#F8F6F1]">
                         <td className="px-4 py-3">
                           <p className="font-display font-semibold text-ink">{c.customerName}</p>
-                          <p className="font-mono text-xs text-muted tabular-nums">
+                          <p className="font-sans text-xs text-muted tabular-nums">
                             {c.customerWhatsapp} · {formatWibDate(c.lastOrderAt)}
                           </p>
                         </td>
@@ -932,14 +912,17 @@ export default function Reports() {
                     <div className="flex items-center justify-between gap-2">
                       <Link
                         to={`/admin/orders/${r.transactionUuid}`}
-                        className="font-mono font-bold text-ink underline transition-colors hover:text-crimson"
+                        className="order-code font-bold text-ink underline transition-colors hover:text-crimson"
                       >
                         #{r.orderCode}
                       </Link>
                       <Badge variant="neutral">{r.source}</Badge>
                     </div>
                     <p className="font-semibold text-ink">
-                      {r.customerName} · <span className="font-mono">{r.customerWhatsapp}</span>
+                      {r.customerName} ·{' '}
+                      <span className="font-sans font-normal tabular-nums">
+                        {r.customerWhatsapp}
+                      </span>
                     </p>
                     <ProductionBadge
                       status={r.productionStatus}
@@ -972,7 +955,7 @@ export default function Reports() {
                         <td className="px-4 py-3">
                           <Link
                             to={`/admin/orders/${r.transactionUuid}`}
-                            className="font-mono text-xs font-bold text-ink tabular-nums transition-colors hover:text-crimson hover:underline"
+                            className="order-code text-xs font-bold text-ink transition-colors hover:text-crimson hover:underline"
                           >
                             #{r.orderCode}
                           </Link>
@@ -983,7 +966,7 @@ export default function Reports() {
                         </td>
                         <td className="px-4 py-3">
                           <p className="font-display font-semibold text-ink">{r.customerName}</p>
-                          <p className="font-mono text-xs text-muted tabular-nums">
+                          <p className="font-sans text-xs text-muted tabular-nums">
                             {r.customerWhatsapp}
                           </p>
                         </td>

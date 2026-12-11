@@ -195,7 +195,7 @@ export default function ModelColorVariantsSection({
     const normalizedHex = editor.hexCode.trim().toUpperCase();
 
     if (trimmedName.length < 1 || trimmedName.length > 50) {
-      toast('Nama varian warna wajib diisi (1–50 karakter).', 'err');
+      toast('Nama varian warna wajib diisi (1â€“50 karakter).', 'err');
       return;
     }
     if (!HEX_COLOR_REGEX.test(normalizedHex)) {
@@ -634,7 +634,7 @@ export default function ModelColorVariantsSection({
                   value={defaultColorHex}
                   onChange={(event) => onChangeDefaultColorHex(event.target.value.toUpperCase())}
                   placeholder="#D4D4D4"
-                  className="input-sharp min-w-0 flex-1 font-mono uppercase"
+                  className="input-sharp min-w-0 flex-1 font-sans uppercase"
                   disabled={disabled}
                 />
                 {defaultColorHex.trim() ? (
@@ -765,7 +765,7 @@ export default function ModelColorVariantsSection({
                       Tambah Banyak Foto Warna Sekaligus
                     </p>
                     <p className="text-[11px] text-muted">
-                      Seret hingga 15 foto atau klik untuk pilih · nama warna &amp; hex ditebak
+                      Seret hingga 15 foto atau klik untuk pilih Â· nama warna &amp; hex ditebak
                       otomatis
                     </p>
                   </>
@@ -843,7 +843,7 @@ export default function ModelColorVariantsSection({
                         )
                       }
                       placeholder="#111111"
-                      className="input-sharp min-w-0 flex-1 font-mono uppercase"
+                      className="input-sharp min-w-0 flex-1 font-sans uppercase"
                       disabled={savingVariant}
                     />
                   </div>
@@ -924,7 +924,7 @@ export default function ModelColorVariantsSection({
                             />
                           </span>
                         ) : (
-                          <span className="text-[10px] text-muted">—</span>
+                          <span className="text-[10px] text-muted">â€”</span>
                         )}
                       </div>
 
@@ -941,7 +941,7 @@ export default function ModelColorVariantsSection({
                           </span>
                           {!item.isActive ? <Badge variant="neutral">Nonaktif</Badge> : null}
                         </div>
-                        <p className="font-mono text-[11px] text-muted">{item.hexCode}</p>
+                        <p className="font-sans text-[11px] text-muted">{item.hexCode}</p>
                       </div>
                     </div>
 

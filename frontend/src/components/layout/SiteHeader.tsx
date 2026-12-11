@@ -93,8 +93,6 @@ export function SiteHeader() {
   const isOnCartPage = location.pathname === '/keranjang' || location.pathname === '/cart';
   const isHomeActive = location.pathname === '/';
   const isCustomLabActive = location.pathname.startsWith('/custom-lab');
-  const isTrackActive =
-    location.pathname.startsWith('/track') || location.pathname.startsWith('/lacak');
 
   function openSearch() {
     searchReturnRef.current =
@@ -141,13 +139,12 @@ export function SiteHeader() {
 
           <nav aria-label={t('nav.primaryAria')} className="hidden items-center gap-8 lg:flex">
             <DesktopNavLink to="/" label={t('nav.home')} isActive={isHomeActive} />
+            <CategoryMenu />
             <DesktopNavLink
               to="/custom-lab"
               label={t('nav.customLab')}
               isActive={isCustomLabActive}
             />
-            <CategoryMenu />
-            <DesktopNavLink to="/track" label={t('nav.track')} isActive={isTrackActive} />
           </nav>
 
           <div className="flex items-center justify-end gap-0.5 sm:gap-1">
@@ -206,8 +203,8 @@ export function SiteHeader() {
                 tone="headerDark"
                 buttonRef={mobileMenuBtnRef}
                 ariaExpanded={mobileOpen}
+                tooltipAlign="right"
                 onClick={openMobileMenu}
-                hideTooltip
               >
                 <Menu size={20} strokeWidth={1.5} aria-hidden="true" />
               </IconTooltip>

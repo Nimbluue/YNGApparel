@@ -656,8 +656,8 @@ export default function BulkCreateModelsModal({
                     Tambah Model Massal
                   </h2>
                   <p className="text-xs text-muted">
-                    Unggah hingga {MAX_BATCH_FILES} foto sekaligus — 1 foto membentuk 1 baris model
-                    baru.
+                    Unggah hingga {MAX_BATCH_FILES} foto sekaligus â€” 1 foto membentuk 1 baris
+                    model baru.
                   </p>
                 </div>
               </div>
@@ -824,7 +824,7 @@ export default function BulkCreateModelsModal({
                                 : 'border-line bg-white text-ink hover:border-ink'
                             }`}
                           >
-                            <span className="font-mono text-[11px]">{fabric.code}</span>
+                            <span className="font-sans text-[11px]">{fabric.code}</span>
                             <span>{fabric.name}</span>
                           </button>
                         );
@@ -840,7 +840,7 @@ export default function BulkCreateModelsModal({
                   <h3 className="font-display text-xs font-semibold uppercase tracking-[0.1em] text-ink">
                     2. Unggah Foto Produk
                   </h3>
-                  <span className="font-mono text-xs text-muted tabular-nums">
+                  <span className="font-sans text-xs text-muted tabular-nums">
                     {rows.length} / {MAX_BATCH_FILES} foto
                   </span>
                 </div>
@@ -899,8 +899,8 @@ export default function BulkCreateModelsModal({
                         Seret &amp; lepas banyak foto sekaligus, atau klik untuk memilih file
                       </p>
                       <p className="mt-1 text-xs text-muted">
-                        JPG / PNG / WebP · Maks 5 MB per file · Nama model, harga (mis. Rp 149.000),
-                        slug, &amp; warna otomatis dikenali dari nama file
+                        JPG / PNG / WebP Â· Maks 5 MB per file Â· Nama model, harga (mis. Rp
+                        149.000), slug, &amp; warna otomatis dikenali dari nama file
                       </p>
                     </>
                   )}
@@ -1007,7 +1007,7 @@ export default function BulkCreateModelsModal({
                                       })
                                     }
                                     placeholder="slug-model"
-                                    className={`w-full rounded-sm border px-2.5 py-1 font-mono text-[11px] text-ink focus:outline-none ${
+                                    className={`w-full rounded-sm border px-2.5 py-1 font-sans text-[11px] text-ink focus:outline-none ${
                                       issues.slugError
                                         ? 'border-[#DC2626] bg-[#FEE2E2]/40 focus:border-[#DC2626]'
                                         : 'border-line bg-parchment/70 focus:border-ink'
@@ -1144,7 +1144,7 @@ export default function BulkCreateModelsModal({
                                         })
                                       }
                                       placeholder="#RRGGBB"
-                                      className={`w-full rounded-sm border px-2 py-0.5 font-mono text-[10px] uppercase text-ink focus:outline-none ${
+                                      className={`w-full rounded-sm border px-2 py-0.5 font-sans text-[10px] uppercase text-ink focus:outline-none ${
                                         issues.hexError
                                           ? 'border-[#DC2626] bg-[#FEE2E2]/40'
                                           : 'border-line bg-parchment/70 focus:border-ink'
@@ -1194,7 +1194,7 @@ export default function BulkCreateModelsModal({
                                               type="button"
                                               disabled={isRowLocked}
                                               onClick={() => toggleRowFabric(row.rowId, fabric.id)}
-                                              className={`rounded-sm border px-1.5 py-0.5 font-mono text-[10px] transition-colors ${
+                                              className={`rounded-sm border px-1.5 py-0.5 font-sans text-[10px] transition-colors ${
                                                 checked
                                                   ? 'border-ink bg-ink text-white'
                                                   : 'border-line bg-white text-ink hover:border-ink'
@@ -1279,7 +1279,7 @@ export default function BulkCreateModelsModal({
                       <span>
                         Menyimpan {saveProgress.done}/{saveProgress.total} model...
                       </span>
-                      <span className="font-mono tabular-nums">
+                      <span className="font-sans tabular-nums">
                         {Math.round((saveProgress.done / saveProgress.total) * 100)}%
                       </span>
                     </div>

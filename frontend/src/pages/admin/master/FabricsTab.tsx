@@ -175,7 +175,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
     const thicknessLevel = parseNonNegativeInt(form.thicknessLevel);
 
     if (!/^[A-Za-z0-9_-]{2,50}$/.test(code)) {
-      toast('Kode bahan harus 2–50 karakter (huruf, angka, _ atau -).', 'err');
+      toast('Kode bahan harus 2â€“50 karakter (huruf, angka, _ atau -).', 'err');
       return;
     }
 
@@ -414,7 +414,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
                   setForm((prev) => ({ ...prev, code: event.target.value.toUpperCase() }))
                 }
                 placeholder="CC30S"
-                className="input-sharp mt-1.5 font-mono uppercase"
+                className="input-sharp mt-1.5 font-sans uppercase"
                 disabled={submitting}
               />
             </div>
@@ -478,7 +478,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
 
             <div>
               <label htmlFor="fabric-thickness" className="block text-sm font-medium text-ink">
-                Ketebalan (1–5)
+                Ketebalan (1â€“5)
               </label>
               <select
                 id="fabric-thickness"
@@ -499,7 +499,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
 
             <div>
               <label htmlFor="fabric-comfort" className="block text-sm font-medium text-ink">
-                Kenyamanan (1–5)
+                Kenyamanan (1â€“5)
               </label>
               <select
                 id="fabric-comfort"
@@ -597,7 +597,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
             <div>
               <p className="eyebrow">
-                Preset Warna Stok · <span className="font-mono">{activeColorFabric.code}</span>
+                Preset Warna Stok Â· <span className="font-sans">{activeColorFabric.code}</span>
               </p>
               <h3 className="font-display text-base font-semibold text-ink">
                 Kelola Warna: {activeColorFabric.name}
@@ -636,7 +636,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
 
             <div className="sm:col-span-4">
               <label htmlFor="color-hex" className="block text-sm font-medium text-ink">
-                Kode Hex (<span className="font-mono">#RRGGBB</span>)
+                Kode Hex (<span className="font-sans">#RRGGBB</span>)
               </label>
               <div className="mt-1.5 flex gap-2">
                 <input
@@ -665,7 +665,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
                     }))
                   }
                   placeholder="#09090B"
-                  className="input-sharp font-mono uppercase"
+                  className="input-sharp font-sans uppercase"
                   disabled={submittingColor}
                 />
               </div>
@@ -730,7 +730,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
                       />
                       <div>
                         <p className="text-sm font-semibold">{color.colorName}</p>
-                        <p className="font-mono text-xs text-muted">{color.colorHex}</p>
+                        <p className="font-sans text-xs text-muted">{color.colorHex}</p>
                       </div>
                     </div>
                     <ActiveStatusBadge isActive={color.isActive} />
@@ -811,14 +811,14 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
                       <ActiveStatusBadge isActive={fabric.isActive} />
                     </div>
                     <p className="text-xs text-muted">
-                      <span className="font-mono text-ink">{fabric.code}</span>
+                      <span className="font-sans text-ink">{fabric.code}</span>
                       {fabric.gsmWeight ? (
                         <>
                           {' '}
-                          · <span className="tabular-price">{fabric.gsmWeight} GSM</span>
+                          Â· <span className="tabular-price">{fabric.gsmWeight} GSM</span>
                         </>
                       ) : null}
-                      {' · '}Tebal <span className="tabular-price">{fabric.thicknessLevel}/5</span>
+                      {' Â· '}Tebal <span className="tabular-price">{fabric.thicknessLevel}/5</span>
                     </p>
                     <p className="tabular-price text-sm font-semibold">
                       +{formatRupiah(fabric.additionalPrice)}

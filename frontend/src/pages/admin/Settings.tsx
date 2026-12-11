@@ -179,7 +179,7 @@ export default function Settings() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
+      <section className="border-b border-line pb-0">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow">Ruang Produksi · Studio OS</p>
@@ -202,7 +202,7 @@ export default function Settings() {
         <div
           role="tablist"
           aria-label="Kategori pengaturan studio"
-          className="mt-6 flex gap-1 overflow-x-auto border-b border-line pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="mt-6 flex gap-1 overflow-x-auto pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {SETTINGS_TABS.map((tab) => {
             const isActive = activeTab === tab.key;

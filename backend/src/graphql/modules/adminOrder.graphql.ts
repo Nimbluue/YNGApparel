@@ -1,10 +1,9 @@
-import {
-  USER_ROLE,
-  type AdminKanbanBoardDto,
-  type AdminOrderCardDto,
-  type AdminOrderDetailDto,
-  type AdminPaymentListItemDto,
-  type PaginationMeta,
+import type {
+  AdminKanbanBoardDto,
+  AdminOrderCardDto,
+  AdminOrderDetailDto,
+  AdminPaymentListItemDto,
+  PaginationMeta,
 } from '@yng/shared';
 import {
   adminOrderUuidParamSchema,
@@ -27,7 +26,7 @@ import {
   verifyPaymentBodySchema,
 } from '../../controllers/adminOrderController.js';
 import adminOrderService, { type AdminOrderService } from '../../services/adminOrderService.js';
-import { requireGraphQLRole, type GraphQLContext } from '../context.js';
+import { requireGraphQLStaff, type GraphQLContext } from '../context.js';
 
 export const adminOrderTypeDefs = `#graphql
   enum ManualOrderSource {
@@ -469,9 +468,9 @@ function sanitizeManualOrderPayload(raw: unknown): Record<string, unknown> {
 }
 
 function requireAdminAndNoStore(ctx: GraphQLContext) {
-  const admin = requireGraphQLRole(ctx, USER_ROLE.ADMIN);
+  const staff = requireGraphQLStaff(ctx);
   ctx.res.setHeader('Cache-Control', 'no-store');
-  return admin;
+  return staff;
 }
 
 export function createAdminOrderResolvers(service: AdminOrderService = adminOrderService) {

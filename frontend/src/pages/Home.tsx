@@ -11,6 +11,7 @@ import { ArrowRight, Layers, PenTool, Truck } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { EditorialButton } from '../components/ui/EditorialButton';
+import { ScrollReveal } from '../components/motion/MotionPrimitives';
 import { Skeleton } from '../components/ui/Skeleton';
 import { WishlistHeartButton } from '../components/ui/WishlistHeartButton';
 import { useLanguage } from '../context/LanguageContext';
@@ -33,7 +34,7 @@ import { STUDIO_EASE } from '../utils/motion';
 
 const HERO_AUTOPLAY_MS = 6000;
 const HERO_CROSSFADE_TRANSITION = {
-  duration: 0.45,
+  duration: 0.34,
   ease: STUDIO_EASE,
 } as const;
 
@@ -85,7 +86,7 @@ function HomeGridTileCard({ tile }: { tile: PublicVisualTile }) {
         <h3 className="mt-2.5 truncate font-sans text-sm font-medium text-ink transition-colors duration-[180ms] group-hover:text-crimson">
           {tile.title}
         </h3>
-        <p className="mt-0.5 font-mono text-xs text-ink-muted tabular-nums">
+        <p className="mt-0.5 font-sans text-xs text-ink-muted tabular-nums">
           {formatRupiah(tile.model.basePrice)}
         </p>
       </Link>
@@ -152,6 +153,21 @@ export default function Home() {
       ),
     [activeCollections, homepageConfig.hero, models, t]
   );
+
+  useEffect(() => {
+    if (heroSlides.length === 0) return;
+    const urls = new Set<string>();
+    heroSlides.forEach((slide) => {
+      if (slide.mainTile.imageUrl) urls.add(slide.mainTile.imageUrl);
+      slide.mosaicTiles.forEach((tile) => {
+        if (tile.imageUrl) urls.add(tile.imageUrl);
+      });
+    });
+    urls.forEach((url) => {
+      const img = new Image();
+      img.src = url;
+    });
+  }, [heroSlides]);
 
   useEffect(() => {
     if (heroPaused || heroSlides.length <= 1) return;
@@ -262,12 +278,12 @@ export default function Home() {
               <div className="grid w-full grid-cols-1 items-stretch lg:h-[min(78vh,680px)] lg:min-h-[540px] lg:grid-cols-12">
                 {/* Kolom Kiri: Main Stage 1 Foto Penuh + Gradien & Teks Pojok Bawah-Kiri */}
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-obsidian sm:aspect-[16/10] lg:col-span-7 lg:aspect-auto lg:h-full">
-                  <AnimatePresence mode="sync" initial={false}>
+                  <AnimatePresence mode="wait" initial={false}>
                     <motion.div
                       key={activeSlide.mainTile.key}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
+                      initial={{ opacity: 0, scale: 0.985 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.99 }}
                       transition={HERO_CROSSFADE_TRANSITION}
                       className="absolute inset-0 h-full w-full"
                     >
@@ -350,12 +366,12 @@ export default function Home() {
                       key={tile.key}
                       className="relative h-full w-full overflow-hidden bg-obsidian-elevated"
                     >
-                      <AnimatePresence mode="sync" initial={false}>
+                      <AnimatePresence mode="wait" initial={false}>
                         <motion.div
                           key={`${activeSlide.id}-${tile.key}`}
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          exit={{ opacity: 0 }}
+                          initial={{ opacity: 0, scale: 0.985 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.99 }}
                           transition={HERO_CROSSFADE_TRANSITION}
                           className="h-full w-full"
                         >
@@ -382,382 +398,387 @@ export default function Home() {
 
       case 'categories':
         return (
-          <section
-            key="categories"
-            aria-labelledby="home-category-heading"
-            className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16"
-          >
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-              <h2
-                id="home-category-heading"
-                className="font-display text-2xl font-bold tracking-[-0.025em] text-ink sm:text-3xl"
-              >
-                {t('home.categoryHeading')}
-              </h2>
-              <Link
-                to="/katalog"
-                onMouseUp={(event) => event.currentTarget.blur()}
-                className="inline-flex min-h-touch items-center gap-1 font-sans text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted transition-colors duration-[180ms] hover:text-crimson"
-              >
-                {t('home.viewAll')}
-              </Link>
-            </div>
-
-            {categoriesQuery.isLoading ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                {Array.from({ length: 3 }).map((_, idx) => (
-                  <Skeleton key={idx} className="aspect-square w-full bg-stone" />
-                ))}
+          <ScrollReveal key="categories">
+            <section
+              aria-labelledby="home-category-heading"
+              className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16"
+            >
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                <h2
+                  id="home-category-heading"
+                  className="font-display text-2xl font-bold tracking-[-0.025em] text-ink sm:text-3xl"
+                >
+                  {t('home.categoryHeading')}
+                </h2>
+                <Link
+                  to="/katalog"
+                  onMouseUp={(event) => event.currentTarget.blur()}
+                  className="inline-flex min-h-touch items-center gap-1 font-sans text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted transition-colors duration-[180ms] hover:text-crimson"
+                >
+                  {t('home.viewAll')}
+                </Link>
               </div>
-            ) : categories.length > 0 ? (
-              <div className={getCategoryGridClass(categories.length)}>
-                {categories.map((category) => (
-                  <Link
-                    key={category.id}
-                    to={`/katalog?kategori=${encodeURIComponent(category.slug)}`}
-                    className="group relative aspect-square w-full overflow-hidden rounded-sm bg-obsidian focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-                  >
-                    {category.coverImageUrl ? (
-                      <img
-                        src={category.coverImageUrl}
-                        alt={category.name}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+
+              {categoriesQuery.isLoading ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  {Array.from({ length: 3 }).map((_, idx) => (
+                    <Skeleton key={idx} className="aspect-square w-full bg-stone" />
+                  ))}
+                </div>
+              ) : categories.length > 0 ? (
+                <div className={getCategoryGridClass(categories.length)}>
+                  {categories.map((category) => (
+                    <Link
+                      key={category.id}
+                      to={`/katalog?kategori=${encodeURIComponent(category.slug)}`}
+                      className="group relative aspect-square w-full overflow-hidden rounded-sm bg-obsidian focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                    >
+                      {category.coverImageUrl ? (
+                        <img
+                          src={category.coverImageUrl}
+                          alt={category.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                        />
+                      ) : (
+                        <div className="h-full w-full bg-obsidian-elevated" />
+                      )}
+
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-obsidian/80 via-obsidian/20 to-transparent"
                       />
-                    ) : (
-                      <div className="h-full w-full bg-obsidian-elevated" />
-                    )}
 
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-obsidian/80 via-obsidian/20 to-transparent"
-                    />
-
-                    <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
-                      <h3 className="font-display text-lg font-bold uppercase tracking-[0.06em] text-white">
-                        {category.name}
-                      </h3>
-                      <p className="mt-1 font-mono text-xs text-white/80 tabular-nums">
-                        {formatModelCount(category.activeModelCount)}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            ) : null}
-          </section>
+                      <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
+                        <h3 className="font-display text-lg font-bold uppercase tracking-[0.06em] text-white">
+                          {category.name}
+                        </h3>
+                        <p className="mt-1 font-sans text-xs text-white/80 tabular-nums">
+                          {formatModelCount(category.activeModelCount)}
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              ) : null}
+            </section>
+          </ScrollReveal>
         );
 
       case 'collection_chapters':
         return (
-          <section
-            key="collection_chapters"
-            aria-label={t('home.collectionHeading')}
-            className={`space-y-12 pb-12 sm:space-y-16 lg:pb-16 ${
-              needsTopPaddingFromHero ? 'pt-12 lg:pt-16' : ''
-            }`}
-          >
-            {majorChapters.map((chapter, idx) => {
-              const featureTile = chapter.tiles[0];
-              const gridTiles = chapter.tiles.slice(1, 5);
-              const reverseLayout = idx % 2 === 1;
-              const collectionHref = `/katalog?koleksi=${encodeURIComponent(chapter.collection.slug)}`;
-
-              return (
-                <div key={chapter.collection.id} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                  <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
-                    <Link
-                      to={collectionHref}
-                      className={`group relative block h-full min-h-[380px] overflow-hidden rounded-sm bg-obsidian focus:outline-none focus-visible:ring-2 focus-visible:ring-ink lg:min-h-0 ${
-                        reverseLayout ? 'lg:order-2' : 'lg:order-1'
-                      }`}
-                    >
-                      <img
-                        src={featureTile.imageUrl}
-                        alt={chapter.collection.name}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
-                      />
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/35 to-transparent"
-                      />
-                      <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-1.5 p-6 sm:p-8">
-                        <h2 className="font-display text-2xl font-bold uppercase tracking-tight text-white lg:text-3xl">
-                          {chapter.collection.name}
-                        </h2>
-                        <p className="font-mono text-xs text-white/80 tabular-nums">
-                          {formatCollectionSubtitle(chapter)}
-                        </p>
-                        <span className="mt-2 inline-flex items-center gap-1.5 font-sans text-xs font-semibold uppercase tracking-[0.08em] text-white">
-                          <span>{t('home.chapters.exploreSeries')}</span>
-                          <ArrowRight
-                            size={14}
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                            className="transition-transform duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[3px]"
-                          />
-                        </span>
-                      </div>
-                    </Link>
-
-                    <div
-                      className={`grid grid-cols-2 gap-4 ${reverseLayout ? 'lg:order-1' : 'lg:order-2'}`}
-                    >
-                      {gridTiles.map((tile) => (
-                        <HomeGridTileCard key={tile.key} tile={tile} />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </section>
-        );
-
-      case 'capsule_drops':
-        return (
-          <section
-            key="capsule_drops"
-            aria-labelledby="home-capsule-heading"
-            className={`mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8 ${
-              needsTopPaddingFromHero ? 'pt-12 lg:pt-16' : ''
-            }`}
-          >
-            <h2
-              id="home-capsule-heading"
-              className="mb-5 font-display text-xl font-bold tracking-[-0.02em] text-ink sm:text-2xl"
+          <ScrollReveal key="collection_chapters">
+            <section
+              aria-label={t('home.collectionHeading')}
+              className={`space-y-12 pb-12 sm:space-y-16 lg:pb-16 ${
+                needsTopPaddingFromHero ? 'pt-12 lg:pt-16' : ''
+              }`}
             >
-              {capsuleTitle}
-            </h2>
-
-            {capsuleDrops.length === 1 ? (
-              (() => {
-                const drop = capsuleDrops[0];
-                const collectionHref = `/katalog?koleksi=${encodeURIComponent(drop.collection.slug)}`;
-                const mediaGridCols = drop.tiles.length === 1 ? 'grid-cols-1' : 'grid-cols-2';
+              {majorChapters.map((chapter, idx) => {
+                const featureTile = chapter.tiles[0];
+                const gridTiles = chapter.tiles.slice(1, 5);
+                const reverseLayout = idx % 2 === 1;
+                const collectionHref = `/katalog?koleksi=${encodeURIComponent(chapter.collection.slug)}`;
 
                 return (
-                  <div className="grid grid-cols-1 overflow-hidden rounded-sm border border-line bg-obsidian text-white md:h-[300px] md:grid-cols-12">
-                    <div
-                      className={`grid ${mediaGridCols} gap-[2px] overflow-hidden bg-obsidian-elevated md:col-span-6 lg:col-span-7`}
-                    >
-                      {drop.tiles.map((tile) => (
-                        <Link
-                          key={tile.key}
-                          to={tile.href}
-                          className="group relative aspect-[4/3] w-full overflow-hidden md:aspect-auto md:h-full"
-                        >
-                          <img
-                            src={tile.imageUrl}
-                            alt={tile.title}
-                            loading="lazy"
-                            decoding="async"
-                            className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
-                          />
-                        </Link>
-                      ))}
-                    </div>
+                  <div
+                    key={chapter.collection.id}
+                    className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
+                  >
+                    <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
+                      <Link
+                        to={collectionHref}
+                        className={`group relative block h-full min-h-[380px] overflow-hidden rounded-sm bg-obsidian focus:outline-none focus-visible:ring-2 focus-visible:ring-ink lg:min-h-0 ${
+                          reverseLayout ? 'lg:order-2' : 'lg:order-1'
+                        }`}
+                      >
+                        <img
+                          src={featureTile.imageUrl}
+                          alt={chapter.collection.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/35 to-transparent"
+                        />
+                        <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-1.5 p-6 sm:p-8">
+                          <h2 className="font-display text-2xl font-bold uppercase tracking-tight text-white lg:text-3xl">
+                            {chapter.collection.name}
+                          </h2>
+                          <p className="font-sans text-xs text-white/80 tabular-nums">
+                            {formatCollectionSubtitle(chapter)}
+                          </p>
+                          <span className="mt-2 inline-flex items-center gap-1.5 font-sans text-xs font-semibold uppercase tracking-[0.08em] text-white">
+                            <span>{t('home.chapters.exploreSeries')}</span>
+                            <ArrowRight
+                              size={14}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                              className="transition-transform duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[3px]"
+                            />
+                          </span>
+                        </div>
+                      </Link>
 
-                    <div className="flex flex-col justify-between gap-4 p-6 sm:p-8 md:col-span-6 lg:col-span-5">
-                      <div className="flex items-center gap-2.5">
-                        <span aria-hidden="true" className="h-[2px] w-5 bg-crimson" />
-                        <span className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-neutral-300">
-                          {t('home.capsule.badge')}
-                        </span>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <h3 className="font-display text-2xl font-bold uppercase tracking-tight text-white sm:text-3xl">
-                          {drop.collection.name}
-                        </h3>
-                        <p className="font-mono text-xs text-neutral-300 tabular-nums">
-                          {formatCollectionSubtitle(drop)}
-                        </p>
-                      </div>
-
-                      <div>
-                        <EditorialButton
-                          to={collectionHref}
-                          variant="crimson"
-                          size="md"
-                          className="group"
-                        >
-                          <span>{t('home.chapters.exploreSeries')}</span>
-                          <ArrowRight
-                            size={15}
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                            className="transition-transform duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[3px]"
-                          />
-                        </EditorialButton>
+                      <div
+                        className={`grid grid-cols-2 gap-4 ${reverseLayout ? 'lg:order-1' : 'lg:order-2'}`}
+                      >
+                        {gridTiles.map((tile) => (
+                          <HomeGridTileCard key={tile.key} tile={tile} />
+                        ))}
                       </div>
                     </div>
                   </div>
                 );
-              })()
-            ) : (
-              <div className={getCapsuleGridClass(capsuleDrops.length)}>
-                {capsuleDrops.map((drop) => {
-                  const leadTile = drop.tiles[0];
+              })}
+            </section>
+          </ScrollReveal>
+        );
+
+      case 'capsule_drops':
+        return (
+          <ScrollReveal key="capsule_drops">
+            <section
+              aria-labelledby="home-capsule-heading"
+              className={`mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8 ${
+                needsTopPaddingFromHero ? 'pt-12 lg:pt-16' : ''
+              }`}
+            >
+              <h2
+                id="home-capsule-heading"
+                className="mb-5 font-display text-xl font-bold tracking-[-0.02em] text-ink sm:text-2xl"
+              >
+                {capsuleTitle}
+              </h2>
+
+              {capsuleDrops.length === 1 ? (
+                (() => {
+                  const drop = capsuleDrops[0];
                   const collectionHref = `/katalog?koleksi=${encodeURIComponent(drop.collection.slug)}`;
+                  const mediaGridCols = drop.tiles.length === 1 ? 'grid-cols-1' : 'grid-cols-2';
+
                   return (
-                    <Link
-                      key={drop.collection.id}
-                      to={collectionHref}
-                      className="group relative aspect-[4/3] w-full overflow-hidden rounded-sm bg-obsidian focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-                    >
-                      <img
-                        src={leadTile.imageUrl}
-                        alt={drop.collection.name}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
-                      />
+                    <div className="grid grid-cols-1 overflow-hidden rounded-sm border border-line bg-obsidian text-white md:h-[300px] md:grid-cols-12">
                       <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/30 to-transparent"
-                      />
-                      <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
-                        <h3 className="font-display text-xl font-bold uppercase tracking-tight text-white">
-                          {drop.collection.name}
-                        </h3>
-                        <p className="mt-1 font-mono text-xs text-white/80 tabular-nums">
-                          {formatCollectionSubtitle(drop)}
-                        </p>
-                        <span className="mt-2.5 inline-flex items-center gap-1.5 font-sans text-xs font-semibold uppercase tracking-[0.08em] text-white">
-                          <span>{t('home.chapters.exploreSeries')}</span>
-                          <ArrowRight
-                            size={13}
-                            strokeWidth={1.75}
-                            aria-hidden="true"
-                            className="transition-transform duration-[180ms] group-hover:translate-x-[3px]"
-                          />
-                        </span>
+                        className={`grid ${mediaGridCols} gap-[2px] overflow-hidden bg-obsidian-elevated md:col-span-6 lg:col-span-7`}
+                      >
+                        {drop.tiles.map((tile) => (
+                          <Link
+                            key={tile.key}
+                            to={tile.href}
+                            className="group relative aspect-[4/3] w-full overflow-hidden md:aspect-auto md:h-full"
+                          >
+                            <img
+                              src={tile.imageUrl}
+                              alt={tile.title}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                            />
+                          </Link>
+                        ))}
                       </div>
-                    </Link>
+
+                      <div className="flex flex-col justify-between gap-4 p-6 sm:p-8 md:col-span-6 lg:col-span-5">
+                        <div className="flex items-center gap-2.5">
+                          <span aria-hidden="true" className="h-[2px] w-5 bg-crimson" />
+                          <span className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-neutral-300">
+                            {t('home.capsule.badge')}
+                          </span>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <h3 className="font-display text-2xl font-bold uppercase tracking-tight text-white sm:text-3xl">
+                            {drop.collection.name}
+                          </h3>
+                          <p className="font-sans text-xs text-neutral-300 tabular-nums">
+                            {formatCollectionSubtitle(drop)}
+                          </p>
+                        </div>
+
+                        <div>
+                          <EditorialButton
+                            to={collectionHref}
+                            variant="crimson"
+                            size="md"
+                            className="group"
+                          >
+                            <span>{t('home.chapters.exploreSeries')}</span>
+                            <ArrowRight
+                              size={15}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                              className="transition-transform duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[3px]"
+                            />
+                          </EditorialButton>
+                        </div>
+                      </div>
+                    </div>
                   );
-                })}
-              </div>
-            )}
-          </section>
+                })()
+              ) : (
+                <div className={getCapsuleGridClass(capsuleDrops.length)}>
+                  {capsuleDrops.map((drop) => {
+                    const leadTile = drop.tiles[0];
+                    const collectionHref = `/katalog?koleksi=${encodeURIComponent(drop.collection.slug)}`;
+                    return (
+                      <Link
+                        key={drop.collection.id}
+                        to={collectionHref}
+                        className="group relative aspect-[4/3] w-full overflow-hidden rounded-sm bg-obsidian focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                      >
+                        <img
+                          src={leadTile.imageUrl}
+                          alt={drop.collection.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/30 to-transparent"
+                        />
+                        <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
+                          <h3 className="font-display text-xl font-bold uppercase tracking-tight text-white">
+                            {drop.collection.name}
+                          </h3>
+                          <p className="mt-1 font-sans text-xs text-white/80 tabular-nums">
+                            {formatCollectionSubtitle(drop)}
+                          </p>
+                          <span className="mt-2.5 inline-flex items-center gap-1.5 font-sans text-xs font-semibold uppercase tracking-[0.08em] text-white">
+                            <span>{t('home.chapters.exploreSeries')}</span>
+                            <ArrowRight
+                              size={13}
+                              strokeWidth={1.75}
+                              aria-hidden="true"
+                              className="transition-transform duration-[180ms] group-hover:translate-x-[3px]"
+                            />
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </ScrollReveal>
         );
 
       case 'catalog_callout':
         return (
-          <section
-            key="catalog_callout"
-            aria-labelledby="home-callout-title"
-            className={`mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8 ${
-              needsTopPaddingFromHero ? 'pt-12 lg:pt-16' : ''
-            }`}
-          >
-            <div className="flex flex-col gap-6 rounded-sm border border-white/10 bg-obsidian px-6 py-9 text-white sm:px-10 sm:py-11 md:flex-row md:items-center md:justify-between">
-              <div className="space-y-2.5">
-                <div className="flex items-center gap-2.5">
-                  <span aria-hidden="true" className="h-[2px] w-6 bg-crimson" />
-                  <p className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-neutral-300">
-                    {t('home.callout.eyebrow')}
+          <ScrollReveal key="catalog_callout">
+            <section
+              aria-labelledby="home-callout-title"
+              className={`mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8 ${
+                needsTopPaddingFromHero ? 'pt-12 lg:pt-16' : ''
+              }`}
+            >
+              <div className="flex flex-col gap-6 rounded-sm border border-white/10 bg-obsidian px-6 py-9 text-white sm:px-10 sm:py-11 md:flex-row md:items-center md:justify-between">
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <span aria-hidden="true" className="h-[2px] w-6 bg-crimson" />
+                    <p className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-neutral-300">
+                      {t('home.callout.eyebrow')}
+                    </p>
+                  </div>
+                  <h2
+                    id="home-callout-title"
+                    className="font-display text-2xl font-extrabold leading-[1.06] tracking-[-0.03em] text-white sm:text-3xl"
+                  >
+                    {calloutTitle}
+                  </h2>
+                  <p className="max-w-xl text-sm leading-relaxed text-neutral-300">
+                    {calloutSubtitle}
                   </p>
                 </div>
-                <h2
-                  id="home-callout-title"
-                  className="font-display text-2xl font-extrabold leading-[1.06] tracking-[-0.03em] text-white sm:text-3xl"
-                >
-                  {calloutTitle}
-                </h2>
-                <p className="max-w-xl text-sm leading-relaxed text-neutral-300">
-                  {calloutSubtitle}
-                </p>
-              </div>
 
-              <div className="shrink-0">
-                <EditorialButton
-                  to="/katalog"
-                  variant="crimson"
-                  size="md"
-                  className="group px-7 py-3.5"
-                >
-                  <span>{t('home.callout.cta')}</span>
-                  <ArrowRight
-                    size={16}
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                    className="transition-transform duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[3px]"
-                  />
-                </EditorialButton>
+                <div className="shrink-0">
+                  <EditorialButton
+                    to="/katalog"
+                    variant="crimson"
+                    size="md"
+                    className="group px-7 py-3.5"
+                  >
+                    <span>{t('home.callout.cta')}</span>
+                    <ArrowRight
+                      size={16}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="transition-transform duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[3px]"
+                    />
+                  </EditorialButton>
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+          </ScrollReveal>
         );
 
       case 'studio_process':
         return (
-          <section
-            key="studio_process"
-            aria-label="Studio Workflow"
-            className={`mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8 ${
-              needsTopPaddingFromHero ? 'pt-12 lg:pt-16' : ''
-            }`}
-          >
-            <div className="grid grid-cols-1 gap-8 border-t border-line pt-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-line">
-              <div className="flex items-start gap-3.5 md:pr-8">
-                <Layers
-                  size={20}
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                  className="mt-0.5 shrink-0 text-ink"
-                />
-                <div>
-                  <p className="font-mono text-xs font-semibold text-crimson tabular-nums">01</p>
-                  <h3 className="mt-1 font-display text-base font-bold tracking-[-0.02em] text-ink">
-                    {t('home.step1Title')}
-                  </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-                    {t('home.step1Body')}
-                  </p>
+          <ScrollReveal key="studio_process">
+            <section
+              aria-label="Studio Workflow"
+              className={`mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8 ${
+                needsTopPaddingFromHero ? 'pt-12 lg:pt-16' : ''
+              }`}
+            >
+              <div className="grid grid-cols-1 gap-8 border-t border-line pt-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-line">
+                <div className="flex items-start gap-3.5 md:pr-8">
+                  <Layers
+                    size={20}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className="mt-0.5 shrink-0 text-crimson"
+                  />
+                  <div>
+                    <h3 className="font-display text-base font-bold tracking-[-0.02em] text-ink">
+                      {t('home.step1Title')}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                      {t('home.step1Body')}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex items-start gap-3.5 md:px-8">
-                <PenTool
-                  size={20}
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                  className="mt-0.5 shrink-0 text-ink"
-                />
-                <div>
-                  <p className="font-mono text-xs font-semibold text-crimson tabular-nums">02</p>
-                  <h3 className="mt-1 font-display text-base font-bold tracking-[-0.02em] text-ink">
-                    {t('home.step2Title')}
-                  </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-                    {t('home.step2Body')}
-                  </p>
+                <div className="flex items-start gap-3.5 md:px-8">
+                  <PenTool
+                    size={20}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className="mt-0.5 shrink-0 text-crimson"
+                  />
+                  <div>
+                    <h3 className="font-display text-base font-bold tracking-[-0.02em] text-ink">
+                      {t('home.step2Title')}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                      {t('home.step2Body')}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex items-start gap-3.5 md:pl-8">
-                <Truck
-                  size={20}
-                  strokeWidth={1.5}
-                  aria-hidden="true"
-                  className="mt-0.5 shrink-0 text-ink"
-                />
-                <div>
-                  <p className="font-mono text-xs font-semibold text-crimson tabular-nums">03</p>
-                  <h3 className="mt-1 font-display text-base font-bold tracking-[-0.02em] text-ink">
-                    {t('home.step3Title')}
-                  </h3>
-                  <p className="mt-1 text-sm leading-relaxed text-ink-muted">
-                    {t('home.step3Body')}
-                  </p>
+                <div className="flex items-start gap-3.5 md:pl-8">
+                  <Truck
+                    size={20}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className="mt-0.5 shrink-0 text-crimson"
+                  />
+                  <div>
+                    <h3 className="font-display text-base font-bold tracking-[-0.02em] text-ink">
+                      {t('home.step3Title')}
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                      {t('home.step3Body')}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          </section>
+            </section>
+          </ScrollReveal>
         );
     }
   }

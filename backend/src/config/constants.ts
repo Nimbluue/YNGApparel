@@ -21,6 +21,9 @@ export const PASSWORD_RESET_TTL_SECONDS = 900;
 export const PASSWORD_RESET_COOLDOWN_SECONDS = 60;
 export const PASSWORD_RESET_MAX_PER_HOUR = 5;
 
+export const STAFF_INVITE_TTL_SECONDS = 24 * 60 * 60;
+export const STAFF_INVITE_COOLDOWN_SECONDS = 60;
+
 // ASSUMPTION: batas wajar operasional untuk satu akun pelanggan dan pembersih keranjang pasif
 export const CART_MAX_ITEMS = 20;
 export const USER_MAX_ADDRESSES = 5;

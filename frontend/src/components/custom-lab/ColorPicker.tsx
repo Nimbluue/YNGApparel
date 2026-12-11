@@ -100,7 +100,7 @@ export function ColorPicker({
               value={customColorHex}
               onChange={(event) => onChangeCustomColorHex(event.target.value)}
               placeholder="#9CAF88"
-              className={`input-sharp font-mono uppercase ${
+              className={`input-sharp font-sans uppercase ${
                 isHexInvalid ? 'border-status-err focus:border-status-err' : ''
               }`}
             />
@@ -125,7 +125,7 @@ export function ColorPicker({
     </div>
   ) : null;
 
-  // ── Mode 1: 1 Warna (Sesuai Foto Model / FIXED) ───────────────────────────
+  // â”€â”€ Mode 1: 1 Warna (Sesuai Foto Model / FIXED) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (colorMode === MODEL_COLOR_MODE.FIXED) {
     const fixedColorName = defaultColorName?.trim() || t('lab.colorMatchesPhoto');
     const fixedHex = defaultColorHex?.trim().toUpperCase() || null;
@@ -184,7 +184,7 @@ export function ColorPicker({
     );
   }
 
-  // ── Mode 2: Multi-Varian Warna per Model (VARIANTS) ────────────────────────
+  // â”€â”€ Mode 2: Multi-Varian Warna per Model (VARIANTS) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (colorMode === MODEL_COLOR_MODE.VARIANTS) {
     return (
       <div className="space-y-4">
@@ -251,7 +251,7 @@ export function ColorPicker({
     );
   }
 
-  // ── Mode 3: Warna Master Bahan (FABRIC_PRESET) ────────────────────────────
+  // â”€â”€ Mode 3: Warna Master Bahan (FABRIC_PRESET) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   if (disabled) {
     return (
       <div className="rounded-sm border border-dashed border-line-strong bg-parchment p-4 text-sm text-ink-muted">
@@ -289,7 +289,7 @@ export function ColorPicker({
               />
               <span className="text-xs font-semibold sm:text-sm">{color.colorName}</span>
               <span
-                className={`font-mono text-[11px] ${
+                className={`font-sans text-[11px] ${
                   isSelected ? 'text-neutral-300' : 'text-ink-muted'
                 }`}
               >

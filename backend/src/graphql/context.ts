@@ -1,4 +1,4 @@
-import type { UserRole } from '@yng/shared';
+import { USER_ROLE, type UserRole } from '@yng/shared';
 import type { Request, Response } from 'express';
 import { defaultFindUserByUuid, resolveRequestUser } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
@@ -49,4 +49,18 @@ export function requireGraphQLRole(
     throw new AppError('Anda tidak memiliki izin untuk mengakses sumber daya ini.', 403);
   }
   return user;
+}
+
+/**
+ * Guard resolver untuk staf operasional (`ADMIN` dan `SUPERADMIN`) yang aktif.
+ */
+export function requireGraphQLStaff(ctx: GraphQLContext): AuthenticatedUser {
+  return requireGraphQLRole(ctx, USER_ROLE.ADMIN, USER_ROLE.SUPERADMIN);
+}
+
+/**
+ * Guard resolver khusus pemilik toko (`SUPERADMIN`) yang aktif.
+ */
+export function requireGraphQLSuperadmin(ctx: GraphQLContext): AuthenticatedUser {
+  return requireGraphQLRole(ctx, USER_ROLE.SUPERADMIN);
 }

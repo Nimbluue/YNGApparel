@@ -72,10 +72,10 @@ const VARIANT_UUID = '55555555-5555-4555-8555-555555555555';
 const adminUserRow: AuthDbUserRow = {
   id: 1,
   user_uuid: ADMIN_UUID,
-  full_name: 'Admin Studio',
+  full_name: 'Superadmin Studio',
   email: 'admin@yngapparel.com',
   whatsapp: '6281200000001',
-  role: USER_ROLE.ADMIN,
+  role: USER_ROLE.SUPERADMIN,
   is_active: true,
   token_version: 1,
 };

@@ -16,6 +16,7 @@ import {
 import { OrderProgressStepper } from '../../components/order/OrderProgressStepper';
 import { OrderStatusTimeline } from '../../components/order/OrderStatusTimeline';
 import { PaymentDeadlineCountdown } from '../../components/order/PaymentDeadlineCountdown';
+import { ScrollReveal } from '../../components/motion/MotionPrimitives';
 import { Badge, DesignBadge, ProductionBadge } from '../../components/ui/Badge';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -346,10 +347,10 @@ export default function TrackDetail() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-2">
             <p className="eyebrow">
-              YNG Studio · {pick('Live Tracker Publik', 'Public Live Tracker')}
+              YNG Studio Â· {pick('Live Tracker Publik', 'Public Live Tracker')}
             </p>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="font-mono text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+              <h1 className="order-code text-2xl font-bold text-ink sm:text-3xl">
                 {order.orderCode}
               </h1>
               <button
@@ -357,7 +358,7 @@ export default function TrackDetail() {
                 onClick={() =>
                   void copyToClipboard(order.orderCode, pick('Kode pesanan', 'Order code'))
                 }
-                className="inline-flex min-h-touch items-center gap-1.5 rounded-sm border border-line bg-surface px-3.5 text-xs font-semibold text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment"
+                className="inline-flex min-h-touch items-center gap-1.5 rounded-[2px] border border-line bg-surface px-3.5 text-xs font-semibold text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment"
               >
                 <Copy size={13} strokeWidth={1.5} aria-hidden="true" />
                 <span>{t('order.copyCode')}</span>
@@ -368,8 +369,8 @@ export default function TrackDetail() {
               ) : null}
             </div>
             <p className="tabular-price text-xs text-ink-muted">
-              {pick('Dibuat', 'Created')} {formatLocalizedWibDateTime(order.createdAt, locale)} ·{' '}
-              {getLocalizedFulfillmentLabel(order.fulfillmentType, locale)} ·{' '}
+              {pick('Dibuat', 'Created')} {formatLocalizedWibDateTime(order.createdAt, locale)} Â·{' '}
+              {getLocalizedFulfillmentLabel(order.fulfillmentType, locale)} Â·{' '}
               {getLocalizedPaymentSchemeLabel(order.paymentScheme, order.dpPercentSnapshot, locale)}
             </p>
           </div>
@@ -396,8 +397,8 @@ export default function TrackDetail() {
             <p className="mt-0.5 truncate font-semibold text-ink">{order.customerNameMasked}</p>
           </div>
           <div className="min-w-0">
-            <p className="text-ink-muted">{pick('WhatsApp Terdaftar', 'Registered WhatsApp')}</p>
-            <p className="tabular-price mt-0.5 font-mono font-semibold text-ink">
+            <p className="text-ink-muted">{pick('Telepon Terdaftar', 'Registered Phone')}</p>
+            <p className="tabular-price mt-0.5 font-semibold text-ink">
               {order.customerWhatsappMasked}
             </p>
           </div>
@@ -480,7 +481,7 @@ export default function TrackDetail() {
                       alt={pick(`Foto QC #${idx + 1}`, `QC Photo #${idx + 1}`)}
                       className="h-full w-full object-cover transition-transform duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
                     />
-                    <span className="tabular-price absolute bottom-2 left-2 rounded-sm bg-obsidian/85 px-2.5 py-0.5 font-mono text-[11px] font-medium text-white">
+                    <span className="tabular-price absolute bottom-2 left-2 rounded-sm bg-obsidian/85 px-2.5 py-0.5 font-sans text-[11px] font-medium text-white">
                       QC #{idx + 1}
                     </span>
                   </button>
@@ -490,143 +491,145 @@ export default function TrackDetail() {
           </section>
 
           {/* Spesifikasi Item */}
-          <section className="rounded-sm border border-line bg-surface p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
-              <div>
-                <p className="eyebrow">
-                  {pick('Spesifikasi Produksi', 'Production Specifications')}
-                </p>
-                <h2 className="mt-1 font-display text-lg font-semibold text-ink">
-                  {pick('Spesifikasi Item & Sablon', 'Item Specifications & Prints')} (
-                  {order.items.length})
-                </h2>
+          <ScrollReveal>
+            <section className="rounded-[2px] border border-line bg-surface p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
+                <div>
+                  <p className="eyebrow">
+                    {pick('Spesifikasi Produksi', 'Production Specifications')}
+                  </p>
+                  <h2 className="mt-1 font-display text-lg font-semibold text-ink">
+                    {pick('Spesifikasi Item & Sablon', 'Item Specifications & Prints')} (
+                    {order.items.length})
+                  </h2>
+                </div>
+                <span className="tabular-price font-sans text-xs font-semibold text-ink-muted">
+                  {order.totalQty} pcs
+                </span>
               </div>
-              <span className="tabular-price font-mono text-xs font-semibold text-ink-muted">
-                {order.totalQty} pcs
-              </span>
-            </div>
 
-            {order.designReviewNotes ? (
-              <div className="mt-4 rounded-sm border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-status-warn">
-                <strong>{pick('Catatan Desain:', 'Design Notes:')}</strong>{' '}
-                {order.designReviewNotes}
-              </div>
-            ) : null}
+              {order.designReviewNotes ? (
+                <div className="mt-4 rounded-sm border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-status-warn">
+                  <strong>{pick('Catatan Desain:', 'Design Notes:')}</strong>{' '}
+                  {order.designReviewNotes}
+                </div>
+              ) : null}
 
-            <div className="mt-4 space-y-4">
-              {order.items.map((item, idx) => {
-                const matchedModel = modelByName.get(item.modelName.trim().toLowerCase());
-                const thumbUrl = resolveModelColorImageUrl(matchedModel, item.colorName);
+              <div className="mt-4 space-y-4">
+                {order.items.map((item, idx) => {
+                  const matchedModel = modelByName.get(item.modelName.trim().toLowerCase());
+                  const thumbUrl = resolveModelColorImageUrl(matchedModel, item.colorName);
 
-                return (
-                  <article
-                    key={`${order.transactionUuid}-track-item-${idx}`}
-                    className="rounded-sm border border-line bg-parchment/75 p-4"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="flex min-w-0 flex-1 items-start gap-3">
-                        <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-sm border border-line bg-stone sm:w-16">
-                          {thumbUrl ? (
-                            <img
-                              src={thumbUrl}
-                              alt={item.modelName}
-                              className="h-full w-full object-cover object-center"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center font-display text-xs font-bold uppercase tracking-wider text-ink-muted">
-                              {item.modelName.slice(0, 2)}
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-display text-base font-semibold text-ink">
-                              {item.modelName}
-                            </h3>
-                            {item.isCustomColor ? (
-                              <Badge variant="warn">{pick('Warna Custom', 'Custom Color')}</Badge>
-                            ) : null}
+                  return (
+                    <article
+                      key={`${order.transactionUuid}-track-item-${idx}`}
+                      className="rounded-sm border border-line bg-parchment/75 p-4"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex min-w-0 flex-1 items-start gap-3">
+                          <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-sm border border-line bg-stone sm:w-16">
+                            {thumbUrl ? (
+                              <img
+                                src={thumbUrl}
+                                alt={item.modelName}
+                                className="h-full w-full object-cover object-center"
+                              />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center font-display text-xs font-bold uppercase tracking-wider text-ink-muted">
+                                {item.modelName.slice(0, 2)}
+                              </div>
+                            )}
                           </div>
-                          <p className="mt-1 text-xs text-ink-muted">
-                            {pick('Bahan:', 'Fabric:')}{' '}
-                            <span className="font-medium text-ink">{item.fabricName}</span> ·{' '}
-                            {pick('Warna:', 'Color:')}{' '}
-                            <span className="inline-flex items-center gap-1.5 font-medium text-ink">
-                              {item.colorHex ? (
-                                <span
-                                  className="inline-block h-2.5 w-2.5 rounded-full border border-black/15"
-                                  style={{ backgroundColor: item.colorHex }}
-                                  aria-hidden="true"
-                                />
+
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="font-display text-base font-semibold text-ink">
+                                {item.modelName}
+                              </h3>
+                              {item.isCustomColor ? (
+                                <Badge variant="warn">{pick('Warna Custom', 'Custom Color')}</Badge>
                               ) : null}
-                              <span>{item.colorName}</span>
-                            </span>
+                            </div>
+                            <p className="mt-1 text-xs text-ink-muted">
+                              {pick('Bahan:', 'Fabric:')}{' '}
+                              <span className="font-medium text-ink">{item.fabricName}</span> Â·{' '}
+                              {pick('Warna:', 'Color:')}{' '}
+                              <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                                {item.colorHex ? (
+                                  <span
+                                    className="inline-block h-2.5 w-2.5 rounded-full border border-black/15"
+                                    style={{ backgroundColor: item.colorHex }}
+                                    aria-hidden="true"
+                                  />
+                                ) : null}
+                                <span>{item.colorName}</span>
+                              </span>
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="text-right">
+                          <p className="tabular-price text-base font-bold text-ink">
+                            {formatRupiah(item.lineSubtotal)}
                           </p>
+                          <p className="tabular-price text-xs text-ink-muted">{item.itemQty} pcs</p>
                         </div>
                       </div>
 
-                      <div className="text-right">
-                        <p className="tabular-price text-base font-bold text-ink">
-                          {formatRupiah(item.lineSubtotal)}
-                        </p>
-                        <p className="tabular-price text-xs text-ink-muted">{item.itemQty} pcs</p>
-                      </div>
-                    </div>
-
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {item.sizes.map((s) => (
-                        <span
-                          key={s.sizeCode}
-                          className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 py-1 text-xs"
-                        >
-                          <span className="font-mono font-semibold text-ink">{s.sizeCode}</span>
-                          <span className="tabular-price text-ink-muted">× {s.qty}</span>
-                        </span>
-                      ))}
-                    </div>
-
-                    {item.prints.length > 0 ? (
-                      <ul className="mt-3 space-y-1.5">
-                        {item.prints.map((print, pIdx) => (
-                          <li
-                            key={`${order.transactionUuid}-track-print-${idx}-${pIdx}`}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-surface px-3 py-2 text-xs"
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        {item.sizes.map((s) => (
+                          <span
+                            key={s.sizeCode}
+                            className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 py-1 text-xs"
                           >
-                            <span>
-                              <strong className="text-ink">
-                                {getLocalizedPrintPositionLabel(print.printPosition, locale)}
-                              </strong>{' '}
-                              <span className="text-ink-muted">({print.printSizeCode})</span>
-                            </span>
-                            <span className="truncate font-mono text-[11px] text-ink">
-                              {print.hasDesignFile
-                                ? (print.designFileName ??
-                                  pick('File desain terpasang', 'Design file attached'))
-                                : pick('Bantuan Desain Gratis', 'Free Design Help')}
-                            </span>
-                          </li>
+                            <span className="font-sans font-semibold text-ink">{s.sizeCode}</span>
+                            <span className="tabular-price text-ink-muted">Ã— {s.qty}</span>
+                          </span>
                         ))}
-                      </ul>
-                    ) : (
-                      <p className="mt-2.5 text-xs text-ink-muted">
-                        {pick('Polos (tanpa sablon)', 'Plain (no prints)')}
-                      </p>
-                    )}
+                      </div>
 
-                    {item.productionNotes ? (
-                      <p className="mt-2.5 rounded-sm border border-line bg-surface px-3 py-2 text-xs text-ink-muted">
-                        <span className="font-semibold text-ink">
-                          {pick('Catatan: ', 'Notes: ')}
-                        </span>
-                        {item.productionNotes}
-                      </p>
-                    ) : null}
-                  </article>
-                );
-              })}
-            </div>
-          </section>
+                      {item.prints.length > 0 ? (
+                        <ul className="mt-3 space-y-1.5">
+                          {item.prints.map((print, pIdx) => (
+                            <li
+                              key={`${order.transactionUuid}-track-print-${idx}-${pIdx}`}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line bg-surface px-3 py-2 text-xs"
+                            >
+                              <span>
+                                <strong className="text-ink">
+                                  {getLocalizedPrintPositionLabel(print.printPosition, locale)}
+                                </strong>{' '}
+                                <span className="text-ink-muted">({print.printSizeCode})</span>
+                              </span>
+                              <span className="truncate font-sans text-[11px] text-ink">
+                                {print.hasDesignFile
+                                  ? (print.designFileName ??
+                                    pick('File desain terpasang', 'Design file attached'))
+                                  : pick('Bantuan Desain Gratis', 'Free Design Help')}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="mt-2.5 text-xs text-ink-muted">
+                          {pick('Polos (tanpa sablon)', 'Plain (no prints)')}
+                        </p>
+                      )}
+
+                      {item.productionNotes ? (
+                        <p className="mt-2.5 rounded-sm border border-line bg-surface px-3 py-2 text-xs text-ink-muted">
+                          <span className="font-semibold text-ink">
+                            {pick('Catatan: ', 'Notes: ')}
+                          </span>
+                          {item.productionNotes}
+                        </p>
+                      ) : null}
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          </ScrollReveal>
         </div>
 
         {/* Kolom Kanan: Ringkasan Tagihan Obsidian, Kurir & Lacak Resi, Riwayat Status, & Pembatalan */}
@@ -680,7 +683,7 @@ export default function TrackDetail() {
                     locale
                   );
                   return breakdownLine ? (
-                    <p className="mt-1 text-right font-mono text-[11px] text-neutral-400 tabular-nums">
+                    <p className="mt-1 text-right font-sans text-[11px] text-neutral-400 tabular-nums">
                       {breakdownLine}
                     </p>
                   ) : null;
@@ -714,7 +717,7 @@ export default function TrackDetail() {
               <p>
                 {pick('Estimasi produksi:', 'Estimated production lead time:')}{' '}
                 <strong className="tabular-price text-white">
-                  {order.estimatedLeadTime.minWorkdays}–{order.estimatedLeadTime.maxWorkdays}{' '}
+                  {order.estimatedLeadTime.minWorkdays}â€“{order.estimatedLeadTime.maxWorkdays}{' '}
                   {pick('hari kerja', 'business days')}
                 </strong>
               </p>
@@ -727,7 +730,7 @@ export default function TrackDetail() {
                       order.estimatedLeadTime.estimatedCompletionMinAt,
                       locale
                     )}{' '}
-                    –{' '}
+                    â€“{' '}
                     {formatLocalizedWibDate(
                       order.estimatedLeadTime.estimatedCompletionMaxAt,
                       locale
@@ -779,14 +782,14 @@ export default function TrackDetail() {
                             {order.courierInfo?.name ??
                               order.shippingCourier ??
                               pick('Kurir', 'Courier')}
-                            {order.shippingService ? ` · ${order.shippingService}` : ''}
+                            {order.shippingService ? ` Â· ${order.shippingService}` : ''}
                           </p>
                           {order.shippingEtd || order.totalWeightGram > 0 ? (
                             <p className="mt-0.5 text-xs text-ink-muted">
                               {order.shippingEtd
                                 ? `${pick('Estimasi', 'ETD')}: ${order.shippingEtd}`
                                 : ''}
-                              {order.shippingEtd && order.totalWeightGram > 0 ? ' · ' : ''}
+                              {order.shippingEtd && order.totalWeightGram > 0 ? ' Â· ' : ''}
                               {order.totalWeightGram > 0
                                 ? `${pick('Berat', 'Weight')}: ${formatWeightGram(order.totalWeightGram)}`
                                 : ''}
@@ -807,7 +810,7 @@ export default function TrackDetail() {
                             <p className="text-[11px] text-ink-muted">
                               {pick('Nomor Resi', 'Tracking Number')}
                             </p>
-                            <p className="truncate font-mono text-sm font-bold text-ink">
+                            <p className="truncate font-sans text-sm font-bold text-ink">
                               {order.trackingReceiptNumber}
                             </p>
                           </div>
@@ -834,8 +837,8 @@ export default function TrackDetail() {
                           className="btn-primary w-full text-xs"
                         >
                           {pick(
-                            `Lacak Resi di ${order.courierInfo?.name ?? 'Situs Kurir'} ↗`,
-                            `Track Package on ${order.courierInfo?.name ?? 'Courier Site'} ↗`
+                            `Lacak Resi di ${order.courierInfo?.name ?? 'Situs Kurir'} â†—`,
+                            `Track Package on ${order.courierInfo?.name ?? 'Courier Site'} â†—`
                           )}
                         </a>
                       ) : order.trackingReceiptNumber ? (
@@ -910,8 +913,8 @@ export default function TrackDetail() {
                 className="btn-primary w-full text-xs"
               >
                 {isAuthenticated
-                  ? pick('Buka Detail Pesanan Saya →', 'Open My Order Detail →')
-                  : pick('Masuk untuk Konfirmasi / Ulas →', 'Sign In to Confirm / Review →')}
+                  ? pick('Buka Detail Pesanan Saya â†’', 'Open My Order Detail â†’')
+                  : pick('Masuk untuk Konfirmasi / Ulas â†’', 'Sign In to Confirm / Review â†’')}
               </Link>
             </section>
           ) : null}
@@ -987,7 +990,7 @@ export default function TrackDetail() {
                       }
                       className="btn-secondary px-4 py-2 text-xs"
                     >
-                      {pick('← Sebelumnya', '← Previous')}
+                      {pick('â† Sebelumnya', 'â† Previous')}
                     </button>
                     <button
                       type="button"
@@ -998,7 +1001,7 @@ export default function TrackDetail() {
                       }
                       className="btn-secondary px-4 py-2 text-xs"
                     >
-                      {pick('Berikutnya →', 'Next →')}
+                      {pick('Berikutnya â†’', 'Next â†’')}
                     </button>
                   </>
                 ) : null}
@@ -1010,7 +1013,7 @@ export default function TrackDetail() {
                 rel="noopener noreferrer"
                 className="btn-primary px-4 py-2 text-xs"
               >
-                {pick('Buka Ukuran Penuh ↗', 'Open Full Size ↗')}
+                {pick('Buka Ukuran Penuh â†—', 'Open Full Size â†—')}
               </a>
             </div>
           </div>

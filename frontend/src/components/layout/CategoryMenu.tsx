@@ -145,7 +145,7 @@ export function CategoryMenu() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
             transition={PANEL_TRANSITION}
-            className="absolute left-0 top-full z-40 mt-2 w-[480px] rounded-sm border border-line bg-surface text-ink shadow-[0_20px_48px_-12px_rgba(17,17,16,0.28)]"
+            className="absolute left-0 top-full z-40 mt-2 w-[480px] rounded-[2px] border border-line bg-surface text-ink shadow-[0_20px_48px_-12px_rgba(17,17,16,0.24)]"
           >
             {isLoadingMenu ? (
               <div className="grid grid-cols-2 gap-6 p-5" aria-busy="true">
@@ -184,7 +184,7 @@ export function CategoryMenu() {
                               }`}
                             >
                               <span className="truncate font-medium">{category.name}</span>
-                              <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                              <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                                 {category.activeModelCount}
                               </span>
                             </Link>
@@ -228,7 +228,7 @@ export function CategoryMenu() {
                                     {t('nav.soldOut')}
                                   </span>
                                 ) : null}
-                                <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                                <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                                   {collection.activeModelCount}
                                 </span>
                               </span>

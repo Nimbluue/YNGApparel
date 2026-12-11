@@ -10,9 +10,11 @@ import { ChevronDown, RotateCcw, Search, SlidersHorizontal, Star, X } from 'luci
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ProductColorSwatches } from '../components/catalog/ProductColorSwatches';
+import { ScrollReveal } from '../components/motion/MotionPrimitives';
 import { EmptyState } from '../components/ui/EmptyState';
 import { EditorialButton } from '../components/ui/EditorialButton';
 import { ErrorState } from '../components/ui/ErrorState';
+import { IconTooltip } from '../components/ui/IconTooltip';
 import { CardSkeleton } from '../components/ui/Skeleton';
 import { EditorialBackBar } from '../components/ui/EditorialBackBar';
 import { WishlistHeartButton } from '../components/ui/WishlistHeartButton';
@@ -115,7 +117,7 @@ function CatalogModelCard({ model }: { model: PublicGarmentModelDto }) {
           {previewImageUrl ? (
             <img
               src={previewImageUrl}
-              alt={activeVariant ? `${model.name} — ${activeVariant.name}` : model.name}
+              alt={activeVariant ? `${model.name} â€” ${activeVariant.name}` : model.name}
               loading="lazy"
               decoding="async"
               className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
@@ -155,7 +157,7 @@ function CatalogModelCard({ model }: { model: PublicGarmentModelDto }) {
             </p>
             {model.reviewCount > 0 ? (
               <span
-                className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] font-semibold text-ink tabular-nums"
+                className="inline-flex shrink-0 items-center gap-1 font-sans text-[11px] font-semibold text-ink tabular-nums"
                 aria-label={`${model.averageRating.toFixed(1)} (${model.reviewCount})`}
               >
                 <Star size={12} className="fill-amber-400 text-amber-500" aria-hidden="true" />
@@ -577,7 +579,7 @@ export default function Catalog() {
                             </span>
                           </span>
                           <span
-                            className={`shrink-0 font-mono text-[10px] tabular-nums ${
+                            className={`shrink-0 font-sans text-[10px] tabular-nums ${
                               checked ? 'font-semibold text-crimson' : 'text-ink-muted'
                             }`}
                           >
@@ -661,7 +663,7 @@ export default function Catalog() {
                               ) : null}
                             </span>
                             <span
-                              className={`shrink-0 font-mono text-[10px] tabular-nums ${
+                              className={`shrink-0 font-sans text-[10px] tabular-nums ${
                                 checked ? 'font-semibold text-crimson' : 'text-ink-muted'
                               }`}
                             >
@@ -745,7 +747,7 @@ export default function Catalog() {
                             </span>
                             {fabric.gsmWeight ? (
                               <span
-                                className={`shrink-0 font-mono text-[10px] tabular-nums ${
+                                className={`shrink-0 font-sans text-[10px] tabular-nums ${
                                   checked ? 'font-semibold text-crimson' : 'text-ink-muted'
                                 }`}
                               >
@@ -849,7 +851,7 @@ export default function Catalog() {
                       }}
                       placeholder={t('catalog.minPricePlaceholder')}
                       aria-label={t('catalog.minPricePlaceholder')}
-                      className="min-h-touch w-full rounded-sm border border-line bg-surface px-2.5 py-1.5 font-mono text-xs text-ink tabular-nums placeholder:font-sans placeholder:text-ink-muted/65 focus:border-ink focus:outline-none"
+                      className="min-h-touch w-full rounded-sm border border-line bg-surface px-2.5 py-1.5 font-sans text-xs text-ink tabular-nums placeholder:font-sans placeholder:text-ink-muted/65 focus:border-ink focus:outline-none"
                     />
                     <input
                       type="text"
@@ -861,7 +863,7 @@ export default function Catalog() {
                       }}
                       placeholder={t('catalog.maxPricePlaceholder')}
                       aria-label={t('catalog.maxPricePlaceholder')}
-                      className="min-h-touch w-full rounded-sm border border-line bg-surface px-2.5 py-1.5 font-mono text-xs text-ink tabular-nums placeholder:font-sans placeholder:text-ink-muted/65 focus:border-ink focus:outline-none"
+                      className="min-h-touch w-full rounded-sm border border-line bg-surface px-2.5 py-1.5 font-sans text-xs text-ink tabular-nums placeholder:font-sans placeholder:text-ink-muted/65 focus:border-ink focus:outline-none"
                     />
                   </div>
                 </fieldset>
@@ -938,7 +940,7 @@ export default function Catalog() {
                 {t('catalog.filtersTitle')}
               </h2>
               {activeFilterCount > 0 ? (
-                <span className="font-mono text-[11px] font-semibold text-crimson tabular-nums">
+                <span className="font-sans text-[11px] font-semibold text-crimson tabular-nums">
                   ({activeFilterCount})
                 </span>
               ) : null}
@@ -958,7 +960,7 @@ export default function Catalog() {
                   <SlidersHorizontal size={15} strokeWidth={1.5} aria-hidden="true" />
                   <span>{t('catalog.openFilters')}</span>
                   {activeFilterCount > 0 ? (
-                    <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-sm bg-crimson px-1 font-mono text-[10px] text-white tabular-nums">
+                    <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-sm bg-crimson px-1 font-sans text-[10px] text-white tabular-nums">
                       {activeFilterCount}
                     </span>
                   ) : null}
@@ -1014,11 +1016,13 @@ export default function Catalog() {
               />
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
-                  {displayedModels.map((model) => (
-                    <CatalogModelCard key={model.id} model={model} />
-                  ))}
-                </div>
+                <ScrollReveal>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
+                    {displayedModels.map((model) => (
+                      <CatalogModelCard key={model.id} model={model} />
+                    ))}
+                  </div>
+                </ScrollReveal>
 
                 {totalFilteredCount > CATALOG_PAGE_SIZE || remainingCount > 0 ? (
                   <div className="mt-10 flex flex-col items-center gap-3.5 border-t border-line pt-8">
@@ -1083,15 +1087,16 @@ export default function Catalog() {
                 <span className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-ink">
                   {t('catalog.filtersTitle')}
                 </span>
-                <button
-                  ref={filterCloseBtnRef}
-                  type="button"
+                <IconTooltip
+                  label={t('catalog.closeFilters')}
+                  buttonRef={filterCloseBtnRef}
+                  compact
+                  tooltipAlign="right"
                   onClick={() => setMobileFilterOpen(false)}
-                  aria-label={t('catalog.closeFilters')}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink transition-colors duration-[180ms] hover:bg-parchment"
+                  className="h-10 w-10 text-ink hover:bg-parchment"
                 >
                   <X size={20} strokeWidth={1.5} aria-hidden="true" />
-                </button>
+                </IconTooltip>
               </div>
 
               <div className="flex-1 overflow-y-auto p-4">{renderFilterControls('mobile')}</div>

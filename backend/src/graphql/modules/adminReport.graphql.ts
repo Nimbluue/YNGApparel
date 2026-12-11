@@ -1,18 +1,17 @@
-import {
-  USER_ROLE,
-  type AdminDashboardSummaryDto,
-  type AdminOrdersReportDto,
-  type AdminSalesReportDto,
-  type AdminTopCustomersReportDto,
-  type AdminTopModelsReportDto,
-  type ReportGroupBy,
+import type {
+  AdminDashboardSummaryDto,
+  AdminOrdersReportDto,
+  AdminSalesReportDto,
+  AdminTopCustomersReportDto,
+  AdminTopModelsReportDto,
+  ReportGroupBy,
 } from '@yng/shared';
 import { reportBaseQuerySchema } from '../../controllers/adminReportController.js';
 import adminReportService, {
   type AdminReportService,
   type DateRangeInput,
 } from '../../services/adminReportService.js';
-import { requireGraphQLRole, type GraphQLContext } from '../context.js';
+import { requireGraphQLSuperadmin, type GraphQLContext } from '../context.js';
 
 export const adminReportTypeDefs = `#graphql
   enum ReportGroupBy {
@@ -183,8 +182,8 @@ function sanitizeReportFilter(raw: unknown) {
   return { parsed, range };
 }
 
-function requireAdminAndNoStore(ctx: GraphQLContext): void {
-  requireGraphQLRole(ctx, USER_ROLE.ADMIN);
+function requireSuperadminAndNoStore(ctx: GraphQLContext): void {
+  requireGraphQLSuperadmin(ctx);
   ctx.res.setHeader('Cache-Control', 'no-store');
 }
 
@@ -196,7 +195,7 @@ export function createAdminReportResolvers(service: AdminReportService = adminRe
         args: { filter?: unknown },
         ctx: GraphQLContext
       ): Promise<AdminDashboardSummaryDto> => {
-        requireAdminAndNoStore(ctx);
+        requireSuperadminAndNoStore(ctx);
         const { range } = sanitizeReportFilter(args.filter);
         return service.getDashboardSummary(range);
       },
@@ -206,7 +205,7 @@ export function createAdminReportResolvers(service: AdminReportService = adminRe
         args: { filter?: unknown },
         ctx: GraphQLContext
       ): Promise<AdminSalesReportDto> => {
-        requireAdminAndNoStore(ctx);
+        requireSuperadminAndNoStore(ctx);
         const { parsed, range } = sanitizeReportFilter(args.filter);
         const groupBy: ReportGroupBy = parsed.groupBy === 'month' ? 'month' : 'day';
         return service.getSalesReport({ ...range, groupBy });
@@ -217,7 +216,7 @@ export function createAdminReportResolvers(service: AdminReportService = adminRe
         args: { filter?: unknown },
         ctx: GraphQLContext
       ): Promise<AdminOrdersReportDto> => {
-        requireAdminAndNoStore(ctx);
+        requireSuperadminAndNoStore(ctx);
         const { range } = sanitizeReportFilter(args.filter);
         return service.getOrdersReport(range);
       },
@@ -227,7 +226,7 @@ export function createAdminReportResolvers(service: AdminReportService = adminRe
         args: { filter?: unknown },
         ctx: GraphQLContext
       ): Promise<AdminTopModelsReportDto> => {
-        requireAdminAndNoStore(ctx);
+        requireSuperadminAndNoStore(ctx);
         const { parsed, range } = sanitizeReportFilter(args.filter);
         return service.getTopModelsReport({ ...range, limit: parsed.limit });
       },
@@ -237,7 +236,7 @@ export function createAdminReportResolvers(service: AdminReportService = adminRe
         args: { filter?: unknown },
         ctx: GraphQLContext
       ): Promise<AdminTopCustomersReportDto> => {
-        requireAdminAndNoStore(ctx);
+        requireSuperadminAndNoStore(ctx);
         const { parsed, range } = sanitizeReportFilter(args.filter);
         return service.getTopCustomersReport({ ...range, limit: parsed.limit });
       },

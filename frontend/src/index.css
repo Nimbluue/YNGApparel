@@ -4,18 +4,19 @@
 
 :root {
   color-scheme: light;
-  --yng-obsidian: #111110;
-  --yng-obsidian-elevated: #1b1a18;
-  --yng-ink: #141413;
+  --yng-obsidian: #111111;
+  --yng-obsidian-elevated: #1c1b19;
+  --yng-ink: #111111;
   --yng-ink-muted: #5c5852;
-  --yng-parchment: #f3f0ea;
+  --yng-parchment: #f6f4ef;
+  --yng-bone: #faf9f6;
   --yng-surface: #ffffff;
-  --yng-stone: #e6e2d9;
-  --yng-line: #ddd8ce;
-  --yng-line-strong: #c7c0b3;
-  --yng-crimson: #991b26;
-  --yng-crimson-hover: #7f151e;
-  --yng-crimson-soft: #fbf2f3;
+  --yng-stone: #ece8df;
+  --yng-line: #e5e1d8;
+  --yng-line-strong: #d4cfc4;
+  --yng-crimson: #991b1b;
+  --yng-crimson-hover: #7f1d1d;
+  --yng-crimson-soft: #fdf2f2;
   --yng-bg: var(--yng-parchment);
   --yng-muted: var(--yng-ink-muted);
   --yng-ok: #15803d;
@@ -29,7 +30,11 @@
     overflow-x: clip;
     background-color: var(--yng-parchment);
     color: var(--yng-ink);
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family:
+      'Inter',
+      -apple-system,
+      BlinkMacSystemFont,
+      sans-serif;
     font-size: 16px;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
@@ -112,14 +117,23 @@
   h2,
   h3,
   h4 {
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    letter-spacing: -0.03em;
+    font-family: 'Geist', 'Inter', sans-serif;
+    letter-spacing: -0.02em;
     line-height: 1.15;
   }
 
   h1 {
-    letter-spacing: -0.03em;
-    line-height: 1.04;
+    letter-spacing: -0.025em;
+    line-height: 1.06;
+  }
+
+  table,
+  td,
+  th,
+  .tabular-nums,
+  .tabular-price,
+  .order-code {
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
   input:-webkit-autofill,
@@ -131,8 +145,8 @@
   select:-webkit-autofill,
   select:-webkit-autofill:hover,
   select:-webkit-autofill:focus {
-    -webkit-text-fill-color: #141413;
-    caret-color: #141413;
+    -webkit-text-fill-color: #111111;
+    caret-color: #111111;
     -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
     box-shadow: 0 0 0 1000px #ffffff inset;
     transition: background-color 5000s ease-in-out 0s;
@@ -141,31 +155,35 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex min-h-touch items-center justify-center rounded-sm border border-ink bg-ink px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-white transition-all duration-[180ms] hover:bg-obsidian-elevated active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-touch items-center justify-center rounded-[2px] border border-ink bg-ink px-6 py-2.5 font-display text-xs font-medium uppercase tracking-[0.08em] text-white transition-[background-color,border-color,color,transform] duration-[180ms] hover:border-crimson hover:bg-crimson active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100;
   }
 
   .btn-crimson {
-    @apply inline-flex min-h-touch items-center justify-center rounded-sm border border-crimson bg-crimson px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-white transition-all duration-[180ms] hover:border-crimson-hover hover:bg-crimson-hover active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-touch items-center justify-center rounded-[2px] border border-crimson bg-crimson px-6 py-2.5 font-display text-xs font-medium uppercase tracking-[0.08em] text-white transition-[background-color,border-color,color,transform] duration-[180ms] hover:border-crimson-hover hover:bg-crimson-hover active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100;
   }
 
   .btn-secondary {
-    @apply inline-flex min-h-touch items-center justify-center rounded-sm border border-line-strong bg-surface px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-ink transition-all duration-[180ms] hover:border-ink hover:bg-parchment active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-touch items-center justify-center rounded-[2px] border border-line-strong bg-surface px-6 py-2.5 font-display text-xs font-medium uppercase tracking-[0.08em] text-ink transition-[background-color,border-color,color,transform] duration-[180ms] hover:border-ink hover:bg-parchment active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100;
   }
 
   .input-sharp {
-    @apply min-h-touch w-full rounded-sm border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink transition-colors placeholder:text-ink-muted/70 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink disabled:bg-parchment disabled:text-ink-muted;
+    @apply min-h-touch w-full rounded-[2px] border border-line-strong bg-surface px-3.5 py-2.5 font-sans text-sm text-ink transition-colors placeholder:text-ink-muted/70 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink disabled:bg-parchment disabled:text-ink-muted;
   }
 
   .card-sharp {
-    @apply rounded-sm border border-line bg-surface shadow-[0_1px_2px_rgba(20,20,19,0.04)];
+    @apply rounded-[2px] border border-line bg-surface;
   }
 
   .card-soft {
-    @apply rounded-sm border border-line bg-parchment;
+    @apply rounded-[2px] border border-line bg-parchment;
   }
 
   .tabular-price {
-    @apply font-mono tabular-nums;
+    @apply font-sans tabular-nums;
+  }
+
+  .order-code {
+    @apply font-display tabular-nums tracking-[0.04em];
   }
 
   .eyebrow {

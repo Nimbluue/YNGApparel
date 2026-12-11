@@ -93,10 +93,10 @@ export function createNotificationModel(deps: NotificationModelDeps = {}): Notif
       const res = await dbQuery<{ id: number }>(
         `SELECT id
          FROM users
-         WHERE role = $1
+         WHERE role IN ($1, $2)
            AND is_active = TRUE
          ORDER BY id ASC`,
-        [USER_ROLE.ADMIN]
+        [USER_ROLE.ADMIN, USER_ROLE.SUPERADMIN]
       );
       return res.rows.map((row) => Number(row.id));
     },

@@ -165,7 +165,7 @@ function ModelColorSummaryTag({ model }: { model: GarmentModelDto }) {
           />
         ))}
         {remaining > 0 ? (
-          <span className="font-mono text-[10px] text-muted tabular-nums">+{remaining}</span>
+          <span className="font-sans text-[10px] text-muted tabular-nums">+{remaining}</span>
         ) : null}
       </div>
     );
@@ -1026,7 +1026,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                 >
                   <span>{cat.name}</span>
                   <span
-                    className={`font-mono text-[10px] tabular-nums ${
+                    className={`font-sans text-[10px] tabular-nums ${
                       isSelected ? 'text-neutral-300' : 'text-muted'
                     }`}
                   >
@@ -1222,7 +1222,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                       {reorderMode ? (
                         <td className="px-3 py-3 align-middle">
                           <div className="flex items-center gap-1">
-                            <span className="tabular-price mr-1 font-mono text-xs text-muted">
+                            <span className="tabular-price mr-1 font-sans text-xs text-muted">
                               #{globalIndex + 1}
                             </span>
                             <IconTooltip
@@ -1255,20 +1255,20 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                                 className="h-full w-full object-cover"
                               />
                             ) : (
-                              <span className="text-[9px] text-muted">—</span>
+                              <span className="text-[9px] text-muted">â€”</span>
                             )}
                           </div>
                           <div className="min-w-0">
                             <p className="truncate font-display font-semibold text-ink">
                               {model.name}
                             </p>
-                            <p className="truncate font-mono text-xs text-muted">{model.slug}</p>
+                            <p className="truncate font-sans text-xs text-muted">{model.slug}</p>
                           </div>
                         </div>
                       </td>
 
                       <td className="px-4 py-3 text-xs text-ink">
-                        {model.category?.name ?? <span className="text-muted">—</span>}
+                        {model.category?.name ?? <span className="text-muted">â€”</span>}
                       </td>
 
                       <td className="px-4 py-3 text-xs">
@@ -1280,13 +1280,13 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                             ) : null}
                           </div>
                         ) : (
-                          <span className="text-muted">—</span>
+                          <span className="text-muted">â€”</span>
                         )}
                       </td>
 
                       <td className="tabular-price px-4 py-3 text-right font-semibold text-ink">
                         <div>{formatRupiah(model.basePrice)}</div>
-                        <div className="font-mono text-[11px] font-normal text-muted">
+                        <div className="font-sans text-[11px] font-normal text-muted">
                           {model.weightGram} g
                         </div>
                       </td>
@@ -1353,7 +1353,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
               formatModelColorLabel(model),
             ]
               .filter(Boolean)
-              .join(' · ');
+              .join(' Â· ');
             const fabricCodes = model.fabricIds.map((fid) => {
               const found = fabricMap.get(fid);
               return found ? found.code : `#${fid}`;
@@ -1457,17 +1457,17 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                         <ActiveStatusBadge isActive={model.isActive} />
                       </div>
 
-                      <p className="font-mono text-sm font-semibold text-ink tabular-nums">
+                      <p className="font-sans text-sm font-semibold text-ink tabular-nums">
                         {formatRupiah(model.basePrice)}{' '}
                         <span className="text-xs font-normal text-muted">
-                          · {model.weightGram} g
+                          Â· {model.weightGram} g
                         </span>
                       </p>
 
                       <p className="truncate font-sans text-xs text-ink-muted">
                         {metadataSummary}
                         {model.collection?.status === COLLECTION_STATUS.SOLD_OUT ? (
-                          <span className="font-semibold text-[#B45309]"> · Sold Out</span>
+                          <span className="font-semibold text-[#B45309]"> Â· Sold Out</span>
                         ) : null}
                       </p>
                     </div>
@@ -1544,7 +1544,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
         onClose={() => {
           if (!savingFabrics) setLinkingModel(null);
         }}
-        title={linkingModel ? `Atur Bahan · ${linkingModel.name}` : 'Atur Bahan Model'}
+        title={linkingModel ? `Atur Bahan Â· ${linkingModel.name}` : 'Atur Bahan Model'}
         size="md"
       >
         {allFabrics.length === 0 ? (
@@ -1580,7 +1580,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                             <span className="text-xs text-muted">(Nonaktif)</span>
                           ) : null}
                         </span>
-                        <span className="font-mono text-xs text-muted">{fabric.code}</span>
+                        <span className="font-sans text-xs text-muted">{fabric.code}</span>
                       </span>
                     </span>
                     <span className="tabular-price text-xs font-medium">
@@ -1701,7 +1701,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                           }));
                         }}
                         placeholder="kaos-lengan-pendek"
-                        className="input-sharp min-w-0 flex-1 font-mono"
+                        className="input-sharp min-w-0 flex-1 font-sans"
                         disabled={submitting}
                       />
                       <IconTooltip
@@ -1843,7 +1843,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                         disabled={submitting}
                       />
                       <p className="mt-1 text-[11px] text-muted">
-                        Rentang {SHIPPING_CONFIG_LIMITS.MIN_MODEL_WEIGHT_GRAM}–10.000 g/pcs (kaos
+                        Rentang {SHIPPING_CONFIG_LIMITS.MIN_MODEL_WEIGHT_GRAM}â€“10.000 g/pcs (kaos
                         ~250 g, hoodie ~600 g).
                       </p>
                     </div>
@@ -1861,7 +1861,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                         setForm((prev) => ({ ...prev, mockupTemplate: event.target.value }))
                       }
                       placeholder="tee-short"
-                      className="input-sharp mt-1.5 font-mono"
+                      className="input-sharp mt-1.5 font-sans"
                       disabled={submitting}
                     />
                   </div>

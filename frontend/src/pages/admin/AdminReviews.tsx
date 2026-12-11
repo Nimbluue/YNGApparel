@@ -95,7 +95,7 @@ export default function AdminReviews() {
       </header>
 
       {/* Filter Toolbar */}
-      <section className="flex flex-col gap-3 rounded-sm border border-line bg-surface p-4 lg:flex-row lg:items-end lg:justify-between">
+      <section className="flex flex-col gap-3 border-b border-line pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
@@ -190,7 +190,7 @@ export default function AdminReviews() {
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <Link
                       to={`/admin/orders/${review.orderTransactionUuid}`}
-                      className="font-mono font-bold text-ink underline underline-offset-4 hover:text-crimson"
+                      className="order-code font-bold text-ink underline underline-offset-4 hover:text-crimson"
                     >
                       {review.orderCode}
                     </Link>
@@ -223,7 +223,7 @@ export default function AdminReviews() {
                         />
                       ))}
                     </div>
-                    <span className="font-mono text-xs text-muted tabular-nums">
+                    <span className="font-sans text-xs text-muted tabular-nums">
                       {formatWibDateTime(review.createdAt)}
                     </span>
                   </div>
@@ -300,7 +300,7 @@ export default function AdminReviews() {
 
       {meta && meta.totalPages > 1 ? (
         <div className="flex items-center justify-between border-t border-line pt-4 text-xs">
-          <span className="font-mono text-muted tabular-nums">
+          <span className="font-sans text-muted tabular-nums">
             Halaman {meta.page} dari {meta.totalPages} ({meta.total} ulasan)
           </span>
           <div className="flex items-center gap-2">

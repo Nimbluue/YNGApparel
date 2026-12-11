@@ -105,8 +105,8 @@ export default function TrackLookup() {
     if (!/^[0-9]{4}$/.test(trimmedWa)) {
       setFormError(
         pick(
-          'Masukkan tepat 4 digit terakhir nomor WhatsApp pemesan.',
-          'Enter the exact last 4 digits of the customer WhatsApp number.'
+          'Masukkan tepat 4 digit terakhir nomor telepon pemesan.',
+          'Enter the exact last 4 digits of the customer phone number.'
         )
       );
       return;
@@ -141,11 +141,11 @@ export default function TrackLookup() {
     : null;
 
   const roadmapStages = [
-    { number: '01', label: t('track.stage1'), icon: ClipboardCheck },
-    { number: '02', label: t('track.stage2'), icon: CreditCard },
-    { number: '03', label: t('track.stage3'), icon: Layers },
-    { number: '04', label: t('track.stage4'), icon: Camera },
-    { number: '05', label: t('track.stage5'), icon: Truck },
+    { key: 'stage1', label: t('track.stage1'), icon: ClipboardCheck },
+    { key: 'stage2', label: t('track.stage2'), icon: CreditCard },
+    { key: 'stage3', label: t('track.stage3'), icon: Layers },
+    { key: 'stage4', label: t('track.stage4'), icon: Camera },
+    { key: 'stage5', label: t('track.stage5'), icon: Truck },
   ];
 
   return (
@@ -217,13 +217,13 @@ export default function TrackLookup() {
                     setCode(cleaned);
                   }}
                   placeholder={pick('YNG-K7M2QX atau K7M2QX', 'YNG-K7M2QX or K7M2QX')}
-                  className="input-sharp mt-1.5 font-mono uppercase tracking-wider"
+                  className="input-sharp order-code mt-1.5 uppercase"
                 />
               </div>
 
               <div>
                 <label htmlFor="track-wa-last4" className="block text-xs font-semibold text-ink">
-                  {pick('4 Digit Terakhir Nomor WhatsApp', 'Last 4 Digits of WhatsApp Number')}
+                  {pick('4 Digit Terakhir Nomor Telepon', 'Last 4 Digits of Phone Number')}
                 </label>
                 <input
                   id="track-wa-last4"
@@ -238,7 +238,7 @@ export default function TrackLookup() {
                     setWhatsappLast4(digits);
                   }}
                   placeholder="7890"
-                  className="input-sharp tabular-price mt-1.5 font-mono tracking-[0.25em]"
+                  className="input-sharp tabular-price mt-1.5 tracking-[0.25em]"
                 />
               </div>
 
@@ -259,7 +259,7 @@ export default function TrackLookup() {
         </section>
 
         {/* Kolom Kanan (5 col): Kartu Deep Obsidian 5-Stage Roadmap */}
-        <aside className="flex h-full w-full min-w-0 flex-col justify-between gap-6 rounded-sm border border-white/10 bg-ink p-6 text-white lg:col-span-5 lg:p-8">
+        <aside className="flex h-full w-full min-w-0 flex-col justify-between gap-6 rounded-[2px] border border-white/10 bg-ink p-6 text-white lg:col-span-5 lg:p-8">
           <div className="space-y-5">
             <div className="border-b border-white/15 pb-4">
               <div className="mb-2 h-[2px] w-7 bg-crimson" aria-hidden="true" />
@@ -274,29 +274,18 @@ export default function TrackLookup() {
             <ol className="relative space-y-4">
               <span
                 aria-hidden="true"
-                className="absolute bottom-3 left-[11px] top-3 w-px bg-white/15"
+                className="absolute bottom-3 left-[13px] top-3 w-px bg-white/15"
               />
               {roadmapStages.map((stage) => {
                 const Icon = stage.icon;
                 return (
-                  <li
-                    key={stage.number}
-                    className="relative flex items-center justify-between gap-3"
-                  >
-                    <div className="flex min-w-0 items-center gap-3.5">
-                      <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-sm border border-white/15 bg-obsidian-elevated font-mono text-[10px] font-semibold text-crimson tabular-nums">
-                        {stage.number}
-                      </span>
-                      <span className="truncate font-sans text-sm font-medium text-[#F5F3EF]">
-                        {stage.label}
-                      </span>
-                    </div>
-                    <Icon
-                      size={16}
-                      strokeWidth={1.5}
-                      aria-hidden="true"
-                      className="shrink-0 text-white/75"
-                    />
+                  <li key={stage.key} className="relative flex items-center gap-3.5">
+                    <span className="relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] border border-white/15 bg-obsidian-elevated text-crimson">
+                      <Icon size={14} strokeWidth={1.5} aria-hidden="true" />
+                    </span>
+                    <span className="truncate font-sans text-sm font-medium text-[#F5F3EF]">
+                      {stage.label}
+                    </span>
                   </li>
                 );
               })}
@@ -372,10 +361,10 @@ export default function TrackLookup() {
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-sm font-semibold tracking-wider text-ink tabular-nums">
+                      <span className="order-code text-sm font-semibold text-ink">
                         {entry.orderCode}
                       </span>
-                      <span className="font-mono text-xs text-ink-muted tabular-nums">
+                      <span className="font-sans text-xs text-ink-muted tabular-nums">
                         {t('track.maskedPhone', { last4: entry.phoneLast4 })}
                       </span>
                     </div>

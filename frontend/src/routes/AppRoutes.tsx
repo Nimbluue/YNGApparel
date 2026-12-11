@@ -11,6 +11,7 @@ import MyOrders from '../pages/account/MyOrders';
 import AdminOrderDetail from '../pages/admin/AdminOrderDetail';
 import AdminOrders from '../pages/admin/AdminOrders';
 import AdminReviews from '../pages/admin/AdminReviews';
+import AuditLogs from '../pages/admin/AuditLogs';
 import KanbanBoard from '../pages/admin/KanbanBoard';
 import ManualOrder from '../pages/admin/ManualOrder';
 import MasterData from '../pages/admin/MasterData';
@@ -30,6 +31,7 @@ import TrackLookup from '../pages/track/TrackLookup';
 import { ScrollToTop } from '../components/ui/ScrollToTop';
 import AdminRoute from './AdminRoute';
 import ProtectedRoute from './ProtectedRoute';
+import SuperadminRoute from './SuperadminRoute';
 
 function RedirectPreservingSearch({ to }: { to: string }) {
   const location = useLocation();
@@ -90,9 +92,15 @@ export default function AppRoutes() {
             <Route path="payments" element={<PaymentsQueue />} />
             <Route path="reviews" element={<AdminReviews />} />
             <Route path="master" element={<MasterData />} />
-            <Route path="payment-accounts" element={<PaymentAccounts />} />
-            <Route path="settings" element={<Settings />} />
-            <Route path="reports" element={<Reports />} />
+            <Route element={<SuperadminRoute />}>
+              <Route path="payment-accounts" element={<PaymentAccounts />} />
+              <Route path="rekening" element={<PaymentAccounts />} />
+              <Route path="settings" element={<Settings />} />
+              <Route path="pengaturan" element={<Settings />} />
+              <Route path="reports" element={<Reports />} />
+              <Route path="laporan" element={<Reports />} />
+              <Route path="audit" element={<AuditLogs />} />
+            </Route>
             <Route path="*" element={<NotFound />} />
           </Route>
         </Route>

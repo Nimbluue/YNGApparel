@@ -98,7 +98,7 @@ export function ShippingSettingsTab({ savedConfig, submitting, onSave }: Shippin
       packagingWeightGram > SHIPPING_CONFIG_LIMITS.MAX_PACKAGING_WEIGHT_GRAM
     ) {
       toast(
-        `Berat kemasan harus ${SHIPPING_CONFIG_LIMITS.MIN_PACKAGING_WEIGHT_GRAM}–${SHIPPING_CONFIG_LIMITS.MAX_PACKAGING_WEIGHT_GRAM} gram.`,
+        `Berat kemasan harus ${SHIPPING_CONFIG_LIMITS.MIN_PACKAGING_WEIGHT_GRAM}â€“${SHIPPING_CONFIG_LIMITS.MAX_PACKAGING_WEIGHT_GRAM} gram.`,
         'err'
       );
       return;
@@ -147,7 +147,7 @@ export function ShippingSettingsTab({ savedConfig, submitting, onSave }: Shippin
         expressRatePerKg > SHIPPING_CONFIG_LIMITS.MAX_RATE_PER_KG
       ) {
         toast(
-          `Zona "${provinceName}": tarif express harus >= reguler (${SHIPPING_CONFIG_LIMITS.MIN_RATE_PER_KG}–${SHIPPING_CONFIG_LIMITS.MAX_RATE_PER_KG}).`,
+          `Zona "${provinceName}": tarif express harus >= reguler (${SHIPPING_CONFIG_LIMITS.MIN_RATE_PER_KG}â€“${SHIPPING_CONFIG_LIMITS.MAX_RATE_PER_KG}).`,
           'err'
         );
         return;
@@ -239,7 +239,7 @@ export function ShippingSettingsTab({ savedConfig, submitting, onSave }: Shippin
               }
               placeholder="Kosongkan untuk tabel zona"
               disabled={submitting}
-              className="input-sharp mt-1.5 font-mono"
+              className="input-sharp mt-1.5 font-sans"
             />
           </div>
 
@@ -397,7 +397,7 @@ export function ShippingSettingsTab({ savedConfig, submitting, onSave }: Shippin
                       onChange={(e) => updateZoneField(index, { provinceId: e.target.value })}
                       disabled={submitting}
                       aria-label={`ID Provinsi baris ${index + 1}`}
-                      className="input-sharp h-9 w-16 font-mono text-xs"
+                      className="input-sharp h-9 w-16 font-sans text-xs"
                     />
                   </td>
                   <td className="px-2.5 py-2">

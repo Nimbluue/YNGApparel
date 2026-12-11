@@ -24,6 +24,14 @@ export interface SendPasswordResetEmailInput {
   expiresInMinutes?: number;
 }
 
+export interface SendStaffInviteEmailInput {
+  to: string;
+  fullName: string;
+  invitedByName: string;
+  inviteToken: string;
+  expiresInHours?: number;
+}
+
 export interface EmailSendResult {
   delivered: boolean;
   provider: EmailProvider;
@@ -349,6 +357,61 @@ export function createEmailService(deps: EmailServiceDeps = {}) {
         text,
       });
     },
+
+    async sendStaffInviteEmail(input: SendStaffInviteEmailInput): Promise<EmailSendResult> {
+      const cfg = resolveConfig();
+      const expiresInHours = input.expiresInHours ?? 24;
+      const safeName = escapeHtml(input.fullName.trim() || 'Rekan Tim');
+      const safeInviter = escapeHtml(input.invitedByName.trim() || 'Owner YNG Apparel');
+      const inviteUrl = `${cfg.appPublicUrl}/reset-password?token=${encodeURIComponent(input.inviteToken)}&invite=1`;
+      const safeInviteUrl = escapeHtml(inviteUrl);
+
+      const html = buildMonochromeEmailShell({
+        eyebrow: 'Undangan Tim',
+        heading: 'Undangan Tim YNG Apparel',
+        bodyHtml: `
+          <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#262626;">Halo ${safeName},</p>
+          <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#404040;">
+            <strong>${safeInviter}</strong> mengundang Anda untuk bergabung sebagai <strong>Staf Admin</strong> di ruang produksi <strong>YNG Apparel</strong>. Klik tombol di bawah ini untuk mengatur kata sandi dan mengaktifkan akun Anda:
+          </p>
+          <div style="margin:0 0 22px;">
+            <a href="${safeInviteUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#111111;color:#ffffff;text-decoration:none;font-size:13px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;padding:14px 24px;border:1px solid #111111;">
+              Aktifkan Akun Tim
+            </a>
+          </div>
+          <p style="margin:0 0 8px;font-size:12px;line-height:1.5;color:#666666;">
+            Jika tombol tidak berfungsi, salin dan buka tautan berikut di browser Anda:
+          </p>
+          <p style="margin:0 0 18px;word-break:break-all;font-family:'JetBrains Mono','IBM Plex Mono',Menlo,Consolas,monospace;font-size:11px;line-height:1.5;color:#111111;">
+            ${safeInviteUrl}
+          </p>
+          <p style="margin:0;font-size:13px;line-height:1.6;color:#404040;">
+            Tautan aktivasi ini hanya dapat digunakan <strong>satu kali</strong> dan berlaku selama <strong>${expiresInHours} jam</strong>.
+          </p>
+        `,
+        footerText:
+          'Email ini dikirim oleh sistem undangan staf resmi YNG Apparel. Abaikan jika Anda merasa tidak terkait.',
+      });
+
+      const text = [
+        `YNG APPAREL — Undangan Tim`,
+        ``,
+        `Halo ${input.fullName.trim() || 'Rekan Tim'},`,
+        `${input.invitedByName.trim() || 'Owner YNG Apparel'} mengundang Anda bergabung sebagai Staf Admin YNG Apparel.`,
+        `Buka tautan berikut untuk mengatur kata sandi dan mengaktifkan akun (berlaku ${expiresInHours} jam, satu kali pakai):`,
+        ``,
+        inviteUrl,
+        ``,
+        `Jika Anda tidak mengenali undangan ini, silakan abaikan email ini.`,
+      ].join('\n');
+
+      return sendTransactionalEmail({
+        to: input.to,
+        subject: 'Undangan Tim YNG Apparel — Aktivasi Akun Staf',
+        html,
+        text,
+      });
+    },
   };
 }
 
@@ -357,12 +420,19 @@ export type AuthEmailSender = Pick<
   EmailService,
   'sendRegistrationOtpEmail' | 'sendPasswordResetEmail'
 >;
+export type TeamEmailSender = Pick<EmailService, 'sendStaffInviteEmail'>;
 
 export const NOOP_AUTH_EMAIL_SENDER: AuthEmailSender = {
   async sendRegistrationOtpEmail() {
     return { delivered: true, provider: 'console', messageId: 'noop' };
   },
   async sendPasswordResetEmail() {
+    return { delivered: true, provider: 'console', messageId: 'noop' };
+  },
+};
+
+export const NOOP_TEAM_EMAIL_SENDER: TeamEmailSender = {
+  async sendStaffInviteEmail() {
     return { delivered: true, provider: 'console', messageId: 'noop' };
   },
 };
