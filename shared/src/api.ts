@@ -82,6 +82,21 @@ export interface AuthUserDto {
   email: string;
   whatsapp: string | null;
   role: UserRole;
+  hasLocalPassword: boolean;
+  googleLinked: boolean;
+}
+
+export interface PublicAuthConfigDto {
+  googleEnabled: boolean;
+  googleClientId: string | null;
+  turnstileEnabled: boolean;
+  turnstileSiteKey: string | null;
+}
+
+export interface GoogleLoginRequestDto {
+  idToken: string;
+  acceptedTerms?: boolean;
+  guestSessionId?: string | null;
 }
 
 export interface RegisterRequestDto {
@@ -89,11 +104,14 @@ export interface RegisterRequestDto {
   email: string;
   whatsapp: string;
   password: string;
+  acceptedTerms?: boolean;
+  turnstileToken?: string | null;
 }
 
 export interface LoginRequestDto {
   email: string;
   password: string;
+  turnstileToken?: string | null;
 }
 
 export interface ChangePasswordRequestDto {
@@ -117,6 +135,7 @@ export interface VerifyRegistrationOtpRequestDto {
 
 export interface ResendRegistrationOtpRequestDto {
   email: string;
+  turnstileToken?: string | null;
 }
 
 export interface ResendRegistrationOtpResponseDto {
@@ -128,6 +147,7 @@ export interface ResendRegistrationOtpResponseDto {
 
 export interface RequestPasswordResetRequestDto {
   email: string;
+  turnstileToken?: string | null;
 }
 
 export interface RequestPasswordResetResponseDto {
@@ -610,7 +630,8 @@ export interface UpdateProfileRequestDto {
 }
 
 export interface DeactivateAccountRequestDto {
-  currentPassword: string;
+  currentPassword?: string | null;
+  confirmationText?: string | null;
 }
 
 export interface UserAddressDto {

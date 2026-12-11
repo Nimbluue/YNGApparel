@@ -2,7 +2,7 @@ import type { AuthUserDto, UserAddressDto } from '@yng/shared';
 import {
   addressUuidParamSchema,
   createAddressBodySchema,
-  deactivateAccountBodySchema,
+  deactivateMyAccountBodySchema,
   updateAddressBodySchema,
   updateProfileBodySchema,
 } from '../../controllers/accountController.js';
@@ -32,7 +32,8 @@ export const accountTypeDefs = `#graphql
   }
 
   input DeactivateAccountInput {
-    currentPassword: String!
+    currentPassword: String
+    confirmationText: String
   }
 
   input CreateUserAddressInput {
@@ -66,6 +67,7 @@ export const accountTypeDefs = `#graphql
   extend type Mutation {
     updateProfile(input: UpdateProfileInput!): AuthUser!
     deactivateAccount(input: DeactivateAccountInput!): Boolean!
+    deactivateMyAccount(input: DeactivateAccountInput!): Boolean!
     createAddress(input: CreateUserAddressInput!): UserAddress!
     updateAddress(addressUuid: String!, input: UpdateUserAddressInput!): UserAddress!
     deleteAddress(addressUuid: String!): Boolean!
@@ -122,8 +124,21 @@ export function createAccountResolvers(service: AccountService = accountService)
       ): Promise<boolean> => {
         const user = requireGraphQLAuth(ctx);
         ctx.res.setHeader('Cache-Control', 'no-store');
-        const parsed = deactivateAccountBodySchema.parse(toPlainObject(args.input));
-        await service.deactivateAccount(user, parsed.currentPassword);
+        const parsed = deactivateMyAccountBodySchema.parse(toPlainObject(args.input));
+        await service.deactivateMyAccount(user, parsed);
+        clearAuthCookie(ctx.res);
+        return true;
+      },
+
+      deactivateMyAccount: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<boolean> => {
+        const user = requireGraphQLAuth(ctx);
+        ctx.res.setHeader('Cache-Control', 'no-store');
+        const parsed = deactivateMyAccountBodySchema.parse(toPlainObject(args.input));
+        await service.deactivateMyAccount(user, parsed);
         clearAuthCookie(ctx.res);
         return true;
       },

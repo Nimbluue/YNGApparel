@@ -73,6 +73,25 @@ export const deactivateAccountBodySchema = z
   })
   .strict();
 
+export const deactivateMyAccountBodySchema = z
+  .object({
+    currentPassword: z
+      .string({ invalid_type_error: 'Password saat ini harus berupa teks.' })
+      .refine(
+        (val) => Buffer.byteLength(val, 'utf8') <= PASSWORD_MAX_BYTES,
+        `Password maksimal ${PASSWORD_MAX_BYTES} byte UTF-8.`
+      )
+      .nullable()
+      .optional(),
+    confirmationText: z
+      .string({ invalid_type_error: 'Teks konfirmasi harus berupa teks.' })
+      .trim()
+      .max(64, 'Teks konfirmasi terlalu panjang.')
+      .nullable()
+      .optional(),
+  })
+  .strict();
+
 export const createAddressBodySchema = z
   .object({
     label: z
@@ -199,7 +218,7 @@ export function createAccountController(
       }
 
       const body = req.body as DeactivateAccountRequestDto;
-      await service.deactivateAccount(req.user, body.currentPassword);
+      await service.deactivateAccount(req.user, body.currentPassword ?? '');
       clearAuthCookie(res);
 
       return sendSuccess(res, {

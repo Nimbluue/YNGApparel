@@ -30,8 +30,11 @@ import {
 const INTROSPECTION_ROOT_FIELDS = new Set(['__schema', '__type']);
 const SENSITIVE_AUTH_MUTATIONS = new Set([
   'login',
+  'loginWithGoogle',
   'register',
   'changePassword',
+  'deactivateAccount',
+  'deactivateMyAccount',
   'verifyRegistrationOtp',
   'resendRegistrationOtp',
   'requestPasswordReset',
@@ -497,13 +500,17 @@ export function createGraphQLOperationRateLimiter(
 
     if (sensitiveMutations.length === 1) {
       const opField = sensitiveMutations[0];
-      if (opField === 'login') {
+      if (opField === 'login' || opField === 'loginWithGoogle') {
         return loginLimiter(req, res, next);
       }
       if (opField === 'register') {
         return registerLimiter(req, res, next);
       }
-      if (opField === 'changePassword') {
+      if (
+        opField === 'changePassword' ||
+        opField === 'deactivateAccount' ||
+        opField === 'deactivateMyAccount'
+      ) {
         return passwordLimiter(req, res, next);
       }
       if (opField === 'verifyRegistrationOtp' || opField === 'resendRegistrationOtp') {

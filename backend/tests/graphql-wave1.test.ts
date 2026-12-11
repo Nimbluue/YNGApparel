@@ -87,6 +87,10 @@ function createInMemoryUserRepo(seedUsers: StoredUser[]) {
       return null;
     },
 
+    async findByGoogleSub(): Promise<AuthDbUserWithPasswordRow | null> {
+      return null;
+    },
+
     async findById(id: number): Promise<AuthDbUserWithPasswordRow | null> {
       const user = usersById.get(id);
       return user ? { ...user } : null;
@@ -136,6 +140,14 @@ function createInMemoryUserRepo(seedUsers: StoredUser[]) {
         token_version: created.token_version,
         email_verified_at: created.email_verified_at,
       };
+    },
+
+    async createGoogleCustomer(): Promise<AuthDbUserRow> {
+      throw new Error('not needed');
+    },
+
+    async linkGoogleAccount(): Promise<AuthDbUserRow | null> {
+      return null;
     },
 
     async updateUnverifiedCustomer(
@@ -893,6 +905,7 @@ describe('GraphQL & Apollo Server — Gelombang 1', () => {
               email: 'SITI@Example.com',
               whatsapp: '0812-9988-7766',
               password: 'PasswordAman123',
+              acceptedTerms: true,
             },
           },
         });
@@ -929,6 +942,7 @@ describe('GraphQL & Apollo Server — Gelombang 1', () => {
               email: 'siti@example.com',
               whatsapp: '081299887700',
               password: 'PasswordAman123',
+              acceptedTerms: true,
             },
           },
         });
@@ -954,6 +968,7 @@ describe('GraphQL & Apollo Server — Gelombang 1', () => {
               email: 'panjang@example.com',
               whatsapp: '081234567899',
               password: 'a'.repeat(73),
+              acceptedTerms: true,
             },
           },
         });

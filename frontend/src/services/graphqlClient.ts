@@ -41,7 +41,9 @@ export class GraphQLClientError extends ApiClientError {
 
 const PUBLIC_AUTH_PROBE_OPERATIONS = new Set([
   'Me',
+  'PublicAuthConfig',
   'Login',
+  'LoginWithGoogle',
   'Register',
   'VerifyRegistrationOtp',
   'ResendRegistrationOtp',
@@ -81,10 +83,13 @@ function mapHttpStatusToFallbackCode(status: number): string {
   }
 }
 
-function dispatchAuthEvents(httpStatus: number, operationName?: string): void {
+function dispatchAuthEvents(httpStatus: number, operationName?: string, code?: string): void {
   if (typeof window === 'undefined') return;
   const isPublicProbe = Boolean(operationName && PUBLIC_AUTH_PROBE_OPERATIONS.has(operationName));
-  if (httpStatus === 401 && !isPublicProbe) {
+  const isPasswordCheckFailure =
+    (operationName === 'DeactivateMyAccount' || operationName === 'DeactivateAccount') &&
+    code === 'INVALID_PASSWORD';
+  if (httpStatus === 401 && !isPublicProbe && !isPasswordCheckFailure) {
     window.dispatchEvent(new CustomEvent('yng:unauthorized'));
   }
   if (httpStatus === 403 && !isPublicProbe) {
@@ -134,7 +139,7 @@ export async function graphqlRequest<
         ? firstError.message
         : 'Permintaan GraphQL gagal diproses.';
 
-    dispatchAuthEvents(httpStatus, options.operationName);
+    dispatchAuthEvents(httpStatus, options.operationName, code);
     throw new GraphQLClientError(message, code, httpStatus, details);
   }
 

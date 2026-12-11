@@ -7,6 +7,7 @@ import type { AuditLogService } from '../services/auditLogService.js';
 import type { AuthService } from '../services/authService.js';
 import type { CartService } from '../services/cartService.js';
 import type { CatalogService } from '../services/catalogService.js';
+import type { GoogleAuthService } from '../services/googleAuthService.js';
 import type { NotificationService } from '../services/notificationService.js';
 import type { OrderService } from '../services/orderService.js';
 import type { PricingService } from '../services/pricingService.js';
@@ -14,6 +15,7 @@ import type { RegionService } from '../services/regionService.js';
 import type { ReviewService } from '../services/reviewService.js';
 import type { ShippingService } from '../services/shippingService.js';
 import type { TrackerService } from '../services/trackerService.js';
+import type { TurnstileService } from '../services/turnstileService.js';
 import type { WebPushService } from '../services/webPushService.js';
 import type { WishlistService } from '../services/wishlistService.js';
 import { accountTypeDefs, createAccountResolvers } from './modules/account.graphql.js';
@@ -73,6 +75,8 @@ export const typeDefs = [
 
 export interface GraphQLResolverDeps {
   authService?: AuthService;
+  googleAuthService?: GoogleAuthService;
+  turnstileService?: TurnstileService;
   catalogService?: CatalogService;
   pricingService?: PricingService;
   accountService?: AccountService;
@@ -93,7 +97,11 @@ export interface GraphQLResolverDeps {
 }
 
 export function createGraphQLResolvers(deps: GraphQLResolverDeps = {}) {
-  const authResolvers = createAuthResolvers(deps.authService);
+  const authResolvers = createAuthResolvers(
+    deps.authService,
+    deps.googleAuthService,
+    deps.turnstileService
+  );
   const catalogResolvers = createCatalogResolvers(deps.catalogService);
   const pricingResolvers = createPricingResolvers(deps.pricingService);
   const accountResolvers = createAccountResolvers(deps.accountService);

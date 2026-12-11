@@ -30,6 +30,10 @@ export interface MappedHttpError {
 
 const UNIQUE_CONSTRAINT_MESSAGES: Readonly<Record<string, MappedHttpError>> = {
   uq_users_email: { status: 409, message: 'Email sudah terdaftar.' },
+  uq_users_google_sub: {
+    status: 409,
+    message: 'Akun Google ini sudah terhubung dengan akun lain.',
+  },
   uq_ua_one_default: { status: 409, message: 'Hanya satu alamat utama yang diperbolehkan.' },
   catalog_categories_name_key: { status: 409, message: 'Nama kategori sudah digunakan.' },
   catalog_categories_slug_key: { status: 409, message: 'Slug kategori sudah digunakan.' },

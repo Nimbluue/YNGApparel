@@ -214,6 +214,9 @@ describe('Batch 8 — RBAC 3-Tier (SUPERADMIN, ADMIN, USER), Manajemen Tim, Imme
         }
         return null;
       },
+      async findByGoogleSub() {
+        return null;
+      },
       async findById(id) {
         return usersById.get(id) ?? null;
       },
@@ -222,6 +225,12 @@ describe('Batch 8 — RBAC 3-Tier (SUPERADMIN, ADMIN, USER), Manajemen Tim, Imme
       },
       async createCustomer() {
         throw new Error('not needed');
+      },
+      async createGoogleCustomer() {
+        throw new Error('not needed');
+      },
+      async linkGoogleAccount() {
+        return null;
       },
       async updateUnverifiedCustomer() {
         return null;

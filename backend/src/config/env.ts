@@ -188,6 +188,9 @@ export interface AppEnv {
   emailProvider: EmailProvider;
   emailApiKey: string;
   emailFrom: string;
+  googleClientId: string;
+  turnstileSiteKey: string;
+  turnstileSecretKey: string;
 }
 
 export const env: AppEnv = {
@@ -242,6 +245,10 @@ export const env: AppEnv = {
   emailProvider: resolveEmailProvider(process.env.EMAIL_PROVIDER, rawEmailApiKey),
   emailApiKey: rawEmailApiKey,
   emailFrom: String(process.env.EMAIL_FROM || 'YNG Apparel <noreply@yngapparel.web.id>').trim(),
+
+  googleClientId: String(process.env.GOOGLE_CLIENT_ID || '').trim(),
+  turnstileSiteKey: String(process.env.TURNSTILE_SITE_KEY || '').trim(),
+  turnstileSecretKey: String(process.env.TURNSTILE_SECRET_KEY || '').trim(),
 };
 
 /**

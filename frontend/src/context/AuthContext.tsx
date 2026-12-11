@@ -19,7 +19,8 @@ interface AuthContextValue {
   loading: boolean;
   checked: boolean;
   checkSession: () => Promise<void>;
-  login: (email: string, password: string) => Promise<AuthUserDto>;
+  login: (email: string, password: string, turnstileToken?: string | null) => Promise<AuthUserDto>;
+  loginWithGoogle: (idToken: string, acceptedTerms?: boolean) => Promise<AuthUserDto>;
   register: (payload: RegisterRequestDto) => Promise<RegisterResponseDto>;
   verifyRegistrationOtp: (email: string, otp: string) => Promise<AuthUserDto>;
   logout: () => Promise<void>;
@@ -90,8 +91,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void checkSession();
   }, [checkSession]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const loggedInUser = await authService.login({ email, password });
+  const login = useCallback(
+    async (email: string, password: string, turnstileToken?: string | null) => {
+      const loggedInUser = await authService.login({
+        email,
+        password,
+        ...(turnstileToken !== undefined ? { turnstileToken } : {}),
+      });
+      setUser(loggedInUser);
+      setChecked(true);
+      return loggedInUser;
+    },
+    []
+  );
+
+  const loginWithGoogle = useCallback(async (idToken: string, acceptedTerms?: boolean) => {
+    const loggedInUser = await authService.loginWithGoogle({
+      idToken,
+      ...(acceptedTerms !== undefined ? { acceptedTerms } : {}),
+    });
     setUser(loggedInUser);
     setChecked(true);
     return loggedInUser;
@@ -128,6 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         checked,
         checkSession,
         login,
+        loginWithGoogle,
         register,
         verifyRegistrationOtp,
         logout,

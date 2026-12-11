@@ -156,7 +156,7 @@ export default function Account() {
       return;
     }
 
-    if (!isStaffRole(user.role) && !trimmedWa) {
+    if (!isStaffRole(user.role) && !user.googleLinked && !trimmedWa) {
       setProfileFeedback({
         variant: 'error',
         message: pick(
@@ -539,6 +539,23 @@ export default function Account() {
                   </p>
                 </div>
 
+                {!isStaffRole(user?.role) && !user?.whatsapp ? (
+                  <div className="mt-4 rounded-[2px] border border-line-strong bg-parchment/80 px-4 py-3 text-xs leading-relaxed text-ink">
+                    <p className="font-semibold">
+                      {pick(
+                        'Lengkapi Nomor Telepon / WhatsApp Aktif Anda',
+                        'Complete Your Active Phone / WhatsApp Number'
+                      )}
+                    </p>
+                    <p className="mt-0.5 text-muted">
+                      {pick(
+                        'Akun Google Anda belum memiliki nomor telepon. Tambahkan nomor WhatsApp aktif di bawah ini agar proses checkout, pengiriman kurir, dan verifikasi Live Tracker lebih cepat.',
+                        'Your Google account does not have a phone number yet. Add an active WhatsApp number below for smoother checkout, courier delivery, and Live Tracker verification.'
+                      )}
+                    </p>
+                  </div>
+                ) : null}
+
                 {profileFeedback ? (
                   <div className="mt-4">
                     <AdminFeedbackBanner
@@ -601,7 +618,11 @@ export default function Account() {
                       <PhoneInput
                         id="acc-whatsapp"
                         label={t('account.whatsapp')}
-                        optionalLabel={isStaffRole(user?.role) ? t('account.optional') : undefined}
+                        optionalLabel={
+                          isStaffRole(user?.role) || user?.googleLinked
+                            ? t('account.optional')
+                            : undefined
+                        }
                         value={whatsapp}
                         onChange={setWhatsapp}
                         disabled={savingProfile}

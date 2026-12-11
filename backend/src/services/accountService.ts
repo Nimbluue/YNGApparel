@@ -1,14 +1,14 @@
 import {
   USER_ROLE,
-  isStaffRole,
   type AuthUserDto,
   type CreateUserAddressDto,
+  type DeactivateAccountRequestDto,
   type UpdateProfileRequestDto,
   type UpdateUserAddressDto,
   type UserAddressDto,
 } from '@yng/shared';
 import bcrypt from 'bcrypt';
-import { USER_MAX_ADDRESSES } from '../config/constants.js';
+import { PASSWORD_MAX_BYTES, USER_MAX_ADDRESSES } from '../config/constants.js';
 import { toAuthenticatedUser, toAuthUserDto } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
 import accountModel, {
@@ -56,7 +56,7 @@ export function createAccountService(deps: AccountServiceDeps) {
       user: AuthenticatedUser,
       patch: UpdateProfileRequestDto
     ): Promise<AuthUserDto> {
-      if (user.role === USER_ROLE.USER && patch.whatsapp === null) {
+      if (user.role === USER_ROLE.USER && !user.googleLinked && patch.whatsapp === null) {
         throw new AppError('Nomor WhatsApp wajib diisi untuk akun pelanggan.', 400);
       }
 
@@ -68,13 +68,22 @@ export function createAccountService(deps: AccountServiceDeps) {
       return toAuthUserDto(toAuthenticatedUser(updated));
     },
 
-    async deactivateAccount(user: AuthenticatedUser, currentPassword: string): Promise<void> {
-      if (isStaffRole(user.role)) {
-        // ASSUMPTION: akun staf/superadmin tidak boleh dinonaktifkan mandiri lewat UI agar akses operasional tidak terkunci.
+    async deactivateMyAccount(
+      user: AuthenticatedUser,
+      input: DeactivateAccountRequestDto,
+      options?: { wrongPasswordStatus?: 400 | 401 }
+    ): Promise<void> {
+      if (user.role === USER_ROLE.SUPERADMIN) {
         throw new AppError(
-          'Akun staf/superadmin tidak dapat dinonaktifkan melalui halaman akun.',
-          403
+          'Akun pemilik (SUPERADMIN) tidak dapat dinonaktifkan secara mandiri agar akses manajemen toko tetap aman.',
+          403,
+          null,
+          'SUPERADMIN_CANNOT_SELF_DEACTIVATE'
         );
+      }
+
+      if (user.role === USER_ROLE.ADMIN) {
+        throw new AppError('Akun staf/admin tidak dapat dinonaktifkan melalui halaman akun.', 403);
       }
 
       const dbUser = await accountRepo.findUserWithPasswordById(user.id);
@@ -82,15 +91,63 @@ export function createAccountService(deps: AccountServiceDeps) {
         throw new AppError('Akun tidak ditemukan atau sudah dinonaktifkan.', 401);
       }
 
-      const isValid = await comparePassword(currentPassword, dbUser.password_hash);
-      if (!isValid) {
-        throw new AppError('Password saat ini tidak sesuai.', 400);
+      const activeOrderCount = await accountRepo.countActiveOrdersByUser(user.id);
+      if (activeOrderCount > 0) {
+        throw new AppError(
+          'Akun belum dapat dinonaktifkan karena Anda masih memiliki pesanan yang sedang berjalan atau menunggu pengembalian dana.',
+          409,
+          { activeOrderCount },
+          'ACTIVE_ORDERS_EXIST'
+        );
+      }
+
+      const hasLocalPassword = dbUser.has_local_password ?? true;
+      if (hasLocalPassword) {
+        const currentPassword =
+          typeof input.currentPassword === 'string' ? input.currentPassword : '';
+        if (!currentPassword) {
+          throw new AppError(
+            'Password saat ini wajib diisi untuk menonaktifkan akun.',
+            400,
+            null,
+            'PASSWORD_REQUIRED'
+          );
+        }
+        if (Buffer.byteLength(currentPassword, 'utf8') > PASSWORD_MAX_BYTES) {
+          throw new AppError(`Password maksimal ${PASSWORD_MAX_BYTES} byte UTF-8.`, 400);
+        }
+
+        const isValid = await comparePassword(currentPassword, dbUser.password_hash);
+        if (!isValid) {
+          throw new AppError(
+            'Password saat ini tidak sesuai.',
+            options?.wrongPasswordStatus ?? 401,
+            null,
+            'INVALID_PASSWORD'
+          );
+        }
+      } else {
+        const confirmation = String(input.confirmationText ?? '')
+          .trim()
+          .toUpperCase();
+        if (confirmation !== 'NONAKTIFKAN' && confirmation !== 'DEACTIVATE') {
+          throw new AppError(
+            'Ketik "NONAKTIFKAN" atau "DEACTIVATE" untuk mengonfirmasi penonaktifan akun Google Anda.',
+            400,
+            null,
+            'DEACTIVATION_CONFIRMATION_REQUIRED'
+          );
+        }
       }
 
       const deactivated = await accountRepo.deactivateCustomerAccount(user.id);
       if (!deactivated) {
         throw new AppError('Akun gagal dinonaktifkan atau sudah nonaktif.', 400);
       }
+    },
+
+    async deactivateAccount(user: AuthenticatedUser, currentPassword: string): Promise<void> {
+      return this.deactivateMyAccount(user, { currentPassword }, { wrongPasswordStatus: 400 });
     },
 
     async listAddresses(userId: number): Promise<UserAddressDto[]> {

@@ -59,6 +59,10 @@ function createInMemoryUserRepo(seedUsers: StoredUser[]) {
       return null;
     },
 
+    async findByGoogleSub(): Promise<AuthDbUserWithPasswordRow | null> {
+      return null;
+    },
+
     async findById(id: number): Promise<AuthDbUserWithPasswordRow | null> {
       const user = usersById.get(id);
       return user ? { ...user } : null;
@@ -108,6 +112,14 @@ function createInMemoryUserRepo(seedUsers: StoredUser[]) {
         token_version: created.token_version,
         email_verified_at: created.email_verified_at,
       };
+    },
+
+    async createGoogleCustomer(): Promise<AuthDbUserRow> {
+      throw new Error('not needed');
+    },
+
+    async linkGoogleAccount(): Promise<AuthDbUserRow | null> {
+      return null;
     },
 
     async updateUnverifiedCustomer(
@@ -433,6 +445,7 @@ describe('Tahap 1a-1 — Auth Terpadu (USER & ADMIN), Keamanan Cookie/JWT, & Gua
         email: '  Siti.Aminah@Gmail.COM ',
         whatsapp: '0812-9876-5432',
         password: 'PasswordKuat#1',
+        acceptedTerms: true,
         role: USER_ROLE.ADMIN,
       }),
     });
@@ -471,6 +484,7 @@ describe('Tahap 1a-1 — Auth Terpadu (USER & ADMIN), Keamanan Cookie/JWT, & Gua
         email: 'SITI.AMINAH@gmail.com',
         whatsapp: '081298765433',
         password: 'PasswordKuat#2',
+        acceptedTerms: true,
       }),
     });
     expect(dupRes.status).toBe(409);
@@ -535,6 +549,7 @@ describe('Tahap 1a-1 — Auth Terpadu (USER & ADMIN), Keamanan Cookie/JWT, & Gua
         email: 'tepat72@gmail.com',
         whatsapp: '081234567899',
         password: 'é'.repeat(36),
+        acceptedTerms: true,
       }),
     });
     expect(exact72Res.status).toBe(201);
@@ -658,6 +673,8 @@ describe('Tahap 1a-1 — Auth Terpadu (USER & ADMIN), Keamanan Cookie/JWT, & Gua
       email: 'pelanggan@gmail.com',
       whatsapp: '6281234567890',
       role: USER_ROLE.USER,
+      hasLocalPassword: true,
+      googleLinked: false,
     });
     expect(meJson.data.id).toBeUndefined();
     expect(meJson.data.password_hash).toBeUndefined();

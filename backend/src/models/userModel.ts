@@ -9,6 +9,13 @@ export interface CreateCustomerUserInput {
   passwordHash: string;
 }
 
+export interface CreateGoogleCustomerUserInput {
+  fullName: string;
+  email: string;
+  googleSub: string;
+  passwordHash: string;
+}
+
 export interface UpdateUnverifiedCustomerInput {
   fullName: string;
   whatsapp: string;
@@ -17,9 +24,12 @@ export interface UpdateUnverifiedCustomerInput {
 
 export interface UserRepository {
   findByEmail(emailLower: string): Promise<AuthDbUserWithPasswordRow | null>;
+  findByGoogleSub(googleSub: string): Promise<AuthDbUserWithPasswordRow | null>;
   findById(id: number): Promise<AuthDbUserWithPasswordRow | null>;
   findByUuid(userUuid: string): Promise<AuthDbUserRow | null>;
   createCustomer(input: CreateCustomerUserInput): Promise<AuthDbUserRow>;
+  createGoogleCustomer(input: CreateGoogleCustomerUserInput): Promise<AuthDbUserRow>;
+  linkGoogleAccount(id: number, googleSub: string): Promise<AuthDbUserRow | null>;
   updateUnverifiedCustomer(
     id: number,
     input: UpdateUnverifiedCustomerInput
@@ -33,7 +43,7 @@ export interface UserRepository {
 }
 
 const PUBLIC_AUTH_COLUMNS =
-  'id, user_uuid, role, full_name, email, whatsapp, is_active, token_version, email_verified_at';
+  'id, user_uuid, role, full_name, email, whatsapp, is_active, token_version, email_verified_at, google_sub, has_local_password, terms_accepted_at, privacy_accepted_at';
 const AUTH_WITH_PASSWORD_COLUMNS = `${PUBLIC_AUTH_COLUMNS}, password_hash, last_login_at`;
 
 export const userModel: UserRepository = {
@@ -44,6 +54,17 @@ export const userModel: UserRepository = {
        WHERE lower(email) = $1
        LIMIT 1`,
       [emailLower]
+    );
+    return result.rows[0] ?? null;
+  },
+
+  async findByGoogleSub(googleSub: string): Promise<AuthDbUserWithPasswordRow | null> {
+    const result = await query<AuthDbUserWithPasswordRow>(
+      `SELECT ${AUTH_WITH_PASSWORD_COLUMNS}
+       FROM users
+       WHERE google_sub = $1
+       LIMIT 1`,
+      [googleSub]
     );
     return result.rows[0] ?? null;
   },
@@ -73,12 +94,47 @@ export const userModel: UserRepository = {
   async createCustomer(input: CreateCustomerUserInput): Promise<AuthDbUserRow> {
     // Registrasi publik selalu menetapkan role USER dan menunggu verifikasi OTP email.
     const result = await query<AuthDbUserRow>(
-      `INSERT INTO users (role, full_name, email, whatsapp, password_hash, email_verified_at)
-       VALUES ($1, $2, $3, $4, $5, NULL)
+      `INSERT INTO users (
+         role, full_name, email, whatsapp, password_hash,
+         email_verified_at, has_local_password, terms_accepted_at, privacy_accepted_at
+       )
+       VALUES ($1, $2, $3, $4, $5, NULL, TRUE, NOW(), NOW())
        RETURNING ${PUBLIC_AUTH_COLUMNS}`,
       [USER_ROLE.USER, input.fullName, input.email, input.whatsapp, input.passwordHash]
     );
     return result.rows[0];
+  },
+
+  async createGoogleCustomer(input: CreateGoogleCustomerUserInput): Promise<AuthDbUserRow> {
+    const result = await query<AuthDbUserRow>(
+      `INSERT INTO users (
+         role, full_name, email, whatsapp, password_hash,
+         email_verified_at, google_sub, google_linked_at, has_local_password,
+         terms_accepted_at, privacy_accepted_at, last_login_at
+       )
+       VALUES ($1, $2, $3, NULL, $4, NOW(), $5, NOW(), FALSE, NOW(), NOW(), NOW())
+       RETURNING ${PUBLIC_AUTH_COLUMNS}`,
+      [USER_ROLE.USER, input.fullName, input.email, input.passwordHash, input.googleSub]
+    );
+    return result.rows[0];
+  },
+
+  async linkGoogleAccount(id: number, googleSub: string): Promise<AuthDbUserRow | null> {
+    const result = await query<AuthDbUserRow>(
+      `UPDATE users
+       SET google_sub = $1,
+           google_linked_at = COALESCE(google_linked_at, NOW()),
+           email_verified_at = COALESCE(email_verified_at, NOW()),
+           terms_accepted_at = COALESCE(terms_accepted_at, NOW()),
+           privacy_accepted_at = COALESCE(privacy_accepted_at, NOW()),
+           last_login_at = NOW(),
+           updated_at = NOW()
+       WHERE id = $2
+         AND is_active = TRUE
+       RETURNING ${PUBLIC_AUTH_COLUMNS}`,
+      [googleSub, id]
+    );
+    return result.rows[0] ?? null;
   },
 
   async updateUnverifiedCustomer(
@@ -90,6 +146,9 @@ export const userModel: UserRepository = {
        SET full_name = $1,
            whatsapp = $2,
            password_hash = $3,
+           has_local_password = TRUE,
+           terms_accepted_at = NOW(),
+           privacy_accepted_at = NOW(),
            updated_at = NOW()
        WHERE id = $4
          AND role = $5
@@ -130,6 +189,7 @@ export const userModel: UserRepository = {
     const result = await query<AuthDbUserRow>(
       `UPDATE users
        SET password_hash = $1,
+           has_local_password = TRUE,
            token_version = token_version + 1
        WHERE id = $2
          AND is_active = TRUE
