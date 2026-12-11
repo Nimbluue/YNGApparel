@@ -90,7 +90,7 @@ export function OrderCancellationSection({
       return trimmedCustom;
     }
     const presetLabel = presetOptions.find((p) => p.key === selectedPreset)?.label ?? '';
-    return trimmedCustom ? `${presetLabel} — ${trimmedCustom}` : presetLabel;
+    return trimmedCustom ? `${presetLabel} â€” ${trimmedCustom}` : presetLabel;
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -192,7 +192,7 @@ export function OrderCancellationSection({
             >
               <div>
                 <dt className="text-[11px] text-muted">{t('cancel.refundAmountLabel')}</dt>
-                <dd className="tabular-price mt-0.5 font-mono text-sm font-bold text-ink">
+                <dd className="tabular-price mt-0.5 font-sans text-sm font-bold text-ink">
                   {formatRupiah(cancelRequest.refundAmount)}
                 </dd>
               </div>
@@ -200,8 +200,8 @@ export function OrderCancellationSection({
               {destinationParts.length > 0 ? (
                 <div>
                   <dt className="text-[11px] text-muted">{t('cancel.refundDestinationLabel')}</dt>
-                  <dd className="mt-0.5 font-mono text-[11px] font-medium text-ink">
-                    {destinationParts.join(' · ')}
+                  <dd className="mt-0.5 font-sans text-[11px] font-medium text-ink">
+                    {destinationParts.join(' Â· ')}
                   </dd>
                 </div>
               ) : null}
@@ -216,7 +216,7 @@ export function OrderCancellationSection({
               {cancelRequest.refundReference ? (
                 <div>
                   <dt className="text-[11px] text-muted">{t('cancel.refundReferenceLabel')}</dt>
-                  <dd className="mt-0.5 font-mono text-[11px] font-semibold text-ink">
+                  <dd className="mt-0.5 font-sans text-[11px] font-semibold text-ink">
                     {cancelRequest.refundReference}
                   </dd>
                 </div>
@@ -310,7 +310,7 @@ export function OrderCancellationSection({
               {cancelRequest.refundInfo ? (
                 <div>
                   <dt className="text-[11px] text-muted">{t('cancel.pendingRefundInfoLabel')}</dt>
-                  <dd className="mt-0.5 font-mono text-[11px] text-ink">
+                  <dd className="mt-0.5 font-sans text-[11px] text-ink">
                     {cancelRequest.refundInfo}
                   </dd>
                 </div>
@@ -480,7 +480,7 @@ export function OrderCancellationSection({
                   <span className="text-[11px] font-medium text-muted">
                     {t('cancel.estimatedRefundLabel')}
                   </span>
-                  <span className="tabular-price font-mono text-xs font-bold text-ink">
+                  <span className="tabular-price font-sans text-xs font-bold text-ink">
                     {formatRupiah(cancellationInfo.estimatedRefundAmount)}
                   </span>
                 </div>
@@ -536,7 +536,7 @@ export function OrderCancellationSection({
                       if (formError) setFormError(null);
                     }}
                     placeholder={t('cancel.refundAccountPlaceholder')}
-                    className="input-sharp mt-1 font-mono"
+                    className="input-sharp mt-1 font-sans"
                   />
                 </div>
               </div>

@@ -155,7 +155,7 @@ export default function PaymentsQueue() {
 
   return (
     <div className="w-full min-w-0 space-y-6">
-      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
+      <section className="border-b border-line pb-0">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="eyebrow">Ruang Produksi · Keuangan</p>
@@ -177,7 +177,7 @@ export default function PaymentsQueue() {
         <div
           role="tablist"
           aria-label="Filter status pembayaran"
-          className="mt-6 flex gap-1 overflow-x-auto border-b border-line pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="mt-6 flex gap-1 overflow-x-auto pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {QUEUE_TABS.map((tab) => {
             const isActive = tab.key === activeTab;
@@ -211,7 +211,7 @@ export default function PaymentsQueue() {
       </section>
 
       {paymentsQuery.isLoading ? (
-        <div className="flex min-h-60 items-center justify-center rounded-sm border border-line bg-surface p-10 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+        <div className="flex min-h-60 items-center justify-center rounded-[2px] border border-line bg-surface p-10">
           <Spinner label="Memuat antrean pembayaran..." />
         </div>
       ) : paymentsQuery.isError ? (
@@ -233,7 +233,7 @@ export default function PaymentsQueue() {
             {items.map((item) => (
               <article
                 key={item.paymentUuid}
-                className="w-full min-w-0 rounded-sm border border-line bg-surface p-4 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6"
+                className="w-full min-w-0 rounded-[2px] border border-line bg-surface p-4 sm:p-6"
               >
                 <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-12 md:items-center">
                   {/* Info Order & Pembayaran */}
@@ -241,11 +241,11 @@ export default function PaymentsQueue() {
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
                         to={`/admin/orders/${item.orderTransactionUuid}`}
-                        className="font-mono text-base font-bold tracking-wider text-ink tabular-nums underline-offset-4 transition-colors hover:text-crimson hover:underline"
+                        className="order-code text-base font-bold text-ink underline-offset-4 transition-colors hover:text-crimson hover:underline"
                       >
                         #{item.orderCode}
                       </Link>
-                      <span className="rounded-sm border border-line bg-parchment px-2.5 py-0.5 text-xs font-semibold text-ink">
+                      <span className="rounded-[2px] border border-line bg-parchment px-2.5 py-0.5 text-xs font-semibold text-ink">
                         {item.paymentStageLabel}
                       </span>
                       <PaymentBadge
@@ -259,7 +259,7 @@ export default function PaymentsQueue() {
                       <span>·</span>
                       <span className="font-medium text-ink">{item.customerName}</span>
                       <span>·</span>
-                      <span className="font-mono tabular-nums">{item.customerWhatsapp}</span>
+                      <span className="font-sans tabular-nums">{item.customerWhatsapp}</span>
                     </div>
 
                     <div className="pt-1">
@@ -269,7 +269,7 @@ export default function PaymentsQueue() {
                       </p>
                     </div>
 
-                    <div className="font-mono text-xs text-muted tabular-nums">
+                    <div className="font-sans text-xs text-muted tabular-nums">
                       {item.proofUploadedAt ? (
                         <p>Bukti diunggah: {formatWibDateTime(item.proofUploadedAt)}</p>
                       ) : (
@@ -350,8 +350,8 @@ export default function PaymentsQueue() {
           </div>
 
           {meta && meta.totalPages > 1 ? (
-            <div className="flex flex-col items-center justify-between gap-3 rounded-sm border border-line bg-surface px-5 py-4 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:flex-row">
-              <p className="font-mono text-xs text-muted tabular-nums">
+            <div className="flex flex-col items-center justify-between gap-3 border-t border-line pt-4 sm:flex-row">
+              <p className="font-sans text-xs text-muted tabular-nums">
                 Halaman {meta.page} dari {meta.totalPages} · Total {meta.total} tagihan
               </p>
               <div className="flex items-center gap-2">

@@ -97,7 +97,7 @@ export function OrderStatusTimeline({
                 >
                   {stageTitle}
                 </p>
-                <span className="shrink-0 font-mono text-[11px] text-ink-muted tabular-nums">
+                <span className="shrink-0 font-sans text-[11px] text-ink-muted tabular-nums">
                   {formatLocalizedWibDateTime(entry.createdAt, locale)}
                 </span>
               </div>

@@ -2,6 +2,7 @@ import type { AppSettingKey, AppSettingsMapDto, UpdateAppSettingsDto } from '@yn
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
+import { PhoneInput } from '../../ui/PhoneInput';
 import { useToast } from '../../ui/toastContext';
 import { ACCORDION_TRANSITION } from '../../../utils/motion';
 
@@ -170,21 +171,15 @@ export function OperationalSettingsTab({
           </div>
 
           <div>
-            <label htmlFor="set-admin-wa" className="block text-sm font-medium text-ink">
-              Nomor WhatsApp Admin
-            </label>
-            <input
+            <PhoneInput
               id="set-admin-wa"
-              type="tel"
+              label="Nomor Telepon Admin (WhatsApp)"
               value={form.admin_whatsapp}
-              onChange={(event) => setField('admin_whatsapp', event.target.value)}
-              placeholder="6281234567890"
-              className="input-sharp mt-1.5 font-mono"
+              onChange={(next) => setField('admin_whatsapp', next)}
               disabled={submitting}
             />
             <p className="mt-1 text-xs text-ink-muted">
-              Tujuan tombol konsultasi WhatsApp pelanggan (otomatis diubah ke format{' '}
-              <span className="font-mono">62xxx</span>).
+              Nomor tujuan tombol konsultasi pelanggan pada toko.
             </p>
           </div>
 

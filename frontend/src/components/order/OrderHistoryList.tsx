@@ -19,6 +19,7 @@ import { TAB_SPRING } from '../../utils/motion';
 import { Badge, PaymentBadge, ProductionBadge } from '../ui/Badge';
 import { EditorialButton } from '../ui/EditorialButton';
 import { EmptyState } from '../ui/EmptyState';
+import { IconTooltip } from '../ui/IconTooltip';
 
 type OrderFilterTab = 'all' | 'awaiting_payment' | 'production' | 'completed' | 'cancelled';
 
@@ -150,7 +151,7 @@ export function OrderHistoryList({
                 }`}
               >
                 <span>{tab.label}</span>
-                <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                   ({tab.count})
                 </span>
                 {isSelected ? (
@@ -184,14 +185,17 @@ export function OrderHistoryList({
             className="min-h-[38px] w-full rounded-sm border border-line bg-surface py-1.5 pl-9 pr-8 text-xs text-ink placeholder:text-ink-muted/70 focus:border-ink focus:outline-none"
           />
           {searchQuery ? (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              aria-label={pick('Bersihkan pencarian', 'Clear search')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-1 text-ink-muted hover:text-ink"
-            >
-              <X size={13} strokeWidth={1.75} aria-hidden="true" />
-            </button>
+            <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
+              <IconTooltip
+                label={pick('Bersihkan pencarian', 'Clear search')}
+                compact
+                tooltipAlign="right"
+                onClick={() => setSearchQuery('')}
+                className="h-7 w-7 text-ink-muted hover:bg-parchment hover:text-ink"
+              >
+                <X size={13} strokeWidth={1.75} aria-hidden="true" />
+              </IconTooltip>
+            </div>
           ) : null}
         </div>
       </div>
@@ -257,7 +261,7 @@ export function OrderHistoryList({
                       {order.itemCount > 1 ? (
                         <span
                           aria-label={t('orders.moreItems', { count: order.itemCount - 1 })}
-                          className="absolute bottom-1 right-1 rounded-sm bg-obsidian/90 px-1.5 py-0.5 font-mono text-[10px] font-semibold leading-none text-white tabular-nums"
+                          className="absolute bottom-1 right-1 rounded-sm bg-obsidian/90 px-1.5 py-0.5 font-sans text-[10px] font-semibold leading-none text-white tabular-nums"
                         >
                           +{order.itemCount - 1}
                         </span>
@@ -268,7 +272,7 @@ export function OrderHistoryList({
                     <div className="min-w-0 flex-1 space-y-2">
                       {/* Baris 1: Kode Order + Maks. 2 Badge Status Semantik */}
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-sm font-bold text-ink tabular-nums">
+                        <span className="order-code text-sm font-bold text-ink">
                           {order.orderCode}
                         </span>
                         <ProductionBadge
@@ -289,20 +293,20 @@ export function OrderHistoryList({
                         ) : null}
                       </div>
 
-                      {/* Baris 2: Nama Model Utama · Qty · Pengiriman & Waktu Buat */}
+                      {/* Baris 2: Nama Model Utama Â· Qty Â· Pengiriman & Waktu Buat */}
                       <div>
                         <p className="truncate font-sans text-sm font-medium text-ink">
-                          {primaryLabel} <span className="text-ink-muted">·</span>{' '}
-                          <span className="font-mono text-xs tabular-nums">
+                          {primaryLabel} <span className="text-ink-muted">Â·</span>{' '}
+                          <span className="font-sans text-xs tabular-nums">
                             {order.totalQty} pcs
                           </span>{' '}
-                          <span className="text-ink-muted">·</span>{' '}
+                          <span className="text-ink-muted">Â·</span>{' '}
                           <span className="text-xs text-ink-muted">
                             {getLocalizedFulfillmentLabel(order.fulfillmentType, locale)}
                           </span>
                         </p>
                         <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
-                          {formatLocalizedWibDateTime(order.createdAt, locale)} ·{' '}
+                          {formatLocalizedWibDateTime(order.createdAt, locale)} Â·{' '}
                           {getLocalizedPaymentSchemeLabel(
                             order.paymentScheme,
                             order.dpPercentSnapshot,
@@ -339,7 +343,7 @@ export function OrderHistoryList({
                               );
                             })}
                           </div>
-                          <span className="shrink-0 font-mono text-[11px] text-ink-muted tabular-nums">
+                          <span className="shrink-0 font-sans text-[11px] text-ink-muted tabular-nums">
                             {t('orders.progressStage', { current: stageIndex })}
                           </span>
                         </div>
@@ -353,11 +357,11 @@ export function OrderHistoryList({
                       <p className="text-[11px] font-medium text-ink-muted">
                         {t('orders.totalLabel')}
                       </p>
-                      <p className="font-mono text-base font-bold text-ink tabular-nums sm:text-lg">
+                      <p className="font-sans text-base font-bold text-ink tabular-nums sm:text-lg">
                         {formatRupiah(order.grandTotal)}
                       </p>
                       {showRemainingHint ? (
-                        <p className="font-mono text-[11px] text-ink-muted tabular-nums">
+                        <p className="font-sans text-[11px] text-ink-muted tabular-nums">
                           {t('orders.remainingShort', {
                             amount: formatRupiah(order.remainingBalance),
                           })}
@@ -392,7 +396,7 @@ export function OrderHistoryList({
                       'Menunggu bukti pembayaran awal sebelum',
                       'Awaiting initial payment proof before'
                     )}{' '}
-                    <span className="font-mono font-semibold tabular-nums">
+                    <span className="font-sans font-semibold tabular-nums">
                       {formatLocalizedWibDateTime(order.paymentDueAt, locale)}
                     </span>
                     .

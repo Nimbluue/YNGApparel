@@ -120,11 +120,11 @@ export function SectionLivePreview({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-ink">
+            <span className="inline-flex items-center gap-1.5 font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-ink">
               <span className="h-1.5 w-1.5 rounded-full bg-crimson" aria-hidden="true" />
               <span>Pratinjau Langsung</span>
             </span>
-            <span className="text-ink-muted">·</span>
+            <span className="text-ink-muted">Â·</span>
             <p className="truncate font-display text-sm font-semibold text-ink">{title}</p>
           </div>
           <p className="mt-0.5 text-xs text-ink-muted">{description}</p>
@@ -144,7 +144,7 @@ export function SectionLivePreview({
             <button
               type="button"
               onClick={() => onChangePreviewLocale('id')}
-              className={`min-h-[26px] rounded-[2px] px-2 font-mono text-[11px] font-semibold transition-colors ${
+              className={`min-h-[26px] rounded-[2px] px-2 font-sans text-[11px] font-semibold transition-colors ${
                 previewLocale === 'id' ? 'bg-ink text-white' : 'text-ink-muted hover:text-ink'
               }`}
             >
@@ -153,7 +153,7 @@ export function SectionLivePreview({
             <button
               type="button"
               onClick={() => onChangePreviewLocale('en')}
-              className={`min-h-[26px] rounded-[2px] px-2 font-mono text-[11px] font-semibold transition-colors ${
+              className={`min-h-[26px] rounded-[2px] px-2 font-sans text-[11px] font-semibold transition-colors ${
                 previewLocale === 'en' ? 'bg-ink text-white' : 'text-ink-muted hover:text-ink'
               }`}
             >
@@ -273,7 +273,7 @@ export function SectionLivePreview({
                     <p className="truncate font-display text-xs font-bold uppercase tracking-[0.05em] text-white">
                       {cat.name}
                     </p>
-                    <p className="font-mono text-[10px] text-white/80 tabular-nums">
+                    <p className="font-sans text-[10px] text-white/80 tabular-nums">
                       {cat.activeModelCount ?? 0} model
                     </p>
                   </div>
@@ -318,7 +318,7 @@ export function SectionLivePreview({
                       <p className="truncate font-display text-sm font-bold uppercase text-white">
                         {chapter.collection.name}
                       </p>
-                      <p className="mt-0.5 font-mono text-[10px] text-white/80 tabular-nums">
+                      <p className="mt-0.5 font-sans text-[10px] text-white/80 tabular-nums">
                         {chapter.isVariantExpanded
                           ? `${chapter.tiles.length} warna`
                           : `${chapter.modelCount} model`}
@@ -339,7 +339,7 @@ export function SectionLivePreview({
                         <p className="mt-1 truncate text-[10px] font-medium text-ink">
                           {tile.title}
                         </p>
-                        <p className="font-mono text-[9px] text-ink-muted tabular-nums">
+                        <p className="font-sans text-[9px] text-ink-muted tabular-nums">
                           {formatRupiah(tile.model.basePrice)}
                         </p>
                       </div>
@@ -349,8 +349,8 @@ export function SectionLivePreview({
               );
             })}
             {majorChapters.length > 2 ? (
-              <p className="text-center font-mono text-[11px] text-ink-muted">
-                +{majorChapters.length - 2} bab koleksi lainnya aktif — buka Pratinjau Draf untuk
+              <p className="text-center font-sans text-[11px] text-ink-muted">
+                +{majorChapters.length - 2} bab koleksi lainnya aktif â€” buka Pratinjau Draf untuk
                 melihat seluruhnya.
               </p>
             ) : null}
@@ -393,7 +393,7 @@ export function SectionLivePreview({
                     <p className="font-display text-sm font-bold uppercase text-white">
                       {capsuleDrops[0].collection.name}
                     </p>
-                    <p className="font-mono text-[10px] text-neutral-300 tabular-nums">
+                    <p className="font-sans text-[10px] text-neutral-300 tabular-nums">
                       {capsuleDrops[0].tiles.length} visual
                     </p>
                   </div>
@@ -425,7 +425,7 @@ export function SectionLivePreview({
                       <p className="truncate font-display text-xs font-bold uppercase text-white">
                         {drop.collection.name}
                       </p>
-                      <p className="font-mono text-[10px] text-white/80 tabular-nums">
+                      <p className="font-sans text-[10px] text-white/80 tabular-nums">
                         {drop.tiles.length} visual
                       </p>
                     </div>
@@ -436,7 +436,7 @@ export function SectionLivePreview({
           </div>
         ) : (
           <div className="rounded-sm border border-dashed border-line-strong bg-surface p-5 text-center text-xs text-ink-muted">
-            Saat ini belum ada koleksi aktif berjumlah 1–4 visual. Judul kustom di bawah tetap
+            Saat ini belum ada koleksi aktif berjumlah 1â€“4 visual. Judul kustom di bawah tetap
             tersimpan untuk rilis berikutnya.
           </div>
         )
@@ -464,14 +464,13 @@ export function SectionLivePreview({
         </div>
       ) : null}
 
-      {/* 6. Proses Studio 01-03 */}
+      {/* 6. Proses Studio */}
       {sectionId === 'studio_process' ? (
-        <div className="grid grid-cols-1 gap-4 rounded-sm border border-line bg-parchment p-4 md:grid-cols-3 md:gap-0 md:divide-x md:divide-line">
+        <div className="grid grid-cols-1 gap-4 rounded-[2px] border border-line bg-parchment p-4 md:grid-cols-3 md:gap-0 md:divide-x md:divide-line">
           <div className="flex items-start gap-2.5 md:pr-4">
-            <Layers size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-ink" />
+            <Layers size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-crimson" />
             <div>
-              <p className="font-mono text-[11px] font-semibold text-crimson tabular-nums">01</p>
-              <p className="mt-0.5 font-display text-xs font-bold text-ink">
+              <p className="font-display text-xs font-bold text-ink">
                 {translate(previewLocale, 'home.step1Title')}
               </p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-ink-muted">
@@ -480,10 +479,9 @@ export function SectionLivePreview({
             </div>
           </div>
           <div className="flex items-start gap-2.5 md:px-4">
-            <PenTool size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-ink" />
+            <PenTool size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-crimson" />
             <div>
-              <p className="font-mono text-[11px] font-semibold text-crimson tabular-nums">02</p>
-              <p className="mt-0.5 font-display text-xs font-bold text-ink">
+              <p className="font-display text-xs font-bold text-ink">
                 {translate(previewLocale, 'home.step2Title')}
               </p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-ink-muted">
@@ -492,10 +490,9 @@ export function SectionLivePreview({
             </div>
           </div>
           <div className="flex items-start gap-2.5 md:pl-4">
-            <Truck size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-ink" />
+            <Truck size={16} strokeWidth={1.5} className="mt-0.5 shrink-0 text-crimson" />
             <div>
-              <p className="font-mono text-[11px] font-semibold text-crimson tabular-nums">03</p>
-              <p className="mt-0.5 font-display text-xs font-bold text-ink">
+              <p className="font-display text-xs font-bold text-ink">
                 {translate(previewLocale, 'home.step3Title')}
               </p>
               <p className="mt-0.5 text-[11px] leading-relaxed text-ink-muted">

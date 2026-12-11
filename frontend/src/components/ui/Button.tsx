@@ -1,31 +1,37 @@
 /**
- * Tombol utama bergaya Obsidian Atelier dengan target sentuh >= 44px dan tekanan taktil 180ms.
+ * Signature Button System — Architectural Flush-Rail Studio.
+ * Sudut presisi (`rounded-[2px]`), border 1px, tipografi uppercase terkontrol, dan tekanan taktil 180ms.
  */
 import { type ButtonHTMLAttributes, type ReactNode } from 'react';
 
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'icon' | 'crimson';
+
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'crimson' | 'secondary' | 'ghost' | 'danger';
+  variant?: ButtonVariant;
   size?: 'sm' | 'md';
   loading?: boolean;
   children: ReactNode;
 }
 
-const VARIANT_CLASSES: Record<NonNullable<ButtonProps['variant']>, string> = {
+const BASE_CLASSES =
+  'inline-flex items-center justify-center rounded-[2px] border font-display text-xs font-medium uppercase tracking-[0.08em] transition-[background-color,border-color,color,transform] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2';
+
+const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'inline-flex min-h-touch items-center justify-center rounded-sm border border-ink bg-ink px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-white transition-all duration-[180ms] hover:bg-obsidian-elevated active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100',
-  crimson:
-    'inline-flex min-h-touch items-center justify-center rounded-sm border border-crimson bg-crimson px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-white transition-all duration-[180ms] hover:border-crimson-hover hover:bg-crimson-hover active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100',
+    'border-ink bg-ink text-white hover:border-crimson hover:bg-crimson focus-visible:outline-ink',
   secondary:
-    'inline-flex min-h-touch items-center justify-center rounded-sm border border-line-strong bg-surface px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-ink transition-all duration-[180ms] hover:border-ink hover:bg-parchment active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100',
-  ghost:
-    'inline-flex min-h-touch items-center justify-center rounded-sm border border-transparent px-4 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-ink transition-all duration-[180ms] hover:bg-parchment active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100',
+    'border-line-strong bg-white text-ink hover:border-ink hover:bg-parchment focus-visible:outline-ink',
+  ghost: 'border-transparent bg-transparent text-ink hover:bg-parchment focus-visible:outline-ink',
   danger:
-    'inline-flex min-h-touch items-center justify-center rounded-sm border border-status-err bg-status-err px-6 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-white transition-all duration-[180ms] hover:opacity-90 active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100',
+    'border-crimson bg-crimson text-white hover:border-crimson-hover hover:bg-crimson-hover focus-visible:outline-crimson',
+  crimson:
+    'border-crimson bg-crimson text-white hover:border-crimson-hover hover:bg-crimson-hover focus-visible:outline-crimson',
+  icon: 'border-line bg-white text-ink hover:border-ink hover:bg-parchment focus-visible:outline-ink',
 };
 
 const SIZE_CLASSES: Record<NonNullable<ButtonProps['size']>, string> = {
-  sm: 'px-4 py-2 text-xs min-h-touch',
-  md: '',
+  sm: 'min-h-touch px-4 py-2',
+  md: 'min-h-touch px-6 py-2.5',
 };
 
 export function Button({
@@ -35,13 +41,19 @@ export function Button({
   children,
   className = '',
   disabled,
+  type = 'button',
   ...props
 }: ButtonProps) {
+  const sizeClass =
+    variant === 'icon' ? 'h-10 w-10 min-h-[40px] min-w-[40px] p-0' : SIZE_CLASSES[size];
+
   return (
     <button
       {...props}
+      type={type}
       disabled={disabled || loading}
-      className={`${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      aria-busy={loading || undefined}
+      className={`${BASE_CLASSES} ${VARIANT_CLASSES[variant]} ${sizeClass} ${className}`}
     >
       {loading ? (
         <span className="flex items-center gap-2">

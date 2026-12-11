@@ -594,7 +594,7 @@ export default function CategoriesCollectionsTab({
                       }));
                     }}
                     placeholder="t-shirt"
-                    className="input-sharp min-w-0 flex-1 font-mono"
+                    className="input-sharp min-w-0 flex-1 font-sans"
                     disabled={submittingCat}
                   />
                   <IconTooltip
@@ -677,7 +677,7 @@ export default function CategoriesCollectionsTab({
                         </h3>
                         <ActiveStatusBadge isActive={cat.isActive} />
                       </div>
-                      <p className="mt-0.5 truncate font-mono text-xs text-muted">{cat.slug}</p>
+                      <p className="mt-0.5 truncate font-sans text-xs text-muted">{cat.slug}</p>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1">
@@ -741,7 +741,7 @@ export default function CategoriesCollectionsTab({
                           );
                         })}
                         {cat.collectionIds.length > 3 ? (
-                          <span className="rounded-sm border border-line bg-surface px-2 py-0.5 font-mono text-[10px] text-muted tabular-nums">
+                          <span className="rounded-sm border border-line bg-surface px-2 py-0.5 font-sans text-[10px] text-muted tabular-nums">
                             +{cat.collectionIds.length - 3}
                           </span>
                         ) : null}
@@ -851,7 +851,7 @@ export default function CategoriesCollectionsTab({
                       }));
                     }}
                     placeholder="urban-collection"
-                    className="input-sharp min-w-0 flex-1 font-mono"
+                    className="input-sharp min-w-0 flex-1 font-sans"
                     disabled={submittingCol}
                   />
                   <IconTooltip
@@ -938,7 +938,7 @@ export default function CategoriesCollectionsTab({
                         <h3 className="truncate font-display text-base font-semibold text-ink">
                           {col.name}
                         </h3>
-                        <p className="mt-0.5 truncate font-mono text-xs text-muted">{col.slug}</p>
+                        <p className="mt-0.5 truncate font-sans text-xs text-muted">{col.slug}</p>
                       </div>
 
                       <div className="flex shrink-0 items-center gap-1">
@@ -1026,7 +1026,9 @@ export default function CategoriesCollectionsTab({
         onClose={() => {
           if (!savingMapping) setMappingCategory(null);
         }}
-        title={mappingCategory ? `Atur Koleksi · ${mappingCategory.name}` : 'Atur Koleksi Kategori'}
+        title={
+          mappingCategory ? `Atur Koleksi Â· ${mappingCategory.name}` : 'Atur Koleksi Kategori'
+        }
         description="Pilih koleksi / series yang tersedia untuk kategori ini di form Model dan filter Katalog."
         size="md"
       >
@@ -1109,7 +1111,7 @@ export default function CategoriesCollectionsTab({
                               <span className="ml-1 font-normal text-muted">(Nonaktif)</span>
                             ) : null}
                           </span>
-                          <span className="block truncate font-mono text-[10px] text-muted">
+                          <span className="block truncate font-sans text-[10px] text-muted">
                             {col.slug}
                           </span>
                         </span>

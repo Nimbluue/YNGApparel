@@ -215,7 +215,7 @@ export function OtpVerificationCard({
                 'A 6-digit verification code was sent to:'
               )}
             </p>
-            <p className="break-all font-mono text-xs font-semibold text-ink">{email}</p>
+            <p className="break-all font-sans text-xs font-semibold text-ink">{email}</p>
             <p className="text-xs text-muted">
               {pick(
                 'Kode berlaku selama 10 menit. Periksa folder spam bila email belum terlihat.',
@@ -267,7 +267,7 @@ export function OtpVerificationCard({
                 onPaste={handlePaste}
                 disabled={submitting}
                 aria-label={pick(`Digit OTP ke-${index + 1}`, `OTP digit ${index + 1}`)}
-                className="h-12 w-full rounded-sm border border-line-strong bg-surface text-center font-mono text-lg font-semibold text-ink transition-colors focus:border-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink disabled:opacity-50"
+                className="h-12 w-full rounded-[2px] border border-line-strong bg-surface text-center font-display text-lg font-semibold text-ink tabular-nums transition-colors focus:border-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink disabled:opacity-50"
               />
             ))}
           </div>

@@ -29,9 +29,7 @@ export function AccountWishlistTab() {
         <div>
           <h2 className="font-display text-lg font-semibold text-ink">
             {t('wishlist.title')}{' '}
-            <span className="tabular-price font-mono text-sm font-normal text-muted">
-              ({count})
-            </span>
+            <span className="tabular-price text-sm font-normal text-muted">({count})</span>
           </h2>
           <p className="mt-1 text-xs text-muted">{t('wishlist.subtitle')}</p>
         </div>

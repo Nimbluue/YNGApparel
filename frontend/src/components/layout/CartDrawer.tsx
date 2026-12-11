@@ -227,7 +227,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                   {t('cart.pcsUpper', { count: selectedQty })}
                 </span>
                 {!isGuest && summary ? (
-                  <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                  <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                     {t('cart.capacity', { count: summary.totalItems, max: summary.maxItems })}
                   </span>
                 ) : null}
@@ -248,15 +248,15 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                   </IconTooltip>
                 ) : null}
 
-                <button
-                  ref={closeButtonRef}
-                  type="button"
+                <IconTooltip
+                  label={t('cart.close')}
+                  buttonRef={closeButtonRef}
+                  tooltipAlign="right"
                   onClick={onClose}
-                  aria-label={t('cart.close')}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink transition-colors duration-[180ms] hover:bg-parchment focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+                  className="h-11 w-11 text-ink hover:bg-parchment"
                 >
                   <X size={20} strokeWidth={1.5} aria-hidden="true" />
-                </button>
+                </IconTooltip>
               </div>
             </div>
 
@@ -272,7 +272,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                   />
                   <span>{t('cart.selectAll')}</span>
                 </label>
-                <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                   {t('cart.selectedCount', {
                     selected: selectedUuids.length,
                     total: availableUuids.length,
@@ -289,7 +289,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                       ? t('cart.dpMissing', { missing: missingForDp, percent: dpPercent })
                       : t('cart.dpUnlocked', { percent: dpPercent })}
                   </span>
-                  <span className="shrink-0 font-mono font-semibold text-ink tabular-nums">
+                  <span className="shrink-0 font-sans font-semibold text-ink tabular-nums">
                     {selectedQty}/{dpMinQty}
                   </span>
                 </div>
@@ -407,7 +407,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                             <p className="mt-2 truncate text-xs font-medium text-ink transition-colors duration-[180ms] group-hover:text-crimson">
                               {model.name}
                             </p>
-                            <p className="mt-0.5 font-mono text-[11px] text-ink-muted tabular-nums">
+                            <p className="mt-0.5 font-sans text-[11px] text-ink-muted tabular-nums">
                               {t('search.startingFrom', { price: formatRupiah(model.basePrice) })}
                             </p>
                           </Link>
@@ -475,7 +475,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                               </Link>
 
                               {/* Spec-sheet metadata ala studio */}
-                              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-ink-muted">
+                              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-[11px] text-ink-muted">
                                 {colorName ? (
                                   <span className="inline-flex items-center gap-1.5 text-ink">
                                     <span
@@ -489,7 +489,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                                 {fabricName ? <span>· {fabricName}</span> : null}
                               </div>
 
-                              <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[11px] text-ink-muted tabular-nums">
+                              <div className="mt-1 flex flex-wrap items-center gap-2 font-sans text-[11px] text-ink-muted tabular-nums">
                                 <span className="rounded-sm border border-line bg-parchment px-1.5 py-0.5 text-ink">
                                   {t('cart.pcsUpper', { count: item.itemQty })}
                                 </span>
@@ -530,7 +530,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                             </IconTooltip>
                           </div>
 
-                          <p className="mt-2 font-mono text-sm font-semibold text-ink tabular-nums">
+                          <p className="mt-2 font-sans text-sm font-semibold text-ink tabular-nums">
                             {formatRupiah(item.lineSubtotal)}
                           </p>
                         </div>
@@ -545,7 +545,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
               <div className="shrink-0 border-t border-white/10 bg-ink px-5 py-4 text-white">
                 <div className="mb-1 flex items-center justify-between text-xs text-neutral-400">
                   <span>{t('cart.totalQty')}</span>
-                  <span className="font-mono tabular-nums text-neutral-200">
+                  <span className="font-sans tabular-nums text-neutral-200">
                     {t('cart.pcs', { count: selectedQty })}
                   </span>
                 </div>
@@ -553,7 +553,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
                   <span className="font-display text-sm font-medium text-[#F5F3EF]">
                     {t('cart.subtotal')}
                   </span>
-                  <span className="font-mono text-lg font-bold text-white tabular-nums">
+                  <span className="font-sans text-lg font-bold text-white tabular-nums">
                     {formatRupiah(selectedSubtotal)}
                   </span>
                 </div>

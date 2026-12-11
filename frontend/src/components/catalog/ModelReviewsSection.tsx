@@ -43,7 +43,7 @@ export function ModelReviewsSection({ modelSlug }: ModelReviewsSectionProps) {
           <div className="flex items-center gap-3 rounded-sm border border-line bg-parchment px-4 py-2.5">
             <div className="flex items-center gap-1.5">
               <Star size={18} className="fill-amber-400 text-amber-500" aria-hidden="true" />
-              <span className="font-mono text-xl font-bold text-ink tabular-nums">
+              <span className="font-sans text-xl font-bold text-ink tabular-nums">
                 {data.averageRating.toFixed(1)}
               </span>
             </div>
@@ -84,7 +84,7 @@ export function ModelReviewsSection({ modelSlug }: ModelReviewsSectionProps) {
               const pct = data.reviewCount > 0 ? Math.round((count / data.reviewCount) * 100) : 0;
               return (
                 <div key={starValue} className="flex items-center gap-2.5 text-xs">
-                  <span className="flex w-10 shrink-0 items-center gap-1 font-mono font-semibold text-ink tabular-nums">
+                  <span className="flex w-10 shrink-0 items-center gap-1 font-sans font-semibold text-ink tabular-nums">
                     {starValue}
                     <Star size={12} className="fill-amber-400 text-amber-500" aria-hidden="true" />
                   </span>
@@ -94,7 +94,7 @@ export function ModelReviewsSection({ modelSlug }: ModelReviewsSectionProps) {
                       style={{ width: `${pct}%` }}
                     />
                   </div>
-                  <span className="w-8 shrink-0 text-right font-mono text-[11px] text-ink-muted tabular-nums">
+                  <span className="w-8 shrink-0 text-right font-sans text-[11px] text-ink-muted tabular-nums">
                     {count}
                   </span>
                 </div>
@@ -121,7 +121,7 @@ export function ModelReviewsSection({ modelSlug }: ModelReviewsSectionProps) {
                       </span>
                     ) : null}
                   </div>
-                  <span className="font-mono text-[11px] text-ink-muted tabular-nums">
+                  <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                     {formatLocalizedWibDate(review.createdAt, locale)}
                   </span>
                 </div>
@@ -162,7 +162,7 @@ export function ModelReviewsSection({ modelSlug }: ModelReviewsSectionProps) {
 
             {data.pagination.totalPages > 1 ? (
               <div className="flex items-center justify-between border-t border-line pt-4">
-                <span className="font-mono text-xs text-ink-muted tabular-nums">
+                <span className="font-sans text-xs text-ink-muted tabular-nums">
                   {pick('Halaman', 'Page')} {data.pagination.page} / {data.pagination.totalPages}
                 </span>
                 <div className="flex items-center gap-2">

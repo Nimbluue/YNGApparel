@@ -204,7 +204,7 @@ export default function CatalogImageField({
         <label htmlFor={id} className="block text-sm font-medium text-ink">
           {label}
         </label>
-        <span className="text-xs text-muted">JPG / PNG / WebP · Maks 5 MB</span>
+        <span className="text-xs text-muted">JPG / PNG / WebP Â· Maks 5 MB</span>
       </div>
 
       {helperText ? <p className="text-xs text-ink-muted">{helperText}</p> : null}
@@ -309,7 +309,7 @@ export default function CatalogImageField({
           ) : (
             <p className="text-xs leading-relaxed text-muted">
               Seret &amp; lepas gambar, klik area ini untuk memilih file, atau tempel (
-              <kbd className="rounded-sm border border-line bg-parchment px-1 py-0.5 font-mono text-[10px] text-ink">
+              <kbd className="rounded-sm border border-line bg-parchment px-1 py-0.5 font-sans text-[10px] text-ink">
                 Ctrl+V
               </kbd>
               ).

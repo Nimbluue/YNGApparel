@@ -22,6 +22,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Button } from '../ui/Button';
 import { Input, Textarea } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { PhoneInput } from '../ui/PhoneInput';
 import { Select } from '../ui/Select';
 import { useToast } from '../ui/toastContext';
 import {
@@ -459,37 +460,37 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
     <div className="w-full min-w-0 space-y-5">
       {/* Ringkasan Status Kesiapan Kompak */}
       {showReadinessSummary ? (
-        <section className="rounded-sm border border-line bg-surface p-4 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+        <section className="rounded-[2px] border border-line bg-surface p-4">
           <p className="eyebrow">Ringkasan Kesiapan</p>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {isPaidInFull ? (
-              <span className="inline-flex items-center gap-1 rounded-sm border border-[#059669]/30 bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#047857]">
+              <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#059669]/30 bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#047857]">
                 ✓ Pembayaran Lunas
               </span>
             ) : null}
             {isDesignApproved ? (
-              <span className="inline-flex items-center gap-1 rounded-sm border border-[#059669]/30 bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#047857]">
+              <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#059669]/30 bg-[#ECFDF5] px-2.5 py-1 text-xs font-semibold text-[#047857]">
                 ✓ Desain Disetujui
               </span>
             ) : null}
             {!isPickup && isShippingFeeLocked ? (
-              <span className="inline-flex items-center gap-1 rounded-sm border border-line-strong bg-parchment px-2.5 py-1 font-mono text-xs font-semibold text-ink tabular-nums">
+              <span className="inline-flex items-center gap-1 rounded-[2px] border border-line-strong bg-parchment px-2.5 py-1 font-sans text-xs font-semibold text-ink tabular-nums">
                 ✓ Ongkir Terkunci {formatRupiah(order.shippingCost)}
                 {isPaidInFull ? ' (Lunas)' : ''}
               </span>
             ) : null}
             {isPickup ? (
-              <span className="inline-flex items-center gap-1 rounded-sm border border-line-strong bg-parchment px-2.5 py-1 text-xs font-semibold text-ink">
+              <span className="inline-flex items-center gap-1 rounded-[2px] border border-line-strong bg-parchment px-2.5 py-1 text-xs font-semibold text-ink">
                 ✓ Ambil di Workshop (Rp 0)
               </span>
             ) : null}
             {order.qcPhotos.length > 0 ? (
-              <span className="inline-flex items-center gap-1 rounded-sm border border-[#059669]/30 bg-[#ECFDF5] px-2.5 py-1 font-mono text-xs font-semibold text-[#047857] tabular-nums">
+              <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#059669]/30 bg-[#ECFDF5] px-2.5 py-1 font-sans text-xs font-semibold text-[#047857] tabular-nums">
                 ✓ Foto QC ({order.qcPhotos.length})
               </span>
             ) : null}
             {!isPickup && order.trackingReceiptNumber ? (
-              <span className="inline-flex items-center gap-1 rounded-sm border border-line-strong bg-parchment px-2.5 py-1 font-mono text-xs font-semibold text-ink tabular-nums">
+              <span className="inline-flex items-center gap-1 rounded-[2px] border border-line-strong bg-parchment px-2.5 py-1 font-sans text-xs font-semibold text-ink tabular-nums">
                 ✓ Resi: {order.trackingReceiptNumber}
               </span>
             ) : null}
@@ -506,7 +507,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
       {/* 0. Panel Arsip / Prioritas Pengajuan Pembatalan & Refund */}
       {order.cancelRequest.refundRequired &&
       order.cancelRequest.refundStatus === REFUND_STATUS.REFUNDED ? (
-        <section className="space-y-4 rounded-sm border border-[#059669]/40 bg-[#ECFDF5]/80 p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+        <section className="space-y-4 rounded-[2px] border border-[#059669]/40 bg-[#ECFDF5]/80 p-5">
           <div className="flex items-start gap-2.5">
             <CheckCircle2
               size={18}
@@ -532,7 +533,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
               <span className="text-[11px] font-semibold uppercase tracking-wide text-muted">
                 Nominal Ditransfer
               </span>
-              <span className="tabular-price font-mono text-sm font-bold text-[#047857]">
+              <span className="tabular-price text-sm font-bold text-[#047857]">
                 {formatRupiah(order.cancelRequest.refundAmount)}
               </span>
             </div>
@@ -544,7 +545,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
                   Rekening Tujuan Pelanggan
                 </p>
-                <p className="mt-0.5 font-mono text-xs font-semibold text-ink">
+                <p className="mt-0.5 font-sans text-xs font-semibold text-ink tabular-nums">
                   {[
                     order.cancelRequest.refundBankName,
                     order.cancelRequest.refundAccountNumber,
@@ -563,7 +564,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
                   Nomor Referensi Transfer
                 </p>
-                <p className="mt-0.5 font-mono text-xs font-semibold text-ink">
+                <p className="mt-0.5 font-sans text-xs font-semibold text-ink tabular-nums">
                   {order.cancelRequest.refundReference}
                 </p>
               </div>
@@ -604,7 +605,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
         !isTerminal &&
         order.cancelRequest.refundRequired &&
         order.cancelRequest.refundStatus === REFUND_STATUS.PENDING_TRANSFER ? (
-        <section className="space-y-4 rounded-sm border border-[#D97706]/50 bg-[#FEF3C7]/70 p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+        <section className="space-y-4 rounded-[2px] border border-[#D97706]/50 bg-[#FEF3C7]/70 p-5">
           <div className="space-y-1">
             <p className="eyebrow text-[#B45309]">Tindakan Prioritas · Refund Wajib</p>
             <h2 className="font-display text-lg font-semibold text-ink">
@@ -622,7 +623,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
               <span className="text-[11px] font-semibold uppercase tracking-wide text-[#92400E]">
                 Nominal Wajib Ditransfer
               </span>
-              <span className="tabular-price font-mono text-sm font-bold text-ink">
+              <span className="tabular-price text-sm font-bold text-ink">
                 {formatRupiah(order.cancelRequest.refundAmount)}
               </span>
             </div>
@@ -645,7 +646,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
                   <p className="font-semibold text-ink">
                     {order.cancelRequest.refundBankName || '—'}
                   </p>
-                  <p className="break-all font-mono text-xs font-bold text-ink">
+                  <p className="break-all font-sans text-xs font-bold text-ink tabular-nums">
                     {order.cancelRequest.refundAccountNumber || '—'}
                   </p>
                   <p className="text-xs text-muted">
@@ -769,7 +770,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
           </div>
         </section>
       ) : order.cancelRequest.status === CANCEL_REQUEST_STATUS.PENDING && !isTerminal ? (
-        <section className="space-y-4 rounded-sm border border-[#D97706]/40 bg-[#FEF3C7]/60 p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+        <section className="space-y-4 rounded-[2px] border border-[#D97706]/40 bg-[#FEF3C7]/60 p-5">
           <div className="space-y-1">
             <p className="eyebrow text-[#B45309]">Tindakan Prioritas</p>
             <h2 className="font-display text-lg font-semibold text-ink">
@@ -798,7 +799,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
                   Info Rekening / E-Wallet Refund
                 </p>
                 <div className="mt-1 flex items-center justify-between gap-2">
-                  <p className="min-w-0 break-all font-mono text-xs font-semibold text-ink">
+                  <p className="min-w-0 break-all font-sans text-xs font-semibold text-ink tabular-nums">
                     {order.cancelRequest.refundInfo}
                   </p>
                   <button
@@ -836,7 +837,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
       ) : null}
 
       {/* 1. Panel Transisi Status Produksi */}
-      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+      <section className="rounded-[2px] border border-line bg-surface p-5">
         <p className="eyebrow">Alur Produksi</p>
         <h2 className="mt-1 font-display text-lg font-semibold text-ink">
           Pindahkan Tahap Produksi
@@ -887,7 +888,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
                 />
                 <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
                   <span>Minimal 10 karakter audit.</span>
-                  <span className="font-mono tabular-nums">
+                  <span className="font-sans tabular-nums">
                     {overrideNotes.trim().length}/10 min
                   </span>
                 </div>
@@ -1044,7 +1045,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
 
       {/* 2. Panel Review Desain (hanya tampil saat desain belum disetujui pada tahap awal) */}
       {showDesignReviewForm ? (
-        <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+        <section className="rounded-[2px] border border-line bg-surface p-5">
           <p className="eyebrow">Cek File &amp; Pra-Cetak</p>
           <h2 className="mt-1 font-display text-lg font-semibold text-ink">Review Desain</h2>
 
@@ -1091,7 +1092,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
 
       {/* 3. Panel Ongkos Kirim & Kurir/Resi (Kontekstual) */}
       {showLogisticsSection ? (
-        <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+        <section className="rounded-[2px] border border-line bg-surface p-5">
           <p className="eyebrow">Logistik &amp; Pengiriman</p>
           <h2 className="mt-1 font-display text-lg font-semibold text-ink">
             {isPickup ? 'Pengambilan di Workshop' : 'Ongkos Kirim & Nomor Resi'}
@@ -1144,7 +1145,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
                   }`}
                 >
                   <span className="font-semibold">Ongkos Kirim:</span>{' '}
-                  <span className="tabular-price font-mono font-bold">
+                  <span className="tabular-price font-bold">
                     {formatRupiah(order.shippingCost)}
                   </span>{' '}
                   <span className="text-muted">
@@ -1219,7 +1220,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
                     <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
                       Nomor Resi
                     </p>
-                    <p className="mt-0.5 font-mono text-sm font-bold text-ink tabular-nums">
+                    <p className="mt-0.5 font-sans text-sm font-bold text-ink tabular-nums">
                       {order.trackingReceiptNumber ?? '—'}
                     </p>
                   </div>
@@ -1242,7 +1243,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
       ) : null}
 
       {/* 4. Panel Template WhatsApp Cepat (Ringkas / Collapsible) */}
-      <details className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+      <details className="rounded-[2px] border border-line bg-surface p-5">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2">
           <div>
             <p className="eyebrow">Komunikasi Pelanggan</p>
@@ -1256,8 +1257,8 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
         </summary>
 
         <p className="mt-3 border-t border-line pt-3 text-xs text-muted">
-          Tautan <span className="font-mono">wa.me</span> ke{' '}
-          <span className="font-mono tabular-nums">{order.customerWhatsapp}</span>:
+          Tautan <span className="font-medium">wa.me</span> ke{' '}
+          <span className="font-sans tabular-nums">{order.customerWhatsapp}</span>:
         </p>
 
         <ul className="mt-3 space-y-2">
@@ -1291,7 +1292,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
       </details>
 
       {/* 5. Panel Penyesuaian (Diskon, Alamat, Catatan Admin) */}
-      <section className="space-y-4 rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+      <section className="space-y-4 rounded-[2px] border border-line bg-surface p-5">
         <div>
           <p className="eyebrow">Penyesuaian Data</p>
           <h2 className="mt-1 font-display text-lg font-semibold text-ink">
@@ -1300,10 +1301,10 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
         </div>
 
         {canEditDiscount ? (
-          <details className="rounded-sm border border-line bg-parchment/70 p-3.5">
+          <details className="rounded-[2px] border border-line bg-parchment/70 p-3.5">
             <summary className="cursor-pointer font-display text-xs font-semibold text-ink">
               Atur Diskon Pesanan (Saat ini{' '}
-              <span className="font-mono tabular-nums">{formatRupiah(order.discountAmount)}</span>)
+              <span className="font-sans tabular-nums">{formatRupiah(order.discountAmount)}</span>)
             </summary>
             <form
               onSubmit={handleDiscountSubmit}
@@ -1390,11 +1391,11 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
               value={editCustomerName}
               onChange={(event) => setEditCustomerName(event.target.value)}
             />
-            <Input
-              label="Nomor WhatsApp"
+            <PhoneInput
+              label="Nomor Telepon"
               disabled={isTerminal}
               value={editCustomerWhatsapp}
-              onChange={(event) => setEditCustomerWhatsapp(event.target.value)}
+              onChange={setEditCustomerWhatsapp}
             />
             {editFulfillmentType === FULFILLMENT_TYPE.SHIP ? (
               <>
@@ -1448,7 +1449,7 @@ export function AdminOrderActionPanels({ order, onUpdated }: AdminOrderActionPan
 
       {/* 6. Zona Pembatalan & Refund */}
       {canCancelOrder ? (
-        <section className="rounded-sm border border-[#DC2626]/30 bg-[#FEE2E2]/45 p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+        <section className="rounded-[2px] border border-[#DC2626]/30 bg-[#FEE2E2]/45 p-5">
           <p className="text-xs font-semibold text-[#B91C1C]">Tindakan Berisiko</p>
           <h2 className="mt-1 font-display text-lg font-semibold text-ink">
             Pembatalan &amp; Refund

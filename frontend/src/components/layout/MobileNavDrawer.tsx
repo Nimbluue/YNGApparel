@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { COLLECTION_STATUS, USER_ROLE } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Heart, LogOut, Package, Shield, User, X } from 'lucide-react';
+import { ArrowRight, Heart, Lock, LogOut, Package, Shield, User, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -16,6 +16,7 @@ import {
 } from '../../services/catalogService';
 import { DRAWER_TRANSITION, PANEL_TRANSITION } from '../../utils/motion';
 import { BrandEssentialLogo } from './BrandEssentialLogo';
+import { IconTooltip } from '../ui/IconTooltip';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
 export interface MobileNavDrawerProps {
@@ -114,15 +115,15 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
                 <BrandEssentialLogo tone="dark" />
               </Link>
 
-              <button
-                ref={closeButtonRef}
-                type="button"
+              <IconTooltip
+                label={t('nav.closeMenu')}
+                tone="headerDark"
+                buttonRef={closeButtonRef}
+                tooltipAlign="right"
                 onClick={onClose}
-                aria-label={t('nav.closeMenu')}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-neutral-300 transition-colors duration-[180ms] hover:bg-white/10 hover:text-white focus-visible:ring-1 focus-visible:ring-white"
               >
                 <X size={20} strokeWidth={1.5} aria-hidden="true" />
-              </button>
+              </IconTooltip>
             </div>
 
             <div className="flex flex-1 flex-col divide-y divide-white/10 px-4 py-4">
@@ -142,6 +143,19 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
                   {t('nav.home')}
                 </NavLink>
                 <NavLink
+                  to="/katalog"
+                  onClick={onClose}
+                  className={({ isActive }) =>
+                    `flex min-h-touch items-center py-2 font-display text-sm font-semibold uppercase tracking-[0.14em] transition-colors duration-[180ms] ${
+                      isActive
+                        ? 'border-l-2 border-crimson pl-3 text-white'
+                        : 'text-neutral-300 hover:text-white'
+                    }`
+                  }
+                >
+                  {t('nav.categories')}
+                </NavLink>
+                <NavLink
                   to="/custom-lab"
                   onClick={onClose}
                   className={({ isActive }) =>
@@ -153,19 +167,6 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
                   }
                 >
                   {t('nav.customLab')}
-                </NavLink>
-                <NavLink
-                  to="/track"
-                  onClick={onClose}
-                  className={({ isActive }) =>
-                    `flex min-h-touch items-center py-2 font-display text-sm font-semibold uppercase tracking-[0.14em] transition-colors duration-[180ms] ${
-                      isActive
-                        ? 'border-l-2 border-crimson pl-3 text-white'
-                        : 'text-neutral-300 hover:text-white'
-                    }`
-                  }
-                >
-                  {t('nav.track')}
                 </NavLink>
               </div>
 
@@ -183,7 +184,7 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
                           className="flex min-h-touch items-center justify-between gap-3 py-1.5 text-sm text-neutral-200 transition-colors duration-[180ms] hover:text-white focus:outline-none focus-visible:ring-1 focus-visible:ring-white"
                         >
                           <span className="truncate font-medium">{category.name}</span>
-                          <span className="font-mono text-[11px] text-neutral-400 tabular-nums">
+                          <span className="font-sans text-[11px] text-neutral-400 tabular-nums">
                             {category.activeModelCount}
                           </span>
                         </Link>
@@ -220,7 +221,7 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
                                     {t('nav.soldOut')}
                                   </span>
                                 ) : null}
-                                <span className="font-mono text-[11px] text-neutral-400 tabular-nums">
+                                <span className="font-sans text-[11px] text-neutral-400 tabular-nums">
                                   {collection.activeModelCount}
                                 </span>
                               </span>
@@ -258,7 +259,7 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
                     <span>{t('tooltip.wishlist')}</span>
                   </span>
                   {wishlistCount > 0 ? (
-                    <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-sm bg-crimson px-1.5 font-mono text-[10px] font-semibold text-white tabular-nums">
+                    <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-[2px] bg-crimson px-1.5 font-sans text-[10px] font-semibold text-white tabular-nums">
                       {wishlistCount}
                     </span>
                   ) : null}
@@ -295,15 +296,23 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
                       className="flex min-h-touch items-center gap-2.5 text-sm text-neutral-200 transition-colors hover:text-white"
                     >
                       <User size={16} strokeWidth={1.5} aria-hidden="true" />
-                      <span>{t('account.myAccount')}</span>
+                      <span>{t('account.tabProfileAddress')}</span>
                     </Link>
                     <Link
-                      to="/pesanan"
+                      to="/akun?tab=orders"
                       onClick={onClose}
                       className="flex min-h-touch items-center gap-2.5 text-sm text-neutral-200 transition-colors hover:text-white"
                     >
                       <Package size={16} strokeWidth={1.5} aria-hidden="true" />
                       <span>{t('account.myOrders')}</span>
+                    </Link>
+                    <Link
+                      to="/akun?tab=security"
+                      onClick={onClose}
+                      className="flex min-h-touch items-center gap-2.5 text-sm text-neutral-200 transition-colors hover:text-white"
+                    >
+                      <Lock size={16} strokeWidth={1.5} aria-hidden="true" />
+                      <span>{t('account.tabSecurity')}</span>
                     </Link>
                     {user?.role === USER_ROLE.ADMIN ? (
                       <Link

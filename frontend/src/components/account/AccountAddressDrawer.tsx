@@ -6,9 +6,10 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { DRAWER_TRANSITION, PANEL_TRANSITION } from '../../utils/motion';
-import { formatWhatsApp } from '../../utils/phone';
 import { AdminFeedbackBanner } from '../admin/AdminFeedbackBanner';
+import { IconTooltip } from '../ui/IconTooltip';
 import { IndonesiaRegionFields } from '../ui/IndonesiaRegionFields';
+import { PhoneInput } from '../ui/PhoneInput';
 
 interface AddressFormState {
   label: string;
@@ -72,7 +73,7 @@ export function AccountAddressDrawer({
       setForm({
         label: editingAddress.label,
         recipientName: editingAddress.recipientName,
-        recipientWhatsapp: formatWhatsApp(editingAddress.recipientWhatsapp),
+        recipientWhatsapp: editingAddress.recipientWhatsapp,
         provinceName: editingAddress.provinceName,
         cityName: editingAddress.cityName,
         districtName: editingAddress.districtName,
@@ -114,7 +115,7 @@ export function AccountAddressDrawer({
     }
     if (!payload.recipientWhatsapp) {
       setValidationError(
-        pick('Nomor WhatsApp penerima wajib diisi.', 'Recipient WhatsApp number is required.')
+        pick('Nomor telepon penerima wajib diisi.', 'Recipient phone number is required.')
       );
       return;
     }
@@ -177,15 +178,16 @@ export function AccountAddressDrawer({
                 {editingAddress ? t('account.editAddressTitle') : t('account.newAddressTitle')}
               </h2>
 
-              <button
-                type="button"
-                onClick={onClose}
+              <IconTooltip
+                label={t('account.closeDrawer')}
+                compact
+                tooltipAlign="right"
                 disabled={saving}
-                aria-label={t('account.closeDrawer')}
-                className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm text-ink transition-colors hover:bg-parchment disabled:opacity-40"
+                onClick={onClose}
+                className="h-10 w-10 text-ink hover:bg-parchment"
               >
                 <X size={20} strokeWidth={1.5} aria-hidden="true" />
-              </button>
+              </IconTooltip>
             </header>
 
             <form
@@ -252,19 +254,11 @@ export function AccountAddressDrawer({
                   </div>
 
                   <div>
-                    <label htmlFor="acc-addr-wa" className="block text-xs font-semibold text-ink">
-                      {t('account.recipientWhatsapp')}
-                    </label>
-                    <input
+                    <PhoneInput
                       id="acc-addr-wa"
-                      type="tel"
-                      maxLength={25}
+                      label={t('account.recipientWhatsapp')}
                       value={form.recipientWhatsapp}
-                      onChange={(event) =>
-                        setForm((prev) => ({ ...prev, recipientWhatsapp: event.target.value }))
-                      }
-                      placeholder="0812xxxxxxxx"
-                      className="input-sharp tabular-price mt-1.5 font-mono"
+                      onChange={(next) => setForm((prev) => ({ ...prev, recipientWhatsapp: next }))}
                       disabled={saving}
                     />
                   </div>

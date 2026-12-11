@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
@@ -55,12 +54,7 @@ export function AuthEditorialShell({
 
   return (
     <section className="mx-auto w-full max-w-5xl py-2 sm:py-6">
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-        className="grid w-full grid-cols-1 overflow-hidden rounded-sm border border-line bg-surface shadow-[0_1px_2px_rgba(20,20,19,0.04)] lg:grid-cols-2"
-      >
+      <div className="grid w-full grid-cols-1 overflow-hidden rounded-[2px] border border-line bg-surface lg:grid-cols-2">
         <aside className="relative hidden min-h-[540px] flex-col justify-end overflow-hidden bg-obsidian p-10 text-white lg:flex">
           {heroModel?.imageUrl ? (
             <img
@@ -133,7 +127,7 @@ export function AuthEditorialShell({
 
           <div className="mt-6 border-t border-line pt-5 text-sm text-muted">{footer}</div>
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 }

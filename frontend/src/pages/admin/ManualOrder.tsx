@@ -23,6 +23,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { Input, Textarea } from '../../components/ui/Input';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import { Select } from '../../components/ui/Select';
 import { Spinner } from '../../components/ui/Spinner';
 import { useToast } from '../../components/ui/toastContext';
@@ -396,7 +397,7 @@ export default function ManualOrder() {
       return;
     }
     if (customerWhatsapp.trim().length < 8) {
-      toast('Nomor WhatsApp pelanggan tidak valid.', 'err');
+      toast('Nomor telepon pelanggan tidak valid.', 'err');
       return;
     }
 
@@ -512,7 +513,7 @@ export default function ManualOrder() {
 
   if (catalogLoading) {
     return (
-      <div className="flex min-h-72 items-center justify-center rounded-sm border border-line bg-surface p-10 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+      <div className="flex min-h-72 items-center justify-center rounded-[2px] border border-line bg-surface p-10">
         <Spinner label="Memuat katalog aktif untuk form order manual..." />
       </div>
     );
@@ -534,7 +535,7 @@ export default function ManualOrder() {
 
   return (
     <div className="w-full min-w-0 space-y-6">
-      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
+      <section className="border-b border-line pb-5">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <Link to="/admin/kanban" className="transition-colors hover:text-crimson hover:underline">
             Kanban
@@ -570,7 +571,7 @@ export default function ManualOrder() {
         {/* Kolom Kiri — Pelanggan & Daftar Item */}
         <div className="w-full min-w-0 space-y-6 lg:col-span-7 xl:col-span-8">
           {/* 1. Sumber & Data Pelanggan */}
-          <section className="space-y-4 rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
+          <section className="space-y-4 rounded-[2px] border border-line bg-surface p-5 sm:p-6">
             <div>
               <p className="eyebrow">Data Pemesan</p>
               <h2 className="mt-1 font-display text-lg font-semibold text-ink">
@@ -612,11 +613,10 @@ export default function ManualOrder() {
                 required
               />
 
-              <Input
-                label="Nomor WhatsApp *"
-                placeholder="081234567890 atau 6281234567890"
+              <PhoneInput
+                label="Nomor Telepon *"
                 value={customerWhatsapp}
-                onChange={(e) => setCustomerWhatsapp(e.target.value)}
+                onChange={setCustomerWhatsapp}
                 required
               />
             </div>
@@ -684,7 +684,7 @@ export default function ManualOrder() {
           </section>
 
           {/* 2. Rincian Item Kustomisasi */}
-          <section className="space-y-5 rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-6">
+          <section className="space-y-5 rounded-[2px] border border-line bg-surface p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="eyebrow">Spesifikasi Item</p>
@@ -728,7 +728,7 @@ export default function ManualOrder() {
                         <span className="font-display text-sm font-bold text-ink">
                           Item #{idx + 1}
                         </span>
-                        <span className="rounded-sm border border-line bg-surface px-2.5 py-0.5 font-mono text-xs text-ink tabular-nums">
+                        <span className="rounded-[2px] border border-line bg-surface px-2.5 py-0.5 font-sans text-xs text-ink tabular-nums">
                           {itemTotalQty} pcs
                         </span>
                       </div>
@@ -881,7 +881,7 @@ export default function ManualOrder() {
                               key={sz.id}
                               className="flex flex-col gap-1 rounded-sm border border-line bg-white p-2.5 text-xs"
                             >
-                              <span className="font-mono font-bold text-ink">
+                              <span className="font-sans font-bold text-ink tabular-nums">
                                 {sz.code}
                                 {sz.extraCharge > 0 ? (
                                   <span className="ml-1 font-normal text-muted">
@@ -1017,7 +1017,7 @@ export default function ManualOrder() {
                                 className="block w-full text-xs text-muted file:mr-3 file:min-h-touch file:rounded-sm file:border file:border-line-strong file:bg-parchment file:px-3.5 file:text-xs file:font-semibold file:text-ink"
                               />
                               {spot.fileName ? (
-                                <p className="mt-1 truncate font-mono text-[11px] text-[#047857]">
+                                <p className="mt-1 truncate font-sans text-[11px] text-[#047857]">
                                   Terunggah: {spot.fileName}
                                 </p>
                               ) : null}
@@ -1061,7 +1061,7 @@ export default function ManualOrder() {
 
         {/* Kolom Kanan — Ringkasan Tagihan, Skema Bayar & Submit */}
         <aside className="w-full min-w-0 space-y-5 lg:sticky lg:top-24 lg:col-span-5 xl:col-span-4">
-          <section className="space-y-4 rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+          <section className="space-y-4 rounded-[2px] border border-line bg-surface p-5">
             <div className="rounded-sm bg-ink p-4 text-white">
               <div className="mb-2 h-[2px] w-7 bg-crimson" aria-hidden="true" />
               <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-neutral-400">

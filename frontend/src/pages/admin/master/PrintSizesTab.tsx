@@ -92,7 +92,7 @@ export default function PrintSizesTab({ includeInactive }: PrintSizesTabProps) {
     const sortOrder = parseNonNegativeInt(form.sortOrder);
 
     if (!/^[A-Za-z0-9_-]{1,20}$/.test(code)) {
-      toast('Kode sablon harus 1–20 karakter (huruf, angka, _ atau -).', 'err');
+      toast('Kode sablon harus 1â€“20 karakter (huruf, angka, _ atau -).', 'err');
       return;
     }
 
@@ -213,7 +213,7 @@ export default function PrintSizesTab({ includeInactive }: PrintSizesTabProps) {
                   setForm((prev) => ({ ...prev, code: event.target.value.toUpperCase() }))
                 }
                 placeholder="A4"
-                className="input-sharp mt-1.5 font-mono uppercase"
+                className="input-sharp mt-1.5 font-sans uppercase"
                 disabled={submitting}
               />
             </div>
@@ -245,7 +245,7 @@ export default function PrintSizesTab({ includeInactive }: PrintSizesTabProps) {
                   setForm((prev) => ({ ...prev, dimensionsCm: event.target.value }))
                 }
                 placeholder="21 x 29.7"
-                className="input-sharp mt-1.5 font-mono"
+                className="input-sharp mt-1.5 font-sans"
                 disabled={submitting}
               />
             </div>
@@ -357,15 +357,15 @@ export default function PrintSizesTab({ includeInactive }: PrintSizesTabProps) {
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-display text-base font-semibold text-ink">
-                      {ps.name} <span className="font-mono text-xs text-muted">({ps.code})</span>
+                      {ps.name} <span className="font-sans text-xs text-muted">({ps.code})</span>
                     </h3>
                     <ActiveStatusBadge isActive={ps.isActive} />
                   </div>
                   <p className="mt-1 text-xs text-muted">
                     <span className="tabular-price text-ink">
-                      {ps.dimensionsCm} cm ({ps.widthCm} × {ps.heightCm} cm)
+                      {ps.dimensionsCm} cm ({ps.widthCm} Ã— {ps.heightCm} cm)
                     </span>{' '}
-                    · Urutan <span className="tabular-price">{ps.sortOrder}</span>
+                    Â· Urutan <span className="tabular-price">{ps.sortOrder}</span>
                   </p>
                   <p className="mt-2 text-sm font-semibold text-ink">
                     <span className="tabular-price">{formatRupiah(ps.pricePerSpot)}</span> / titik

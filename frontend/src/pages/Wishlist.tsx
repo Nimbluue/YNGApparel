@@ -30,7 +30,7 @@ export default function Wishlist() {
         <div className="space-y-1.5">
           <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
             {t('wishlist.title')}{' '}
-            <span className="tabular-price font-mono text-lg font-normal text-ink-muted">
+            <span className="tabular-price font-sans text-lg font-normal text-ink-muted">
               ({count})
             </span>
           </h1>

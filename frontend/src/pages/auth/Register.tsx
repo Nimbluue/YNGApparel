@@ -11,6 +11,8 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthEditorialShell } from '../../components/auth/AuthEditorialShell';
 import { OtpVerificationCard } from '../../components/auth/OtpVerificationCard';
 import { EditorialButton } from '../../components/ui/EditorialButton';
+import { IconTooltip } from '../../components/ui/IconTooltip';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { ApiClientError } from '../../services/api';
@@ -120,8 +122,8 @@ export default function Register() {
     if (!isLikelyIndonesianWhatsApp(trimmedWa)) {
       setErrorMessage(
         pick(
-          'Format nomor WhatsApp tidak valid. Gunakan awalan 08 atau 62.',
-          'Invalid WhatsApp number format. Use 08 or 62 prefix.'
+          'Format nomor telepon tidak valid. Pastikan nomor diawali kode negara atau angka aktif.',
+          'Invalid phone number format. Please enter a valid mobile number.'
         )
       );
       return;
@@ -273,27 +275,15 @@ export default function Register() {
             </div>
 
             <div>
-              <label htmlFor="register-whatsapp" className="block text-sm font-medium text-ink">
-                {pick('Nomor WhatsApp', 'WhatsApp Number')}
-              </label>
-              <input
+              <PhoneInput
                 id="register-whatsapp"
                 name="whatsapp"
-                type="tel"
-                autoComplete="tel"
-                required
+                label={pick('Nomor Telepon', 'Phone Number')}
                 value={whatsapp}
-                onChange={(event) => setWhatsapp(event.target.value)}
-                placeholder="081234567890"
-                className="input-sharp mt-1.5 font-mono"
+                onChange={setWhatsapp}
+                required
                 disabled={submitting}
               />
-              <p className="mt-1.5 text-xs text-muted">
-                {pick(
-                  'Contoh: 081234567890 atau 6281234567890 (otomatis dinormalisasi ke format 62).',
-                  'Example: 081234567890 or 6281234567890 (auto-normalized to 62 format).'
-                )}
-              </p>
             </div>
 
             <div>
@@ -316,19 +306,22 @@ export default function Register() {
                   className="input-sharp pr-12"
                   disabled={submitting}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                  aria-pressed={showPassword}
-                  className="absolute right-1.5 top-1/2 flex h-9 w-9 min-h-0 -translate-y-1/2 items-center justify-center rounded-sm text-neutral-500 transition-colors hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  ) : (
-                    <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  )}
-                </button>
+                <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
+                  <IconTooltip
+                    label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                    compact
+                    tooltipAlign="right"
+                    ariaPressed={showPassword}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="h-9 w-9 text-neutral-500 hover:bg-parchment hover:text-ink"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    )}
+                  </IconTooltip>
+                </div>
               </div>
             </div>
 
@@ -352,19 +345,22 @@ export default function Register() {
                   className="input-sharp pr-12"
                   disabled={submitting}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword((prev) => !prev)}
-                  aria-label={showConfirmPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                  aria-pressed={showConfirmPassword}
-                  className="absolute right-1.5 top-1/2 flex h-9 w-9 min-h-0 -translate-y-1/2 items-center justify-center rounded-sm text-neutral-500 transition-colors hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  ) : (
-                    <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  )}
-                </button>
+                <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
+                  <IconTooltip
+                    label={showConfirmPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                    compact
+                    tooltipAlign="right"
+                    ariaPressed={showConfirmPassword}
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    className="h-9 w-9 text-neutral-500 hover:bg-parchment hover:text-ink"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    )}
+                  </IconTooltip>
+                </div>
               </div>
             </div>
 

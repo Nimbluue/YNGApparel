@@ -72,7 +72,7 @@ export default function SizesTab({ includeInactive }: SizesTabProps) {
     const parsedSort = parseNonNegativeInt(sortOrder);
 
     if (!/^[A-Za-z0-9_-]{1,10}$/.test(normalizedCode)) {
-      toast('Kode ukuran harus 1–10 karakter (huruf, angka, _ atau -).', 'err');
+      toast('Kode ukuran harus 1â€“10 karakter (huruf, angka, _ atau -).', 'err');
       return;
     }
 
@@ -181,7 +181,7 @@ export default function SizesTab({ includeInactive }: SizesTabProps) {
               value={code}
               onChange={(event) => setCode(event.target.value.toUpperCase())}
               placeholder="XXL"
-              className="input-sharp mt-1.5 font-mono uppercase"
+              className="input-sharp mt-1.5 font-sans uppercase"
               disabled={submitting}
             />
           </div>

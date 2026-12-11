@@ -291,8 +291,8 @@ export function OrderDeliveryReviewSection({
                 />
                 <span>
                   {pick(
-                    'Opsional — sangat disarankan mengunggah foto paket/barang untuk memudahkan klaim garansi jika ada kendala.',
-                    'Optional — strongly recommended to upload a package/product photo to support warranty claims if anything is amiss.'
+                    'Opsional â€” sangat disarankan mengunggah foto paket/barang untuk memudahkan klaim garansi jika ada kendala.',
+                    'Optional â€” strongly recommended to upload a package/product photo to support warranty claims if anything is amiss.'
                   )}
                 </span>
               </div>
@@ -389,7 +389,9 @@ export function OrderDeliveryReviewSection({
                 </span>
               ) : null}
             </div>
-            {order.deliveryNote ? <p className="text-ink-muted">“{order.deliveryNote}”</p> : null}
+            {order.deliveryNote ? (
+              <p className="text-ink-muted">â€œ{order.deliveryNote}â€</p>
+            ) : null}
             {order.deliveryProofUrl ? (
               <div className="pt-1">
                 <a
@@ -601,7 +603,7 @@ export function OrderDeliveryReviewSection({
                   />
                 </button>
               ))}
-              <span className="ml-2 font-mono text-xs font-semibold text-ink tabular-nums">
+              <span className="ml-2 font-sans text-xs font-semibold text-ink tabular-nums">
                 {rating} / 5
               </span>
             </div>
@@ -629,7 +631,7 @@ export function OrderDeliveryReviewSection({
               )}
               className="input-sharp min-h-[84px] resize-y py-2 text-sm"
             />
-            <p className="mt-1 text-right font-mono text-[11px] text-ink-muted tabular-nums">
+            <p className="mt-1 text-right font-sans text-[11px] text-ink-muted tabular-nums">
               {comment.length}/1500
             </p>
           </div>

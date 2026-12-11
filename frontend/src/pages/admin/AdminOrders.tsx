@@ -109,7 +109,7 @@ export default function AdminOrders() {
 
   return (
     <div className="w-full min-w-0 space-y-6">
-      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
+      <section className="border-b border-line pb-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="eyebrow">Ruang Produksi · Arsip &amp; Pencarian</p>
@@ -127,7 +127,7 @@ export default function AdminOrders() {
             </Link>
             <Link
               to="/admin/kanban"
-              className="inline-flex min-h-touch items-center rounded-sm border border-line-strong bg-surface px-4 font-display text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-parchment"
+              className="inline-flex min-h-touch items-center rounded-[2px] border border-line-strong bg-surface px-4 font-display text-xs font-medium uppercase tracking-[0.08em] text-ink transition-colors hover:border-ink hover:bg-parchment"
             >
               Lihat Dashboard
             </Link>
@@ -143,7 +143,7 @@ export default function AdminOrders() {
           <div className="min-w-0 lg:col-span-4">
             <Input
               label="Pencarian"
-              placeholder="Kode order, nama, atau no. WA..."
+              placeholder="Kode order, nama, atau no. telepon..."
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
             />
@@ -244,7 +244,7 @@ export default function AdminOrders() {
       </section>
 
       {ordersQuery.isLoading ? (
-        <div className="flex min-h-60 items-center justify-center rounded-sm border border-line bg-surface p-10 shadow-[0_1px_2px_rgba(20,20,19,0.04)]">
+        <div className="flex min-h-60 items-center justify-center rounded-[2px] border border-line bg-surface p-10">
           <Spinner label="Memuat daftar pesanan admin..." />
         </div>
       ) : ordersQuery.isError ? (
@@ -278,22 +278,22 @@ export default function AdminOrders() {
             {items.map((order) => (
               <article
                 key={order.transactionUuid}
-                className="w-full min-w-0 rounded-sm border border-line bg-surface p-4 shadow-[0_1px_2px_rgba(20,20,19,0.04)]"
+                className="w-full min-w-0 rounded-[2px] border border-line bg-surface p-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <Link
                       to={`/admin/orders/${order.transactionUuid}`}
-                      className="font-mono text-sm font-bold tracking-wider text-ink tabular-nums underline-offset-4 transition-colors hover:text-crimson hover:underline"
+                      className="order-code text-sm font-bold text-ink underline-offset-4 transition-colors hover:text-crimson hover:underline"
                     >
                       #{order.orderCode}
                     </Link>
-                    <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">
+                    <p className="mt-0.5 font-sans text-xs text-muted tabular-nums">
                       {formatWibDateTime(order.createdAt)}
                     </p>
                   </div>
 
-                  <span className="shrink-0 rounded-sm border border-line bg-parchment px-2.5 py-0.5 font-mono text-xs font-medium text-ink tabular-nums">
+                  <span className="shrink-0 rounded-[2px] border border-line bg-parchment px-2.5 py-0.5 font-sans text-xs font-medium text-ink tabular-nums">
                     {order.totalQty} pcs
                   </span>
                 </div>
@@ -302,7 +302,7 @@ export default function AdminOrders() {
                   <p className="truncate font-display text-sm font-semibold text-ink">
                     {order.customerName}
                   </p>
-                  <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">
+                  <p className="mt-0.5 font-sans text-xs text-muted tabular-nums">
                     {order.customerWhatsapp} · {getFulfillmentLabel(order.fulfillmentType)}
                   </p>
                 </div>
@@ -361,7 +361,7 @@ export default function AdminOrders() {
           </div>
 
           {/* Tabel Desktop */}
-          <div className="hidden overflow-hidden rounded-sm border border-line bg-surface shadow-[0_1px_2px_rgba(20,20,19,0.04)] lg:block">
+          <div className="hidden overflow-hidden rounded-[2px] border border-line bg-surface lg:block">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
@@ -384,22 +384,22 @@ export default function AdminOrders() {
                       <td className="px-4 py-4 align-top">
                         <Link
                           to={`/admin/orders/${order.transactionUuid}`}
-                          className="font-mono text-sm font-bold tracking-wider text-ink tabular-nums underline-offset-4 transition-colors hover:text-crimson hover:underline"
+                          className="order-code text-sm font-bold text-ink underline-offset-4 transition-colors hover:text-crimson hover:underline"
                         >
                           #{order.orderCode}
                         </Link>
-                        <p className="mt-1 font-mono text-xs text-muted tabular-nums">
+                        <p className="mt-1 font-sans text-xs text-muted tabular-nums">
                           {formatWibDateTime(order.createdAt)}
                         </p>
                       </td>
                       <td className="px-4 py-4 align-top">
                         <p className="font-display font-semibold text-ink">{order.customerName}</p>
-                        <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">
+                        <p className="mt-0.5 font-sans text-xs text-muted tabular-nums">
                           {order.customerWhatsapp}
                         </p>
                       </td>
                       <td className="px-4 py-4 align-top">
-                        <p className="font-mono text-xs font-semibold text-ink tabular-nums">
+                        <p className="font-sans text-xs font-semibold text-ink tabular-nums">
                           {order.totalQty} pcs
                         </p>
                         <p className="mt-0.5 text-xs text-muted">
@@ -469,8 +469,8 @@ export default function AdminOrders() {
           </div>
 
           {meta && meta.totalPages > 1 ? (
-            <div className="flex flex-col items-center justify-between gap-3 rounded-sm border border-line bg-surface px-5 py-4 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:flex-row">
-              <p className="font-mono text-xs text-muted tabular-nums">
+            <div className="flex flex-col items-center justify-between gap-3 border-t border-line pt-4 sm:flex-row">
+              <p className="font-sans text-xs text-muted tabular-nums">
                 Halaman {meta.page} dari {meta.totalPages} · Total {meta.total} pesanan
               </p>
               <div className="flex items-center gap-2">

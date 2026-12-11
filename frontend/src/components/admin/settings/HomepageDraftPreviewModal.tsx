@@ -260,7 +260,7 @@ export function HomepageDraftPreviewModal({
                     <p className="font-display text-lg font-bold uppercase tracking-[0.06em] text-white">
                       {cat.name}
                     </p>
-                    <p className="mt-1 font-mono text-xs text-white/80 tabular-nums">
+                    <p className="mt-1 font-sans text-xs text-white/80 tabular-nums">
                       {tFor(
                         locale,
                         (cat.activeModelCount ?? 0) === 1
@@ -309,7 +309,7 @@ export function HomepageDraftPreviewModal({
                         <h3 className="font-display text-2xl font-bold uppercase tracking-tight text-white">
                           {chapter.collection.name}
                         </h3>
-                        <p className="font-mono text-xs text-white/80 tabular-nums">
+                        <p className="font-sans text-xs text-white/80 tabular-nums">
                           {formatSubtitle(
                             chapter.modelCount,
                             chapter.isVariantExpanded,
@@ -334,7 +334,7 @@ export function HomepageDraftPreviewModal({
                           <p className="mt-2 truncate font-sans text-sm font-medium text-ink">
                             {tile.title}
                           </p>
-                          <p className="mt-0.5 font-mono text-xs text-ink-muted tabular-nums">
+                          <p className="mt-0.5 font-sans text-xs text-ink-muted tabular-nums">
                             {formatRupiah(tile.model.basePrice)}
                           </p>
                         </div>
@@ -389,7 +389,7 @@ export function HomepageDraftPreviewModal({
                     <p className="font-display text-2xl font-bold uppercase text-white">
                       {capsuleDrops[0].collection.name}
                     </p>
-                    <p className="mt-1 font-mono text-xs text-neutral-300 tabular-nums">
+                    <p className="mt-1 font-sans text-xs text-neutral-300 tabular-nums">
                       {formatSubtitle(
                         capsuleDrops[0].modelCount,
                         capsuleDrops[0].isVariantExpanded,
@@ -425,7 +425,7 @@ export function HomepageDraftPreviewModal({
                       <p className="font-display text-lg font-bold uppercase text-white">
                         {drop.collection.name}
                       </p>
-                      <p className="mt-0.5 font-mono text-xs text-white/80 tabular-nums">
+                      <p className="mt-0.5 font-sans text-xs text-white/80 tabular-nums">
                         {formatSubtitle(drop.modelCount, drop.isVariantExpanded, drop.tiles.length)}
                       </p>
                     </div>
@@ -477,10 +477,9 @@ export function HomepageDraftPreviewModal({
           >
             <div className="grid grid-cols-1 gap-6 border-t border-line pt-8 md:grid-cols-3 md:gap-0 md:divide-x md:divide-line">
               <div className="flex items-start gap-3 md:pr-6">
-                <Layers size={18} strokeWidth={1.5} className="mt-0.5 shrink-0 text-ink" />
+                <Layers size={18} strokeWidth={1.5} className="mt-0.5 shrink-0 text-crimson" />
                 <div>
-                  <p className="font-mono text-xs font-semibold text-crimson tabular-nums">01</p>
-                  <p className="mt-1 font-display text-sm font-bold text-ink">
+                  <p className="font-display text-sm font-bold text-ink">
                     {tFor(locale, 'home.step1Title')}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-muted">
@@ -489,10 +488,9 @@ export function HomepageDraftPreviewModal({
                 </div>
               </div>
               <div className="flex items-start gap-3 md:px-6">
-                <PenTool size={18} strokeWidth={1.5} className="mt-0.5 shrink-0 text-ink" />
+                <PenTool size={18} strokeWidth={1.5} className="mt-0.5 shrink-0 text-crimson" />
                 <div>
-                  <p className="font-mono text-xs font-semibold text-crimson tabular-nums">02</p>
-                  <p className="mt-1 font-display text-sm font-bold text-ink">
+                  <p className="font-display text-sm font-bold text-ink">
                     {tFor(locale, 'home.step2Title')}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-muted">
@@ -501,10 +499,9 @@ export function HomepageDraftPreviewModal({
                 </div>
               </div>
               <div className="flex items-start gap-3 md:pl-6">
-                <Truck size={18} strokeWidth={1.5} className="mt-0.5 shrink-0 text-ink" />
+                <Truck size={18} strokeWidth={1.5} className="mt-0.5 shrink-0 text-crimson" />
                 <div>
-                  <p className="font-mono text-xs font-semibold text-crimson tabular-nums">03</p>
-                  <p className="mt-1 font-display text-sm font-bold text-ink">
+                  <p className="font-display text-sm font-bold text-ink">
                     {tFor(locale, 'home.step3Title')}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-muted">
@@ -548,7 +545,7 @@ export function HomepageDraftPreviewModal({
               <button
                 type="button"
                 onClick={() => setLocale('id')}
-                className={`min-h-[30px] rounded-[2px] px-2.5 font-mono text-xs font-semibold transition-colors ${
+                className={`min-h-[30px] rounded-[2px] px-2.5 font-sans text-xs font-semibold transition-colors ${
                   locale === 'id' ? 'bg-crimson text-white' : 'text-white/70 hover:text-white'
                 }`}
               >
@@ -557,7 +554,7 @@ export function HomepageDraftPreviewModal({
               <button
                 type="button"
                 onClick={() => setLocale('en')}
-                className={`min-h-[30px] rounded-[2px] px-2.5 font-mono text-xs font-semibold transition-colors ${
+                className={`min-h-[30px] rounded-[2px] px-2.5 font-sans text-xs font-semibold transition-colors ${
                   locale === 'en' ? 'bg-crimson text-white' : 'text-white/70 hover:text-white'
                 }`}
               >

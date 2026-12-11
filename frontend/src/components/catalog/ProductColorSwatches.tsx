@@ -69,7 +69,7 @@ export function ProductColorSwatches({
       {remainingCount > 0 ? (
         <span
           title={t('catalog.moreColors', { count: remainingCount })}
-          className="font-mono text-[10px] font-medium text-muted tabular-nums"
+          className="font-sans text-[10px] font-medium text-muted tabular-nums"
         >
           +{remainingCount}
         </span>

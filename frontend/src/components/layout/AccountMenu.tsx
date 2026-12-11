@@ -79,7 +79,7 @@ export function AccountMenu({ tone = 'dark' }: AccountMenuProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
             transition={PANEL_TRANSITION}
-            className="absolute right-0 top-full z-40 mt-2 w-60 rounded-sm border border-line bg-surface py-2 text-ink shadow-[0_20px_48px_-12px_rgba(17,17,16,0.28)]"
+            className="absolute right-0 top-full z-40 mt-2 w-60 rounded-[2px] border border-line bg-surface py-2 text-ink shadow-[0_20px_48px_-12px_rgba(17,17,16,0.24)]"
           >
             {isGuest ? (
               <div className="flex flex-col">
@@ -114,10 +114,10 @@ export function AccountMenu({ tone = 'dark' }: AccountMenuProps) {
                   className="flex min-h-touch items-center gap-2.5 px-4 py-2.5 text-sm text-ink transition-colors duration-[180ms] hover:bg-parchment"
                 >
                   <User size={16} strokeWidth={1.5} aria-hidden="true" />
-                  <span>{t('account.myAccount')}</span>
+                  <span>{t('account.tabProfileAddress')}</span>
                 </Link>
                 <Link
-                  to="/pesanan"
+                  to="/akun?tab=orders"
                   role="menuitem"
                   onClick={() => setOpen(false)}
                   className="flex min-h-touch items-center gap-2.5 px-4 py-2.5 text-sm text-ink transition-colors duration-[180ms] hover:bg-parchment"
@@ -133,6 +133,15 @@ export function AccountMenu({ tone = 'dark' }: AccountMenuProps) {
                 >
                   <Heart size={16} strokeWidth={1.5} aria-hidden="true" />
                   <span>{t('tooltip.wishlist')}</span>
+                </Link>
+                <Link
+                  to="/akun?tab=security"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className="flex min-h-touch items-center gap-2.5 px-4 py-2.5 text-sm text-ink transition-colors duration-[180ms] hover:bg-parchment"
+                >
+                  <Shield size={16} strokeWidth={1.5} aria-hidden="true" />
+                  <span>{t('account.tabSecurity')}</span>
                 </Link>
                 {user?.role === USER_ROLE.ADMIN ? (
                   <Link

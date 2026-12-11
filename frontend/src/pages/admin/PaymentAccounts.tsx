@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { ActiveStatusBadge } from '../../components/admin/AdminFeedbackBanner';
 import CatalogImageField from '../../components/admin/CatalogImageField';
 import { MasterActionButton } from '../../components/admin/MasterActionButton';
+import { IconTooltip } from '../../components/ui/IconTooltip';
 import { useToast } from '../../components/ui/toastContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
@@ -172,7 +173,7 @@ export default function PaymentAccounts() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-sm border border-line bg-surface p-5 shadow-[0_1px_2px_rgba(20,20,19,0.04)] sm:p-7">
+      <section className="border-b border-line pb-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="eyebrow">Ruang Produksi · Pembayaran</p>
@@ -251,7 +252,7 @@ export default function PaymentAccounts() {
                     </h3>
 
                     {account.accountNumber ? (
-                      <p className="break-all font-mono text-sm font-semibold tabular-nums">
+                      <p className="break-all font-sans text-sm font-semibold tabular-nums">
                         {account.accountNumber}
                       </p>
                     ) : null}
@@ -312,15 +313,16 @@ export default function PaymentAccounts() {
                   {editingId !== null ? 'Edit Akun Pembayaran' : 'Tambah Akun Pembayaran'}
                 </h2>
 
-                <button
-                  type="button"
-                  onClick={closeDrawer}
+                <IconTooltip
+                  label="Tutup panel form rekening"
+                  compact
+                  tooltipAlign="right"
                   disabled={submitting}
-                  aria-label="Tutup panel form rekening"
-                  className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm text-ink transition-colors hover:bg-parchment disabled:opacity-40"
+                  onClick={closeDrawer}
+                  className="h-10 w-10 text-ink hover:bg-parchment"
                 >
                   <X size={20} strokeWidth={1.5} aria-hidden="true" />
-                </button>
+                </IconTooltip>
               </header>
 
               <form
@@ -382,7 +384,7 @@ export default function PaymentAccounts() {
                       placeholder={
                         form.method === PAYMENT_METHOD.QRIS ? 'Opsional untuk QRIS' : '1234567890'
                       }
-                      className="input-sharp mt-1.5 font-mono"
+                      className="input-sharp mt-1.5 font-sans tabular-nums"
                       disabled={submitting}
                     />
                   </div>

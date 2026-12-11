@@ -14,6 +14,18 @@
         "value": "space grotesk",
         "createdAt": "2026-12-02T14:03:02.693Z",
         "reason": "user confirmed: prompt locked 100% font Space Grotesk, Plus Jakarta Sans, JetBrains Mono"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-11T16:30:15.275Z",
+        "reason": "user confirmed: user explicitly requested Inter + Geist typography for Batch 7"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "createdAt": "2026-12-11T16:30:15.393Z",
+        "reason": "user confirmed: user explicitly requested Inter + Geist typography for Batch 7"
       }
     ]
   }

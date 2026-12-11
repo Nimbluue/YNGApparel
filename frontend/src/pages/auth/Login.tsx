@@ -10,6 +10,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthEditorialShell } from '../../components/auth/AuthEditorialShell';
 import { OtpVerificationCard } from '../../components/auth/OtpVerificationCard';
 import { EditorialButton } from '../../components/ui/EditorialButton';
+import { IconTooltip } from '../../components/ui/IconTooltip';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { ApiClientError } from '../../services/api';
@@ -321,19 +322,22 @@ export default function Login() {
                   className="input-sharp pr-12"
                   disabled={submitting}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                  aria-pressed={showPassword}
-                  className="absolute right-1.5 top-1/2 flex h-9 w-9 min-h-0 -translate-y-1/2 items-center justify-center rounded-sm text-neutral-500 transition-colors hover:text-ink focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  ) : (
-                    <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
-                  )}
-                </button>
+                <div className="absolute right-1.5 top-1/2 -translate-y-1/2">
+                  <IconTooltip
+                    label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                    compact
+                    tooltipAlign="right"
+                    ariaPressed={showPassword}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="h-9 w-9 text-neutral-500 hover:bg-parchment hover:text-ink"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                    )}
+                  </IconTooltip>
+                </div>
               </div>
             </div>
 

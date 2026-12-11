@@ -14,6 +14,7 @@ import {
 } from '../../services/catalogService';
 import { formatRupiah } from '../../utils/formatRupiah';
 import { getRecentlyViewedModels, type RecentlyViewedModel } from '../../utils/recentlyViewed';
+import { IconTooltip } from '../ui/IconTooltip';
 
 export interface SearchOverlayProps {
   open: boolean;
@@ -37,7 +38,7 @@ interface SearchMatchItem {
 }
 
 /**
- * Floating Command Palette pencarian katalog (`Ctrl+K` / `⌘K`) dengan tab filter Semua / Model / Bahan.
+ * Floating Command Palette pencarian katalog (`Ctrl+K` / `âŒ˜K`) dengan tab filter Semua / Model / Bahan.
  */
 export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayProps) {
   const { t } = useLanguage();
@@ -191,17 +192,18 @@ export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayPr
                   aria-label={t('tooltip.search')}
                   className="w-full min-w-0 border-0 bg-transparent py-1 font-display text-base text-ink placeholder:text-neutral-400 focus:outline-none sm:text-lg"
                 />
-                <span className="hidden shrink-0 rounded-sm border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted sm:inline-flex">
+                <span className="hidden shrink-0 rounded-[2px] border border-line bg-surface px-1.5 py-0.5 font-sans text-[10px] uppercase tracking-[0.1em] text-muted sm:inline-flex">
                   {t('search.escHint')}
                 </span>
-                <button
-                  type="button"
+                <IconTooltip
+                  label={t('search.close')}
+                  compact
+                  tooltipAlign="right"
                   onClick={onClose}
-                  aria-label={t('search.close')}
-                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink transition-colors hover:bg-surface"
+                  className="h-10 w-10 shrink-0 text-ink hover:bg-parchment"
                 >
                   <X size={18} strokeWidth={1.5} aria-hidden="true" />
-                </button>
+                </IconTooltip>
               </div>
 
               {normalizedQuery ? (
@@ -285,7 +287,7 @@ export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayPr
                             <p className="mt-2 truncate text-sm font-medium text-ink group-hover:underline">
                               {model.name}
                             </p>
-                            <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">
+                            <p className="mt-0.5 font-sans text-xs text-muted tabular-nums">
                               {t('search.startingFrom', { price: formatRupiah(model.basePrice) })}
                             </p>
                             {matchedFabricName ? (
@@ -322,14 +324,14 @@ export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayPr
                                   <p className="truncate text-sm font-medium text-ink">
                                     {fabric.name}
                                   </p>
-                                  <p className="mt-0.5 font-mono text-[11px] text-muted tabular-nums">
+                                  <p className="mt-0.5 font-sans text-[11px] text-muted tabular-nums">
                                     {fabric.code}
                                     {fabric.gsmWeight
-                                      ? ` · ${t('search.fabricGsm', { gsm: fabric.gsmWeight })}`
+                                      ? ` Â· ${t('search.fabricGsm', { gsm: fabric.gsmWeight })}`
                                       : ''}
                                   </p>
                                 </div>
-                                <span className="shrink-0 font-mono text-xs font-medium text-ink tabular-nums">
+                                <span className="shrink-0 font-sans text-xs font-medium text-ink tabular-nums">
                                   {fabric.additionalPrice > 0
                                     ? t('search.fabricExtra', {
                                         price: formatRupiah(fabric.additionalPrice),
@@ -395,7 +397,7 @@ export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayPr
                             <p className="mt-2 truncate text-sm font-medium text-ink group-hover:underline">
                               {item.name}
                             </p>
-                            <p className="mt-0.5 font-mono text-xs text-muted tabular-nums">
+                            <p className="mt-0.5 font-sans text-xs text-muted tabular-nums">
                               {t('search.startingFrom', { price: formatRupiah(item.basePrice) })}
                             </p>
                           </Link>

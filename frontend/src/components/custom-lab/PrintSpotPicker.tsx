@@ -147,7 +147,7 @@ export function PrintSpotPicker({
                       <option value="">{pick('Pilih ukuran sablon', 'Select print size')}</option>
                       {printSizes.map((printSize) => (
                         <option key={printSize.id} value={printSize.id}>
-                          {printSize.name} ({printSize.dimensionsCm} cm) · +
+                          {printSize.name} ({printSize.dimensionsCm} cm) Â· +
                           {formatRupiah(printSize.pricePerSpot)}
                         </option>
                       ))}
@@ -237,8 +237,8 @@ export function PrintSpotPicker({
                           ) : null}
                         </div>
 
-                        <p className="font-mono text-[11px] text-muted">
-                          PNG, JPG, WEBP, SVG, PDF ·{' '}
+                        <p className="font-sans text-[11px] text-muted">
+                          PNG, JPG, WEBP, SVG, PDF Â·{' '}
                           {pick(`Maks. ${maxDesignFileMb} MB`, `Max ${maxDesignFileMb} MB`)}
                         </p>
                       </div>
@@ -259,10 +259,10 @@ export function PrintSpotPicker({
                       <p className="truncate font-medium text-ink">
                         {pick('File:', 'File:')} {spot.fileName}
                       </p>
-                      <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
+                      <p className="mt-0.5 font-sans text-[11px] text-ink-muted">
                         {spot.width && spot.height
-                          ? `${spot.width}×${spot.height} px · ${pick('Terverifikasi', 'Verified')}`
-                          : pick('Siap cetak · Terverifikasi', 'Print ready · Verified')}
+                          ? `${spot.width}Ã—${spot.height} px Â· ${pick('Terverifikasi', 'Verified')}`
+                          : pick('Siap cetak Â· Terverifikasi', 'Print ready Â· Verified')}
                       </p>
                     </div>
                     <span className="inline-flex items-center rounded-sm border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-status-ok">

@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { USER_ROLE, type CreateUserAddressDto, type UserAddressDto } from '@yng/shared';
+import { motion } from 'framer-motion';
 import {
   Heart,
   Lock,
@@ -19,10 +20,12 @@ import { AccountOrdersTab } from '../../components/account/AccountOrdersTab';
 import { AccountSecurityTab } from '../../components/account/AccountSecurityTab';
 import { AccountWishlistTab } from '../../components/account/AccountWishlistTab';
 import { AdminFeedbackBanner } from '../../components/admin/AdminFeedbackBanner';
+import { Button } from '../../components/ui/Button';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { IconTooltip } from '../../components/ui/IconTooltip';
 import { Modal } from '../../components/ui/Modal';
+import { PhoneInput } from '../../components/ui/PhoneInput';
 import { CardSkeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/ui/toastContext';
 import { useAuth } from '../../context/AuthContext';
@@ -37,6 +40,7 @@ import {
 } from '../../services/accountService';
 import { listMyOrders, orderQueryKeys } from '../../services/orderService';
 import { extractApiError } from '../../utils/apiError';
+import { STUDIO_EASE, TAB_SPRING } from '../../utils/motion';
 import { formatWhatsApp } from '../../utils/phone';
 
 const MAX_SAVED_ADDRESSES = 5;
@@ -147,8 +151,8 @@ export default function Account() {
       setProfileFeedback({
         variant: 'error',
         message: pick(
-          'Nomor WhatsApp wajib diisi untuk akun pelanggan.',
-          'WhatsApp number is required for customer accounts.'
+          'Nomor telepon wajib diisi untuk akun pelanggan.',
+          'Phone number is required for customer accounts.'
         ),
       });
       return;
@@ -340,22 +344,22 @@ export default function Account() {
         </p>
       </header>
 
-      {/* Header Identitas & Tab Navigasi Horizontal Mobile (< lg) */}
+      {/* Header Identitas & Tab Navigasi Horizontal Mobile (< lg) — Architectural Flush-Rail */}
       <div className="space-y-4 lg:hidden">
-        <div className="flex items-center justify-between gap-3 rounded-sm border border-white/10 bg-ink p-4 text-white">
+        <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
           <div className="flex min-w-0 items-center gap-3">
             <div
               aria-hidden="true"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm border border-white/15 bg-[#242320] font-display text-sm font-medium tracking-wider text-white"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink font-display text-xs font-semibold tracking-wider text-bone"
             >
               {initials}
             </div>
             <div className="min-w-0">
-              <p className="truncate font-display text-sm font-semibold text-white">
+              <p className="truncate font-display text-sm font-semibold text-ink">
                 {user?.fullName ?? '-'}
               </p>
-              <p className="truncate text-xs text-neutral-300">{user?.email ?? '-'}</p>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-neutral-400 tabular-nums">
+              <p className="truncate text-xs text-muted">{user?.email ?? '-'}</p>
+              <p className="mt-0.5 font-sans text-[11px] text-muted tabular-nums">
                 {t('account.ordersCountLabel', { count: ordersTotal })} ·{' '}
                 {t('account.addressesCountLabel', { count: addresses.length })}
               </p>
@@ -367,7 +371,7 @@ export default function Account() {
             compact
             tooltipAlign="right"
             onClick={() => void handleLogout()}
-            className="h-9 w-9 shrink-0 rounded-sm border border-white/15 text-neutral-300 hover:border-crimson/60 hover:bg-crimson/15 hover:text-white"
+            className="h-9 w-9 shrink-0 border border-line bg-white text-ink hover:border-crimson hover:bg-crimson-soft hover:text-crimson"
           >
             <LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
           </IconTooltip>
@@ -386,21 +390,23 @@ export default function Account() {
                 type="button"
                 onClick={() => handleSelectTab(item.key)}
                 aria-current={isCurrent ? 'page' : undefined}
-                className={`relative inline-flex min-h-touch shrink-0 items-center gap-2 whitespace-nowrap pb-3 text-xs font-semibold uppercase tracking-[0.12em] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-ink ${
+                className={`relative inline-flex min-h-touch shrink-0 items-center gap-2 whitespace-nowrap pb-3 text-xs font-semibold uppercase tracking-[0.08em] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-ink ${
                   isCurrent ? 'text-ink' : 'text-muted hover:text-ink'
                 }`}
               >
                 <Icon size={15} strokeWidth={1.5} aria-hidden="true" />
                 <span>{item.label}</span>
                 {typeof item.badge === 'number' && item.badge > 0 ? (
-                  <span className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-sm bg-crimson px-1 font-mono text-[10px] font-semibold text-white tabular-nums">
+                  <span className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-[2px] bg-crimson px-1 font-sans text-[10px] font-semibold text-white tabular-nums">
                     {item.badge}
                   </span>
                 ) : null}
                 {isCurrent ? (
-                  <span
+                  <motion.span
+                    layoutId="account-mobile-tab-indicator"
+                    transition={TAB_SPRING}
                     aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-crimson"
+                    className="absolute inset-x-0 bottom-0 h-[2px] bg-crimson"
                   />
                 ) : null}
               </button>
@@ -409,92 +415,96 @@ export default function Account() {
         </nav>
       </div>
 
-      {/* Tata Letak 2 Kolom Desktop */}
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[260px_1fr]">
-        {/* Sidebar Kiri Sticky (Desktop — Deep Obsidian Panel) */}
-        <aside className="hidden lg:sticky lg:top-24 lg:block">
-          <div className="overflow-hidden rounded-sm border border-white/10 bg-ink text-white">
-            <div className="border-b border-white/10 p-5">
-              <div className="flex items-center gap-3.5">
-                <div
-                  aria-hidden="true"
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-sm border border-white/15 bg-[#242320] font-display text-sm font-medium tracking-wider text-white"
-                >
-                  {initials}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate font-display text-sm font-semibold text-white">
-                    {user?.fullName ?? '-'}
-                  </p>
-                  <p className="truncate text-xs text-neutral-300">{user?.email ?? '-'}</p>
-                </div>
+      {/* Tata Letak 2 Kolom Desktop — Architectural Flush-Rail Studio */}
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[248px_1fr] lg:gap-10">
+        {/* Flush-Rail Kiri Sticky (Desktop — Menyatu dengan Kanvas, Hairline Vertical Divider) */}
+        <aside className="hidden lg:sticky lg:top-24 lg:block lg:border-r lg:border-line lg:pr-6">
+          <div className="border-b border-line pb-5">
+            <div className="flex items-center gap-3">
+              <div
+                aria-hidden="true"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink font-display text-xs font-semibold tracking-wider text-bone"
+              >
+                {initials}
               </div>
-
-              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-white/10 pt-3 font-mono text-[10px] uppercase tracking-wider text-neutral-400 tabular-nums">
-                <span>{t('account.ordersCountLabel', { count: ordersTotal })}</span>
-                <span className="text-right">
-                  {t('account.addressesCountLabel', { count: addresses.length })}
-                </span>
+              <div className="min-w-0">
+                <p className="truncate font-display text-sm font-semibold text-ink">
+                  {user?.fullName ?? '-'}
+                </p>
+                <p className="truncate text-xs text-muted">{user?.email ?? '-'}</p>
               </div>
             </div>
 
-            <nav aria-label={t('account.navAriaLabel')} className="divide-y divide-white/10">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const isCurrent = activeTab === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => handleSelectTab(item.key)}
-                    aria-current={isCurrent ? 'page' : undefined}
-                    className={`relative flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-[0.12em] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/40 ${
-                      isCurrent
-                        ? 'bg-[#1E1D1B] text-white'
-                        : 'bg-ink text-neutral-300 hover:bg-[#1A1917] hover:text-white'
-                    }`}
-                  >
-                    {isCurrent ? (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-y-0 left-0 w-[3px] bg-crimson"
-                      />
-                    ) : null}
-                    <span className="flex min-w-0 items-center gap-3">
-                      <Icon size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
-                      <span className="truncate">{item.label}</span>
-                    </span>
-                    {typeof item.badge === 'number' && item.badge > 0 ? (
-                      <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-sm bg-crimson px-1.5 font-mono text-[10px] font-semibold text-white tabular-nums">
-                        {item.badge}
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
+            <div className="mt-4 flex items-center justify-between border-t border-line pt-3 font-sans text-[11px] font-medium text-muted tabular-nums">
+              <span>{t('account.ordersCountLabel', { count: ordersTotal })}</span>
+              <span>{t('account.addressesCountLabel', { count: addresses.length })}</span>
+            </div>
+          </div>
 
-              <button
-                type="button"
-                onClick={() => void handleLogout()}
-                className="flex w-full items-center gap-3 px-4 py-3.5 text-left text-xs font-semibold uppercase tracking-[0.12em] text-neutral-400 transition-colors hover:bg-crimson/15 hover:text-[#FCA5A5] focus:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-white/40"
-              >
-                <LogOut size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
-                <span>{t('account.logout')}</span>
-              </button>
-            </nav>
+          <nav aria-label={t('account.navAriaLabel')} className="space-y-0.5 py-3">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isCurrent = activeTab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => handleSelectTab(item.key)}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  className={`relative flex min-h-touch w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-xs uppercase tracking-[0.08em] transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-ink ${
+                    isCurrent ? 'font-semibold text-ink' : 'font-medium text-muted hover:text-ink'
+                  }`}
+                >
+                  {isCurrent ? (
+                    <motion.span
+                      layoutId="account-flush-rail-indicator"
+                      transition={TAB_SPRING}
+                      aria-hidden="true"
+                      className="absolute inset-y-1.5 left-0 w-[2.5px] bg-crimson"
+                    />
+                  ) : null}
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Icon size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {typeof item.badge === 'number' && item.badge > 0 ? (
+                    <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-[2px] bg-crimson px-1.5 font-sans text-[10px] font-semibold text-white tabular-nums">
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="border-t border-line pt-3">
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="flex min-h-touch w-full items-center gap-2.5 px-3.5 py-2 text-left text-xs font-medium uppercase tracking-[0.08em] text-muted transition-colors hover:text-crimson focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+            >
+              <LogOut size={16} strokeWidth={1.5} aria-hidden="true" className="shrink-0" />
+              <span>{t('account.logout')}</span>
+            </button>
           </div>
         </aside>
 
-        {/* Konten Kanan Aktif */}
-        <div className="min-w-0">
+        {/* Konten Kanan Aktif — Terbuka Tanpa Card-in-Card */}
+        <motion.div
+          key={activeTab}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: STUDIO_EASE }}
+          className="min-w-0"
+        >
           {activeTab === 'orders' ? <AccountOrdersTab /> : null}
           {activeTab === 'wishlist' ? <AccountWishlistTab /> : null}
           {activeTab === 'security' ? <AccountSecurityTab /> : null}
 
           {activeTab === 'profile' ? (
-            <div className="space-y-6">
+            <div className="space-y-10">
               {/* Seksi 1 — Informasi Profil */}
-              <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
+              <section>
                 <div className="border-b border-line pb-4">
                   <h2 className="font-display text-lg font-semibold text-ink">
                     {t('account.profileSectionTitle')}
@@ -531,7 +541,7 @@ export default function Account() {
                           type="email"
                           value={user?.email ?? ''}
                           disabled
-                          className="input-sharp bg-parchment pr-10 text-ink-muted"
+                          className="input-sharp bg-stone/60 pr-10 text-ink-muted"
                         />
                         <Lock
                           size={15}
@@ -563,48 +573,42 @@ export default function Account() {
                     </div>
 
                     <div>
-                      <label
-                        htmlFor="acc-whatsapp"
-                        className="block text-xs font-semibold text-ink"
-                      >
-                        {t('account.whatsapp')}{' '}
-                        {user?.role === USER_ROLE.ADMIN ? (
-                          <span className="font-normal text-muted">{t('account.optional')}</span>
-                        ) : null}
-                      </label>
-                      <input
+                      <PhoneInput
                         id="acc-whatsapp"
-                        type="tel"
+                        label={t('account.whatsapp')}
+                        optionalLabel={
+                          user?.role === USER_ROLE.ADMIN ? t('account.optional') : undefined
+                        }
                         value={whatsapp}
-                        onChange={(event) => setWhatsapp(event.target.value)}
-                        placeholder="081234567890"
-                        className="input-sharp mt-1.5 font-mono"
+                        onChange={setWhatsapp}
                         disabled={savingProfile}
                       />
                     </div>
                   </div>
 
                   <div className="flex justify-end border-t border-line pt-4">
-                    <button
+                    <Button
                       type="submit"
-                      className="btn-primary w-full rounded-sm sm:w-auto"
+                      variant="primary"
+                      loading={savingProfile}
                       disabled={!isProfileDirty || savingProfile}
+                      className="w-full sm:w-auto"
                     >
                       {savingProfile ? t('account.saving') : t('account.saveProfile')}
-                    </button>
+                    </Button>
                   </div>
                 </form>
               </section>
 
               {/* Seksi 2 — Buku Alamat */}
-              <section className="rounded-sm border border-line bg-white p-5 sm:p-6">
+              <section className="border-t border-line pt-8">
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line pb-4">
                   <div>
                     <div className="flex items-center gap-2.5">
                       <h2 className="font-display text-lg font-semibold text-ink">
                         {t('account.addressBookTitle')}
                       </h2>
-                      <span className="rounded-sm border border-line bg-parchment px-2 py-0.5 font-mono text-[11px] font-semibold text-ink tabular-nums">
+                      <span className="rounded-[2px] border border-line bg-surface px-2 py-0.5 font-sans text-[11px] font-semibold text-ink tabular-nums">
                         {addresses.length}/{MAX_SAVED_ADDRESSES}
                       </span>
                     </div>
@@ -622,7 +626,7 @@ export default function Account() {
                     tooltipPosition="top"
                     tooltipAlign="right"
                     onClick={openCreateAddressDrawer}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-sm border border-ink bg-ink px-4 text-xs font-semibold uppercase tracking-[0.1em] text-white transition-colors hover:bg-obsidian-elevated"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-[2px] border border-ink bg-ink px-4 font-display text-xs font-medium uppercase tracking-[0.08em] text-white transition-colors hover:border-crimson hover:bg-crimson"
                   >
                     <Plus size={15} strokeWidth={1.75} aria-hidden="true" />
                     <span>{t('account.addAddress')}</span>
@@ -702,7 +706,7 @@ export default function Account() {
 
                               <p className="text-sm font-medium text-ink">
                                 {addr.recipientName} <span className="text-muted">·</span>{' '}
-                                <span className="tabular-price font-mono text-xs text-muted">
+                                <span className="tabular-price text-xs text-muted">
                                   {formatWhatsApp(addr.recipientWhatsapp)}
                                 </span>
                               </p>
@@ -713,9 +717,7 @@ export default function Account() {
 
                               <p className="text-xs text-muted">
                                 {addr.districtName}, {addr.cityName}, {addr.provinceName} ·{' '}
-                                <span className="tabular-price font-mono text-ink">
-                                  {addr.postalCode}
-                                </span>
+                                <span className="tabular-price text-ink">{addr.postalCode}</span>
                               </p>
                             </div>
 
@@ -765,7 +767,7 @@ export default function Account() {
               </section>
             </div>
           ) : null}
-        </div>
+        </motion.div>
       </div>
 
       {/* Slide-Over Drawer Tambah / Edit Alamat */}
