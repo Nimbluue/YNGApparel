@@ -28,17 +28,17 @@ export default function PublicLayout() {
 
   return (
     <SmoothScrollProvider>
-      <div className="flex min-h-screen flex-col bg-parchment text-ink">
+      <div className="flex min-h-screen flex-col overflow-x-clip bg-parchment text-ink">
         <SiteHeader />
 
         <main
           className={
             isHomePage
-              ? 'w-full flex-1'
+              ? 'w-full flex-1 overflow-x-clip'
               : 'mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-6 sm:py-10 lg:px-8 xl:px-12'
           }
         >
-          <PageTransition key={location.pathname}>
+          <PageTransition key={location.pathname} disableTransform={isHomePage}>
             <Outlet />
           </PageTransition>
         </main>

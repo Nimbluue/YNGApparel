@@ -49,6 +49,10 @@
     color: var(--yng-ink);
   }
 
+  #root {
+    overflow-x: clip;
+  }
+
   *,
   *::before,
   *::after {
@@ -215,6 +219,7 @@
 html.lenis,
 html.lenis body {
   height: auto;
+  scroll-behavior: auto !important;
 }
 
 .lenis.lenis-smooth {

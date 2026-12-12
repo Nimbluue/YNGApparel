@@ -6,12 +6,20 @@ import {
   type PublicGarmentModelDto,
 } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, RotateCcw, Search, SlidersHorizontal, Star, X } from 'lucide-react';
+import {
+  ArrowUpRight,
+  ChevronDown,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Star,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ProductColorSwatches } from '../components/catalog/ProductColorSwatches';
-import { StaggerGrid, StaggerItem, WordReveal } from '../components/motion/MotionPrimitives';
+import { StaggerItem, WordReveal } from '../components/motion/MotionPrimitives';
 import { EmptyState } from '../components/ui/EmptyState';
 import { EditorialButton } from '../components/ui/EditorialButton';
 import { ErrorState } from '../components/ui/ErrorState';
@@ -103,25 +111,25 @@ function CatalogModelCard({ model }: { model: PublicGarmentModelDto }) {
   }`;
 
   return (
-    <article className="group relative flex flex-col">
+    <article className="group relative flex flex-col rounded-sm border border-line/80 bg-surface p-2.5 transition-[transform,border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-black/30 hover:shadow-[0_18px_40px_rgba(17,17,17,0.08)]">
       <WishlistHeartButton
         modelSlug={model.slug}
         modelName={model.name}
         modelHint={model}
         variant="overlay"
         size="sm"
-        className="absolute right-2.5 top-2.5 z-10"
+        className="absolute right-4 top-4 z-10"
       />
 
       <Link to={targetHref} className="flex flex-1 flex-col">
-        <div className="aspect-square w-full overflow-hidden rounded-sm border border-line bg-stone">
+        <div className="relative aspect-square w-full overflow-hidden rounded-sm border border-line bg-stone">
           {previewImageUrl ? (
             <img
               src={previewImageUrl}
               alt={activeVariant ? `${model.name} — ${activeVariant.name}` : model.name}
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+              className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.08]"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-4 text-center">
@@ -129,6 +137,14 @@ function CatalogModelCard({ model }: { model: PublicGarmentModelDto }) {
               <span className="text-[11px] text-ink-muted">{t('catalog.comingSoon')}</span>
             </div>
           )}
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 hidden translate-y-full items-center justify-between bg-obsidian/90 px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-white opacity-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0 group-hover:opacity-100 sm:flex"
+          >
+            <span>{t('home.hero.spotlightCta')}</span>
+            <ArrowUpRight size={13} strokeWidth={1.75} />
+          </div>
         </div>
 
         <div className="mt-3 space-y-1">
@@ -1020,13 +1036,13 @@ export default function Catalog() {
               />
             ) : (
               <>
-                <StaggerGrid className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
-                  {displayedModels.map((model) => (
-                    <StaggerItem key={model.id}>
+                <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
+                  {displayedModels.map((model, idx) => (
+                    <StaggerItem key={model.id} viewportReveal delay={(idx % 3) * 0.09}>
                       <CatalogModelCard model={model} />
                     </StaggerItem>
                   ))}
-                </StaggerGrid>
+                </div>
 
                 {totalFilteredCount > CATALOG_PAGE_SIZE || remainingCount > 0 ? (
                   <div className="mt-10 flex flex-col items-center gap-3.5 border-t border-line pt-8">
