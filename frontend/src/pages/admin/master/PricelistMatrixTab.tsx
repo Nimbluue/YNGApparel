@@ -323,6 +323,13 @@ export default function PricelistMatrixTab({ includeInactive }: PricelistMatrixT
       {/* SECTION 1: MATRIKS HARGA */}
       {section === 'matrix' ? (
         <div className="space-y-4">
+          <div className="rounded-sm border border-line bg-parchment/80 px-4 py-3 text-xs leading-relaxed text-ink">
+            <strong className="font-semibold">Panduan Singkat:</strong> Harga di setiap sel sudah
+            mencakup pakaian + sablon titik pertama sesuai pricelist resmi YNG. Pesanan minimal 12
+            pcs per bahan otomatis memakai harga grosir (subteks hijau <code>12+: Rp ...</code>),
+            sedangkan sel bertanda <code>—</code> tidak tersedia untuk dipesan.
+          </div>
+
           <div className="flex flex-col gap-3 rounded-sm border border-line bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0 flex-1 space-y-1">
               <label
