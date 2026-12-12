@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { PUBLIC_DICTIONARIES, type Locale, type TranslationKey } from './publicDictionary';
+import { translateLocale, type Locale, type TranslationKey } from './publicDictionary';
 
 export type { Locale, TranslationKey };
 
@@ -56,14 +56,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   }, [locale]);
 
   const t = useCallback(
-    (key: TranslationKey, vars?: Record<string, string | number>) => {
-      let template = PUBLIC_DICTIONARIES[locale][key] ?? PUBLIC_DICTIONARIES.id[key];
-      if (!vars) return template;
-      for (const [varKey, varVal] of Object.entries(vars)) {
-        template = template.replaceAll(`{${varKey}}`, String(varVal));
-      }
-      return template;
-    },
+    (key: TranslationKey, vars?: Record<string, string | number>) =>
+      translateLocale(locale, key, vars),
     [locale]
   );
 

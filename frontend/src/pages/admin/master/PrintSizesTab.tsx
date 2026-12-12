@@ -92,7 +92,7 @@ export default function PrintSizesTab({ includeInactive }: PrintSizesTabProps) {
     const sortOrder = parseNonNegativeInt(form.sortOrder);
 
     if (!/^[A-Za-z0-9_-]{1,20}$/.test(code)) {
-      toast('Kode sablon harus 1â€“20 karakter (huruf, angka, _ atau -).', 'err');
+      toast('Kode sablon harus 1–20 karakter (huruf, angka, _ atau -).', 'err');
       return;
     }
 
@@ -363,9 +363,9 @@ export default function PrintSizesTab({ includeInactive }: PrintSizesTabProps) {
                   </div>
                   <p className="mt-1 text-xs text-muted">
                     <span className="tabular-price text-ink">
-                      {ps.dimensionsCm} cm ({ps.widthCm} Ã— {ps.heightCm} cm)
+                      {ps.dimensionsCm} cm ({ps.widthCm} × {ps.heightCm} cm)
                     </span>{' '}
-                    Â· Urutan <span className="tabular-price">{ps.sortOrder}</span>
+                    · Urutan <span className="tabular-price">{ps.sortOrder}</span>
                   </p>
                   <p className="mt-2 text-sm font-semibold text-ink">
                     <span className="tabular-price">{formatRupiah(ps.pricePerSpot)}</span> / titik

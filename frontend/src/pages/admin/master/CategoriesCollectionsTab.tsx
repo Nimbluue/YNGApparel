@@ -1026,9 +1026,7 @@ export default function CategoriesCollectionsTab({
         onClose={() => {
           if (!savingMapping) setMappingCategory(null);
         }}
-        title={
-          mappingCategory ? `Atur Koleksi Â· ${mappingCategory.name}` : 'Atur Koleksi Kategori'
-        }
+        title={mappingCategory ? `Atur Koleksi · ${mappingCategory.name}` : 'Atur Koleksi Kategori'}
         description="Pilih koleksi / series yang tersedia untuk kategori ini di form Model dan filter Katalog."
         size="md"
       >

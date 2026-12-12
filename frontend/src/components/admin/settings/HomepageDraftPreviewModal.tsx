@@ -9,6 +9,7 @@ import {
 } from '@yng/shared';
 import { ArrowRight, Layers, PenTool, Truck, X } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
   PUBLIC_DICTIONARIES,
   type Locale,
@@ -515,17 +516,23 @@ export function HomepageDraftPreviewModal({
     }
   }
 
-  return (
+  if (!open || typeof document === 'undefined') {
+    return null;
+  }
+
+  return createPortal(
     <div
+      data-lenis-prevent
       role="dialog"
       aria-modal="true"
       aria-label="Pratinjau Draf Beranda (Belum Diterbitkan)"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/75 p-3 backdrop-blur-xs sm:p-6"
+      className="fixed inset-0 z-[999] flex items-center justify-center bg-black/70 p-3 backdrop-blur-[2px] sm:p-6"
     >
       <div
+        data-lenis-prevent
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-sm border border-white/15 bg-parchment shadow-2xl"
+        className="flex max-h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-sm border border-white/15 bg-parchment shadow-2xl"
       >
         {/* Header Obsidian */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-obsidian px-4 py-3 text-white sm:px-6">
@@ -578,6 +585,7 @@ export function HomepageDraftPreviewModal({
           {enabledSections.map((section) => renderDraftSection(section.id))}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

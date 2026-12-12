@@ -11,7 +11,14 @@ import { ArrowRight, Layers, PenTool, Truck } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { EditorialButton } from '../components/ui/EditorialButton';
-import { ScrollReveal } from '../components/motion/MotionPrimitives';
+import {
+  HorizontalLookbook,
+  ParallaxHero,
+  ScrollReveal,
+  StaggerGrid,
+  StaggerItem,
+  WordReveal,
+} from '../components/motion/MotionPrimitives';
 import { Skeleton } from '../components/ui/Skeleton';
 import { WishlistHeartButton } from '../components/ui/WishlistHeartButton';
 import { useLanguage } from '../context/LanguageContext';
@@ -79,7 +86,7 @@ function HomeGridTileCard({ tile }: { tile: PublicVisualTile }) {
             alt={tile.title}
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+            className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
           />
         </div>
 
@@ -276,24 +283,26 @@ export default function Home() {
               </div>
             ) : activeSlide ? (
               <div className="grid w-full grid-cols-1 items-stretch lg:h-[min(78vh,680px)] lg:min-h-[540px] lg:grid-cols-12">
-                {/* Kolom Kiri: Main Stage 1 Foto Penuh + Gradien & Teks Pojok Bawah-Kiri */}
+                {/* Kolom Kiri: Main Stage 1 Foto Penuh dengan ParallaxHero + Teks WordReveal Pojok Bawah-Kiri */}
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-obsidian sm:aspect-[16/10] lg:col-span-7 lg:aspect-auto lg:h-full">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={activeSlide.mainTile.key}
-                      initial={{ opacity: 0, scale: 0.985 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.99 }}
-                      transition={HERO_CROSSFADE_TRANSITION}
-                      className="absolute inset-0 h-full w-full"
-                    >
-                      <img
-                        src={activeSlide.mainTile.imageUrl}
-                        alt={activeSlide.mainTile.title}
-                        className="h-full w-full object-cover object-center"
-                      />
-                    </motion.div>
-                  </AnimatePresence>
+                  <ParallaxHero className="h-full w-full">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.div
+                        key={activeSlide.mainTile.key}
+                        initial={{ opacity: 0, scale: 0.985 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.99 }}
+                        transition={HERO_CROSSFADE_TRANSITION}
+                        className="h-full w-full"
+                      >
+                        <img
+                          src={activeSlide.mainTile.imageUrl}
+                          alt={activeSlide.mainTile.title}
+                          className="h-full w-full object-cover object-center"
+                        />
+                      </motion.div>
+                    </AnimatePresence>
+                  </ParallaxHero>
 
                   <div
                     aria-hidden="true"
@@ -305,9 +314,12 @@ export default function Home() {
                       {heroEyebrow}
                     </p>
 
-                    <h1 className="font-display text-4xl font-extrabold leading-[0.98] tracking-[-0.035em] text-white lg:text-5xl xl:text-6xl">
-                      {heroHeadline}
-                    </h1>
+                    <WordReveal
+                      immediate
+                      as="h1"
+                      text={heroHeadline}
+                      className="font-display text-4xl font-extrabold leading-[0.98] tracking-[-0.035em] text-white lg:text-5xl xl:text-6xl"
+                    />
 
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       <EditorialButton to="/custom-lab" variant="crimson" size="md">
@@ -383,7 +395,7 @@ export default function Home() {
                             <img
                               src={tile.imageUrl}
                               alt={tile.title}
-                              className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                              className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                             />
                           </Link>
                         </motion.div>
@@ -398,40 +410,40 @@ export default function Home() {
 
       case 'categories':
         return (
-          <ScrollReveal key="categories">
-            <section
-              aria-labelledby="home-category-heading"
-              className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16"
-            >
-              <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-                <h2
-                  id="home-category-heading"
-                  className="font-display text-2xl font-bold tracking-[-0.025em] text-ink sm:text-3xl"
-                >
-                  {t('home.categoryHeading')}
-                </h2>
-                <Link
-                  to="/katalog"
-                  onMouseUp={(event) => event.currentTarget.blur()}
-                  className="inline-flex min-h-touch items-center gap-1 font-sans text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted transition-colors duration-[180ms] hover:text-crimson"
-                >
-                  {t('home.viewAll')}
-                </Link>
-              </div>
+          <section
+            key="categories"
+            aria-labelledby="home-category-heading"
+            className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16"
+          >
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <h2
+                id="home-category-heading"
+                className="font-display text-2xl font-bold tracking-[-0.025em] text-ink sm:text-3xl"
+              >
+                {t('home.categoryHeading')}
+              </h2>
+              <Link
+                to="/katalog"
+                onMouseUp={(event) => event.currentTarget.blur()}
+                className="inline-flex min-h-touch items-center gap-1 font-sans text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted transition-colors duration-[180ms] hover:text-crimson"
+              >
+                {t('home.viewAll')}
+              </Link>
+            </div>
 
-              {categoriesQuery.isLoading ? (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  {Array.from({ length: 3 }).map((_, idx) => (
-                    <Skeleton key={idx} className="aspect-square w-full bg-stone" />
-                  ))}
-                </div>
-              ) : categories.length > 0 ? (
-                <div className={getCategoryGridClass(categories.length)}>
-                  {categories.map((category) => (
+            {categoriesQuery.isLoading ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {Array.from({ length: 3 }).map((_, idx) => (
+                  <Skeleton key={idx} className="aspect-square w-full bg-stone" />
+                ))}
+              </div>
+            ) : categories.length > 0 ? (
+              <StaggerGrid className={getCategoryGridClass(categories.length)}>
+                {categories.map((category) => (
+                  <StaggerItem key={category.id}>
                     <Link
-                      key={category.id}
                       to={`/katalog?kategori=${encodeURIComponent(category.slug)}`}
-                      className="group relative aspect-square w-full overflow-hidden rounded-sm bg-obsidian focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                      className="group relative block aspect-square w-full overflow-hidden rounded-sm bg-obsidian focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                     >
                       {category.coverImageUrl ? (
                         <img
@@ -439,7 +451,7 @@ export default function Home() {
                           alt={category.name}
                           loading="lazy"
                           decoding="async"
-                          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                         />
                       ) : (
                         <div className="h-full w-full bg-obsidian-elevated" />
@@ -459,33 +471,81 @@ export default function Home() {
                         </p>
                       </div>
                     </Link>
-                  ))}
-                </div>
-              ) : null}
-            </section>
-          </ScrollReveal>
+                  </StaggerItem>
+                ))}
+              </StaggerGrid>
+            ) : null}
+          </section>
         );
 
       case 'collection_chapters':
         return (
-          <ScrollReveal key="collection_chapters">
-            <section
-              aria-label={t('home.collectionHeading')}
-              className={`space-y-12 pb-12 sm:space-y-16 lg:pb-16 ${
-                needsTopPaddingFromHero ? 'pt-12 lg:pt-16' : ''
-              }`}
-            >
-              {majorChapters.map((chapter, idx) => {
-                const featureTile = chapter.tiles[0];
-                const gridTiles = chapter.tiles.slice(1, 5);
-                const reverseLayout = idx % 2 === 1;
-                const collectionHref = `/katalog?koleksi=${encodeURIComponent(chapter.collection.slug)}`;
+          <section
+            key="collection_chapters"
+            aria-label={t('home.collectionHeading')}
+            className={`space-y-12 pb-12 sm:space-y-16 lg:pb-16 ${
+              needsTopPaddingFromHero ? 'pt-12 lg:pt-16' : ''
+            }`}
+          >
+            {majorChapters.map((chapter, idx) => {
+              const collectionHref = `/katalog?koleksi=${encodeURIComponent(chapter.collection.slug)}`;
 
+              if (idx === 0) {
                 return (
                   <div
                     key={chapter.collection.id}
                     className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
                   >
+                    <HorizontalLookbook
+                      ariaLabel={chapter.collection.name}
+                      prevLabel={t('home.prevSlide')}
+                      nextLabel={t('home.nextSlide')}
+                      header={
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span aria-hidden="true" className="h-[2px] w-5 bg-crimson" />
+                            <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
+                              {t('home.chapters.eyebrow')}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                            <h2 className="font-display text-2xl font-bold uppercase tracking-tight text-ink sm:text-3xl">
+                              {chapter.collection.name}
+                            </h2>
+                            <Link
+                              to={collectionHref}
+                              className="inline-flex items-center gap-1.5 font-sans text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted transition-colors duration-[180ms] hover:text-crimson"
+                            >
+                              <span>{t('home.chapters.exploreSeries')}</span>
+                              <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
+                            </Link>
+                          </div>
+                          <p className="font-sans text-xs text-ink-muted tabular-nums">
+                            {formatCollectionSubtitle(chapter)}
+                          </p>
+                        </div>
+                      }
+                    >
+                      {chapter.tiles.slice(0, 12).map((tile) => (
+                        <div
+                          key={tile.key}
+                          className="w-[74vw] shrink-0 snap-start sm:w-[260px] lg:w-[280px]"
+                        >
+                          <HomeGridTileCard tile={tile} />
+                        </div>
+                      ))}
+                    </HorizontalLookbook>
+                  </div>
+                );
+              }
+
+              const featureTile = chapter.tiles[0];
+              const gridTiles = chapter.tiles.slice(1, 5);
+              const reverseLayout = idx % 2 === 1;
+
+              return (
+                <ScrollReveal key={chapter.collection.id}>
+                  <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2">
                       <Link
                         to={collectionHref}
@@ -498,7 +558,7 @@ export default function Home() {
                           alt={chapter.collection.name}
                           loading="lazy"
                           decoding="async"
-                          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
+                          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                         />
                         <div
                           aria-hidden="true"
@@ -532,10 +592,10 @@ export default function Home() {
                       </div>
                     </div>
                   </div>
-                );
-              })}
-            </section>
-          </ScrollReveal>
+                </ScrollReveal>
+              );
+            })}
+          </section>
         );
 
       case 'capsule_drops':
@@ -576,7 +636,7 @@ export default function Home() {
                               alt={tile.title}
                               loading="lazy"
                               decoding="async"
-                              className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                              className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                             />
                           </Link>
                         ))}
@@ -635,7 +695,7 @@ export default function Home() {
                           alt={drop.collection.name}
                           loading="lazy"
                           decoding="async"
-                          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                         />
                         <div
                           aria-hidden="true"
@@ -669,116 +729,114 @@ export default function Home() {
 
       case 'catalog_callout':
         return (
-          <ScrollReveal key="catalog_callout">
-            <section
-              aria-labelledby="home-callout-title"
-              className={`mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8 ${
-                needsTopPaddingFromHero ? 'pt-12 lg:pt-16' : ''
-              }`}
-            >
-              <div className="flex flex-col gap-6 rounded-sm border border-white/10 bg-obsidian px-6 py-9 text-white sm:px-10 sm:py-11 md:flex-row md:items-center md:justify-between">
-                <div className="space-y-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <span aria-hidden="true" className="h-[2px] w-6 bg-crimson" />
-                    <p className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-neutral-300">
-                      {t('home.callout.eyebrow')}
-                    </p>
-                  </div>
-                  <h2
-                    id="home-callout-title"
-                    className="font-display text-2xl font-extrabold leading-[1.06] tracking-[-0.03em] text-white sm:text-3xl"
-                  >
-                    {calloutTitle}
-                  </h2>
-                  <p className="max-w-xl text-sm leading-relaxed text-neutral-300">
-                    {calloutSubtitle}
+          <section
+            key="catalog_callout"
+            aria-labelledby="home-callout-title"
+            className={`mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8 ${
+              needsTopPaddingFromHero ? 'pt-12 lg:pt-16' : ''
+            }`}
+          >
+            <div className="flex flex-col gap-6 rounded-sm border border-white/10 bg-obsidian px-6 py-9 text-white sm:px-10 sm:py-11 md:flex-row md:items-center md:justify-between">
+              <div className="space-y-2.5">
+                <div className="flex items-center gap-2.5">
+                  <span aria-hidden="true" className="h-[2px] w-6 bg-crimson" />
+                  <p className="font-sans text-xs font-semibold uppercase tracking-[0.1em] text-neutral-300">
+                    {t('home.callout.eyebrow')}
                   </p>
                 </div>
-
-                <div className="shrink-0">
-                  <EditorialButton
-                    to="/katalog"
-                    variant="crimson"
-                    size="md"
-                    className="group px-7 py-3.5"
-                  >
-                    <span>{t('home.callout.cta')}</span>
-                    <ArrowRight
-                      size={16}
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                      className="transition-transform duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[3px]"
-                    />
-                  </EditorialButton>
-                </div>
+                <WordReveal
+                  as="h2"
+                  id="home-callout-title"
+                  text={calloutTitle}
+                  className="font-display text-2xl font-extrabold leading-[1.06] tracking-[-0.03em] text-white sm:text-3xl"
+                />
+                <p className="max-w-xl text-sm leading-relaxed text-neutral-300">
+                  {calloutSubtitle}
+                </p>
               </div>
-            </section>
-          </ScrollReveal>
+
+              <div className="shrink-0">
+                <EditorialButton
+                  to="/katalog"
+                  variant="crimson"
+                  size="md"
+                  className="group px-7 py-3.5"
+                >
+                  <span>{t('home.callout.cta')}</span>
+                  <ArrowRight
+                    size={16}
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                    className="transition-transform duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-[3px]"
+                  />
+                </EditorialButton>
+              </div>
+            </div>
+          </section>
         );
 
       case 'studio_process':
         return (
-          <ScrollReveal key="studio_process">
-            <section
-              aria-label="Studio Workflow"
-              className={`mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8 ${
-                needsTopPaddingFromHero ? 'pt-12 lg:pt-16' : ''
-              }`}
-            >
-              <div className="grid grid-cols-1 gap-8 border-t border-line pt-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-line">
-                <div className="flex items-start gap-3.5 md:pr-8">
-                  <Layers
-                    size={20}
-                    strokeWidth={1.5}
-                    aria-hidden="true"
-                    className="mt-0.5 shrink-0 text-crimson"
-                  />
-                  <div>
-                    <h3 className="font-display text-base font-bold tracking-[-0.02em] text-ink">
-                      {t('home.step1Title')}
-                    </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-                      {t('home.step1Body')}
-                    </p>
-                  </div>
+          <section
+            key="studio_process"
+            aria-label="Studio Workflow"
+            className={`mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8 ${
+              needsTopPaddingFromHero ? 'pt-12 lg:pt-16' : ''
+            }`}
+          >
+            <StaggerGrid className="grid grid-cols-1 gap-8 border-t border-line pt-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-line">
+              <StaggerItem className="flex items-start gap-3.5 md:pr-8">
+                <Layers
+                  size={20}
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0 text-crimson"
+                />
+                <div>
+                  <h3 className="font-display text-base font-bold tracking-[-0.02em] text-ink">
+                    {t('home.step1Title')}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                    {t('home.step1Body')}
+                  </p>
                 </div>
+              </StaggerItem>
 
-                <div className="flex items-start gap-3.5 md:px-8">
-                  <PenTool
-                    size={20}
-                    strokeWidth={1.5}
-                    aria-hidden="true"
-                    className="mt-0.5 shrink-0 text-crimson"
-                  />
-                  <div>
-                    <h3 className="font-display text-base font-bold tracking-[-0.02em] text-ink">
-                      {t('home.step2Title')}
-                    </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-                      {t('home.step2Body')}
-                    </p>
-                  </div>
+              <StaggerItem className="flex items-start gap-3.5 md:px-8">
+                <PenTool
+                  size={20}
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0 text-crimson"
+                />
+                <div>
+                  <h3 className="font-display text-base font-bold tracking-[-0.02em] text-ink">
+                    {t('home.step2Title')}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                    {t('home.step2Body')}
+                  </p>
                 </div>
+              </StaggerItem>
 
-                <div className="flex items-start gap-3.5 md:pl-8">
-                  <Truck
-                    size={20}
-                    strokeWidth={1.5}
-                    aria-hidden="true"
-                    className="mt-0.5 shrink-0 text-crimson"
-                  />
-                  <div>
-                    <h3 className="font-display text-base font-bold tracking-[-0.02em] text-ink">
-                      {t('home.step3Title')}
-                    </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-                      {t('home.step3Body')}
-                    </p>
-                  </div>
+              <StaggerItem className="flex items-start gap-3.5 md:pl-8">
+                <Truck
+                  size={20}
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0 text-crimson"
+                />
+                <div>
+                  <h3 className="font-display text-base font-bold tracking-[-0.02em] text-ink">
+                    {t('home.step3Title')}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                    {t('home.step3Body')}
+                  </p>
                 </div>
-              </div>
-            </section>
-          </ScrollReveal>
+              </StaggerItem>
+            </StaggerGrid>
+          </section>
         );
     }
   }

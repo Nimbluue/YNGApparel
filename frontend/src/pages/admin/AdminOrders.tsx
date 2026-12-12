@@ -126,7 +126,7 @@ export default function AdminOrders() {
               + Order Manual
             </Link>
             <Link
-              to="/admin/kanban"
+              to="/admin/dashboard"
               className="inline-flex min-h-touch items-center rounded-[2px] border border-line-strong bg-surface px-4 font-display text-xs font-medium uppercase tracking-[0.08em] text-ink transition-colors hover:border-ink hover:bg-parchment"
             >
               Lihat Dashboard

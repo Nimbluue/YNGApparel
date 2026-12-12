@@ -216,6 +216,9 @@ export const idDictionary = {
   'search.fabricGsm': '{gsm} GSM',
   'search.fabricFree': 'Tanpa biaya tambahan',
   'search.fabricExtra': '+{price}',
+  'search.trackOrderAction': 'Lacak Pesanan {code}',
+  'search.trackOrderHint': 'Buka Live Tracker untuk melihat progres produksi & nomor resi.',
+  'search.trackUtilityLabel': 'Punya kode invoice?',
 
   'cart.title': 'KERANJANG',
   'cart.close': 'Tutup keranjang',
@@ -819,6 +822,9 @@ export const enDictionary: Record<TranslationKey, string> = {
   'search.fabricGsm': '{gsm} GSM',
   'search.fabricFree': 'Standard included',
   'search.fabricExtra': '+{price}',
+  'search.trackOrderAction': 'Track Order {code}',
+  'search.trackOrderHint': 'Open Live Tracker to check production progress & courier tracking.',
+  'search.trackUtilityLabel': 'Have an invoice code?',
 
   'cart.title': 'CART',
   'cart.close': 'Close cart',
@@ -1230,3 +1236,16 @@ export const PUBLIC_DICTIONARIES: Record<Locale, Record<TranslationKey, string>>
   id: idDictionary,
   en: enDictionary,
 };
+
+export function translateLocale(
+  locale: Locale,
+  key: TranslationKey,
+  vars?: Record<string, string | number>
+): string {
+  let template = PUBLIC_DICTIONARIES[locale][key] ?? PUBLIC_DICTIONARIES.id[key];
+  if (!vars) return template;
+  for (const [varKey, varVal] of Object.entries(vars)) {
+    template = template.replaceAll(`{${varKey}}`, String(varVal));
+  }
+  return template;
+}

@@ -34,6 +34,7 @@ import {
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { ActiveStatusBadge } from '../../../components/admin/AdminFeedbackBanner';
 import BulkCreateModelsModal from '../../../components/admin/BulkCreateModelsModal';
 import CatalogImageField from '../../../components/admin/CatalogImageField';
@@ -1255,7 +1256,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                                 className="h-full w-full object-cover"
                               />
                             ) : (
-                              <span className="text-[9px] text-muted">â€”</span>
+                              <span className="text-[9px] text-muted">—</span>
                             )}
                           </div>
                           <div className="min-w-0">
@@ -1268,7 +1269,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                       </td>
 
                       <td className="px-4 py-3 text-xs text-ink">
-                        {model.category?.name ?? <span className="text-muted">â€”</span>}
+                        {model.category?.name ?? <span className="text-muted">—</span>}
                       </td>
 
                       <td className="px-4 py-3 text-xs">
@@ -1280,7 +1281,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                             ) : null}
                           </div>
                         ) : (
-                          <span className="text-muted">â€”</span>
+                          <span className="text-muted">—</span>
                         )}
                       </td>
 
@@ -1353,7 +1354,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
               formatModelColorLabel(model),
             ]
               .filter(Boolean)
-              .join(' Â· ');
+              .join(' · ');
             const fabricCodes = model.fabricIds.map((fid) => {
               const found = fabricMap.get(fid);
               return found ? found.code : `#${fid}`;
@@ -1460,14 +1461,14 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
                       <p className="font-sans text-sm font-semibold text-ink tabular-nums">
                         {formatRupiah(model.basePrice)}{' '}
                         <span className="text-xs font-normal text-muted">
-                          Â· {model.weightGram} g
+                          · {model.weightGram} g
                         </span>
                       </p>
 
                       <p className="truncate font-sans text-xs text-ink-muted">
                         {metadataSummary}
                         {model.collection?.status === COLLECTION_STATUS.SOLD_OUT ? (
-                          <span className="font-semibold text-[#B45309]"> Â· Sold Out</span>
+                          <span className="font-semibold text-[#B45309]"> · Sold Out</span>
                         ) : null}
                       </p>
                     </div>
@@ -1544,7 +1545,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
         onClose={() => {
           if (!savingFabrics) setLinkingModel(null);
         }}
-        title={linkingModel ? `Atur Bahan Â· ${linkingModel.name}` : 'Atur Bahan Model'}
+        title={linkingModel ? `Atur Bahan · ${linkingModel.name}` : 'Atur Bahan Model'}
         size="md"
       >
         {allFabrics.length === 0 ? (
@@ -1614,352 +1615,375 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
       </Modal>
 
       {/* Slide-Over Drawer Tambah / Edit Model */}
-      <AnimatePresence>
-        {drawerOpen ? (
-          <div className="fixed inset-0 z-50">
-            <motion.div
-              aria-hidden="true"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={PANEL_TRANSITION}
-              onClick={closeDrawer}
-              className="fixed inset-0 bg-obsidian/60 backdrop-blur-[2px]"
-            />
-
-            <motion.aside
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="model-drawer-title"
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={DRAWER_TRANSITION}
-              className="fixed inset-y-0 right-0 z-10 flex w-[94vw] max-w-[580px] flex-col border-l border-line bg-surface"
-            >
-              <header className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5 sm:px-6">
-                <h2
-                  id="model-drawer-title"
-                  className="font-display text-base font-semibold text-ink"
-                >
-                  {editingId !== null ? 'Edit Model Pakaian' : 'Tambah Model Pakaian'}
-                </h2>
-
-                <button
-                  type="button"
-                  onClick={closeDrawer}
-                  disabled={submitting}
-                  aria-label="Tutup panel form model"
-                  className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm text-ink transition-colors hover:bg-parchment disabled:opacity-40"
-                >
-                  <X size={20} strokeWidth={1.5} aria-hidden="true" />
-                </button>
-              </header>
-
-              <form
-                onSubmit={(event) => void handleSubmit(event)}
-                className="flex flex-1 flex-col overflow-hidden"
-                noValidate
-              >
-                <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
-                  <div>
-                    <label htmlFor="model-name" className="block text-sm font-medium text-ink">
-                      Nama Model
-                    </label>
-                    <input
-                      id="model-name"
-                      type="text"
-                      value={form.name}
-                      onChange={(event) => {
-                        const nextName = event.target.value;
-                        setForm((prev) => ({
-                          ...prev,
-                          name: nextName,
-                          slug: !slugTouched && editingId === null ? slugify(nextName) : prev.slug,
-                        }));
-                      }}
-                      placeholder="Kaos Lengan Pendek"
-                      className="input-sharp mt-1.5"
-                      disabled={submitting}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="model-slug" className="block text-sm font-medium text-ink">
-                      Slug Unik
-                    </label>
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <input
-                        id="model-slug"
-                        type="text"
-                        value={form.slug}
-                        onChange={(event) => {
-                          setSlugTouched(true);
-                          setForm((prev) => ({
-                            ...prev,
-                            slug: event.target.value.toLowerCase().replace(/\s+/g, '-'),
-                          }));
-                        }}
-                        placeholder="kaos-lengan-pendek"
-                        className="input-sharp min-w-0 flex-1 font-sans"
-                        disabled={submitting}
-                      />
-                      <IconTooltip
-                        label="Samakan slug dengan nama"
-                        disabled={submitting || !form.name.trim()}
-                        onClick={() => {
-                          setForm((prev) => ({ ...prev, slug: slugify(prev.name) }));
-                          if (editingId === null) {
-                            setSlugTouched(false);
-                          }
-                        }}
-                        className="h-11 w-11 shrink-0 border border-neutral-300 bg-white hover:border-ink"
-                      >
-                        <Wand2 size={17} strokeWidth={1.5} aria-hidden="true" />
-                      </IconTooltip>
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="model-category"
-                        className="block text-sm font-medium text-ink"
-                      >
-                        Kategori
-                      </label>
-                      <select
-                        id="model-category"
-                        value={form.categoryId}
-                        onChange={(event) => {
-                          const nextCategoryId = event.target.value;
-                          const nextCategory = categories.find((c) => c.id === nextCategoryId);
-                          setForm((prev) => {
-                            const shouldResetCollection =
-                              Boolean(nextCategory) &&
-                              (nextCategory?.collectionIds.length ?? 0) > 0 &&
-                              Boolean(prev.collectionId) &&
-                              !nextCategory!.collectionIds.includes(prev.collectionId);
-                            return {
-                              ...prev,
-                              categoryId: nextCategoryId,
-                              collectionId: shouldResetCollection ? '' : prev.collectionId,
-                            };
-                          });
-                        }}
-                        className="input-sharp mt-1.5"
-                        disabled={submitting}
-                      >
-                        <option value="">Tanpa Kategori</option>
-                        {categories.map((cat) => (
-                          <option key={cat.id} value={cat.id}>
-                            {cat.name}
-                            {!cat.isActive ? ' (Nonaktif)' : ''}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="model-collection"
-                        className="block text-sm font-medium text-ink"
-                      >
-                        Koleksi / Series
-                      </label>
-                      <select
-                        id="model-collection"
-                        value={form.collectionId}
-                        onChange={(event) =>
-                          setForm((prev) => ({ ...prev, collectionId: event.target.value }))
-                        }
-                        className="input-sharp mt-1.5"
-                        disabled={submitting}
-                      >
-                        <option value="">Tanpa Koleksi</option>
-                        {outOfMappingCollection ? (
-                          <option value={outOfMappingCollection.id}>
-                            {outOfMappingCollection.name} (Di luar pemetaan kategori)
-                          </option>
-                        ) : null}
-                        {drawerCollectionOptions.map((col) => (
-                          <option key={col.id} value={col.id}>
-                            {col.name}
-                            {col.status === COLLECTION_STATUS.SOLD_OUT
-                              ? ' (Sold Out)'
-                              : col.status === COLLECTION_STATUS.ARCHIVED
-                                ? ' (Arsip)'
-                                : ''}
-                          </option>
-                        ))}
-                      </select>
-                      {outOfMappingCollection ? (
-                        <p className="mt-1 text-[11px] text-muted">
-                          Koleksi tersimpan berada di luar pemetaan kategori ini.
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="model-price" className="block text-sm font-medium text-ink">
-                        Harga Dasar (Rp)
-                      </label>
-                      <input
-                        id="model-price"
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        step={1}
-                        value={form.basePrice}
-                        onChange={(event) =>
-                          setForm((prev) => ({ ...prev, basePrice: event.target.value }))
-                        }
-                        className="input-sharp tabular-price mt-1.5"
-                        disabled={submitting}
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="model-weight-gram"
-                        className="block text-sm font-medium text-ink"
-                      >
-                        Berat Produk (gram)
-                      </label>
-                      <input
-                        id="model-weight-gram"
-                        type="number"
-                        inputMode="numeric"
-                        min={SHIPPING_CONFIG_LIMITS.MIN_MODEL_WEIGHT_GRAM}
-                        max={SHIPPING_CONFIG_LIMITS.MAX_MODEL_WEIGHT_GRAM}
-                        step={1}
-                        value={form.weightGram}
-                        onChange={(event) =>
-                          setForm((prev) => ({ ...prev, weightGram: event.target.value }))
-                        }
-                        className="input-sharp tabular-price mt-1.5"
-                        disabled={submitting}
-                      />
-                      <p className="mt-1 text-[11px] text-muted">
-                        Rentang {SHIPPING_CONFIG_LIMITS.MIN_MODEL_WEIGHT_GRAM}â€“10.000 g/pcs (kaos
-                        ~250 g, hoodie ~600 g).
-                      </p>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="model-template" className="block text-sm font-medium text-ink">
-                      Template Mockup (Opsional)
-                    </label>
-                    <input
-                      id="model-template"
-                      type="text"
-                      value={form.mockupTemplate}
-                      onChange={(event) =>
-                        setForm((prev) => ({ ...prev, mockupTemplate: event.target.value }))
-                      }
-                      placeholder="tee-short"
-                      className="input-sharp mt-1.5 font-sans"
-                      disabled={submitting}
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="model-description"
-                      className="block text-sm font-medium text-ink"
-                    >
-                      Deskripsi (Opsional)
-                    </label>
-                    <input
-                      id="model-description"
-                      type="text"
-                      value={form.description}
-                      onChange={(event) =>
-                        setForm((prev) => ({ ...prev, description: event.target.value }))
-                      }
-                      placeholder="Keterangan singkat model"
-                      className="input-sharp mt-1.5"
-                      disabled={submitting}
-                    />
-                  </div>
-
-                  <CatalogImageField
-                    id="model-image-upload"
-                    label="Foto Model Pakaian"
-                    folder="models"
-                    pathValue={form.imagePath}
-                    existingUrl={form.imageUrl}
-                    onChange={(nextPath, nextUrl) =>
-                      setForm((prev) => ({ ...prev, imagePath: nextPath, imageUrl: nextUrl }))
-                    }
-                    disabled={submitting}
-                  />
-
-                  <ModelColorVariantsSection
-                    modelId={editingId}
-                    colorMode={form.colorMode}
-                    defaultColorName={form.defaultColorName}
-                    defaultColorHex={form.defaultColorHex}
-                    allowCustomColor={form.allowCustomColor}
-                    onChangeMode={(nextMode) =>
-                      setForm((prev) => ({ ...prev, colorMode: nextMode }))
-                    }
-                    onChangeDefaultColorName={(next) =>
-                      setForm((prev) => ({ ...prev, defaultColorName: next }))
-                    }
-                    onChangeDefaultColorHex={(next) =>
-                      setForm((prev) => ({ ...prev, defaultColorHex: next }))
-                    }
-                    onChangeAllowCustomColor={(next) =>
-                      setForm((prev) => ({ ...prev, allowCustomColor: next }))
-                    }
-                    variants={editingVariants}
-                    draftVariants={draftVariants}
-                    onVariantsUpdated={(nextVariants) => {
-                      setEditingVariants(nextVariants);
-                      if (editingId !== null) {
-                        setModels((prev) =>
-                          prev.map((m) =>
-                            m.id === editingId ? { ...m, colorVariants: nextVariants } : m
-                          )
-                        );
-                        void invalidatePublicCatalog();
-                      }
-                    }}
-                    onDraftVariantsChange={setDraftVariants}
-                    disabled={submitting}
-                  />
-                </div>
-
-                <footer className="flex shrink-0 items-center justify-end gap-2.5 border-t border-line bg-parchment px-5 py-4 sm:px-6">
-                  <button
-                    type="button"
+      {typeof document !== 'undefined'
+        ? createPortal(
+            <AnimatePresence>
+              {drawerOpen ? (
+                <div data-lenis-prevent className="fixed inset-0 z-[999]">
+                  <motion.div
+                    aria-hidden="true"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={PANEL_TRANSITION}
                     onClick={closeDrawer}
-                    disabled={submitting}
-                    className="btn-secondary px-4 py-2 text-xs"
+                    className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
+                  />
+
+                  <motion.aside
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="model-drawer-title"
+                    data-lenis-prevent
+                    initial={{ x: '100%' }}
+                    animate={{ x: 0 }}
+                    exit={{ x: '100%' }}
+                    transition={DRAWER_TRANSITION}
+                    className="fixed inset-y-0 right-0 z-10 flex w-[94vw] max-w-[580px] flex-col border-l border-line bg-surface"
                   >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="btn-primary px-5 py-2 text-xs"
-                  >
-                    {submitting
-                      ? 'Menyimpan...'
-                      : editingId !== null
-                        ? 'Simpan Perubahan'
-                        : 'Tambah Model'}
-                  </button>
-                </footer>
-              </form>
-            </motion.aside>
-          </div>
-        ) : null}
-      </AnimatePresence>
+                    <header className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5 sm:px-6">
+                      <h2
+                        id="model-drawer-title"
+                        className="font-display text-base font-semibold text-ink"
+                      >
+                        {editingId !== null ? 'Edit Model Pakaian' : 'Tambah Model Pakaian'}
+                      </h2>
+
+                      <button
+                        type="button"
+                        onClick={closeDrawer}
+                        disabled={submitting}
+                        aria-label="Tutup panel form model"
+                        className="inline-flex h-10 w-10 min-h-[40px] items-center justify-center rounded-sm text-ink transition-colors hover:bg-parchment disabled:opacity-40"
+                      >
+                        <X size={20} strokeWidth={1.5} aria-hidden="true" />
+                      </button>
+                    </header>
+
+                    <form
+                      onSubmit={(event) => void handleSubmit(event)}
+                      className="flex flex-1 flex-col overflow-hidden"
+                      noValidate
+                    >
+                      <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
+                        <div>
+                          <label
+                            htmlFor="model-name"
+                            className="block text-sm font-medium text-ink"
+                          >
+                            Nama Model
+                          </label>
+                          <input
+                            id="model-name"
+                            type="text"
+                            value={form.name}
+                            onChange={(event) => {
+                              const nextName = event.target.value;
+                              setForm((prev) => ({
+                                ...prev,
+                                name: nextName,
+                                slug:
+                                  !slugTouched && editingId === null
+                                    ? slugify(nextName)
+                                    : prev.slug,
+                              }));
+                            }}
+                            placeholder="Kaos Lengan Pendek"
+                            className="input-sharp mt-1.5"
+                            disabled={submitting}
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="model-slug"
+                            className="block text-sm font-medium text-ink"
+                          >
+                            Slug Unik
+                          </label>
+                          <div className="mt-1.5 flex items-center gap-2">
+                            <input
+                              id="model-slug"
+                              type="text"
+                              value={form.slug}
+                              onChange={(event) => {
+                                setSlugTouched(true);
+                                setForm((prev) => ({
+                                  ...prev,
+                                  slug: event.target.value.toLowerCase().replace(/\s+/g, '-'),
+                                }));
+                              }}
+                              placeholder="kaos-lengan-pendek"
+                              className="input-sharp min-w-0 flex-1 font-sans"
+                              disabled={submitting}
+                            />
+                            <IconTooltip
+                              label="Samakan slug dengan nama"
+                              disabled={submitting || !form.name.trim()}
+                              onClick={() => {
+                                setForm((prev) => ({ ...prev, slug: slugify(prev.name) }));
+                                if (editingId === null) {
+                                  setSlugTouched(false);
+                                }
+                              }}
+                              className="h-11 w-11 shrink-0 border border-neutral-300 bg-white hover:border-ink"
+                            >
+                              <Wand2 size={17} strokeWidth={1.5} aria-hidden="true" />
+                            </IconTooltip>
+                          </div>
+                        </div>
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div>
+                            <label
+                              htmlFor="model-category"
+                              className="block text-sm font-medium text-ink"
+                            >
+                              Kategori
+                            </label>
+                            <select
+                              id="model-category"
+                              value={form.categoryId}
+                              onChange={(event) => {
+                                const nextCategoryId = event.target.value;
+                                const nextCategory = categories.find(
+                                  (c) => c.id === nextCategoryId
+                                );
+                                setForm((prev) => {
+                                  const shouldResetCollection =
+                                    Boolean(nextCategory) &&
+                                    (nextCategory?.collectionIds.length ?? 0) > 0 &&
+                                    Boolean(prev.collectionId) &&
+                                    !nextCategory!.collectionIds.includes(prev.collectionId);
+                                  return {
+                                    ...prev,
+                                    categoryId: nextCategoryId,
+                                    collectionId: shouldResetCollection ? '' : prev.collectionId,
+                                  };
+                                });
+                              }}
+                              className="input-sharp mt-1.5"
+                              disabled={submitting}
+                            >
+                              <option value="">Tanpa Kategori</option>
+                              {categories.map((cat) => (
+                                <option key={cat.id} value={cat.id}>
+                                  {cat.name}
+                                  {!cat.isActive ? ' (Nonaktif)' : ''}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="model-collection"
+                              className="block text-sm font-medium text-ink"
+                            >
+                              Koleksi / Series
+                            </label>
+                            <select
+                              id="model-collection"
+                              value={form.collectionId}
+                              onChange={(event) =>
+                                setForm((prev) => ({ ...prev, collectionId: event.target.value }))
+                              }
+                              className="input-sharp mt-1.5"
+                              disabled={submitting}
+                            >
+                              <option value="">Tanpa Koleksi</option>
+                              {outOfMappingCollection ? (
+                                <option value={outOfMappingCollection.id}>
+                                  {outOfMappingCollection.name} (Di luar pemetaan kategori)
+                                </option>
+                              ) : null}
+                              {drawerCollectionOptions.map((col) => (
+                                <option key={col.id} value={col.id}>
+                                  {col.name}
+                                  {col.status === COLLECTION_STATUS.SOLD_OUT
+                                    ? ' (Sold Out)'
+                                    : col.status === COLLECTION_STATUS.ARCHIVED
+                                      ? ' (Arsip)'
+                                      : ''}
+                                </option>
+                              ))}
+                            </select>
+                            {outOfMappingCollection ? (
+                              <p className="mt-1 text-[11px] text-muted">
+                                Koleksi tersimpan berada di luar pemetaan kategori ini.
+                              </p>
+                            ) : null}
+                          </div>
+                        </div>
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <div>
+                            <label
+                              htmlFor="model-price"
+                              className="block text-sm font-medium text-ink"
+                            >
+                              Harga Dasar (Rp)
+                            </label>
+                            <input
+                              id="model-price"
+                              type="number"
+                              inputMode="numeric"
+                              min={0}
+                              step={1}
+                              value={form.basePrice}
+                              onChange={(event) =>
+                                setForm((prev) => ({ ...prev, basePrice: event.target.value }))
+                              }
+                              className="input-sharp tabular-price mt-1.5"
+                              disabled={submitting}
+                            />
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="model-weight-gram"
+                              className="block text-sm font-medium text-ink"
+                            >
+                              Berat Produk (gram)
+                            </label>
+                            <input
+                              id="model-weight-gram"
+                              type="number"
+                              inputMode="numeric"
+                              min={SHIPPING_CONFIG_LIMITS.MIN_MODEL_WEIGHT_GRAM}
+                              max={SHIPPING_CONFIG_LIMITS.MAX_MODEL_WEIGHT_GRAM}
+                              step={1}
+                              value={form.weightGram}
+                              onChange={(event) =>
+                                setForm((prev) => ({ ...prev, weightGram: event.target.value }))
+                              }
+                              className="input-sharp tabular-price mt-1.5"
+                              disabled={submitting}
+                            />
+                            <p className="mt-1 text-[11px] text-muted">
+                              Rentang {SHIPPING_CONFIG_LIMITS.MIN_MODEL_WEIGHT_GRAM}–10.000 g/pcs
+                              (kaos ~250 g, hoodie ~600 g).
+                            </p>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="model-template"
+                            className="block text-sm font-medium text-ink"
+                          >
+                            Template Mockup (Opsional)
+                          </label>
+                          <input
+                            id="model-template"
+                            type="text"
+                            value={form.mockupTemplate}
+                            onChange={(event) =>
+                              setForm((prev) => ({ ...prev, mockupTemplate: event.target.value }))
+                            }
+                            placeholder="tee-short"
+                            className="input-sharp mt-1.5 font-sans"
+                            disabled={submitting}
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="model-description"
+                            className="block text-sm font-medium text-ink"
+                          >
+                            Deskripsi (Opsional)
+                          </label>
+                          <input
+                            id="model-description"
+                            type="text"
+                            value={form.description}
+                            onChange={(event) =>
+                              setForm((prev) => ({ ...prev, description: event.target.value }))
+                            }
+                            placeholder="Keterangan singkat model"
+                            className="input-sharp mt-1.5"
+                            disabled={submitting}
+                          />
+                        </div>
+
+                        <CatalogImageField
+                          id="model-image-upload"
+                          label="Foto Model Pakaian"
+                          folder="models"
+                          pathValue={form.imagePath}
+                          existingUrl={form.imageUrl}
+                          onChange={(nextPath, nextUrl) =>
+                            setForm((prev) => ({ ...prev, imagePath: nextPath, imageUrl: nextUrl }))
+                          }
+                          disabled={submitting}
+                        />
+
+                        <ModelColorVariantsSection
+                          modelId={editingId}
+                          colorMode={form.colorMode}
+                          defaultColorName={form.defaultColorName}
+                          defaultColorHex={form.defaultColorHex}
+                          allowCustomColor={form.allowCustomColor}
+                          onChangeMode={(nextMode) =>
+                            setForm((prev) => ({ ...prev, colorMode: nextMode }))
+                          }
+                          onChangeDefaultColorName={(next) =>
+                            setForm((prev) => ({ ...prev, defaultColorName: next }))
+                          }
+                          onChangeDefaultColorHex={(next) =>
+                            setForm((prev) => ({ ...prev, defaultColorHex: next }))
+                          }
+                          onChangeAllowCustomColor={(next) =>
+                            setForm((prev) => ({ ...prev, allowCustomColor: next }))
+                          }
+                          variants={editingVariants}
+                          draftVariants={draftVariants}
+                          onVariantsUpdated={(nextVariants) => {
+                            setEditingVariants(nextVariants);
+                            if (editingId !== null) {
+                              setModels((prev) =>
+                                prev.map((m) =>
+                                  m.id === editingId ? { ...m, colorVariants: nextVariants } : m
+                                )
+                              );
+                              void invalidatePublicCatalog();
+                            }
+                          }}
+                          onDraftVariantsChange={setDraftVariants}
+                          disabled={submitting}
+                        />
+                      </div>
+
+                      <footer className="flex shrink-0 items-center justify-end gap-2.5 border-t border-line bg-parchment px-5 py-4 sm:px-6">
+                        <button
+                          type="button"
+                          onClick={closeDrawer}
+                          disabled={submitting}
+                          className="btn-secondary px-4 py-2 text-xs"
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={submitting}
+                          className="btn-primary px-5 py-2 text-xs"
+                        >
+                          {submitting
+                            ? 'Menyimpan...'
+                            : editingId !== null
+                              ? 'Simpan Perubahan'
+                              : 'Tambah Model'}
+                        </button>
+                      </footer>
+                    </form>
+                  </motion.aside>
+                </div>
+              ) : null}
+            </AnimatePresence>,
+            document.body
+          )
+        : null}
 
       <HardDeleteConfirmModal
         open={Boolean(confirmDeleteModel)}

@@ -293,20 +293,20 @@ export function OrderHistoryList({
                         ) : null}
                       </div>
 
-                      {/* Baris 2: Nama Model Utama Â· Qty Â· Pengiriman & Waktu Buat */}
+                      {/* Baris 2: Nama Model Utama · Qty · Pengiriman & Waktu Buat */}
                       <div>
                         <p className="truncate font-sans text-sm font-medium text-ink">
-                          {primaryLabel} <span className="text-ink-muted">Â·</span>{' '}
+                          {primaryLabel} <span className="text-ink-muted">·</span>{' '}
                           <span className="font-sans text-xs tabular-nums">
                             {order.totalQty} pcs
                           </span>{' '}
-                          <span className="text-ink-muted">Â·</span>{' '}
+                          <span className="text-ink-muted">·</span>{' '}
                           <span className="text-xs text-ink-muted">
                             {getLocalizedFulfillmentLabel(order.fulfillmentType, locale)}
                           </span>
                         </p>
                         <p className="mt-0.5 text-xs text-ink-muted tabular-nums">
-                          {formatLocalizedWibDateTime(order.createdAt, locale)} Â·{' '}
+                          {formatLocalizedWibDateTime(order.createdAt, locale)} ·{' '}
                           {getLocalizedPaymentSchemeLabel(
                             order.paymentScheme,
                             order.dpPercentSnapshot,

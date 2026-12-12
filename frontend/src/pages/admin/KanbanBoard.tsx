@@ -294,7 +294,7 @@ export default function KanbanBoard() {
             </motion.div>
 
             <AdminRefreshButton
-              label="Muat Ulang Papan Kanban"
+              label="Muat Ulang Dashboard"
               isFetching={kanbanQuery.isFetching}
               onClick={() => void kanbanQuery.refetch()}
             />
@@ -330,7 +330,7 @@ export default function KanbanBoard() {
         <div className="mt-5 flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="w-full sm:max-w-sm">
             <Input
-              aria-label="Cari pesanan di papan Kanban"
+              aria-label="Cari pesanan di dashboard"
               placeholder="Cari kode order, nama, atau nomor telepon..."
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
@@ -373,17 +373,19 @@ export default function KanbanBoard() {
 
       {kanbanQuery.isLoading ? (
         <div className="flex min-h-60 items-center justify-center rounded-[2px] border border-line bg-surface p-10">
-          <Spinner label="Memuat papan Kanban produksi..." />
+          <Spinner label="Memuat dashboard produksi..." />
         </div>
       ) : kanbanQuery.isError ? (
         <ErrorState
-          title="Gagal Memuat Papan Kanban"
-          message={extractApiError(kanbanQuery.error, 'Tidak dapat memuat antrean Kanban.').message}
+          title="Gagal Memuat Dashboard"
+          message={
+            extractApiError(kanbanQuery.error, 'Tidak dapat memuat antrean produksi.').message
+          }
           retry={() => void kanbanQuery.refetch()}
         />
       ) : filteredColumns.length === 0 ? (
         <EmptyState
-          title="Belum ada kolom Kanban"
+          title="Belum ada kolom produksi"
           description="Data tahap produksi belum tersedia."
         />
       ) : (
@@ -392,7 +394,7 @@ export default function KanbanBoard() {
           <section className="space-y-4 lg:hidden">
             <div
               role="tablist"
-              aria-label="Tahap produksi Kanban"
+              aria-label="Tahap produksi"
               className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             >
               {filteredColumns.map((column) => {

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  buildTrackingUrl,
   FULFILLMENT_TYPE,
   type CustomerCancelOrderRequestDto,
   type PublicGarmentModelDto,
@@ -216,6 +217,8 @@ export default function MyOrderDetail() {
   }
 
   const adminWhatsapp = configQuery.data?.adminWhatsapp ?? '';
+  const courierTrackingUrl =
+    order.trackingUrl ?? buildTrackingUrl(order.shippingCourier, order.trackingReceiptNumber);
   const statusLabel = getLocalizedProductionStatusLabel(
     order.productionStatus,
     order.fulfillmentType,
@@ -273,7 +276,7 @@ export default function MyOrderDetail() {
       <header className="space-y-4 border-b border-line pb-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 space-y-2">
-            <p className="eyebrow">YNG Studio Â· {pick('Detail Pesanan', 'Order Detail')}</p>
+            <p className="eyebrow">YNG Studio · {pick('Detail Pesanan', 'Order Detail')}</p>
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="order-code text-2xl font-bold text-ink sm:text-3xl">
                 {order.orderCode}
@@ -294,8 +297,8 @@ export default function MyOrderDetail() {
               ) : null}
             </div>
             <p className="tabular-price text-xs text-ink-muted">
-              {pick('Dibuat', 'Created')} {formatLocalizedWibDateTime(order.createdAt, locale)} Â·{' '}
-              {getLocalizedFulfillmentLabel(order.fulfillmentType, locale)} Â·{' '}
+              {pick('Dibuat', 'Created')} {formatLocalizedWibDateTime(order.createdAt, locale)} ·{' '}
+              {getLocalizedFulfillmentLabel(order.fulfillmentType, locale)} ·{' '}
               {getLocalizedPaymentSchemeLabel(order.paymentScheme, order.dpPercentSnapshot, locale)}
             </p>
           </div>
@@ -414,7 +417,7 @@ export default function MyOrderDetail() {
                             </div>
                             <p className="mt-1 text-xs text-ink-muted">
                               {pick('Bahan:', 'Fabric:')}{' '}
-                              <span className="font-medium text-ink">{item.fabricName}</span> Â·{' '}
+                              <span className="font-medium text-ink">{item.fabricName}</span> ·{' '}
                               {pick('Warna:', 'Color:')}{' '}
                               <span className="inline-flex items-center gap-1.5 font-medium text-ink">
                                 {item.colorHex ? (
@@ -445,7 +448,7 @@ export default function MyOrderDetail() {
                             className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 py-1 text-xs"
                           >
                             <span className="font-sans font-semibold text-ink">{s.sizeCode}</span>
-                            <span className="tabular-price text-ink-muted">Ã— {s.qty}</span>
+                            <span className="tabular-price text-ink-muted">× {s.qty}</span>
                             {s.lockedExtraCharge > 0 ? (
                               <span className="tabular-price text-[11px] text-ink-muted">
                                 (+{formatRupiah(s.lockedExtraCharge)})
@@ -467,7 +470,7 @@ export default function MyOrderDetail() {
                                   {getLocalizedPrintPositionLabel(print.printPosition, locale)}
                                 </strong>{' '}
                                 <span className="text-ink-muted">
-                                  ({print.printSizeCode} Â·{' '}
+                                  ({print.printSizeCode} ·{' '}
                                   <span className="tabular-price">
                                     +{formatRupiah(print.lockedSpotPrice)}
                                   </span>
@@ -634,7 +637,7 @@ export default function MyOrderDetail() {
               <p>
                 {pick('Estimasi produksi:', 'Estimated production lead time:')}{' '}
                 <strong className="tabular-price text-white">
-                  {order.estimatedLeadTime.minWorkdays}â€“{order.estimatedLeadTime.maxWorkdays}{' '}
+                  {order.estimatedLeadTime.minWorkdays}–{order.estimatedLeadTime.maxWorkdays}{' '}
                   {pick('hari kerja', 'business days')}
                 </strong>
               </p>
@@ -647,7 +650,7 @@ export default function MyOrderDetail() {
                       order.estimatedLeadTime.estimatedCompletionMinAt,
                       locale
                     )}{' '}
-                    â€“{' '}
+                    –{' '}
                     {formatLocalizedWibDate(
                       order.estimatedLeadTime.estimatedCompletionMaxAt,
                       locale
@@ -710,14 +713,14 @@ export default function MyOrderDetail() {
                             {order.courierInfo?.name ??
                               order.shippingCourier ??
                               pick('Kurir', 'Courier')}
-                            {order.shippingService ? ` Â· ${order.shippingService}` : ''}
+                            {order.shippingService ? ` · ${order.shippingService}` : ''}
                           </p>
                           {order.shippingEtd || order.totalWeightGram > 0 ? (
                             <p className="mt-0.5 text-xs text-ink-muted">
                               {order.shippingEtd
                                 ? `${pick('Estimasi', 'ETD')}: ${order.shippingEtd}`
                                 : ''}
-                              {order.shippingEtd && order.totalWeightGram > 0 ? ' Â· ' : ''}
+                              {order.shippingEtd && order.totalWeightGram > 0 ? ' · ' : ''}
                               {order.totalWeightGram > 0
                                 ? `${pick('Berat', 'Weight')}: ${formatWeightGram(order.totalWeightGram)}`
                                 : ''}
@@ -742,34 +745,42 @@ export default function MyOrderDetail() {
                               {order.trackingReceiptNumber}
                             </p>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void copyToClipboard(
-                                order.trackingReceiptNumber ?? '',
-                                pick('Nomor resi', 'Tracking number')
-                              )
-                            }
-                            className="btn-secondary px-3 py-1.5 text-xs"
-                          >
-                            {pick('Salin Resi', 'Copy Tracking')}
-                          </button>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void copyToClipboard(
+                                  order.trackingReceiptNumber ?? '',
+                                  pick('Nomor resi', 'Tracking number')
+                                )
+                              }
+                              className="btn-secondary px-3 py-1.5 text-xs"
+                            >
+                              {pick('Salin Resi', 'Copy Tracking')}
+                            </button>
+                            {courierTrackingUrl ? (
+                              <a
+                                href={courierTrackingUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title={
+                                  order.courierInfo?.name
+                                    ? pick(
+                                        `Buka situs resmi ${order.courierInfo.name}`,
+                                        `Open official ${order.courierInfo.name} tracking`
+                                      )
+                                    : undefined
+                                }
+                                className="btn-secondary px-3 py-1.5 text-xs"
+                              >
+                                {pick('Lacak di Situs Kurir ↗', 'Track on Courier Site ↗')}
+                              </a>
+                            ) : null}
+                          </div>
                         </div>
                       ) : null}
 
-                      {order.trackingUrl ? (
-                        <a
-                          href={order.trackingUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="btn-primary w-full text-xs"
-                        >
-                          {pick(
-                            `Lacak Resi di ${order.courierInfo?.name ?? 'Situs Kurir'} â†—`,
-                            `Track Package on ${order.courierInfo?.name ?? 'Courier Site'} â†—`
-                          )}
-                        </a>
-                      ) : order.trackingReceiptNumber ? (
+                      {!courierTrackingUrl && order.trackingReceiptNumber ? (
                         <p className="text-xs text-ink-muted">
                           {pick(
                             'Kurir ini tidak memiliki tautan lacak web statis. Gunakan nomor resi di atas pada aplikasi kurir terkait.',

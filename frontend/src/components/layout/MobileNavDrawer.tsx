@@ -1,8 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 import { COLLECTION_STATUS, isStaffRole, isSuperadminRole } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowRight, Heart, Lock, LogOut, Package, Shield, User, Users, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Heart,
+  Lock,
+  LogOut,
+  Package,
+  PackageSearch,
+  Shield,
+  User,
+  Users,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -82,10 +94,10 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
   const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data]);
   const collections = useMemo(() => collectionsQuery.data ?? [], [collectionsQuery.data]);
 
-  return (
+  const drawerContent = (
     <AnimatePresence>
       {open ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div data-lenis-prevent className="fixed inset-0 z-[990] lg:hidden">
           <motion.div
             aria-hidden="true"
             initial={{ opacity: 0 }}
@@ -93,13 +105,14 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
             exit={{ opacity: 0 }}
             transition={PANEL_TRANSITION}
             onClick={onClose}
-            className="fixed inset-0 bg-obsidian/65 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/60 backdrop-blur-[2px]"
           />
 
           <motion.nav
             role="dialog"
             aria-modal="true"
             aria-label={t('nav.mobileAria')}
+            data-lenis-prevent
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
@@ -284,6 +297,21 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
                     >
                       {t('account.register')}
                     </Link>
+                    <div className="mt-1 border-t border-white/10 pt-2">
+                      <Link
+                        to="/lacak"
+                        onClick={onClose}
+                        className="flex min-h-touch items-center gap-2.5 text-xs font-medium text-neutral-300 transition-colors hover:text-white"
+                      >
+                        <PackageSearch
+                          size={15}
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                          className="shrink-0"
+                        />
+                        <span>{t('nav.trackInvoice')}</span>
+                      </Link>
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-1">
@@ -331,7 +359,7 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
                     ) : null}
                     {isStaffRole(user?.role) ? (
                       <Link
-                        to="/admin/kanban"
+                        to="/admin/dashboard"
                         onClick={onClose}
                         className="flex min-h-touch items-center gap-2.5 text-sm text-neutral-200 transition-colors hover:text-white"
                       >
@@ -357,4 +385,7 @@ export function MobileNavDrawer({ open, onClose, returnFocusRef }: MobileNavDraw
       ) : null}
     </AnimatePresence>
   );
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(drawerContent, document.body);
 }

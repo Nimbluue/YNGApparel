@@ -1,9 +1,10 @@
 import { isStaffRole } from '@yng/shared';
 import { CheckCircle2, Eye, EyeOff, KeyRound, ShieldAlert } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { translateLocale, type TranslationKey } from '../../context/publicDictionary';
 import { deactivateMyAccount } from '../../services/accountService';
 import { changePassword, requestPasswordReset } from '../../services/authService';
 import { extractApiError } from '../../utils/apiError';
@@ -86,12 +87,29 @@ function PasswordInputWithToggle({
   );
 }
 
+export interface AccountSecurityTabProps {
+  forceIndonesian?: boolean;
+  hideDeactivateSection?: boolean;
+}
+
 /**
- * Tab Keamanan di halaman `/akun` — terfokus pada pembaruan kata sandi dan penonaktifan akun.
+ * Tab Keamanan di halaman `/akun` atau panel keamanan native di `/admin/profil`.
  */
-export function AccountSecurityTab() {
+export function AccountSecurityTab({
+  forceIndonesian = false,
+  hideDeactivateSection = false,
+}: AccountSecurityTabProps = {}) {
   const { user, setUser } = useAuth();
-  const { t, pick } = useLanguage();
+  const { t: ctxT, pick: ctxPick } = useLanguage();
+  const t = useCallback(
+    (key: TranslationKey, vars?: Record<string, string | number>) =>
+      forceIndonesian ? translateLocale('id', key, vars) : ctxT(key, vars),
+    [ctxT, forceIndonesian]
+  );
+  const pick = useCallback(
+    <T,>(idVal: T, enVal: T): T => (forceIndonesian ? idVal : ctxPick(idVal, enVal)),
+    [ctxPick, forceIndonesian]
+  );
   const { toast } = useToast();
   const navigate = useNavigate();
 
@@ -517,55 +535,57 @@ export function AccountSecurityTab() {
         )}
       </section>
 
-      <section className="border-t border-line pt-8">
-        <div className="rounded-[2px] border border-crimson/35 bg-crimson-soft/30 p-5 sm:p-6">
-          <div className="flex items-start gap-3 border-b border-crimson/20 pb-4">
-            <ShieldAlert
-              size={18}
-              strokeWidth={1.6}
-              aria-hidden="true"
-              className="mt-0.5 shrink-0 text-crimson"
-            />
-            <div>
-              <h2 className="font-display text-lg font-semibold text-crimson">
-                {t('account.deactivateTitle')}
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-neutral-700">
-                {pick(
-                  'Zona Berbahaya · Penonaktifan Akun Mandiri',
-                  'Danger Zone · Self-Service Account Deactivation'
-                )}
-              </p>
+      {!hideDeactivateSection ? (
+        <section className="border-t border-line pt-8">
+          <div className="rounded-[2px] border border-crimson/35 bg-crimson-soft/30 p-5 sm:p-6">
+            <div className="flex items-start gap-3 border-b border-crimson/20 pb-4">
+              <ShieldAlert
+                size={18}
+                strokeWidth={1.6}
+                aria-hidden="true"
+                className="mt-0.5 shrink-0 text-crimson"
+              />
+              <div>
+                <h2 className="font-display text-lg font-semibold text-crimson">
+                  {t('account.deactivateTitle')}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-neutral-700">
+                  {pick(
+                    'Zona Berbahaya · Penonaktifan Akun Mandiri',
+                    'Danger Zone · Self-Service Account Deactivation'
+                  )}
+                </p>
+              </div>
             </div>
+
+            {isStaffRole(user?.role) ? (
+              <p className="mt-4 text-sm leading-relaxed text-neutral-700">
+                {t('account.deactivateAdminNotice')}
+              </p>
+            ) : (
+              <div className="mt-4 space-y-4">
+                <p className="text-sm leading-relaxed text-neutral-700">
+                  {t('account.deactivateBody')}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDeactivateFeedback(null);
+                    setDeactivateAgreed(false);
+                    setDeactivatePassword('');
+                    setDeactivateConfirmationText('');
+                    setDeactivateModalOpen(true);
+                  }}
+                  className="inline-flex min-h-touch w-full items-center justify-center rounded-[2px] border border-crimson bg-white px-5 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-crimson transition-colors hover:bg-crimson hover:text-white sm:w-auto"
+                >
+                  {t('account.deactivateButton')}
+                </button>
+              </div>
+            )}
           </div>
-
-          {isStaffRole(user?.role) ? (
-            <p className="mt-4 text-sm leading-relaxed text-neutral-700">
-              {t('account.deactivateAdminNotice')}
-            </p>
-          ) : (
-            <div className="mt-4 space-y-4">
-              <p className="text-sm leading-relaxed text-neutral-700">
-                {t('account.deactivateBody')}
-              </p>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setDeactivateFeedback(null);
-                  setDeactivateAgreed(false);
-                  setDeactivatePassword('');
-                  setDeactivateConfirmationText('');
-                  setDeactivateModalOpen(true);
-                }}
-                className="inline-flex min-h-touch w-full items-center justify-center rounded-[2px] border border-crimson bg-white px-5 py-2.5 font-display text-xs font-semibold uppercase tracking-[0.08em] text-crimson transition-colors hover:bg-crimson hover:text-white sm:w-auto"
-              >
-                {t('account.deactivateButton')}
-              </button>
-            </div>
-          )}
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       <Modal
         open={deactivateModalOpen}

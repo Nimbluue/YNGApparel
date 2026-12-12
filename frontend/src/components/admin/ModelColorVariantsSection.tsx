@@ -195,7 +195,7 @@ export default function ModelColorVariantsSection({
     const normalizedHex = editor.hexCode.trim().toUpperCase();
 
     if (trimmedName.length < 1 || trimmedName.length > 50) {
-      toast('Nama varian warna wajib diisi (1â€“50 karakter).', 'err');
+      toast('Nama varian warna wajib diisi (1–50 karakter).', 'err');
       return;
     }
     if (!HEX_COLOR_REGEX.test(normalizedHex)) {
@@ -765,7 +765,7 @@ export default function ModelColorVariantsSection({
                       Tambah Banyak Foto Warna Sekaligus
                     </p>
                     <p className="text-[11px] text-muted">
-                      Seret hingga 15 foto atau klik untuk pilih Â· nama warna &amp; hex ditebak
+                      Seret hingga 15 foto atau klik untuk pilih · nama warna &amp; hex ditebak
                       otomatis
                     </p>
                   </>
@@ -924,7 +924,7 @@ export default function ModelColorVariantsSection({
                             />
                           </span>
                         ) : (
-                          <span className="text-[10px] text-muted">â€”</span>
+                          <span className="text-[10px] text-muted">—</span>
                         )}
                       </div>
 

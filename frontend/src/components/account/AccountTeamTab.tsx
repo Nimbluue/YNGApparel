@@ -6,8 +6,9 @@ import {
   type TeamMemberStatus,
 } from '@yng/shared';
 import { ArrowUpRight, Mail, Plus, ShieldCheck, UserCheck, UserX } from 'lucide-react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { translateLocale, type TranslationKey } from '../../context/publicDictionary';
 import { AdminFeedbackBanner } from '../admin/AdminFeedbackBanner';
 import { Button } from '../ui/Button';
 import { EmptyState } from '../ui/EmptyState';
@@ -48,9 +49,22 @@ function getStatusBadgeClass(status: TeamMemberStatus): string {
   }
 }
 
-export function AccountTeamTab() {
+export interface AccountTeamTabProps {
+  forceIndonesian?: boolean;
+}
+
+export function AccountTeamTab({ forceIndonesian = false }: AccountTeamTabProps = {}) {
   const { user } = useAuth();
-  const { pick, t } = useLanguage();
+  const { pick: ctxPick, t: ctxT } = useLanguage();
+  const t = useCallback(
+    (key: TranslationKey, vars?: Record<string, string | number>) =>
+      forceIndonesian ? translateLocale('id', key, vars) : ctxT(key, vars),
+    [ctxT, forceIndonesian]
+  );
+  const pick = useCallback(
+    <T,>(idVal: T, enVal: T): T => (forceIndonesian ? idVal : ctxPick(idVal, enVal)),
+    [ctxPick, forceIndonesian]
+  );
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -599,3 +613,5 @@ export function AccountTeamTab() {
     </div>
   );
 }
+
+export const TeamManagementPanel = AccountTeamTab;

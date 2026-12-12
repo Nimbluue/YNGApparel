@@ -8,9 +8,10 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, RotateCcw, Search, SlidersHorizontal, Star, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ProductColorSwatches } from '../components/catalog/ProductColorSwatches';
-import { ScrollReveal } from '../components/motion/MotionPrimitives';
+import { StaggerGrid, StaggerItem, WordReveal } from '../components/motion/MotionPrimitives';
 import { EmptyState } from '../components/ui/EmptyState';
 import { EditorialButton } from '../components/ui/EditorialButton';
 import { ErrorState } from '../components/ui/ErrorState';
@@ -117,10 +118,10 @@ function CatalogModelCard({ model }: { model: PublicGarmentModelDto }) {
           {previewImageUrl ? (
             <img
               src={previewImageUrl}
-              alt={activeVariant ? `${model.name} â€” ${activeVariant.name}` : model.name}
+              alt={activeVariant ? `${model.name} — ${activeVariant.name}` : model.name}
               loading="lazy"
               decoding="async"
-              className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
+              className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
             />
           ) : (
             <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-4 text-center">
@@ -911,9 +912,12 @@ export default function Catalog() {
 
       <header className="border-b border-line pb-4">
         <p className="eyebrow">{t('catalog.eyebrow')}</p>
-        <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
-          {t('catalog.title')}
-        </h1>
+        <WordReveal
+          immediate
+          as="h1"
+          text={t('catalog.title')}
+          className="mt-1 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl"
+        />
         <div aria-hidden="true" className="mt-2.5 h-[2px] w-8 bg-crimson" />
         <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-ink-muted">
           {t('catalog.subtitle')}
@@ -1016,13 +1020,13 @@ export default function Catalog() {
               />
             ) : (
               <>
-                <ScrollReveal>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
-                    {displayedModels.map((model) => (
-                      <CatalogModelCard key={model.id} model={model} />
-                    ))}
-                  </div>
-                </ScrollReveal>
+                <StaggerGrid className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
+                  {displayedModels.map((model) => (
+                    <StaggerItem key={model.id}>
+                      <CatalogModelCard model={model} />
+                    </StaggerItem>
+                  ))}
+                </StaggerGrid>
 
                 {totalFilteredCount > CATALOG_PAGE_SIZE || remainingCount > 0 ? (
                   <div className="mt-10 flex flex-col items-center gap-3.5 border-t border-line pt-8">
@@ -1060,69 +1064,77 @@ export default function Catalog() {
       )}
 
       {/* Drawer Filter Mobile (`360px` friendly) */}
-      <AnimatePresence>
-        {mobileFilterOpen ? (
-          <div className="fixed inset-0 z-50 lg:hidden">
-            <motion.div
-              aria-hidden="true"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={PANEL_TRANSITION}
-              onClick={() => setMobileFilterOpen(false)}
-              className="fixed inset-0 bg-obsidian/55 backdrop-blur-xs"
-            />
+      {typeof document !== 'undefined'
+        ? createPortal(
+            <AnimatePresence>
+              {mobileFilterOpen ? (
+                <div data-lenis-prevent className="fixed inset-0 z-[999] lg:hidden">
+                  <motion.div
+                    aria-hidden="true"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={PANEL_TRANSITION}
+                    onClick={() => setMobileFilterOpen(false)}
+                    className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
+                  />
 
-            <motion.aside
-              role="dialog"
-              aria-modal="true"
-              aria-label={t('catalog.filtersTitle')}
-              initial={{ x: '-100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '-100%' }}
-              transition={DRAWER_TRANSITION}
-              className="fixed inset-y-0 left-0 z-10 flex w-[88vw] max-w-[360px] flex-col border-r border-line bg-surface"
-            >
-              <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
-                <span className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-ink">
-                  {t('catalog.filtersTitle')}
-                </span>
-                <IconTooltip
-                  label={t('catalog.closeFilters')}
-                  buttonRef={filterCloseBtnRef}
-                  compact
-                  tooltipAlign="right"
-                  onClick={() => setMobileFilterOpen(false)}
-                  className="h-10 w-10 text-ink hover:bg-parchment"
-                >
-                  <X size={20} strokeWidth={1.5} aria-hidden="true" />
-                </IconTooltip>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-4">{renderFilterControls('mobile')}</div>
-
-              <div className="flex shrink-0 items-center gap-2 border-t border-line bg-parchment p-4">
-                {hasActiveFilters ? (
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="btn-secondary flex-1 rounded-sm px-3 text-xs"
+                  <motion.aside
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={t('catalog.filtersTitle')}
+                    data-lenis-prevent
+                    initial={{ x: '-100%' }}
+                    animate={{ x: 0 }}
+                    exit={{ x: '-100%' }}
+                    transition={DRAWER_TRANSITION}
+                    className="fixed inset-y-0 left-0 z-10 flex w-[88vw] max-w-[360px] flex-col border-r border-line bg-surface"
                   >
-                    {t('catalog.resetFilters')}
-                  </button>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => setMobileFilterOpen(false)}
-                  className="btn-crimson flex-1 rounded-sm px-3 text-xs"
-                >
-                  {t('catalog.applyFilters', { count: filteredAndSortedModels.length })}
-                </button>
-              </div>
-            </motion.aside>
-          </div>
-        ) : null}
-      </AnimatePresence>
+                    <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
+                      <span className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-ink">
+                        {t('catalog.filtersTitle')}
+                      </span>
+                      <IconTooltip
+                        label={t('catalog.closeFilters')}
+                        buttonRef={filterCloseBtnRef}
+                        compact
+                        tooltipAlign="right"
+                        onClick={() => setMobileFilterOpen(false)}
+                        className="h-10 w-10 text-ink hover:bg-parchment"
+                      >
+                        <X size={20} strokeWidth={1.5} aria-hidden="true" />
+                      </IconTooltip>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto p-4">
+                      {renderFilterControls('mobile')}
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-2 border-t border-line bg-parchment p-4">
+                      {hasActiveFilters ? (
+                        <button
+                          type="button"
+                          onClick={resetFilters}
+                          className="btn-secondary flex-1 rounded-sm px-3 text-xs"
+                        >
+                          {t('catalog.resetFilters')}
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => setMobileFilterOpen(false)}
+                        className="btn-crimson flex-1 rounded-sm px-3 text-xs"
+                      >
+                        {t('catalog.applyFilters', { count: filteredAndSortedModels.length })}
+                      </button>
+                    </div>
+                  </motion.aside>
+                </div>
+              ) : null}
+            </AnimatePresence>,
+            document.body
+          )
+        : null}
     </div>
   );
 }

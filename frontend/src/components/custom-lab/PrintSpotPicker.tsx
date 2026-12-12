@@ -147,7 +147,7 @@ export function PrintSpotPicker({
                       <option value="">{pick('Pilih ukuran sablon', 'Select print size')}</option>
                       {printSizes.map((printSize) => (
                         <option key={printSize.id} value={printSize.id}>
-                          {printSize.name} ({printSize.dimensionsCm} cm) Â· +
+                          {printSize.name} ({printSize.dimensionsCm} cm) · +
                           {formatRupiah(printSize.pricePerSpot)}
                         </option>
                       ))}
@@ -238,7 +238,7 @@ export function PrintSpotPicker({
                         </div>
 
                         <p className="font-sans text-[11px] text-muted">
-                          PNG, JPG, WEBP, SVG, PDF Â·{' '}
+                          PNG, JPG, WEBP, SVG, PDF ·{' '}
                           {pick(`Maks. ${maxDesignFileMb} MB`, `Max ${maxDesignFileMb} MB`)}
                         </p>
                       </div>
@@ -261,8 +261,8 @@ export function PrintSpotPicker({
                       </p>
                       <p className="mt-0.5 font-sans text-[11px] text-ink-muted">
                         {spot.width && spot.height
-                          ? `${spot.width}Ã—${spot.height} px Â· ${pick('Terverifikasi', 'Verified')}`
-                          : pick('Siap cetak Â· Terverifikasi', 'Print ready Â· Verified')}
+                          ? `${spot.width}×${spot.height} px · ${pick('Terverifikasi', 'Verified')}`
+                          : pick('Siap cetak · Terverifikasi', 'Print ready · Verified')}
                       </p>
                     </div>
                     <span className="inline-flex items-center rounded-sm border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-status-ok">

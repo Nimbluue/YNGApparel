@@ -2,6 +2,7 @@ import { PAYMENT_METHOD, type PaymentAccountDto, type PaymentMethod } from '@yng
 import { AnimatePresence, motion } from 'framer-motion';
 import { Plus, X } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { ActiveStatusBadge } from '../../components/admin/AdminFeedbackBanner';
 import CatalogImageField from '../../components/admin/CatalogImageField';
 import { MasterActionButton } from '../../components/admin/MasterActionButton';
@@ -282,187 +283,209 @@ export default function PaymentAccounts() {
       </section>
 
       {/* Slide-Over Drawer Tambah / Edit Akun Pembayaran */}
-      <AnimatePresence>
-        {drawerOpen ? (
-          <div className="fixed inset-0 z-50">
-            <motion.div
-              aria-hidden="true"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={PANEL_TRANSITION}
-              onClick={closeDrawer}
-              className="fixed inset-0 bg-obsidian/60 backdrop-blur-[2px]"
-            />
-
-            <motion.aside
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="payment-drawer-title"
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={DRAWER_TRANSITION}
-              className="fixed inset-y-0 right-0 z-10 flex w-[94vw] max-w-[540px] flex-col border-l border-line bg-surface"
-            >
-              <header className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5 sm:px-6">
-                <h2
-                  id="payment-drawer-title"
-                  className="font-display text-base font-semibold text-ink"
-                >
-                  {editingId !== null ? 'Edit Akun Pembayaran' : 'Tambah Akun Pembayaran'}
-                </h2>
-
-                <IconTooltip
-                  label="Tutup panel form rekening"
-                  compact
-                  tooltipAlign="right"
-                  disabled={submitting}
-                  onClick={closeDrawer}
-                  className="h-10 w-10 text-ink hover:bg-parchment"
-                >
-                  <X size={20} strokeWidth={1.5} aria-hidden="true" />
-                </IconTooltip>
-              </header>
-
-              <form
-                onSubmit={(event) => void handleSubmit(event)}
-                className="flex flex-1 flex-col overflow-hidden"
-                noValidate
-              >
-                <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
-                  <div>
-                    <label htmlFor="pa-method" className="block text-sm font-medium text-ink">
-                      Metode Pembayaran
-                    </label>
-                    <select
-                      id="pa-method"
-                      value={form.method}
-                      onChange={(event) =>
-                        setForm((prev) => ({
-                          ...prev,
-                          method: event.target.value as PaymentMethod,
-                        }))
-                      }
-                      className="input-sharp mt-1.5"
-                      disabled={submitting}
-                    >
-                      <option value={PAYMENT_METHOD.BANK_TRANSFER}>Transfer Bank</option>
-                      <option value={PAYMENT_METHOD.QRIS}>QRIS</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label htmlFor="pa-provider" className="block text-sm font-medium text-ink">
-                      Nama Bank / Penyedia
-                    </label>
-                    <input
-                      id="pa-provider"
-                      type="text"
-                      value={form.providerName}
-                      onChange={(event) =>
-                        setForm((prev) => ({ ...prev, providerName: event.target.value }))
-                      }
-                      placeholder={form.method === PAYMENT_METHOD.QRIS ? 'QRIS YNG Apparel' : 'BCA'}
-                      className="input-sharp mt-1.5"
-                      disabled={submitting}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="pa-number" className="block text-sm font-medium text-ink">
-                      Nomor Rekening{' '}
-                      {form.method === PAYMENT_METHOD.BANK_TRANSFER ? '(Wajib)' : '(Opsional)'}
-                    </label>
-                    <input
-                      id="pa-number"
-                      type="text"
-                      value={form.accountNumber}
-                      onChange={(event) =>
-                        setForm((prev) => ({ ...prev, accountNumber: event.target.value }))
-                      }
-                      placeholder={
-                        form.method === PAYMENT_METHOD.QRIS ? 'Opsional untuk QRIS' : '1234567890'
-                      }
-                      className="input-sharp mt-1.5 font-sans tabular-nums"
-                      disabled={submitting}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="pa-holder" className="block text-sm font-medium text-ink">
-                      Atas Nama
-                    </label>
-                    <input
-                      id="pa-holder"
-                      type="text"
-                      value={form.accountHolder}
-                      onChange={(event) =>
-                        setForm((prev) => ({ ...prev, accountHolder: event.target.value }))
-                      }
-                      placeholder="YNG Apparel"
-                      className="input-sharp mt-1.5"
-                      disabled={submitting}
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="pa-instructions" className="block text-sm font-medium text-ink">
-                      Instruksi Pembayaran (Opsional)
-                    </label>
-                    <textarea
-                      id="pa-instructions"
-                      rows={3}
-                      value={form.instructions}
-                      onChange={(event) =>
-                        setForm((prev) => ({ ...prev, instructions: event.target.value }))
-                      }
-                      placeholder="Transfer sesuai nominal tagihan lalu unggah bukti pembayaran."
-                      className="input-sharp mt-1.5"
-                      disabled={submitting}
-                    />
-                  </div>
-
-                  <CatalogImageField
-                    id="pa-qris-upload"
-                    label="Gambar Kode QRIS"
-                    folder="qris"
-                    pathValue={form.qrImagePath}
-                    existingUrl={form.qrImageUrl}
-                    helperText="Gunakan gambar QR jelas agar mudah dipindai."
-                    onChange={(nextPath, nextUrl) =>
-                      setForm((prev) => ({ ...prev, qrImagePath: nextPath, qrImageUrl: nextUrl }))
-                    }
-                    disabled={submitting}
-                  />
-                </div>
-
-                <footer className="flex shrink-0 items-center justify-end gap-2.5 border-t border-line bg-parchment/60 px-5 py-4 sm:px-6">
-                  <button
-                    type="button"
+      {typeof document !== 'undefined'
+        ? createPortal(
+            <AnimatePresence>
+              {drawerOpen ? (
+                <div data-lenis-prevent className="fixed inset-0 z-[999]">
+                  <motion.div
+                    aria-hidden="true"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={PANEL_TRANSITION}
                     onClick={closeDrawer}
-                    disabled={submitting}
-                    className="btn-secondary px-4 py-2 text-xs"
+                    className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
+                  />
+
+                  <motion.aside
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="payment-drawer-title"
+                    data-lenis-prevent
+                    initial={{ x: '100%' }}
+                    animate={{ x: 0 }}
+                    exit={{ x: '100%' }}
+                    transition={DRAWER_TRANSITION}
+                    className="fixed inset-y-0 right-0 z-10 flex w-[94vw] max-w-[540px] flex-col border-l border-line bg-surface"
                   >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    className="btn-primary px-5 py-2 text-xs"
-                    disabled={submitting}
-                  >
-                    {submitting
-                      ? 'Menyimpan...'
-                      : editingId !== null
-                        ? 'Simpan Perubahan Rekening'
-                        : 'Tambah Akun Pembayaran'}
-                  </button>
-                </footer>
-              </form>
-            </motion.aside>
-          </div>
-        ) : null}
-      </AnimatePresence>
+                    <header className="flex h-16 shrink-0 items-center justify-between border-b border-line px-5 sm:px-6">
+                      <h2
+                        id="payment-drawer-title"
+                        className="font-display text-base font-semibold text-ink"
+                      >
+                        {editingId !== null ? 'Edit Akun Pembayaran' : 'Tambah Akun Pembayaran'}
+                      </h2>
+
+                      <IconTooltip
+                        label="Tutup panel form rekening"
+                        compact
+                        tooltipAlign="right"
+                        disabled={submitting}
+                        onClick={closeDrawer}
+                        className="h-10 w-10 text-ink hover:bg-parchment"
+                      >
+                        <X size={20} strokeWidth={1.5} aria-hidden="true" />
+                      </IconTooltip>
+                    </header>
+
+                    <form
+                      onSubmit={(event) => void handleSubmit(event)}
+                      className="flex flex-1 flex-col overflow-hidden"
+                      noValidate
+                    >
+                      <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
+                        <div>
+                          <label htmlFor="pa-method" className="block text-sm font-medium text-ink">
+                            Metode Pembayaran
+                          </label>
+                          <select
+                            id="pa-method"
+                            value={form.method}
+                            onChange={(event) =>
+                              setForm((prev) => ({
+                                ...prev,
+                                method: event.target.value as PaymentMethod,
+                              }))
+                            }
+                            className="input-sharp mt-1.5"
+                            disabled={submitting}
+                          >
+                            <option value={PAYMENT_METHOD.BANK_TRANSFER}>Transfer Bank</option>
+                            <option value={PAYMENT_METHOD.QRIS}>QRIS</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="pa-provider"
+                            className="block text-sm font-medium text-ink"
+                          >
+                            Nama Bank / Penyedia
+                          </label>
+                          <input
+                            id="pa-provider"
+                            type="text"
+                            value={form.providerName}
+                            onChange={(event) =>
+                              setForm((prev) => ({ ...prev, providerName: event.target.value }))
+                            }
+                            placeholder={
+                              form.method === PAYMENT_METHOD.QRIS ? 'QRIS YNG Apparel' : 'BCA'
+                            }
+                            className="input-sharp mt-1.5"
+                            disabled={submitting}
+                          />
+                        </div>
+
+                        <div>
+                          <label htmlFor="pa-number" className="block text-sm font-medium text-ink">
+                            Nomor Rekening{' '}
+                            {form.method === PAYMENT_METHOD.BANK_TRANSFER
+                              ? '(Wajib)'
+                              : '(Opsional)'}
+                          </label>
+                          <input
+                            id="pa-number"
+                            type="text"
+                            value={form.accountNumber}
+                            onChange={(event) =>
+                              setForm((prev) => ({ ...prev, accountNumber: event.target.value }))
+                            }
+                            placeholder={
+                              form.method === PAYMENT_METHOD.QRIS
+                                ? 'Opsional untuk QRIS'
+                                : '1234567890'
+                            }
+                            className="input-sharp mt-1.5 font-sans tabular-nums"
+                            disabled={submitting}
+                          />
+                        </div>
+
+                        <div>
+                          <label htmlFor="pa-holder" className="block text-sm font-medium text-ink">
+                            Atas Nama
+                          </label>
+                          <input
+                            id="pa-holder"
+                            type="text"
+                            value={form.accountHolder}
+                            onChange={(event) =>
+                              setForm((prev) => ({ ...prev, accountHolder: event.target.value }))
+                            }
+                            placeholder="YNG Apparel"
+                            className="input-sharp mt-1.5"
+                            disabled={submitting}
+                          />
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="pa-instructions"
+                            className="block text-sm font-medium text-ink"
+                          >
+                            Instruksi Pembayaran (Opsional)
+                          </label>
+                          <textarea
+                            id="pa-instructions"
+                            rows={3}
+                            value={form.instructions}
+                            onChange={(event) =>
+                              setForm((prev) => ({ ...prev, instructions: event.target.value }))
+                            }
+                            placeholder="Transfer sesuai nominal tagihan lalu unggah bukti pembayaran."
+                            className="input-sharp mt-1.5"
+                            disabled={submitting}
+                          />
+                        </div>
+
+                        <CatalogImageField
+                          id="pa-qris-upload"
+                          label="Gambar Kode QRIS"
+                          folder="qris"
+                          pathValue={form.qrImagePath}
+                          existingUrl={form.qrImageUrl}
+                          helperText="Gunakan gambar QR jelas agar mudah dipindai."
+                          onChange={(nextPath, nextUrl) =>
+                            setForm((prev) => ({
+                              ...prev,
+                              qrImagePath: nextPath,
+                              qrImageUrl: nextUrl,
+                            }))
+                          }
+                          disabled={submitting}
+                        />
+                      </div>
+
+                      <footer className="flex shrink-0 items-center justify-end gap-2.5 border-t border-line bg-parchment/60 px-5 py-4 sm:px-6">
+                        <button
+                          type="button"
+                          onClick={closeDrawer}
+                          disabled={submitting}
+                          className="btn-secondary px-4 py-2 text-xs"
+                        >
+                          Batal
+                        </button>
+                        <button
+                          type="submit"
+                          className="btn-primary px-5 py-2 text-xs"
+                          disabled={submitting}
+                        >
+                          {submitting
+                            ? 'Menyimpan...'
+                            : editingId !== null
+                              ? 'Simpan Perubahan Rekening'
+                              : 'Tambah Akun Pembayaran'}
+                        </button>
+                      </footer>
+                    </form>
+                  </motion.aside>
+                </div>
+              ) : null}
+            </AnimatePresence>,
+            document.body
+          )
+        : null}
     </div>
   );
 }

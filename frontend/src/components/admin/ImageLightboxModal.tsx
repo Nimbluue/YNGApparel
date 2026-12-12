@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 
 interface ImageLightboxModalProps {
   open: boolean;
@@ -18,36 +20,33 @@ export function ImageLightboxModal({
   subtitle,
   onClose,
 }: ImageLightboxModalProps) {
+  const isVisible = open && Boolean(imageUrl);
+
+  useBodyScrollLock(isVisible);
+
   useEffect(() => {
-    if (!open) return;
+    if (!isVisible) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  }, [isVisible, onClose]);
 
-  useEffect(() => {
-    if (!open) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [open]);
+  if (!isVisible || !imageUrl || typeof document === 'undefined') return null;
 
-  if (!open || !imageUrl) return null;
-
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/85 p-3 backdrop-blur-xs sm:p-6"
+      data-lenis-prevent
+      className="fixed inset-0 z-[999] flex items-center justify-center bg-black/80 p-3 backdrop-blur-[2px] sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={title}
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-sm border border-line bg-surface shadow-xl"
+        data-lenis-prevent
+        className="relative flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-sm border border-line bg-surface shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-6">
@@ -79,10 +78,11 @@ export function ImageLightboxModal({
           <img
             src={imageUrl}
             alt={title}
-            className="max-h-[76vh] w-auto max-w-full rounded-sm object-contain"
+            className="max-h-[74vh] w-auto max-w-full rounded-sm object-contain"
           />
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

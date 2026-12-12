@@ -6,7 +6,9 @@ import {
   type PublicCatalogConfigDto,
 } from '@yng/shared';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLanguage } from '../../context/LanguageContext';
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { formatRupiah } from '../../utils/formatRupiah';
 import { getLocalizedPaymentSchemeLabel } from '../../utils/localizedLabels';
 import type { LocalPricingEstimate } from '../../utils/pricing';
@@ -55,6 +57,8 @@ export function PriceSummary({
   const { locale, pick } = useLanguage();
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
+  useBodyScrollLock(mobileExpanded);
+
   const serverItem = serverQuote?.items[0] ?? null;
   const activeDpMinQty = serverQuote?.dpMinQty ?? config.dpMinQty;
   const activeDpPercent = serverQuote?.dpPercent ?? config.dpPercent;
@@ -94,11 +98,11 @@ export function PriceSummary({
       <dl className="space-y-2.5 text-sm">
         <div className="flex items-start justify-between gap-3">
           <dt className="text-neutral-400">{pick('Bahan', 'Fabric')}</dt>
-          <dd className="text-right font-medium text-[#F5F3EF]">{fabricName ?? 'â€”'}</dd>
+          <dd className="text-right font-medium text-[#F5F3EF]">{fabricName ?? '—'}</dd>
         </div>
         <div className="flex items-start justify-between gap-3">
           <dt className="text-neutral-400">{pick('Warna', 'Color')}</dt>
-          <dd className="text-right font-medium text-[#F5F3EF]">{colorSummary ?? 'â€”'}</dd>
+          <dd className="text-right font-medium text-[#F5F3EF]">{colorSummary ?? '—'}</dd>
         </div>
         <div className="flex items-start justify-between gap-3">
           <dt className="text-neutral-400">{pick('Desain Sablon', 'Print Design')}</dt>
@@ -139,7 +143,7 @@ export function PriceSummary({
             {sizeRows.map((row) => (
               <div key={row.sizeId} className="flex items-center justify-between gap-2">
                 <span className="text-neutral-200">
-                  <span className="font-sans">{row.sizeCode}</span> Ã—{' '}
+                  <span className="font-sans">{row.sizeCode}</span> ×{' '}
                   <span className="tabular-price">{row.qty}</span> pcs{' '}
                   {row.extraCharge > 0 ? (
                     <span className="text-neutral-400">
@@ -315,8 +319,8 @@ export function PriceSummary({
         </div>
         <p className="text-[11px] text-neutral-400">
           {pick(
-            `Belum termasuk ongkos kirim (diinput/dihitung saat checkout) Â· Estimasi produksi: ${dynamicLeadTime.minWorkdays}â€“${dynamicLeadTime.maxWorkdays} hari kerja`,
-            `Shipping fee calculated at checkout Â· Estimated production: ${dynamicLeadTime.minWorkdays}â€“${dynamicLeadTime.maxWorkdays} business days`
+            `Belum termasuk ongkos kirim (diinput/dihitung saat checkout) · Estimasi produksi: ${dynamicLeadTime.minWorkdays}–${dynamicLeadTime.maxWorkdays} hari kerja`,
+            `Shipping fee calculated at checkout · Estimated production: ${dynamicLeadTime.minWorkdays}–${dynamicLeadTime.maxWorkdays} business days`
           )}
         </p>
       </div>
@@ -369,27 +373,36 @@ export function PriceSummary({
       )}
 
       {/* Mobile expandable bottom drawer */}
-      {mobileExpanded ? (
-        <div
-          className="fixed inset-0 z-40 flex items-end bg-obsidian/60 backdrop-blur-[2px] lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label={pick('Rincian harga Custom Lab', 'Custom Lab price breakdown')}
-        >
-          <div className="max-h-[85vh] w-full overflow-y-auto rounded-t-sm border-t border-white/10 bg-ink p-5 pb-28 text-white">
-            <div className="mb-3 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setMobileExpanded(false)}
-                className="inline-flex min-h-touch items-center rounded-sm border border-white/25 px-4 text-xs font-semibold text-white transition-colors duration-[180ms] hover:bg-white/10"
+      {mobileExpanded && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              data-lenis-prevent
+              className="fixed inset-0 z-[990] flex items-end bg-black/55 backdrop-blur-[2px] lg:hidden"
+              role="dialog"
+              aria-modal="true"
+              aria-label={pick('Rincian harga Custom Lab', 'Custom Lab price breakdown')}
+              onClick={() => setMobileExpanded(false)}
+            >
+              <div
+                data-lenis-prevent
+                onClick={(event) => event.stopPropagation()}
+                className="max-h-[85vh] w-full overflow-y-auto rounded-t-sm border-t border-white/10 bg-ink p-5 pb-28 text-white"
               >
-                {pick('Tutup Rincian', 'Close Breakdown')}
-              </button>
-            </div>
-            {summaryBody}
-          </div>
-        </div>
-      ) : null}
+                <div className="mb-3 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setMobileExpanded(false)}
+                    className="inline-flex min-h-touch items-center rounded-sm border border-white/25 px-4 text-xs font-semibold text-white transition-colors duration-[180ms] hover:bg-white/10"
+                  >
+                    {pick('Tutup Rincian', 'Close Breakdown')}
+                  </button>
+                </div>
+                {summaryBody}
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
 
       {/* Mobile bottom sticky bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink/95 px-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 text-white backdrop-blur-md lg:hidden">
@@ -399,7 +412,7 @@ export function PriceSummary({
               {formatRupiah(activeSubtotal)}
             </p>
             <p className="truncate text-xs text-neutral-400">
-              <span className="tabular-price font-medium text-white">{activeTotalQty} pcs</span> Â·{' '}
+              <span className="tabular-price font-medium text-white">{activeTotalQty} pcs</span> ·{' '}
               {activeDpEligible ? (
                 pick(`${dpLabel} tersedia`, `${dpLabel} unlocked`)
               ) : (

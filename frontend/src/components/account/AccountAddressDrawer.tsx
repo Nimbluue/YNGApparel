@@ -2,6 +2,7 @@ import type { CreateUserAddressDto, UserAddressDto } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
@@ -144,10 +145,10 @@ export function AccountAddressDrawer({
     await onSubmit(payload);
   }
 
-  return (
+  const drawerPortal = (
     <AnimatePresence>
       {open ? (
-        <div className="fixed inset-0 z-50">
+        <div data-lenis-prevent className="fixed inset-0 z-[999]">
           <motion.div
             aria-hidden="true"
             initial={{ opacity: 0 }}
@@ -157,13 +158,14 @@ export function AccountAddressDrawer({
             onClick={() => {
               if (!saving) onClose();
             }}
-            className="fixed inset-0 bg-obsidian/60 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
           />
 
           <motion.aside
             role="dialog"
             aria-modal="true"
             aria-labelledby="account-address-drawer-title"
+            data-lenis-prevent
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
@@ -347,4 +349,7 @@ export function AccountAddressDrawer({
       ) : null}
     </AnimatePresence>
   );
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(drawerPortal, document.body);
 }

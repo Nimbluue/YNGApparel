@@ -3,6 +3,7 @@ import type { PublicGarmentModelDto } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Loader2, Maximize2, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -194,10 +195,10 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
     navigate('/checkout');
   }
 
-  return (
+  const drawerContent = (
     <AnimatePresence>
       {open ? (
-        <div className="fixed inset-0 z-50">
+        <div data-lenis-prevent className="fixed inset-0 z-[990]">
           <motion.div
             aria-hidden="true"
             initial={{ opacity: 0 }}
@@ -205,13 +206,14 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
             exit={{ opacity: 0 }}
             transition={PANEL_TRANSITION}
             onClick={onClose}
-            className="fixed inset-0 bg-obsidian/60 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
           />
 
           <motion.aside
             role="dialog"
             aria-modal="true"
             aria-label={t('cart.title')}
+            data-lenis-prevent
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
@@ -590,4 +592,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
       ) : null}
     </AnimatePresence>
   );
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(drawerContent, document.body);
 }

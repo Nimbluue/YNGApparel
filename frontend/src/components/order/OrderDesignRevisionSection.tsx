@@ -101,8 +101,8 @@ export function OrderDesignRevisionSection({
       }
       toast(
         pick(
-          'Desain Revisi Terkirim â€” Menunggu Review Ulang Admin.',
-          'Revised design submitted â€” awaiting Admin re-review.'
+          'Desain Revisi Terkirim — Menunggu Review Ulang Admin.',
+          'Revised design submitted — awaiting Admin re-review.'
         ),
         'ok'
       );
@@ -127,8 +127,8 @@ export function OrderDesignRevisionSection({
         <div className="space-y-1">
           <p className="font-display text-sm font-semibold text-ink">
             {pick(
-              'Desain Revisi Terkirim â€” Menunggu Review Ulang Admin',
-              'Revised Design Submitted â€” Awaiting Admin Re-Review'
+              'Desain Revisi Terkirim — Menunggu Review Ulang Admin',
+              'Revised Design Submitted — Awaiting Admin Re-Review'
             )}
           </p>
           <p className="text-xs leading-relaxed text-ink-muted">
@@ -225,7 +225,7 @@ export function OrderDesignRevisionSection({
                     }`}
                   >
                     <p className="font-display font-semibold">
-                      {target.modelName} Â· {target.colorName}
+                      {target.modelName} · {target.colorName}
                     </p>
                     <p className={`mt-0.5 ${active ? 'text-neutral-300' : 'text-ink-muted'}`}>
                       {target.printLabel} ({target.printSizeCode})
