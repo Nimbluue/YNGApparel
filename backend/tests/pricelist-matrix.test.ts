@@ -22,9 +22,14 @@ import { createAdminTeamService } from '../src/services/adminTeamService.js';
 import { calculateQuoteFromReferenceData } from '../src/services/pricingService.js';
 import type { AuthenticatedUser } from '../src/types/auth.js';
 import {
+  CANONICAL_FABRIC_SORT_ORDER,
+  CANONICAL_PRINT_CODES,
   CANONICAL_SIZE_ORDER,
+  CATEGORY_CANONICAL_FABRIC_SLUGS,
   buildCanonicalMatrixCells,
+  computeSyncDeactivationTargets,
   loadCanonicalPricelist,
+  resolveModelCategorySlug,
 } from '../src/utils/pricelistSyncHelpers.js';
 
 function buildRefFromCanonical() {
@@ -385,5 +390,35 @@ describe('Batch 13 — Exact Pricelist Matrix, Extra Add-ons, & Multi-Superadmin
     expect(demoteErr).toBeInstanceOf(AppError);
     expect((demoteErr as AppError).status).toBe(400);
     expect((demoteErr as AppError).code).toBe('LAST_SUPERADMIN_PROTECTED');
+  });
+
+  it('Batch 13B: memetakan 17 bahan kanonik per kategori dan mendeteksi item legacy untuk soft-deactivate', () => {
+    expect(CANONICAL_FABRIC_SORT_ORDER).toHaveLength(17);
+    expect(new Set(CANONICAL_FABRIC_SORT_ORDER).size).toBe(17);
+    expect(CATEGORY_CANONICAL_FABRIC_SLUGS['t-shirt']![0]).toBe('cotton-combed-pdk-30s');
+    expect(CATEGORY_CANONICAL_FABRIC_SLUGS.hoodie![0]).toBe('hoodie-cotton-fleece-reg');
+    expect(CATEGORY_CANONICAL_FABRIC_SLUGS['polo-shirt']![0]).toBe('polo-standard');
+
+    expect(resolveModelCategorySlug({ categorySlug: 'polo-shirt' })).toBe('polo-shirt');
+    expect(resolveModelCategorySlug({ categoryName: 'Kids', modelName: 'Kaos Anak' })).toBe('kids');
+    expect(resolveModelCategorySlug({ modelName: 'Raglan 3/4 Basic' })).toBe('raglan');
+    expect(resolveModelCategorySlug({ modelName: 'Crewneck Fleece' })).toBe('sweatshirt');
+    expect(resolveModelCategorySlug({ modelName: 'Boxy Tee' })).toBe('t-shirt');
+
+    const targets = computeSyncDeactivationTargets({
+      existingPrintCodes: [...CANONICAL_PRINT_CODES, 'A2_UJI', 'LOGO'],
+      existingSizeCodes: [...CANONICAL_SIZE_ORDER, '6XL', 'JUMBO'],
+      existingFabrics: [
+        { id: 1, slug: 'cotton-combed-pdk-30s', code: 'COTTON_COMBED_PDK_30S' },
+        { id: 2, slug: null, code: 'CC30S' },
+        { id: 3, slug: null, code: 'CC24S' },
+        { id: 4, slug: null, code: 'BTERRY' },
+        { id: 5, slug: null, code: 'CF280' },
+        { id: 6, slug: null, code: 'PQCVC' },
+      ],
+    });
+    expect(targets.printCodesToDeactivate).toEqual(['A2_UJI', 'LOGO']);
+    expect(targets.sizeCodesToDeactivate).toEqual(['6XL', 'JUMBO']);
+    expect(targets.legacyFabricIdsToDeactivate).toEqual([2, 3, 4, 5, 6]);
   });
 });

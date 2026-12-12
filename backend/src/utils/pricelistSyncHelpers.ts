@@ -107,6 +107,113 @@ export const CANONICAL_CATEGORIES: ReadonlyArray<{
   { name: 'Kids', slug: 'kids', sortOrder: 6 },
 ];
 
+/** Tepat 8 kode sablon DTF resmi sesuai PDF kanonik (case-sensitive). */
+export const CANONICAL_PRINT_CODES: readonly string[] = [
+  'Logo',
+  'A7',
+  'A6',
+  'A5',
+  'A4',
+  'A3',
+  'A3+',
+  'A2',
+];
+
+/**
+ * Pemetaan resmi kategori model -> slug 17 bahan kanonik.
+ * Bahan pertama di tiap array adalah bahan default (sort_order terendah).
+ */
+export const CATEGORY_CANONICAL_FABRIC_SLUGS: Readonly<Record<string, readonly string[]>> = {
+  't-shirt': [
+    'cotton-combed-pdk-30s',
+    'cotton-combed-pdk-24s',
+    'cotton-combed-20s',
+    'oversizes-pdk-24s',
+    'cotton-combed-pjg-30s',
+    'cotton-combed-pjg-24s',
+    'cotton-combed-30s-panjang-rib',
+  ],
+  hoodie: ['hoodie-cotton-fleece-reg', 'hoodie-cotton-fleece-reg-zipper'],
+  sweatshirt: ['sweater-crewneck-cotton-fleece-reg'],
+  'polo-shirt': ['polo-standard', 'polo-shirt-wangky-cvc-24s', 'polo-premium-easy-care-8165-nsa'],
+  raglan: ['raglan-3-4-cotton-combed-20s', 'raglan-panjang-cotton-combed-20s'],
+  kids: ['cotton-combed-kids-pendek-30s', 'cotton-combed-kids-panjang-30s'],
+};
+
+/** Urutan global 17 bahan kanonik agar default tiap kategori selalu mendapat sort_order terendah. */
+export const CANONICAL_FABRIC_SORT_ORDER: readonly string[] = Object.values(
+  CATEGORY_CANONICAL_FABRIC_SLUGS
+).flat();
+
+/** Pemetaan kode bahan legacy -> slug kategori untuk fallback penyalinan warna aktif. */
+export const LEGACY_FABRIC_CODE_TO_CATEGORY: Readonly<Record<string, string>> = {
+  CC30S: 't-shirt',
+  CC24S: 't-shirt',
+  CF280: 'hoodie',
+  BTERRY: 'sweatshirt',
+  PQCVC: 'polo-shirt',
+};
+
+/** Palet cadangan bila tabel warna di kategori/DB benar-benar kosong. */
+export const DEFAULT_STUDIO_FABRIC_COLORS: ReadonlyArray<{
+  colorName: string;
+  colorHex: string;
+}> = [
+  { colorName: 'Hitam', colorHex: '#111111' },
+  { colorName: 'Putih', colorHex: '#FFFFFF' },
+  { colorName: 'Navy', colorHex: '#1F2A44' },
+  { colorName: 'Abu Misty', colorHex: '#9CA3AF' },
+  { colorName: 'Maroon', colorHex: '#6B1F2A' },
+];
+
+/** Menentukan slug kategori kanonik untuk auto-link model -> bahan. */
+export function resolveModelCategorySlug(input: {
+  categorySlug?: string | null;
+  categoryName?: string | null;
+  modelName?: string | null;
+  modelSlug?: string | null;
+}): string {
+  const direct = (input.categorySlug ?? '').trim().toLowerCase();
+  if (direct && Object.prototype.hasOwnProperty.call(CATEGORY_CANONICAL_FABRIC_SLUGS, direct)) {
+    return direct;
+  }
+
+  const hay = [input.categorySlug, input.categoryName, input.modelName, input.modelSlug]
+    .filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    .join(' ')
+    .toLowerCase();
+
+  if (/\bkids\b|\banak\b/.test(hay)) return 'kids';
+  if (/\braglan\b/.test(hay)) return 'raglan';
+  if (/\bpolo\b|\bwangky\b/.test(hay)) return 'polo-shirt';
+  if (/\bhoodie\b|\bzipper\b/.test(hay)) return 'hoodie';
+  if (/\bsweatshirt\b|\bcrewneck\b|\bsweater\b/.test(hay)) return 'sweatshirt';
+  return 't-shirt';
+}
+
+/** Mengidentifikasi kode sablon, ukuran, dan ID bahan non-kanonik yang wajib dinonaktifkan. */
+export function computeSyncDeactivationTargets(input: {
+  existingPrintCodes: readonly string[];
+  existingSizeCodes: readonly string[];
+  existingFabrics: ReadonlyArray<{ id: number; slug: string | null; code: string }>;
+}): {
+  printCodesToDeactivate: string[];
+  sizeCodesToDeactivate: string[];
+  legacyFabricIdsToDeactivate: number[];
+} {
+  const canonicalPrints = new Set(CANONICAL_PRINT_CODES);
+  const canonicalSizes = new Set(CANONICAL_SIZE_ORDER);
+  const canonicalSlugs = new Set(CANONICAL_FABRIC_SORT_ORDER);
+
+  return {
+    printCodesToDeactivate: input.existingPrintCodes.filter((c) => !canonicalPrints.has(c)),
+    sizeCodesToDeactivate: input.existingSizeCodes.filter((c) => !canonicalSizes.has(c)),
+    legacyFabricIdsToDeactivate: input.existingFabrics
+      .filter((f) => !f.slug || !canonicalSlugs.has(f.slug))
+      .map((f) => f.id),
+  };
+}
+
 export function resolveCanonicalPricelistPath(): string {
   const __filename = fileURLToPath(import.meta.url);
   const candidates = [

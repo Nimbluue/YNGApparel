@@ -131,10 +131,16 @@ export function PriceSummary({
               <span className="text-neutral-400">
                 {pick('Skema Harga Matriks', 'Matrix Pricing Tier')}
               </span>
-              <span className="rounded-[2px] border border-white/20 bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-white">
+              <span
+                className={`rounded-[2px] border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${
+                  isWholesaleTier
+                    ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-200'
+                    : 'border-white/20 bg-white/10 text-white'
+                }`}
+              >
                 {isWholesaleTier
-                  ? pick('Grosir 12+ Pcs', 'Wholesale 12+ Pcs')
-                  : pick('Pricelist Eceran', 'Retail Pricelist')}
+                  ? pick('Grosir 12+ Pcs Aktif', 'Wholesale 12+ Pcs Active')
+                  : pick('Harga Matriks Resmi YNG', 'Official YNG Matrix Price')}
               </span>
             </div>
             {printSpotsTotal > 0 ? (
