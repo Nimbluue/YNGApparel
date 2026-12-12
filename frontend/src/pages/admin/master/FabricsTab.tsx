@@ -175,7 +175,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
     const thicknessLevel = parseNonNegativeInt(form.thicknessLevel);
 
     if (!/^[A-Za-z0-9_-]{2,50}$/.test(code)) {
-      toast('Kode bahan harus 2â€“50 karakter (huruf, angka, _ atau -).', 'err');
+      toast('Kode bahan harus 2–50 karakter (huruf, angka, _ atau -).', 'err');
       return;
     }
 
@@ -478,7 +478,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
 
             <div>
               <label htmlFor="fabric-thickness" className="block text-sm font-medium text-ink">
-                Ketebalan (1â€“5)
+                Ketebalan (1–5)
               </label>
               <select
                 id="fabric-thickness"
@@ -499,7 +499,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
 
             <div>
               <label htmlFor="fabric-comfort" className="block text-sm font-medium text-ink">
-                Kenyamanan (1â€“5)
+                Kenyamanan (1–5)
               </label>
               <select
                 id="fabric-comfort"
@@ -597,7 +597,7 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
             <div>
               <p className="eyebrow">
-                Preset Warna Stok Â· <span className="font-sans">{activeColorFabric.code}</span>
+                Preset Warna Stok · <span className="font-sans">{activeColorFabric.code}</span>
               </p>
               <h3 className="font-display text-base font-semibold text-ink">
                 Kelola Warna: {activeColorFabric.name}
@@ -815,10 +815,10 @@ export default function FabricsTab({ includeInactive }: FabricsTabProps) {
                       {fabric.gsmWeight ? (
                         <>
                           {' '}
-                          Â· <span className="tabular-price">{fabric.gsmWeight} GSM</span>
+                          · <span className="tabular-price">{fabric.gsmWeight} GSM</span>
                         </>
                       ) : null}
-                      {' Â· '}Tebal <span className="tabular-price">{fabric.thicknessLevel}/5</span>
+                      {' · '}Tebal <span className="tabular-price">{fabric.thicknessLevel}/5</span>
                     </p>
                     <p className="tabular-price text-sm font-semibold">
                       +{formatRupiah(fabric.additionalPrice)}

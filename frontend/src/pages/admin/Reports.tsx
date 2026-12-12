@@ -372,10 +372,10 @@ export default function Reports() {
                 <p className="eyebrow">Snapshot Operasional Live</p>
                 <div className="flex flex-wrap gap-3 text-xs">
                   <Link
-                    to="/admin/kanban"
+                    to="/admin/dashboard"
                     className="font-semibold text-ink transition-colors hover:text-crimson hover:underline"
                   >
-                    Kanban →
+                    Dashboard →
                   </Link>
                   <Link
                     to="/admin/payments"

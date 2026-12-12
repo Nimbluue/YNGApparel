@@ -98,7 +98,7 @@ export function ShippingSettingsTab({ savedConfig, submitting, onSave }: Shippin
       packagingWeightGram > SHIPPING_CONFIG_LIMITS.MAX_PACKAGING_WEIGHT_GRAM
     ) {
       toast(
-        `Berat kemasan harus ${SHIPPING_CONFIG_LIMITS.MIN_PACKAGING_WEIGHT_GRAM}â€“${SHIPPING_CONFIG_LIMITS.MAX_PACKAGING_WEIGHT_GRAM} gram.`,
+        `Berat kemasan harus ${SHIPPING_CONFIG_LIMITS.MIN_PACKAGING_WEIGHT_GRAM}–${SHIPPING_CONFIG_LIMITS.MAX_PACKAGING_WEIGHT_GRAM} gram.`,
         'err'
       );
       return;
@@ -147,7 +147,7 @@ export function ShippingSettingsTab({ savedConfig, submitting, onSave }: Shippin
         expressRatePerKg > SHIPPING_CONFIG_LIMITS.MAX_RATE_PER_KG
       ) {
         toast(
-          `Zona "${provinceName}": tarif express harus >= reguler (${SHIPPING_CONFIG_LIMITS.MIN_RATE_PER_KG}â€“${SHIPPING_CONFIG_LIMITS.MAX_RATE_PER_KG}).`,
+          `Zona "${provinceName}": tarif express harus >= reguler (${SHIPPING_CONFIG_LIMITS.MIN_RATE_PER_KG}–${SHIPPING_CONFIG_LIMITS.MAX_RATE_PER_KG}).`,
           'err'
         );
         return;

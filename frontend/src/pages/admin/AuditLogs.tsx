@@ -84,7 +84,7 @@ export default function AuditLogs() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link to="/akun?tab=team">
+          <Link to="/admin/tim">
             <Button type="button" variant="secondary" size="sm">
               <Users size={14} strokeWidth={1.5} aria-hidden="true" />
               <span>Manajemen Tim</span>

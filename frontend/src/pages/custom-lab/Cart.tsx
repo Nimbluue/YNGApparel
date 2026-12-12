@@ -466,7 +466,7 @@ export default function Cart() {
                             ) : null}
                             {item.config.isCustomColor ? (
                               <Badge variant="warn">
-                                {pick('Warna Custom Â· WA', 'Custom Color Â· WA')}
+                                {pick('Warna Custom · WA', 'Custom Color · WA')}
                               </Badge>
                             ) : null}
                           </div>
@@ -476,7 +476,7 @@ export default function Cart() {
                             <span className="font-medium text-ink">
                               {pricing?.fabricName ?? `#${item.fabricId}`}
                             </span>{' '}
-                            Â· {pick('Warna:', 'Color:')}{' '}
+                            · {pick('Warna:', 'Color:')}{' '}
                             <span className="inline-flex items-center gap-1.5 font-medium text-ink">
                               {colorHex ? (
                                 <span
@@ -493,7 +493,7 @@ export default function Cart() {
 
                       <div className="text-right">
                         <p className="tabular-price text-base font-bold text-ink sm:text-lg">
-                          {item.isAvailable ? formatRupiah(item.lineSubtotal) : 'â€”'}
+                          {item.isAvailable ? formatRupiah(item.lineSubtotal) : '—'}
                         </p>
                         <p className="text-xs text-ink-muted">
                           <span className="tabular-price font-medium text-ink">
@@ -526,7 +526,7 @@ export default function Cart() {
                                 <span className="font-sans font-semibold text-ink">
                                   {s.sizeCode}
                                 </span>
-                                <span className="tabular-price text-ink-muted">Ã— {s.qty}</span>
+                                <span className="tabular-price text-ink-muted">× {s.qty}</span>
                                 <span className="tabular-price text-ink">
                                   ({formatRupiah(s.unitPrice)})
                                 </span>
@@ -540,7 +540,7 @@ export default function Cart() {
                                 <span className="font-sans font-semibold text-ink">
                                   {sizeCodeMap.get(s.sizeId) ?? `#${s.sizeId}`}
                                 </span>
-                                <span className="tabular-price text-ink-muted">Ã— {s.qty}</span>
+                                <span className="tabular-price text-ink-muted">× {s.qty}</span>
                               </span>
                             ))}
                       </div>
@@ -571,7 +571,7 @@ export default function Cart() {
                                   {matchedPrint ? (
                                     <span className="text-ink-muted">
                                       {' '}
-                                      Â· {matchedPrint.printSizeName} (
+                                      · {matchedPrint.printSizeName} (
                                       <span className="tabular-price">
                                         +{formatRupiah(matchedPrint.pricePerSpot)}
                                       </span>

@@ -537,8 +537,11 @@ export default function ManualOrder() {
     <div className="w-full min-w-0 space-y-6">
       <section className="border-b border-line pb-5">
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          <Link to="/admin/kanban" className="transition-colors hover:text-crimson hover:underline">
-            Kanban
+          <Link
+            to="/admin/dashboard"
+            className="transition-colors hover:text-crimson hover:underline"
+          >
+            Dashboard
           </Link>
           <span>/</span>
           <Link to="/admin/orders" className="transition-colors hover:text-crimson hover:underline">

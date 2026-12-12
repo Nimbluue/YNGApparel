@@ -125,7 +125,7 @@ export function ColorPicker({
     </div>
   ) : null;
 
-  // â”€â”€ Mode 1: 1 Warna (Sesuai Foto Model / FIXED) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Mode 1: 1 Warna (Sesuai Foto Model / FIXED) ───────────────────────────
   if (colorMode === MODEL_COLOR_MODE.FIXED) {
     const fixedColorName = defaultColorName?.trim() || t('lab.colorMatchesPhoto');
     const fixedHex = defaultColorHex?.trim().toUpperCase() || null;
@@ -184,7 +184,7 @@ export function ColorPicker({
     );
   }
 
-  // â”€â”€ Mode 2: Multi-Varian Warna per Model (VARIANTS) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Mode 2: Multi-Varian Warna per Model (VARIANTS) ────────────────────────
   if (colorMode === MODEL_COLOR_MODE.VARIANTS) {
     return (
       <div className="space-y-4">
@@ -251,7 +251,7 @@ export function ColorPicker({
     );
   }
 
-  // â”€â”€ Mode 3: Warna Master Bahan (FABRIC_PRESET) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // ── Mode 3: Warna Master Bahan (FABRIC_PRESET) ────────────────────────────
   if (disabled) {
     return (
       <div className="rounded-sm border border-dashed border-line-strong bg-parchment p-4 text-sm text-ink-muted">

@@ -1,6 +1,6 @@
 import { isStaffRole, isSuperadminRole } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Heart, LogOut, Package, Shield, User, Users } from 'lucide-react';
+import { Heart, LogOut, Package, PackageSearch, Shield, User, Users } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -99,6 +99,21 @@ export function AccountMenu({ tone = 'dark' }: AccountMenuProps) {
                 >
                   {t('account.register')}
                 </Link>
+                <div className="my-1 border-t border-line" />
+                <Link
+                  to="/lacak"
+                  role="menuitem"
+                  onClick={() => setOpen(false)}
+                  className="flex min-h-touch items-center gap-2.5 px-4 py-2.5 text-xs font-medium text-ink-muted transition-colors duration-[180ms] hover:bg-parchment hover:text-ink"
+                >
+                  <PackageSearch
+                    size={15}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                    className="shrink-0"
+                  />
+                  <span>{t('nav.trackInvoice')}</span>
+                </Link>
               </div>
             ) : (
               <div className="flex flex-col">
@@ -161,7 +176,7 @@ export function AccountMenu({ tone = 'dark' }: AccountMenuProps) {
                 ) : null}
                 {isStaffRole(user?.role) ? (
                   <Link
-                    to="/admin/kanban"
+                    to="/admin/dashboard"
                     role="menuitem"
                     onClick={() => setOpen(false)}
                     className="flex min-h-touch items-center gap-2.5 px-4 py-2.5 text-sm text-ink transition-colors duration-[180ms] hover:bg-parchment"

@@ -497,7 +497,7 @@ export function OrderPaymentActionCard({
             <p className="eyebrow">{t('order.pay.eyebrow')}</p>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-display text-lg font-semibold text-ink">
-                {t('order.pay.title')} Â· {activeStageLabel}
+                {t('order.pay.title')} · {activeStageLabel}
               </h2>
               <PaymentBadge
                 status={activePayment.status}
@@ -539,7 +539,7 @@ export function OrderPaymentActionCard({
                     shippingCost,
                     locale
                   )}{' '}
-                  â€” {formatRupiah(payment.amount)}
+                  — {formatRupiah(payment.amount)}
                 </option>
               ))}
             </select>
@@ -602,7 +602,7 @@ export function OrderPaymentActionCard({
                 const tabLabel =
                   acc.method === PAYMENT_METHOD.QRIS
                     ? qrisCount > 1
-                      ? `QRIS Â· ${acc.providerName}`
+                      ? `QRIS · ${acc.providerName}`
                       : t('order.pay.qrisTab')
                     : t('order.pay.transferTab', { provider: acc.providerName });
 
@@ -643,7 +643,7 @@ export function OrderPaymentActionCard({
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
-                      QRIS Â· {activeAccount.providerName}
+                      QRIS · {activeAccount.providerName}
                     </p>
                     <p className="mt-0.5 text-sm font-semibold text-ink">
                       {activeAccount.accountHolder}
@@ -688,7 +688,7 @@ export function OrderPaymentActionCard({
                     </p>
                     <p className="mt-1 text-xs text-ink-muted">{t('order.pay.accountNumber')}</p>
                     <p className="tabular-price mt-0.5 break-all font-sans text-2xl font-bold tracking-wider text-ink">
-                      {activeAccount.accountNumber ?? 'â€”'}
+                      {activeAccount.accountNumber ?? '—'}
                     </p>
                   </div>
 
@@ -846,7 +846,7 @@ export function OrderPaymentActionCard({
       <Modal
         open={qrisModalAccount !== null}
         onClose={() => setQrisModalAccount(null)}
-        title={qrisModalAccount ? `QRIS Â· ${qrisModalAccount.providerName}` : 'QRIS'}
+        title={qrisModalAccount ? `QRIS · ${qrisModalAccount.providerName}` : 'QRIS'}
         description={qrisModalAccount?.accountHolder}
         size="sm"
       >

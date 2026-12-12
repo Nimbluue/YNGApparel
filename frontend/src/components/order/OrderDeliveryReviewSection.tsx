@@ -291,8 +291,8 @@ export function OrderDeliveryReviewSection({
                 />
                 <span>
                   {pick(
-                    'Opsional â€” sangat disarankan mengunggah foto paket/barang untuk memudahkan klaim garansi jika ada kendala.',
-                    'Optional â€” strongly recommended to upload a package/product photo to support warranty claims if anything is amiss.'
+                    'Opsional — sangat disarankan mengunggah foto paket/barang untuk memudahkan klaim garansi jika ada kendala.',
+                    'Optional — strongly recommended to upload a package/product photo to support warranty claims if anything is amiss.'
                   )}
                 </span>
               </div>
@@ -389,9 +389,7 @@ export function OrderDeliveryReviewSection({
                 </span>
               ) : null}
             </div>
-            {order.deliveryNote ? (
-              <p className="text-ink-muted">â€œ{order.deliveryNote}â€</p>
-            ) : null}
+            {order.deliveryNote ? <p className="text-ink-muted">“{order.deliveryNote}”</p> : null}
             {order.deliveryProofUrl ? (
               <div className="pt-1">
                 <a

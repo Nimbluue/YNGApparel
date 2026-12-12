@@ -193,7 +193,7 @@ export function CollectionChaptersInspector({
                         {bundle.collection.name}
                       </p>
                       <p className="font-sans text-[11px] text-ink-muted tabular-nums">
-                        {bundle.modelCount} model Â· {bundle.tiles.length} visual
+                        {bundle.modelCount} model · {bundle.tiles.length} visual
                       </p>
                     </div>
                   </div>
@@ -205,7 +205,7 @@ export function CollectionChaptersInspector({
             </ul>
           ) : (
             <p className="rounded-sm border border-dashed border-line-strong bg-parchment/40 p-3 text-xs text-ink-muted">
-              Belum ada koleksi aktif berjumlah â‰¥ 5 visual untuk Bab Koleksi 50/50.
+              Belum ada koleksi aktif berjumlah ≥ 5 visual untuk Bab Koleksi 50/50.
             </p>
           )}
         </div>
@@ -236,7 +236,7 @@ export function CollectionChaptersInspector({
                   const bundle = buildCollectionTiles(col, activeModels);
                   return (
                     <option key={col.id} value={col.slug}>
-                      {col.name} ({bundle.tiles.length} visual Â· {bundle.modelCount} model)
+                      {col.name} ({bundle.tiles.length} visual · {bundle.modelCount} model)
                     </option>
                   );
                 })}
@@ -317,7 +317,7 @@ export function CollectionChaptersInspector({
                             {col && bundle ? (
                               <>
                                 <span className="font-sans text-[11px] text-ink-muted tabular-nums">
-                                  {bundle.modelCount} model Â· {bundle.tiles.length} visual
+                                  {bundle.modelCount} model · {bundle.tiles.length} visual
                                 </span>
                                 <span
                                   className={`rounded-sm border px-2 py-0.5 text-[11px] font-semibold ${
@@ -331,7 +331,7 @@ export function CollectionChaptersInspector({
                               </>
                             ) : (
                               <span className="rounded-sm border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
-                                Koleksi nonaktif / terhapus â€” dilewati otomatis
+                                Koleksi nonaktif / terhapus — dilewati otomatis
                               </span>
                             )}
                           </div>

@@ -260,7 +260,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <MotionConfig reducedMotion="user">
         <div
           aria-live="polite"
-          className="pointer-events-none fixed left-1/2 top-20 z-[70] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 flex-col gap-2.5"
+          className="pointer-events-none fixed left-1/2 top-20 z-[1100] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 flex-col gap-2.5"
         >
           <AnimatePresence initial={false} mode="popLayout">
             {toasts.map((item) => (

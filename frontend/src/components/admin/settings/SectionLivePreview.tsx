@@ -124,7 +124,7 @@ export function SectionLivePreview({
               <span className="h-1.5 w-1.5 rounded-full bg-crimson" aria-hidden="true" />
               <span>Pratinjau Langsung</span>
             </span>
-            <span className="text-ink-muted">Â·</span>
+            <span className="text-ink-muted">·</span>
             <p className="truncate font-display text-sm font-semibold text-ink">{title}</p>
           </div>
           <p className="mt-0.5 text-xs text-ink-muted">{description}</p>
@@ -350,7 +350,7 @@ export function SectionLivePreview({
             })}
             {majorChapters.length > 2 ? (
               <p className="text-center font-sans text-[11px] text-ink-muted">
-                +{majorChapters.length - 2} bab koleksi lainnya aktif â€” buka Pratinjau Draf untuk
+                +{majorChapters.length - 2} bab koleksi lainnya aktif — buka Pratinjau Draf untuk
                 melihat seluruhnya.
               </p>
             ) : null}
@@ -436,7 +436,7 @@ export function SectionLivePreview({
           </div>
         ) : (
           <div className="rounded-sm border border-dashed border-line-strong bg-surface p-5 text-center text-xs text-ink-muted">
-            Saat ini belum ada koleksi aktif berjumlah 1â€“4 visual. Judul kustom di bawah tetap
+            Saat ini belum ada koleksi aktif berjumlah 1–4 visual. Judul kustom di bawah tetap
             tersimpan untuk rilis berikutnya.
           </div>
         )

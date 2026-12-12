@@ -9,8 +9,8 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
 import { EditorialButton } from '../../components/ui/EditorialButton';
 import { IconTooltip } from '../../components/ui/IconTooltip';
@@ -36,8 +36,19 @@ export default function TrackLookup() {
   const { locale, t, pick } = useLanguage();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const prefilledCode = (searchParams.get('code') ?? '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9-]/g, '')
+    .slice(0, 10);
 
-  const [code, setCode] = useState('');
+  const [code, setCode] = useState(prefilledCode);
+
+  useEffect(() => {
+    if (prefilledCode) {
+      setCode(prefilledCode);
+    }
+  }, [prefilledCode]);
   const [whatsappLast4, setWhatsappLast4] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [isRateLimited, setIsRateLimited] = useState(false);

@@ -16,6 +16,7 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Ruler, Search, Shirt, SlidersHorizontal, Star, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ModelReviewsSection } from '../../components/catalog/ModelReviewsSection';
 import { ColorPicker } from '../../components/custom-lab/ColorPicker';
@@ -2264,106 +2265,112 @@ export default function CustomLab() {
       {selectedModel ? <ModelReviewsSection modelSlug={selectedModel.slug} /> : null}
 
       {/* Slide-Over Quick-Switcher Drawer dari Kanan (Ganti Model Tanpa Meninggalkan Custom Lab) */}
-      <AnimatePresence>
-        {switcherDrawerOpen ? (
-          <div className="fixed inset-0 z-50">
-            <motion.div
-              aria-hidden="true"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={PANEL_TRANSITION}
-              onClick={() => setSwitcherDrawerOpen(false)}
-              className="fixed inset-0 bg-obsidian/55 backdrop-blur-xs"
-            />
+      {typeof document !== 'undefined'
+        ? createPortal(
+            <AnimatePresence>
+              {switcherDrawerOpen ? (
+                <div data-lenis-prevent className="fixed inset-0 z-[999]">
+                  <motion.div
+                    aria-hidden="true"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={PANEL_TRANSITION}
+                    onClick={() => setSwitcherDrawerOpen(false)}
+                    className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
+                  />
 
-            <motion.aside
-              role="dialog"
-              aria-modal="true"
-              aria-label={t('lab.switcherTitle')}
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={DRAWER_TRANSITION}
-              className="fixed inset-y-0 right-0 z-10 flex w-full max-w-[480px] flex-col border-l border-line bg-surface md:inset-y-3 md:right-3 md:h-[calc(100vh-1.5rem)] md:rounded-sm md:border md:border-line md:shadow-2xl"
-            >
-              <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-5">
-                <h2 className="font-display text-sm font-bold uppercase tracking-[0.08em] text-ink">
-                  {t('lab.switcherTitle')}
-                </h2>
-                <IconTooltip
-                  label={t('lab.switcherClose')}
-                  compact
-                  tooltipAlign="right"
-                  onClick={() => setSwitcherDrawerOpen(false)}
-                  className="h-10 w-10 text-ink hover:bg-parchment"
-                >
-                  <X size={20} strokeWidth={1.5} aria-hidden="true" />
-                </IconTooltip>
-              </div>
+                  <motion.aside
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={t('lab.switcherTitle')}
+                    data-lenis-prevent
+                    initial={{ x: '100%' }}
+                    animate={{ x: 0 }}
+                    exit={{ x: '100%' }}
+                    transition={DRAWER_TRANSITION}
+                    className="fixed inset-y-0 right-0 z-10 flex w-full max-w-[480px] flex-col border-l border-line bg-surface md:inset-y-3 md:right-3 md:h-[calc(100vh-1.5rem)] md:rounded-sm md:border md:border-line md:shadow-2xl"
+                  >
+                    <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-5">
+                      <h2 className="font-display text-sm font-bold uppercase tracking-[0.08em] text-ink">
+                        {t('lab.switcherTitle')}
+                      </h2>
+                      <IconTooltip
+                        label={t('lab.switcherClose')}
+                        compact
+                        tooltipAlign="right"
+                        onClick={() => setSwitcherDrawerOpen(false)}
+                        className="h-10 w-10 text-ink hover:bg-parchment"
+                      >
+                        <X size={20} strokeWidth={1.5} aria-hidden="true" />
+                      </IconTooltip>
+                    </div>
 
-              <div className="shrink-0 border-b border-line bg-parchment/70 p-4">
-                {renderPickerFilterControls('drawer-picker-search', true)}
-              </div>
+                    <div className="shrink-0 border-b border-line bg-parchment/70 p-4">
+                      {renderPickerFilterControls('drawer-picker-search', true)}
+                    </div>
 
-              <div className="flex-1 overflow-y-auto p-4 sm:p-5">
-                {filteredPickerModels.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-ink-muted">
-                    {t('lab.noMatchingModels')}
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-2 gap-3.5">
-                    {filteredPickerModels.map((model) => {
-                      const isSelected = selectedModel?.id === model.id;
-                      return (
-                        <button
-                          key={model.id}
-                          type="button"
-                          onClick={() => handleSelectModel(model.id)}
-                          aria-pressed={isSelected}
-                          className={`group flex flex-col overflow-hidden rounded-sm border text-left transition-colors duration-[180ms] ${
-                            isSelected
-                              ? 'border-crimson bg-ink text-white'
-                              : 'border-line bg-surface text-ink hover:border-ink hover:bg-parchment'
-                          }`}
-                        >
-                          <div className="aspect-square w-full overflow-hidden bg-stone">
-                            {model.imageUrl ? (
-                              <img
-                                src={model.imageUrl}
-                                alt={model.name}
-                                loading="lazy"
-                                decoding="async"
-                                className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.035]"
-                              />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-ink-muted">
-                                <Shirt size={22} strokeWidth={1.25} aria-hidden="true" />
-                              </div>
-                            )}
-                          </div>
-                          <div className="flex flex-1 flex-col justify-between gap-1 p-3">
-                            <p className="line-clamp-1 font-display text-xs font-semibold sm:text-sm">
-                              {model.name}
-                            </p>
-                            <p
-                              className={`font-sans text-[11px] font-semibold tabular-nums ${
-                                isSelected ? 'text-neutral-300' : 'text-ink-muted'
-                              }`}
-                            >
-                              {pick('Mulai', 'From')} {formatRupiah(model.basePrice)}
-                            </p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </motion.aside>
-          </div>
-        ) : null}
-      </AnimatePresence>
+                    <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+                      {filteredPickerModels.length === 0 ? (
+                        <p className="py-10 text-center text-sm text-ink-muted">
+                          {t('lab.noMatchingModels')}
+                        </p>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-3.5">
+                          {filteredPickerModels.map((model) => {
+                            const isSelected = selectedModel?.id === model.id;
+                            return (
+                              <button
+                                key={model.id}
+                                type="button"
+                                onClick={() => handleSelectModel(model.id)}
+                                aria-pressed={isSelected}
+                                className={`group flex flex-col overflow-hidden rounded-sm border text-left transition-colors duration-[180ms] ${
+                                  isSelected
+                                    ? 'border-crimson bg-ink text-white'
+                                    : 'border-line bg-surface text-ink hover:border-ink hover:bg-parchment'
+                                }`}
+                              >
+                                <div className="aspect-square w-full overflow-hidden bg-stone">
+                                  {model.imageUrl ? (
+                                    <img
+                                      src={model.imageUrl}
+                                      alt={model.name}
+                                      loading="lazy"
+                                      decoding="async"
+                                      className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.035]"
+                                    />
+                                  ) : (
+                                    <div className="flex h-full w-full items-center justify-center text-ink-muted">
+                                      <Shirt size={22} strokeWidth={1.25} aria-hidden="true" />
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="flex flex-1 flex-col justify-between gap-1 p-3">
+                                  <p className="line-clamp-1 font-display text-xs font-semibold sm:text-sm">
+                                    {model.name}
+                                  </p>
+                                  <p
+                                    className={`font-sans text-[11px] font-semibold tabular-nums ${
+                                      isSelected ? 'text-neutral-300' : 'text-ink-muted'
+                                    }`}
+                                  >
+                                    {pick('Mulai', 'From')} {formatRupiah(model.basePrice)}
+                                  </p>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </motion.aside>
+                </div>
+              ) : null}
+            </AnimatePresence>,
+            document.body
+          )
+        : null}
 
       <Modal
         open={sizeGuideOpen && Boolean(sizeChartImageUrl)}

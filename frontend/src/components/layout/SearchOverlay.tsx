@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import type { PublicFabricDto, PublicGarmentModelDto } from '@yng/shared';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Search, X } from 'lucide-react';
+import { ArrowRight, PackageSearch, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Link } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
@@ -38,10 +39,11 @@ interface SearchMatchItem {
 }
 
 /**
- * Floating Command Palette pencarian katalog (`Ctrl+K` / `âŒ˜K`) dengan tab filter Semua / Model / Bahan.
+ * Floating Command Palette pencarian katalog (`Ctrl+K` / `⌘K`) dengan tab filter Semua / Model / Bahan.
  */
 export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayProps) {
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState<SearchFilterTab>('all');
   const [recentModels, setRecentModels] = useState<RecentlyViewedModel[]>([]);
@@ -150,11 +152,17 @@ export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayPr
   const visibleFabricCount = activeTab === 'models' ? 0 : matchedFabrics.length;
   const totalVisibleResults = visibleModelCount + visibleFabricCount;
   const displayedRecent = useMemo(() => recentModels.slice(0, 4), [recentModels]);
+  const trimmedUpperQuery = query.trim().toUpperCase();
+  const isOrderCodeQuery =
+    /^YNG(?:-?[A-Z0-9]*)?$/.test(trimmedUpperQuery) && trimmedUpperQuery.length >= 3;
+  const trackOrderHref = isOrderCodeQuery
+    ? `/lacak?code=${encodeURIComponent(trimmedUpperQuery)}`
+    : '/lacak';
 
-  return (
+  const overlayContent = (
     <AnimatePresence>
       {open ? (
-        <div className="fixed inset-0 z-50">
+        <div data-lenis-prevent className="fixed inset-0 z-[990]">
           <motion.div
             aria-hidden="true"
             initial={{ opacity: 0 }}
@@ -162,13 +170,14 @@ export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayPr
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
           />
 
           <motion.div
             role="dialog"
             aria-modal="true"
             aria-label={t('tooltip.search')}
+            data-lenis-prevent
             initial={{ opacity: 0, y: -16, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.98 }}
@@ -188,6 +197,13 @@ export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayPr
                   type="search"
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && isOrderCodeQuery && totalVisibleResults === 0) {
+                      event.preventDefault();
+                      onClose();
+                      navigate(trackOrderHref);
+                    }
+                  }}
                   placeholder={t('search.placeholder')}
                   aria-label={t('tooltip.search')}
                   className="w-full min-w-0 border-0 bg-transparent py-1 font-display text-base text-ink placeholder:text-neutral-400 focus:outline-none sm:text-lg"
@@ -242,13 +258,44 @@ export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayPr
             <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-5">
               {normalizedQuery ? (
                 <div className="space-y-6">
+                  {isOrderCodeQuery ? (
+                    <Link
+                      to={trackOrderHref}
+                      onClick={onClose}
+                      className="group flex items-center justify-between gap-3 rounded-sm border border-ink bg-parchment px-4 py-3 transition-colors hover:bg-obsidian hover:text-white"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <PackageSearch
+                          size={18}
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                          className="shrink-0 text-crimson group-hover:text-white"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate font-display text-sm font-semibold">
+                            {t('search.trackOrderAction', { code: trimmedUpperQuery })}
+                          </p>
+                          <p className="truncate text-xs text-ink-muted group-hover:text-neutral-300">
+                            {t('search.trackOrderHint')}
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight
+                        size={16}
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                        className="shrink-0 transition-transform duration-[180ms] group-hover:translate-x-1"
+                      />
+                    </Link>
+                  ) : null}
+
                   <div className="flex items-center justify-between gap-2">
                     <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-muted tabular-nums">
                       {t('search.results', { count: totalVisibleResults })}
                     </p>
                   </div>
 
-                  {totalVisibleResults === 0 ? (
+                  {totalVisibleResults === 0 && !isOrderCodeQuery ? (
                     <p className="py-6 text-center text-sm text-muted">
                       {activeTab === 'fabrics'
                         ? t('search.noFabrics')
@@ -327,7 +374,7 @@ export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayPr
                                   <p className="mt-0.5 font-sans text-[11px] text-muted tabular-nums">
                                     {fabric.code}
                                     {fabric.gsmWeight
-                                      ? ` Â· ${t('search.fabricGsm', { gsm: fabric.gsmWeight })}`
+                                      ? ` · ${t('search.fabricGsm', { gsm: fabric.gsmWeight })}`
                                       : ''}
                                   </p>
                                 </div>
@@ -408,9 +455,25 @@ export function SearchOverlay({ open, onClose, returnFocusRef }: SearchOverlayPr
                 </div>
               )}
             </div>
+
+            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line bg-parchment/70 px-4 py-2.5 text-xs sm:px-5">
+              <span className="truncate text-ink-muted">{t('search.trackUtilityLabel')}</span>
+              <Link
+                to={trackOrderHref}
+                onClick={onClose}
+                className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-ink transition-colors hover:text-crimson"
+              >
+                <PackageSearch size={14} strokeWidth={1.5} aria-hidden="true" />
+                <span>{t('nav.trackInvoice')}</span>
+                <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
+              </Link>
+            </div>
           </motion.div>
         </div>
       ) : null}
     </AnimatePresence>
   );
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(overlayContent, document.body);
 }

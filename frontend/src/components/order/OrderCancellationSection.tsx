@@ -90,7 +90,7 @@ export function OrderCancellationSection({
       return trimmedCustom;
     }
     const presetLabel = presetOptions.find((p) => p.key === selectedPreset)?.label ?? '';
-    return trimmedCustom ? `${presetLabel} â€” ${trimmedCustom}` : presetLabel;
+    return trimmedCustom ? `${presetLabel} — ${trimmedCustom}` : presetLabel;
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -201,7 +201,7 @@ export function OrderCancellationSection({
                 <div>
                   <dt className="text-[11px] text-muted">{t('cancel.refundDestinationLabel')}</dt>
                   <dd className="mt-0.5 font-sans text-[11px] font-medium text-ink">
-                    {destinationParts.join(' Â· ')}
+                    {destinationParts.join(' · ')}
                   </dd>
                 </div>
               ) : null}

@@ -301,7 +301,7 @@ export function CategoriesSectionInspector({
                             </p>
                           ) : (
                             <span className="mt-1 inline-block rounded-sm border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
-                              Kategori nonaktif / terhapus â€” diisi otomatis
+                              Kategori nonaktif / terhapus — diisi otomatis
                             </span>
                           )}
                         </div>

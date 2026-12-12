@@ -10,7 +10,9 @@ import MyOrderDetail from '../pages/account/MyOrderDetail';
 import MyOrders from '../pages/account/MyOrders';
 import AdminOrderDetail from '../pages/admin/AdminOrderDetail';
 import AdminOrders from '../pages/admin/AdminOrders';
+import AdminProfile from '../pages/admin/AdminProfile';
 import AdminReviews from '../pages/admin/AdminReviews';
+import AdminTeam from '../pages/admin/AdminTeam';
 import AuditLogs from '../pages/admin/AuditLogs';
 import KanbanBoard from '../pages/admin/KanbanBoard';
 import ManualOrder from '../pages/admin/ManualOrder';
@@ -65,7 +67,7 @@ export default function AppRoutes() {
           {/* Live Tracker — Publik (Tahap 4) */}
           <Route path="/track" element={<TrackLookup />} />
           <Route path="/track/:uuid" element={<TrackDetail />} />
-          <Route path="/lacak" element={<Navigate to="/track" replace />} />
+          <Route path="/lacak" element={<RedirectPreservingSearch to="/track" />} />
           <Route path="/lacak/:uuid" element={<TrackDetail />} />
 
           {/* Alias rute bahasa Inggris ke path kanonik Indonesia */}
@@ -89,8 +91,9 @@ export default function AppRoutes() {
         {/* Admin routes */}
         <Route element={<AdminLayout />}>
           <Route path="/admin" element={<AdminRoute />}>
-            <Route index element={<Navigate to="/admin/kanban" replace />} />
-            <Route path="kanban" element={<KanbanBoard />} />
+            <Route index element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="dashboard" element={<KanbanBoard />} />
+            <Route path="kanban" element={<Navigate to="/admin/dashboard" replace />} />
             <Route path="orders" element={<AdminOrders />} />
             <Route path="orders/new" element={<ManualOrder />} />
             <Route path="orders/manual" element={<ManualOrder />} />
@@ -98,7 +101,9 @@ export default function AppRoutes() {
             <Route path="payments" element={<PaymentsQueue />} />
             <Route path="reviews" element={<AdminReviews />} />
             <Route path="master" element={<MasterData />} />
+            <Route path="profil" element={<AdminProfile />} />
             <Route element={<SuperadminRoute />}>
+              <Route path="tim" element={<AdminTeam />} />
               <Route path="payment-accounts" element={<PaymentAccounts />} />
               <Route path="rekening" element={<PaymentAccounts />} />
               <Route path="settings" element={<Settings />} />

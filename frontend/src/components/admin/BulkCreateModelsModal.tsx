@@ -27,6 +27,7 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import {
@@ -616,11 +617,12 @@ export default function BulkCreateModelsModal({
     }
   }
 
-  return (
+  const modalContent = (
     <AnimatePresence>
       {open ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5"
+          data-lenis-prevent
+          className="fixed inset-0 z-[999] flex items-center justify-center p-2 sm:p-5"
           role="dialog"
           aria-modal="true"
           aria-labelledby="bulk-models-modal-title"
@@ -632,15 +634,16 @@ export default function BulkCreateModelsModal({
             exit={{ opacity: 0 }}
             transition={PANEL_TRANSITION}
             onClick={handleRequestClose}
-            className="fixed inset-0 bg-obsidian/60 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
           />
 
           <motion.div
+            data-lenis-prevent
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
             transition={PANEL_TRANSITION}
-            className="relative z-10 flex max-h-[92vh] w-[96vw] max-w-6xl flex-col overflow-hidden rounded-sm border border-line bg-surface shadow-xl"
+            className="relative z-10 flex max-h-[88vh] w-[96vw] max-w-6xl flex-col overflow-hidden rounded-sm border border-line bg-surface shadow-xl"
           >
             {/* Header Modal */}
             <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
@@ -656,8 +659,8 @@ export default function BulkCreateModelsModal({
                     Tambah Model Massal
                   </h2>
                   <p className="text-xs text-muted">
-                    Unggah hingga {MAX_BATCH_FILES} foto sekaligus â€” 1 foto membentuk 1 baris
-                    model baru.
+                    Unggah hingga {MAX_BATCH_FILES} foto sekaligus — 1 foto membentuk 1 baris model
+                    baru.
                   </p>
                 </div>
               </div>
@@ -899,8 +902,8 @@ export default function BulkCreateModelsModal({
                         Seret &amp; lepas banyak foto sekaligus, atau klik untuk memilih file
                       </p>
                       <p className="mt-1 text-xs text-muted">
-                        JPG / PNG / WebP Â· Maks 5 MB per file Â· Nama model, harga (mis. Rp
-                        149.000), slug, &amp; warna otomatis dikenali dari nama file
+                        JPG / PNG / WebP · Maks 5 MB per file · Nama model, harga (mis. Rp 149.000),
+                        slug, &amp; warna otomatis dikenali dari nama file
                       </p>
                     </>
                   )}
@@ -1339,4 +1342,7 @@ export default function BulkCreateModelsModal({
       ) : null}
     </AnimatePresence>
   );
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(modalContent, document.body);
 }

@@ -192,7 +192,7 @@ export function HeroSectionInspector({
                         {bundle.collection.name}
                       </p>
                       <p className="font-sans text-[11px] text-ink-muted tabular-nums">
-                        {bundle.modelCount} model Â· {bundle.tiles.length} visual
+                        {bundle.modelCount} model · {bundle.tiles.length} visual
                       </p>
                     </div>
                   </div>
@@ -204,7 +204,7 @@ export function HeroSectionInspector({
             </ul>
           ) : (
             <p className="rounded-sm border border-dashed border-line-strong bg-parchment/40 p-3 text-xs text-ink-muted">
-              Belum ada koleksi aktif dengan â‰¥ 5 visual unik. Sistem otomatis menampilkan model
+              Belum ada koleksi aktif dengan ≥ 5 visual unik. Sistem otomatis menampilkan model
               aktif terbaik sebagai fallback Hero.
             </p>
           )}
@@ -227,7 +227,7 @@ export function HeroSectionInspector({
           <div>
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="hero-eyebrow-id" className="text-xs font-medium text-ink">
-                Label Kecil (Eyebrow) Â· ID
+                Label Kecil (Eyebrow) · ID
               </label>
               <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                 {value.eyebrowId.length}/{HOMEPAGE_CONFIG_LIMITS.EYEBROW_MAX_LEN}
@@ -248,7 +248,7 @@ export function HeroSectionInspector({
           <div>
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="hero-eyebrow-en" className="text-xs font-medium text-ink">
-                Label Kecil (Eyebrow) Â· EN
+                Label Kecil (Eyebrow) · EN
               </label>
               <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                 {value.eyebrowEn.length}/{HOMEPAGE_CONFIG_LIMITS.EYEBROW_MAX_LEN}
@@ -269,7 +269,7 @@ export function HeroSectionInspector({
           <div>
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="hero-headline-id" className="text-xs font-medium text-ink">
-                Headline Utama Â· ID
+                Headline Utama · ID
               </label>
               <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                 {value.headlineId.length}/{HOMEPAGE_CONFIG_LIMITS.HEADLINE_MAX_LEN}
@@ -290,7 +290,7 @@ export function HeroSectionInspector({
           <div>
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="hero-headline-en" className="text-xs font-medium text-ink">
-                Headline Utama Â· EN
+                Headline Utama · EN
               </label>
               <span className="font-sans text-[11px] text-ink-muted tabular-nums">
                 {value.headlineEn.length}/{HOMEPAGE_CONFIG_LIMITS.HEADLINE_MAX_LEN}
@@ -344,7 +344,7 @@ export function HeroSectionInspector({
                   const bundle = buildCollectionTiles(col, activeModels);
                   return (
                     <option key={col.id} value={col.slug}>
-                      {col.name} ({bundle.tiles.length} visual Â· {bundle.modelCount} model)
+                      {col.name} ({bundle.tiles.length} visual · {bundle.modelCount} model)
                     </option>
                   );
                 })}
@@ -425,7 +425,7 @@ export function HeroSectionInspector({
                             {col && bundle ? (
                               <>
                                 <span className="font-sans text-[11px] text-ink-muted tabular-nums">
-                                  {bundle.modelCount} model Â· {bundle.tiles.length} visual
+                                  {bundle.modelCount} model · {bundle.tiles.length} visual
                                 </span>
                                 <span
                                   className={`rounded-sm border px-2 py-0.5 text-[11px] font-semibold ${
@@ -436,12 +436,12 @@ export function HeroSectionInspector({
                                 >
                                   {isHeroReady
                                     ? 'Siap Hero'
-                                    : 'Kurang dari 5 visual â€” dilewati otomatis'}
+                                    : 'Kurang dari 5 visual — dilewati otomatis'}
                                 </span>
                               </>
                             ) : (
                               <span className="rounded-sm border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
-                                Koleksi nonaktif / terhapus â€” dilewati otomatis
+                                Koleksi nonaktif / terhapus — dilewati otomatis
                               </span>
                             )}
                           </div>
