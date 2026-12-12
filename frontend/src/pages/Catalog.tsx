@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
   ChevronDown,
   RotateCcw,
+  Ruler,
   Search,
   SlidersHorizontal,
   Star,
@@ -23,6 +24,7 @@ import { StaggerItem, WordReveal } from '../components/motion/MotionPrimitives';
 import { EmptyState } from '../components/ui/EmptyState';
 import { EditorialButton } from '../components/ui/EditorialButton';
 import { ErrorState } from '../components/ui/ErrorState';
+import { SizeChartModal } from '../components/ui/SizeChartModal';
 import { CardSkeleton } from '../components/ui/Skeleton';
 import { EditorialBackBar } from '../components/ui/EditorialBackBar';
 import { WishlistHeartButton } from '../components/ui/WishlistHeartButton';
@@ -35,6 +37,7 @@ import {
   getCatalogCollections,
   getCatalogFabrics,
   getCatalogModels,
+  getCatalogPricelist,
 } from '../services/catalogService';
 import { extractApiError } from '../utils/apiError';
 import { formatRupiah } from '../utils/formatRupiah';
@@ -91,7 +94,15 @@ function computeAllowedCollectionSlugs(
 /**
  * Kartu item katalog dengan pratinjau foto otomatis saat hover/klik swatch warna.
  */
-function CatalogModelCard({ model }: { model: PublicGarmentModelDto }) {
+function CatalogModelCard({
+  model,
+  onOpenSizeGuide,
+  showSizeGuide,
+}: {
+  model: PublicGarmentModelDto;
+  onOpenSizeGuide?: (model: PublicGarmentModelDto) => void;
+  showSizeGuide?: boolean;
+}) {
   const { t } = useLanguage();
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
 
@@ -191,6 +202,17 @@ function CatalogModelCard({ model }: { model: PublicGarmentModelDto }) {
         selectedVariantId={activeVariant?.id ?? null}
         onSelectVariant={(variant) => setSelectedVariantId(variant.id)}
       />
+
+      {showSizeGuide && onOpenSizeGuide ? (
+        <button
+          type="button"
+          onClick={() => onOpenSizeGuide(model)}
+          className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 self-start border-b border-black/25 pb-0.5 text-[11px] font-medium text-ink-muted transition-colors hover:border-crimson hover:text-crimson"
+        >
+          <Ruler size={12} strokeWidth={1.6} aria-hidden="true" />
+          <span>{t('lab.sizeGuide')}</span>
+        </button>
+      ) : null}
     </article>
   );
 }
@@ -222,6 +244,14 @@ export default function Catalog() {
     queryKey: catalogQueryKeys.fabrics,
     queryFn: getCatalogFabrics,
   });
+
+  const pricelistQuery = useQuery({
+    queryKey: catalogQueryKeys.pricelist,
+    queryFn: getCatalogPricelist,
+    staleTime: 5 * 60_000,
+  });
+
+  const [sizeGuideModel, setSizeGuideModel] = useState<PublicGarmentModelDto | null>(null);
 
   const rawCategoryParam = searchParams.get('kategori') ?? '';
   const rawCollectionParam = searchParams.get('koleksi') ?? searchParams.get('collection') ?? '';
@@ -1093,11 +1123,27 @@ export default function Catalog() {
             ) : (
               <>
                 <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
-                  {displayedModels.map((model, idx) => (
-                    <StaggerItem key={model.id} viewportReveal delay={(idx % 3) * 0.09}>
-                      <CatalogModelCard model={model} />
-                    </StaggerItem>
-                  ))}
+                  {displayedModels.map((model, idx) => {
+                    const catName = model.category?.name ?? '';
+                    const hasChart = Boolean(
+                      model.category?.sizeChartImageUrl ||
+                      (catName && pricelistQuery.data?.unisexSizeCharts?.[catName]) ||
+                      model.fabricIds.some((fid) =>
+                        pricelistQuery.data?.fabrics.some(
+                          (pf) => pf.fabricId === fid && pf.sizeChartRows.length > 0
+                        )
+                      )
+                    );
+                    return (
+                      <StaggerItem key={model.id} viewportReveal delay={(idx % 3) * 0.09}>
+                        <CatalogModelCard
+                          model={model}
+                          showSizeGuide={hasChart}
+                          onOpenSizeGuide={(target) => setSizeGuideModel(target)}
+                        />
+                      </StaggerItem>
+                    );
+                  })}
                 </div>
 
                 {totalFilteredCount > CATALOG_PAGE_SIZE || remainingCount > 0 ? (
@@ -1231,6 +1277,25 @@ export default function Catalog() {
             document.body
           )
         : null}
+
+      <SizeChartModal
+        open={Boolean(sizeGuideModel)}
+        onClose={() => setSizeGuideModel(null)}
+        categoryName={sizeGuideModel?.category?.name ?? null}
+        categoryImageUrl={sizeGuideModel?.category?.sizeChartImageUrl ?? null}
+        fabricPricelist={
+          sizeGuideModel
+            ? (pricelistQuery.data?.fabrics.find((pf) =>
+                sizeGuideModel.fabricIds.includes(pf.fabricId)
+              ) ?? null)
+            : null
+        }
+        unisexSizeChart={
+          sizeGuideModel?.category?.name
+            ? (pricelistQuery.data?.unisexSizeCharts?.[sizeGuideModel.category.name] ?? null)
+            : null
+        }
+      />
     </div>
   );
 }

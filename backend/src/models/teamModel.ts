@@ -19,16 +19,23 @@ export interface TeamMemberRow {
   created_at: Date | string;
 }
 
+export type StaffRole = typeof USER_ROLE.ADMIN | typeof USER_ROLE.SUPERADMIN;
+
 export interface CreateInvitedStaffInput {
   fullName: string;
   email: string;
   phone: string | null;
   passwordHash: string;
   invitedByUserId: number;
+  role: StaffRole;
 }
 
 export type SetStaffStatusAtomicResult =
   | { ok: true; member: TeamMemberRow; changed: boolean }
+  | { ok: false; reason: 'NOT_FOUND' | 'LAST_SUPERADMIN' };
+
+export type ChangeStaffRoleAtomicResult =
+  | { ok: true; member: TeamMemberRow; changed: boolean; previousRole: UserRole }
   | { ok: false; reason: 'NOT_FOUND' | 'LAST_SUPERADMIN' };
 
 export interface TeamRepository {
@@ -42,6 +49,10 @@ export interface TeamRepository {
     userUuid: string;
     isActive: boolean;
   }): Promise<SetStaffStatusAtomicResult>;
+  changeStaffRoleAtomic(input: {
+    userUuid: string;
+    role: StaffRole;
+  }): Promise<ChangeStaffRoleAtomicResult>;
 }
 
 export interface TeamModelDeps {
@@ -131,7 +142,7 @@ export function createTeamModel(deps: TeamModelDeps = {}): TeamRepository {
          VALUES ($1, $2, $3, $4, $5, TRUE, $6, NULL)
          RETURNING user_uuid`,
         [
-          USER_ROLE.ADMIN,
+          input.role,
           input.fullName,
           input.email,
           input.phone,
@@ -223,6 +234,70 @@ export function createTeamModel(deps: TeamModelDeps = {}): TeamRepository {
           member: refreshed.rows[0]!,
           changed,
         };
+      });
+    },
+
+    async changeStaffRoleAtomic({ userUuid, role }) {
+      return runTransaction(async (client) => {
+        const targetRes = await client.query<{
+          id: number;
+          role: UserRole;
+          is_active: boolean;
+        }>(
+          `SELECT id, role, is_active
+           FROM users
+           WHERE user_uuid = $1
+             AND role IN ($2, $3)
+           FOR UPDATE`,
+          [userUuid, USER_ROLE.SUPERADMIN, USER_ROLE.ADMIN]
+        );
+
+        const target = targetRes.rows[0];
+        if (!target) {
+          return { ok: false, reason: 'NOT_FOUND' };
+        }
+
+        const previousRole = target.role;
+        const changed = previousRole !== role;
+
+        if (
+          changed &&
+          previousRole === USER_ROLE.SUPERADMIN &&
+          role !== USER_ROLE.SUPERADMIN &&
+          target.is_active
+        ) {
+          const superadminsRes = await client.query<{ id: number }>(
+            `SELECT id
+             FROM users
+             WHERE role = $1
+               AND is_active = TRUE
+             FOR UPDATE`,
+            [USER_ROLE.SUPERADMIN]
+          );
+          if (superadminsRes.rows.length <= 1) {
+            return { ok: false, reason: 'LAST_SUPERADMIN' };
+          }
+        }
+
+        if (changed) {
+          // token_version dinaikkan agar sesi lama dicabut dan izin diperbarui.
+          await client.query(
+            `UPDATE users
+             SET role = $1,
+                 token_version = token_version + 1,
+                 updated_at = NOW()
+             WHERE id = $2`,
+            [role, target.id]
+          );
+        }
+
+        const refreshed = await client.query<TeamMemberRow>(
+          `${TEAM_SELECT_SQL}
+           WHERE u.id = $1
+           LIMIT 1`,
+          [target.id]
+        );
+        return { ok: true, member: refreshed.rows[0]!, changed, previousRole };
       });
     },
   };

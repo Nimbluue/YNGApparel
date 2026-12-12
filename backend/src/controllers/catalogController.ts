@@ -1,4 +1,5 @@
 import type {
+  MasterExtraDto,
   PublicCatalogCategoryDto,
   PublicCatalogCollectionDto,
   PublicCatalogConfigDto,
@@ -6,12 +7,16 @@ import type {
   PublicGarmentModelDto,
   PublicModelDetailDto,
   PublicPaymentAccountDto,
+  PublicPricelistDto,
   PublicPrintSizeDto,
   PublicSizeDto,
 } from '@yng/shared';
 import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import catalogService, { type CatalogService } from '../services/catalogService.js';
+import defaultPricelistCatalogService, {
+  type PricelistCatalogService,
+} from '../services/pricelistCatalogService.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/response.js';
 
@@ -38,13 +43,16 @@ export interface CatalogController {
   listPrintSizes: RequestHandler;
   getConfig: RequestHandler;
   listPaymentAccounts: RequestHandler;
+  getPricelist: RequestHandler;
+  listExtras: RequestHandler;
 }
 
 /**
  * Membuat controller katalog publik dan rekening pembayaran aktif.
  */
 export function createCatalogController(
-  service: CatalogService = catalogService
+  service: CatalogService = catalogService,
+  pricelistSvc: PricelistCatalogService = defaultPricelistCatalogService
 ): CatalogController {
   return {
     listCategories: asyncHandler(async (_req, res) => {
@@ -116,6 +124,22 @@ export function createCatalogController(
       const data = await service.listPaymentAccounts();
       return sendSuccess<PublicPaymentAccountDto[]>(res, {
         message: 'Daftar rekening pembayaran berhasil dimuat.',
+        data,
+      });
+    }),
+
+    getPricelist: asyncHandler(async (_req, res) => {
+      const data = await pricelistSvc.getPublicPricelist();
+      return sendSuccess<PublicPricelistDto>(res, {
+        message: 'Matriks pricelist katalog berhasil dimuat.',
+        data,
+      });
+    }),
+
+    listExtras: asyncHandler(async (_req, res) => {
+      const data = await pricelistSvc.listPublicExtras();
+      return sendSuccess<MasterExtraDto[]>(res, {
+        message: 'Daftar item tambahan (Extra) berhasil dimuat.',
         data,
       });
     }),

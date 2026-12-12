@@ -7,8 +7,10 @@ import {
   type FabricDto,
   type GarmentModelDto,
   type HardDeleteMasterResultDto,
+  type MasterExtraDto,
   type ModelColorVariantDto,
   type PaymentAccountDto,
+  type PricelistMatrixCellDto,
   type PrintSizeDto,
   type SizeDto,
   type UpdateAppSettingsDto,
@@ -33,18 +35,25 @@ import {
   replaceModelFabricsBodySchema,
   updateCategoryBodySchema,
   updateCollectionBodySchema,
+  createMasterExtraBodySchema,
+  updateMasterExtraBodySchema,
   updateFabricBodySchema,
   updateFabricColorBodySchema,
   updateModelBodySchema,
   updateModelColorVariantBodySchema,
   updatePaymentAccountBodySchema,
+  updatePricelistCellBodySchema,
   updatePrintSizeBodySchema,
+  updatePrintWholesaleBodySchema,
   updateSettingsBodySchema,
   updateSizeBodySchema,
   uuidParamSchema,
 } from '../../controllers/adminMasterController.js';
 import adminMasterService, { type AdminMasterService } from '../../services/adminMasterService.js';
 import auditLogService, { type AuditLogService } from '../../services/auditLogService.js';
+import defaultPricelistCatalogService, {
+  type PricelistCatalogService,
+} from '../../services/pricelistCatalogService.js';
 import { requireGraphQLStaff, requireGraphQLSuperadmin, type GraphQLContext } from '../context.js';
 
 export const adminMasterTypeDefs = `#graphql
@@ -163,11 +172,19 @@ export const adminMasterTypeDefs = `#graphql
     widthCm: Float!
     heightCm: Float!
     pricePerSpot: Rupiah!
+    wholesalePrice12Plus: Rupiah
     sortOrder: Int!
     isActive: Boolean!
     orderUsageCount: Int
     canHardDelete: Boolean
     hardDeleteBlockedReason: String
+  }
+
+  type AdminPricelistFabricSummary {
+    id: SafeInt!
+    name: String!
+    slug: String
+    cellCount: Int!
   }
 
   type AdminPaymentAccount {
@@ -431,6 +448,40 @@ export const adminMasterTypeDefs = `#graphql
     isActive: Boolean
   }
 
+  input UpdatePricelistCellInput {
+    fabricId: SafeInt!
+    sizeCode: String!
+    printCode: String!
+    retailPrice: Rupiah
+    wholesale12Price: Rupiah
+    isAvailable: Boolean!
+  }
+
+  input CreateMasterExtraInput {
+    slug: String!
+    name: String!
+    groupType: String!
+    unitPrice: Rupiah!
+    minQty: Int!
+    unitLabel: String!
+    dieCutSurchargePer100: Rupiah
+    notes: String
+    isActive: Boolean!
+    sortOrder: Int!
+  }
+
+  input UpdateMasterExtraInput {
+    name: String!
+    groupType: String!
+    unitPrice: Rupiah!
+    minQty: Int!
+    unitLabel: String!
+    dieCutSurchargePer100: Rupiah
+    notes: String
+    isActive: Boolean!
+    sortOrder: Int!
+  }
+
   input CreatePaymentAccountInput {
     method: PaymentMethod!
     providerName: String!
@@ -546,6 +597,9 @@ export const adminMasterTypeDefs = `#graphql
     adminFabricColors(fabricId: SafeInt!, includeInactive: Boolean): [AdminFabricColor!]!
     adminSizes(includeInactive: Boolean): [AdminSize!]!
     adminPrintSizes(includeInactive: Boolean): [AdminPrintSize!]!
+    adminPricelistFabrics: [AdminPricelistFabricSummary!]!
+    adminPricelistMatrix(fabricId: SafeInt!): [PricelistMatrixCell!]!
+    adminMasterExtras(includeInactive: Boolean): [MasterExtra!]!
     adminPaymentAccounts(includeInactive: Boolean): [AdminPaymentAccount!]!
     adminSettings: AdminSettingsResponse!
   }
@@ -611,6 +665,10 @@ export const adminMasterTypeDefs = `#graphql
     updateAdminPrintSize(id: SafeInt!, input: UpdatePrintSizeInput!): AdminPrintSize!
     deactivateAdminPrintSize(id: SafeInt!): AdminPrintSize!
     hardDeleteAdminPrintSize(id: SafeInt!): HardDeleteMasterIntResult!
+    updateAdminPrintWholesale(id: SafeInt!, wholesalePrice12Plus: Rupiah): Boolean!
+    updateAdminPricelistCell(input: UpdatePricelistCellInput!): PricelistMatrixCell!
+    createAdminMasterExtra(input: CreateMasterExtraInput!): MasterExtra!
+    updateAdminMasterExtra(id: SafeInt!, input: UpdateMasterExtraInput!): MasterExtra!
 
     createAdminPaymentAccount(input: CreatePaymentAccountInput!): AdminPaymentAccount!
     updateAdminPaymentAccount(id: SafeInt!, input: UpdatePaymentAccountInput!): AdminPaymentAccount!
@@ -739,7 +797,8 @@ function parseModelNumericId(rawModelId: unknown): number {
 
 export function createAdminMasterResolvers(
   service: AdminMasterService = adminMasterService,
-  auditService: Pick<AuditLogService, 'recordSafely'> = auditLogService
+  auditService: Pick<AuditLogService, 'recordSafely'> = auditLogService,
+  pricelistSvc: PricelistCatalogService = defaultPricelistCatalogService
 ) {
   return {
     Query: {
@@ -815,6 +874,34 @@ export function createAdminMasterResolvers(
       ): Promise<PrintSizeDto[]> => {
         requireStaffAndNoStore(ctx);
         return service.listPrintSizes(Boolean(args.includeInactive));
+      },
+
+      adminPricelistFabrics: async (
+        _parent: unknown,
+        _args: unknown,
+        ctx: GraphQLContext
+      ): Promise<{ id: number; name: string; slug: string | null; cellCount: number }[]> => {
+        requireStaffAndNoStore(ctx);
+        return pricelistSvc.listPricelistFabrics();
+      },
+
+      adminPricelistMatrix: async (
+        _parent: unknown,
+        args: { fabricId: number },
+        ctx: GraphQLContext
+      ): Promise<PricelistMatrixCellDto[]> => {
+        requireStaffAndNoStore(ctx);
+        const fabricId = parseNumericId(args.fabricId);
+        return pricelistSvc.listPricelistMatrix(fabricId);
+      },
+
+      adminMasterExtras: async (
+        _parent: unknown,
+        args: { includeInactive?: boolean | null },
+        ctx: GraphQLContext
+      ): Promise<MasterExtraDto[]> => {
+        requireStaffAndNoStore(ctx);
+        return pricelistSvc.listMasterExtras(Boolean(args.includeInactive));
       },
 
       adminPaymentAccounts: async (
@@ -1260,6 +1347,64 @@ export function createAdminMasterResolvers(
         requireStaffAndNoStore(ctx);
         const id = parseNumericId(args.id);
         return service.hardDeletePrintSize(id);
+      },
+
+      updateAdminPrintWholesale: async (
+        _parent: unknown,
+        args: { id: number; wholesalePrice12Plus?: number | null },
+        ctx: GraphQLContext
+      ): Promise<boolean> => {
+        requireStaffAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        const body = updatePrintWholesaleBodySchema.parse({
+          wholesalePrice12Plus: args.wholesalePrice12Plus ?? null,
+        });
+        return pricelistSvc.updatePrintWholesale(id, body.wholesalePrice12Plus);
+      },
+
+      updateAdminPricelistCell: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<PricelistMatrixCellDto> => {
+        requireStaffAndNoStore(ctx);
+        const body = updatePricelistCellBodySchema.parse(
+          sanitizePlainObject(args.input, new Set(['retailPrice', 'wholesale12Price']))
+        );
+        return pricelistSvc.updatePricelistCell(body);
+      },
+
+      createAdminMasterExtra: async (
+        _parent: unknown,
+        args: { input: unknown },
+        ctx: GraphQLContext
+      ): Promise<MasterExtraDto> => {
+        requireStaffAndNoStore(ctx);
+        const body = createMasterExtraBodySchema.parse(
+          sanitizePlainObject(args.input, new Set(['dieCutSurchargePer100', 'notes']))
+        );
+        return pricelistSvc.createMasterExtra({
+          ...body,
+          dieCutSurchargePer100: body.dieCutSurchargePer100 ?? null,
+          notes: body.notes ?? null,
+        });
+      },
+
+      updateAdminMasterExtra: async (
+        _parent: unknown,
+        args: { id: number; input: unknown },
+        ctx: GraphQLContext
+      ): Promise<MasterExtraDto> => {
+        requireStaffAndNoStore(ctx);
+        const id = parseNumericId(args.id);
+        const body = updateMasterExtraBodySchema.parse(
+          sanitizePlainObject(args.input, new Set(['dieCutSurchargePer100', 'notes']))
+        );
+        return pricelistSvc.updateMasterExtra(id, {
+          ...body,
+          dieCutSurchargePer100: body.dieCutSurchargePer100 ?? null,
+          notes: body.notes ?? null,
+        });
       },
 
       createAdminPaymentAccount: async (

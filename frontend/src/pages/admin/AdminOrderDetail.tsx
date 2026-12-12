@@ -17,6 +17,7 @@ import { Copy } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AdminOrderActionPanels } from '../../components/admin/AdminOrderActionPanels';
+import { OrderExtrasSummaryBlock } from '../../components/order/OrderExtrasSummaryBlock';
 import { ImageLightboxModal } from '../../components/admin/ImageLightboxModal';
 import { getOrderNextStepGuide, isImageFileName } from '../../components/admin/adminOrderHelpers';
 import { Badge, DesignBadge, PaymentBadge, ProductionBadge } from '../../components/ui/Badge';
@@ -731,6 +732,11 @@ export default function AdminOrderDetail() {
                   {formatRupiah(order.subtotalAmount)}
                 </dd>
               </div>
+              <OrderExtrasSummaryBlock
+                extras={order.extras}
+                extrasTotal={order.extrasTotal}
+                forceIndonesian
+              />
               <div className="flex justify-between gap-2">
                 <dt className="text-neutral-300">
                   Diskon{order.discountNote ? ` (${order.discountNote})` : ''}

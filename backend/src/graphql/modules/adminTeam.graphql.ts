@@ -50,6 +50,12 @@ export const adminTeamTypeDefs = `#graphql
     fullName: String!
     email: String!
     phone: String
+    role: String
+  }
+
+  input ChangeTeamMemberRoleInput {
+    userUuid: String!
+    role: String!
   }
 
   input SetTeamMemberStatusInput {
@@ -73,6 +79,7 @@ export const adminTeamTypeDefs = `#graphql
     inviteStaffMember(input: InviteStaffMemberInput!): TeamMember!
     setTeamMemberStatus(input: SetTeamMemberStatusInput!): TeamMember!
     resendStaffInvite(userUuid: String!): TeamMember!
+    changeAdminTeamMemberRole(userUuid: String!, role: String!): TeamMember!
   }
 `;
 
@@ -143,6 +150,19 @@ export function createAdminTeamResolvers(
         return teamService.resendStaffInvite({
           actor: superadmin,
           userUuid: args.userUuid,
+          ipAddress: ctx.req.ip ?? null,
+        });
+      },
+
+      changeAdminTeamMemberRole: async (
+        _parent: unknown,
+        args: { userUuid: string; role: string },
+        ctx: GraphQLContext
+      ): Promise<TeamMemberDto> => {
+        const superadmin = requireSuperadminAndNoStore(ctx);
+        return teamService.changeMemberRole({
+          actor: superadmin,
+          input: { userUuid: args.userUuid, role: args.role },
           ipAddress: ctx.req.ip ?? null,
         });
       },

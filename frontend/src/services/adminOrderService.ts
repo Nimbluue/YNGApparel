@@ -127,6 +127,19 @@ const ADMIN_ORDER_DETAIL_FIELDS = /* GraphQL */ `
     paymentScheme
     dpPercentSnapshot
     subtotalAmount
+    extras {
+      slug
+      name
+      groupType
+      unitLabel
+      qty
+      unitPrice
+      dieCutEyes
+      dieCutSurcharge
+      lineTotal
+      notes
+    }
+    extrasTotal
     discountAmount
     discountNote
     shippingCost

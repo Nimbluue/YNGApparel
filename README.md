@@ -104,8 +104,12 @@ npm install
 # 2. Cek koneksi database PostgreSQL
 npm run db:check
 
-# 3. Jalankan seluruh migrasi skema bernomor (backend/db/migrations/001_*.sql s.d. 016_*.sql)
+# 3. Jalankan seluruh migrasi skema bernomor (backend/db/migrations/001_*.sql s.d. 017_*.sql)
 npm run db:migrate
+
+# 3b. Sinkronisasi idempoten matriks harga, ukuran, sablon, size chart dimensi, & Extra
+npm run sync:pricelist
+# (Atau gabungan deploy aman idempoten: `npm run db:deploy`)
 
 # 4. Isi data katalog placeholder (backend/db/seeds/*.sql)
 #    Catatan: ditolak di NODE_ENV=production kecuali disertai --force
@@ -119,6 +123,8 @@ npm run seed:admin
 ```
 
 > **PERINGATAN PENTING (`seed:admin`):** Ganti nilai `ADMIN_NAME`, `ADMIN_EMAIL`, dan `ADMIN_PASSWORD` di `backend/.env` dengan data asli milik Anda sebelum menjalankan `npm run seed:admin`. Password minimal **12 karakter** (maksimal **72 byte**), dan nilai placeholder (seperti email berakhiran `@anda.com` / `@example.com` atau nama `"Nama Anda"`) akan ditolak secara otomatis. Akun `seed:admin` kini dibuat/dipertahankan pada tabel **`users`** dengan role **`SUPERADMIN`**, sedangkan staf karyawan (`ADMIN`) diundang oleh `SUPERADMIN` melalui tab **Manajemen Tim** di `/akun?tab=team`.
+
+Untuk menambah/menyetel ulang akun **SUPERADMIN** tambahan secara aman (tanpa kredensial di kode), set `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD` (min. 12 karakter, maks. 72 byte), `SUPERADMIN_NAME`, dan opsional `SUPERADMIN_PHONE` di environment saat menjalankan `npm -w backend run seed:superadmin` (upsert; password tidak pernah dicetak). Superadmin juga dapat mengundang staf sebagai `ADMIN` atau `SUPERADMIN` dan mengubah role anggota lewat **Manajemen Tim**.
 
 ---
 

@@ -10,6 +10,7 @@ import { Copy, PackageCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { OrderCancellationSection } from '../../components/order/OrderCancellationSection';
+import { OrderExtrasSummaryBlock } from '../../components/order/OrderExtrasSummaryBlock';
 import {
   OrderPaymentActionCard,
   type SubmitPaymentProofInput,
@@ -658,6 +659,7 @@ export default function TrackDetail() {
                   {formatRupiah(order.subtotalAmount)}
                 </dd>
               </div>
+              <OrderExtrasSummaryBlock extras={order.extras} extrasTotal={order.extrasTotal} />
               {order.discountAmount > 0 ? (
                 <div className="flex items-center justify-between gap-2 text-emerald-400">
                   <dt>

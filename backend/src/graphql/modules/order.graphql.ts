@@ -292,6 +292,8 @@ export const orderTypeDefs = `#graphql
     paymentScheme: PaymentScheme!
     dpPercentSnapshot: Int
     subtotalAmount: Rupiah!
+    extras: [OrderExtraLine!]
+    extrasTotal: Rupiah
     discountAmount: Rupiah!
     discountNote: String
     shippingCost: Rupiah!
@@ -385,6 +387,7 @@ export const orderTypeDefs = `#graphql
     pickupWhatsapp: String
     paymentScheme: PaymentScheme!
     idempotencyKey: String
+    extras: [ExtraSelectionInput!]
   }
 
   input CancelOrderInput {
@@ -431,6 +434,13 @@ function normalizeCreateOrderInput(rawInput: unknown): unknown {
   }
   if (record.address && typeof record.address === 'object' && !Array.isArray(record.address)) {
     record.address = { ...(record.address as Record<string, unknown>) };
+  }
+  if (record.extras === null) {
+    delete record.extras;
+  } else if (Array.isArray(record.extras)) {
+    record.extras = record.extras.map((ex) =>
+      ex && typeof ex === 'object' ? { ...(ex as Record<string, unknown>) } : ex
+    );
   }
   return record;
 }

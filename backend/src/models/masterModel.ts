@@ -138,6 +138,8 @@ export interface PrintSizeRow {
   width_cm: number;
   height_cm: number;
   price_per_spot: number;
+  /** Tarif sablon grosir 12+ (Batch 13, migrasi 017); null/undefined = ikut price_per_spot. */
+  wholesale_price_12_plus?: number | null;
   sort_order: number;
   is_active: boolean;
   order_usage_count?: number;
@@ -322,7 +324,7 @@ const FABRIC_COLUMNS =
 const FABRIC_COLOR_COLUMNS = 'id, fabric_id, color_name, color_hex, sort_order, is_active';
 const SIZE_COLUMNS = 'id, code, sort_order, extra_charge, is_active';
 const PRINT_SIZE_COLUMNS =
-  'id, code, name, dimensions_cm, width_cm, height_cm, price_per_spot, sort_order, is_active';
+  'id, code, name, dimensions_cm, width_cm, height_cm, price_per_spot, wholesale_price_12_plus, sort_order, is_active';
 const PAYMENT_ACCOUNT_COLUMNS =
   'id, method, provider_name, account_number, account_holder, qr_image_path, instructions, is_active, created_at, updated_at';
 

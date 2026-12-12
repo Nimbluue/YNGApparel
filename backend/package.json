@@ -15,8 +15,11 @@
     "db:check": "tsx scripts/dbCheck.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "sync:pricelist": "tsx scripts/syncMasterPricelist.ts",
+    "db:deploy": "npm run db:migrate && npm run sync:pricelist",
     "storage:init": "tsx scripts/initStorage.ts",
-    "seed:admin": "tsx scripts/seedAdmin.ts"
+    "seed:admin": "tsx scripts/seedAdmin.ts",
+    "seed:superadmin": "tsx scripts/seedSuperadmin.ts"
   },
   "dependencies": {
     "@apollo/server": "^5.5.4",

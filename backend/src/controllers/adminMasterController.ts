@@ -3,6 +3,8 @@ import {
   HOMEPAGE_CHAPTER_DISPLAY_MODES,
   HOMEPAGE_CONFIG_LIMITS,
   HOMEPAGE_SECTION_IDS,
+  MASTER_EXTRA_GROUP,
+  MAX_EXTRA_QTY,
   MODEL_COLOR_MODE,
   PAYMENT_METHOD,
   SHIPPING_CONFIG_LIMITS,
@@ -506,6 +508,55 @@ export const createPrintSizeBodySchema = z
 export const updatePrintSizeBodySchema = nonEmptyPatch(
   createPrintSizeBodySchema.partial().strict()
 );
+
+export const updatePrintWholesaleBodySchema = z
+  .object({
+    wholesalePrice12Plus: rupiahSchema('Tarif grosir 12+').nullable(),
+  })
+  .strict();
+
+export const updatePricelistCellBodySchema = z
+  .object({
+    fabricId: z
+      .number({ invalid_type_error: 'ID bahan harus berupa angka.' })
+      .int('ID bahan harus bilangan bulat.')
+      .positive('ID bahan harus lebih dari 0.'),
+    sizeCode: z.string().trim().min(1, 'Kode ukuran wajib diisi.').max(16),
+    printCode: z.string().trim().min(1, 'Kode sablon wajib diisi.').max(32),
+    retailPrice: rupiahSchema('Harga eceran').nullable(),
+    wholesale12Price: rupiahSchema('Harga grosir 12+').nullable(),
+    isAvailable: z.boolean(),
+  })
+  .strict();
+
+const extraFieldsShape = {
+  name: z.string().trim().min(2, 'Nama Extra minimal 2 karakter.').max(160),
+  groupType: z.enum([MASTER_EXTRA_GROUP.PACKAGING, MASTER_EXTRA_GROUP.MERCHANDISE]),
+  unitPrice: rupiahSchema('Harga satuan Extra'),
+  minQty: z.number().int().min(1).max(MAX_EXTRA_QTY),
+  unitLabel: z.string().trim().min(1).max(64),
+  dieCutSurchargePer100: rupiahSchema('Biaya tambahan die cut per 100 mata').nullable().optional(),
+  notes: z.string().trim().max(500).nullable().optional(),
+  isActive: z.boolean(),
+  sortOrder: z.number().int().min(0).max(9999),
+};
+
+export const createMasterExtraBodySchema = z
+  .object({
+    slug: z
+      .string()
+      .trim()
+      .min(2)
+      .max(100)
+      .regex(
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+        'Slug Extra hanya boleh huruf kecil, angka, dan tanda hubung.'
+      ),
+    ...extraFieldsShape,
+  })
+  .strict();
+
+export const updateMasterExtraBodySchema = z.object(extraFieldsShape).strict();
 
 // ── Skema Zod Rekening Pembayaran & QRIS ───────────────────────────────────
 export const createPaymentAccountBodySchema = z

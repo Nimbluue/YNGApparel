@@ -408,6 +408,27 @@ describe('Batch 8 — RBAC 3-Tier (SUPERADMIN, ADMIN, USER), Manajemen Tim, Imme
         usersByUuid.set(record.user_uuid, record);
         return toTeamRow(record);
       },
+      async changeStaffRoleAtomic({ userUuid, role }) {
+        const target = usersByUuid.get(userUuid);
+        if (!target || (target.role !== USER_ROLE.SUPERADMIN && target.role !== USER_ROLE.ADMIN)) {
+          return { ok: false, reason: 'NOT_FOUND' };
+        }
+        const previousRole = target.role;
+        const changed = previousRole !== role;
+        if (changed && previousRole === USER_ROLE.SUPERADMIN && target.is_active) {
+          const activeSupers = [...usersById.values()].filter(
+            (u) => u.role === USER_ROLE.SUPERADMIN && u.is_active
+          );
+          if (activeSupers.length <= 1) {
+            return { ok: false, reason: 'LAST_SUPERADMIN' };
+          }
+        }
+        if (changed) {
+          target.role = role;
+          target.token_version += 1;
+        }
+        return { ok: true, member: toTeamRow(target), changed, previousRole };
+      },
       async setStaffActiveStatusAtomic({ userUuid, isActive }) {
         const target = usersByUuid.get(userUuid);
         if (!target || (target.role !== USER_ROLE.SUPERADMIN && target.role !== USER_ROLE.ADMIN)) {
@@ -1008,6 +1029,7 @@ describe('Batch 8 — RBAC 3-Tier (SUPERADMIN, ADMIN, USER), Manajemen Tim, Imme
           throw new Error('unused');
         },
         setStaffActiveStatusAtomic: async () => ({ ok: false, reason: 'LAST_SUPERADMIN' }),
+        changeStaffRoleAtomic: async () => ({ ok: false, reason: 'LAST_SUPERADMIN' }),
       },
     });
     await expect(

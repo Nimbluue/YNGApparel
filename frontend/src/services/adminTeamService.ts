@@ -1,5 +1,6 @@
 import type {
   AdminAuditLogListResponseDto,
+  ChangeTeamMemberRoleInputDto,
   InviteStaffMemberInputDto,
   SetTeamMemberStatusInputDto,
   TeamMemberDto,
@@ -87,6 +88,23 @@ export async function resendStaffInvite(userUuid: string): Promise<TeamMemberDto
     variables: { userUuid },
   });
   return data.resendStaffInvite;
+}
+
+export async function changeTeamMemberRole(
+  input: ChangeTeamMemberRoleInputDto
+): Promise<TeamMemberDto> {
+  const data = await graphqlRequest<{ changeAdminTeamMemberRole: TeamMemberDto }>({
+    operationName: 'ChangeAdminTeamMemberRole',
+    query: `
+      mutation ChangeAdminTeamMemberRole($userUuid: String!, $role: String!) {
+        changeAdminTeamMemberRole(userUuid: $userUuid, role: $role) {
+          ${TEAM_MEMBER_FIELDS}
+        }
+      }
+    `,
+    variables: { userUuid: input.userUuid, role: input.role },
+  });
+  return data.changeAdminTeamMemberRole;
 }
 
 export async function listAdminAuditLogs(

@@ -30,10 +30,10 @@ import { SizeMatrix } from '../../components/custom-lab/SizeMatrix';
 import { ScrollReveal } from '../../components/motion/MotionPrimitives';
 import { EditorialBackBar } from '../../components/ui/EditorialBackBar';
 import { EditorialButton } from '../../components/ui/EditorialButton';
+import { SizeChartModal } from '../../components/ui/SizeChartModal';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
 import { IconTooltip } from '../../components/ui/IconTooltip';
-import { Modal } from '../../components/ui/Modal';
 import { CardSkeleton, Skeleton } from '../../components/ui/Skeleton';
 import { WishlistHeartButton } from '../../components/ui/WishlistHeartButton';
 import { useToast } from '../../components/ui/toastContext';
@@ -47,6 +47,7 @@ import {
   getCatalogConfig,
   getCatalogModelBySlug,
   getCatalogModels,
+  getCatalogPricelist,
   getCatalogPrintSizes,
   getCatalogSizes,
 } from '../../services/catalogService';
@@ -295,6 +296,12 @@ export default function CustomLab() {
   const configQuery = useQuery({
     queryKey: catalogQueryKeys.config,
     queryFn: getCatalogConfig,
+  });
+
+  const pricelistQuery = useQuery({
+    queryKey: catalogQueryKeys.pricelist,
+    queryFn: getCatalogPricelist,
+    staleTime: 5 * 60_000,
   });
 
   const editCartQuery = useQuery({
@@ -653,6 +660,24 @@ export default function CustomLab() {
       .filter((ps): ps is NonNullable<typeof ps> => Boolean(ps));
   }, [draft.prints, printSizes]);
 
+  const activeFabricPricelist = useMemo(() => {
+    if (!selectedFabric || !pricelistQuery.data) return null;
+    return pricelistQuery.data.fabrics.find((f) => f.fabricId === selectedFabric.id) ?? null;
+  }, [selectedFabric, pricelistQuery.data]);
+
+  const activeUnisexChart = useMemo(() => {
+    const charts = pricelistQuery.data?.unisexSizeCharts;
+    if (!charts) return null;
+    const key = activeCategory?.name ?? activeFabricPricelist?.categoryName ?? '';
+    return key ? (charts[key] ?? null) : null;
+  }, [pricelistQuery.data, activeCategory?.name, activeFabricPricelist?.categoryName]);
+
+  const hasAnySizeGuide = Boolean(
+    sizeChartImageUrl ||
+    (activeFabricPricelist && activeFabricPricelist.sizeChartRows.length > 0) ||
+    activeUnisexChart
+  );
+
   const localEstimate = useMemo(
     () =>
       estimateCustomLabPricing({
@@ -662,8 +687,19 @@ export default function CustomLab() {
         quantities: draft.quantities,
         selectedPrintSizes,
         config,
+        fabricPricelist: activeFabricPricelist,
+        printWholesale12Plus: pricelistQuery.data?.printWholesale12Plus,
       }),
-    [selectedModel, selectedFabric, sizes, draft.quantities, selectedPrintSizes, config]
+    [
+      selectedModel,
+      selectedFabric,
+      sizes,
+      draft.quantities,
+      selectedPrintSizes,
+      config,
+      activeFabricPricelist,
+      pricelistQuery.data?.printWholesale12Plus,
+    ]
   );
 
   // Reset pilihan pembayaran ke FULL secara otomatis bila qty di bawah ambang dpMinQty
@@ -774,10 +810,10 @@ export default function CustomLab() {
   const { mutateAsync: fetchQuoteAsync } = quoteMutation;
 
   useEffect(() => {
-    if (!quotePayload) {
+    if (!quotePayload || localEstimate.unavailableErrors.length > 0) {
       abortControllerRef.current?.abort();
       setServerQuote(null);
-      setQuoteError(null);
+      setQuoteError(localEstimate.unavailableErrors[0] ?? null);
       return;
     }
 
@@ -807,7 +843,7 @@ export default function CustomLab() {
     return () => {
       window.clearTimeout(timer);
     };
-  }, [quotePayload, fetchQuoteAsync, pick]);
+  }, [quotePayload, localEstimate.unavailableErrors, fetchQuoteAsync, pick]);
 
   useEffect(() => {
     return () => {
@@ -1214,6 +1250,12 @@ export default function CustomLab() {
       return;
     }
 
+    if (localEstimate.unavailableErrors.length > 0) {
+      toast(localEstimate.unavailableErrors[0]!, 'warn');
+      focusIncompleteSection('size');
+      return;
+    }
+
     for (let i = 0; i < draft.prints.length; i += 1) {
       const spot = draft.prints[i]!;
       if (spot.printSizeId === null) {
@@ -1287,6 +1329,7 @@ export default function CustomLab() {
     focusIncompleteSection,
     isGuest,
     localEstimate.totalQty,
+    localEstimate.unavailableErrors,
     navigate,
     pick,
     quotePayload,
@@ -2107,13 +2150,13 @@ export default function CustomLab() {
                   >
                     {pick('Ukuran', 'Size')}
                   </h2>
-                  {sizeChartImageUrl ? (
+                  {hasAnySizeGuide ? (
                     <button
                       type="button"
                       onClick={() => setSizeGuideOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.1em] text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 border-b border-black/30 px-1 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink transition-colors duration-[180ms] hover:border-crimson hover:text-crimson focus:outline-none focus-visible:ring-1 focus-visible:ring-ink"
                     >
-                      <Ruler size={13} strokeWidth={1.5} aria-hidden="true" />
+                      <Ruler size={13} strokeWidth={1.6} aria-hidden="true" />
                       <span>{t('lab.sizeGuide')}</span>
                     </button>
                   ) : null}
@@ -2148,6 +2191,9 @@ export default function CustomLab() {
               <SizeMatrix
                 sizes={sizes}
                 quantities={draft.quantities}
+                fabricPricelist={activeFabricPricelist}
+                selectedPrintSizes={selectedPrintSizes}
+                printWholesale12Plus={pricelistQuery.data?.printWholesale12Plus}
                 onChangeQuantity={(sizeId, nextQty) => {
                   setDraft((prev) => {
                     const nextQuantities = { ...prev.quantities };
@@ -2375,24 +2421,14 @@ export default function CustomLab() {
           )
         : null}
 
-      <Modal
-        open={sizeGuideOpen && Boolean(sizeChartImageUrl)}
+      <SizeChartModal
+        open={sizeGuideOpen && hasAnySizeGuide}
         onClose={() => setSizeGuideOpen(false)}
-        title={t('lab.sizeGuideTitle', { category: activeCategory?.name ?? '' })}
-        size="lg"
-      >
-        {sizeChartImageUrl ? (
-          <div className="flex flex-col items-center gap-4">
-            <div className="w-full overflow-hidden rounded-sm border border-line bg-stone">
-              <img
-                src={sizeChartImageUrl}
-                alt={t('lab.sizeGuideTitle', { category: activeCategory?.name ?? '' })}
-                className="max-h-[75vh] w-full object-contain"
-              />
-            </div>
-          </div>
-        ) : null}
-      </Modal>
+        categoryName={activeCategory?.name ?? activeFabricPricelist?.categoryName ?? null}
+        categoryImageUrl={sizeChartImageUrl}
+        fabricPricelist={activeFabricPricelist}
+        unisexSizeChart={activeUnisexChart}
+      />
     </div>
   );
 }

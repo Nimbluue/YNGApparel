@@ -43,6 +43,8 @@ export function createPublicRouter(options: PublicRouterOptions = {}): Router {
   router.get('/catalog/fabrics', catalogController.listFabrics);
   router.get('/catalog/sizes', catalogController.listSizes);
   router.get('/catalog/print-sizes', catalogController.listPrintSizes);
+  router.get('/catalog/pricelist', catalogController.getPricelist);
+  router.get('/catalog/extras', catalogController.listExtras);
   router.get('/catalog/config', catalogController.getConfig);
   router.get('/settings/public', catalogController.getConfig);
   router.get('/payment-accounts', catalogController.listPaymentAccounts);

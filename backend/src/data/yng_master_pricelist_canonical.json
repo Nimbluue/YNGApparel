@@ -1,0 +1,2770 @@
+{
+  "source_document": "YNG Retail Pricelist _ Ukuran (1).pdf",
+  "verified_stats": {
+    "print_size_count": 8,
+    "wholesale_bundle_count": 4,
+    "extra_item_count": 7,
+    "garment_fabric_count": 17,
+    "total_matrix_rows": 137,
+    "total_non_null_price_cells": 1078
+  },
+  "print_sizes": [
+    {
+      "code": "Logo",
+      "name": "Logo (5,2x6,0)",
+      "dimensions": "5,2x6,0 cm",
+      "retail_price": 4500,
+      "wholesale_12_plus_price": 4500
+    },
+    {
+      "code": "A7",
+      "name": "A7 (7,4x10,5)",
+      "dimensions": "7,4x10,5 cm",
+      "retail_price": 14000,
+      "wholesale_12_plus_price": 8000
+    },
+    {
+      "code": "A6",
+      "name": "A6 (14,8x10,5)",
+      "dimensions": "14,8x10,5 cm",
+      "retail_price": 18000,
+      "wholesale_12_plus_price": 10000
+    },
+    {
+      "code": "A5",
+      "name": "A5 (15x21)",
+      "dimensions": "15x21 cm",
+      "retail_price": 23000,
+      "wholesale_12_plus_price": 13000
+    },
+    {
+      "code": "A4",
+      "name": "A4 (21x30)",
+      "dimensions": "21x30 cm",
+      "retail_price": 33000,
+      "wholesale_12_plus_price": 21000
+    },
+    {
+      "code": "A3",
+      "name": "A3 (30x42)",
+      "dimensions": "30x42 cm",
+      "retail_price": 42000,
+      "wholesale_12_plus_price": 32000
+    },
+    {
+      "code": "A3+",
+      "name": "A3+ (33x58)",
+      "dimensions": "33x58 cm",
+      "retail_price": 47000,
+      "wholesale_12_plus_price": 47000
+    },
+    {
+      "code": "A2",
+      "name": "A2 (42x59)",
+      "dimensions": "42x59 cm",
+      "retail_price": 57000,
+      "wholesale_12_plus_price": 57000
+    }
+  ],
+  "wholesale_12_plus": {
+    "12+ Pcs Cotton Combed 30s (S–XL)": {
+      "fabric_key": "cotton-combed-pdk-30s",
+      "min_qty": 12,
+      "eligible_sizes": ["XS", "S", "M", "L", "XL"],
+      "prices": {
+        "Polos": 43000,
+        "Logo Kerah": 47500,
+        "A7": 52000,
+        "A6": 55000,
+        "A5": 58000,
+        "A4": 65000,
+        "A3": 76000,
+        "A3+": 86000,
+        "A2": 95000
+      }
+    },
+    "12+ Pcs Cotton Combed 24s (S–XL)": {
+      "fabric_key": "cotton-combed-pdk-24s",
+      "min_qty": 12,
+      "eligible_sizes": ["S", "M", "L", "XL"],
+      "prices": {
+        "Polos": 48000,
+        "Logo Kerah": 52000,
+        "A7": 56000,
+        "A6": 59000,
+        "A5": 63000,
+        "A4": 70000,
+        "A3": 81000,
+        "A3+": 91000,
+        "A2": 100000
+      }
+    },
+    "12+ Pcs Cotton Combed 30s (Anak PDK)": {
+      "fabric_key": "cotton-combed-kids-pendek-30s",
+      "min_qty": 12,
+      "eligible_sizes": ["2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13"],
+      "prices": {
+        "Polos": 35000,
+        "Logo Kerah": 39500,
+        "A7": 42000,
+        "A6": 45000,
+        "A5": 48000,
+        "A4": 55000,
+        "A3": null,
+        "A3+": null,
+        "A2": null
+      }
+    },
+    "12+ Pcs Hoodie Cotton Fleece Reg (S–XL)": {
+      "fabric_key": "hoodie-cotton-fleece-reg",
+      "min_qty": 12,
+      "eligible_sizes": ["S", "M", "L", "XL"],
+      "prices": {
+        "Polos": 99000,
+        "Logo Kerah": 103000,
+        "A7": 106000,
+        "A6": 109000,
+        "A5": 112000,
+        "A4": 119000,
+        "A3": 128000,
+        "A3+": 134000,
+        "A2": 142000
+      }
+    }
+  },
+  "extras": [
+    {
+      "slug": "pouch-zipper",
+      "name": "Pouch Zipper",
+      "unit_price": 3000,
+      "min_qty": 300,
+      "unit_label": "pcs",
+      "notes": "Min Order 300 Pcs",
+      "group": "packaging"
+    },
+    {
+      "slug": "box-die-cut",
+      "name": "Box Die Cut Uk 30x25x5 cm",
+      "unit_price": 10000,
+      "min_qty": 1,
+      "unit_label": "pcs",
+      "notes": "Muat 1-3 pcs T-Shirt 30s",
+      "group": "packaging"
+    },
+    {
+      "slug": "hangtag-30-pcs",
+      "name": "Hangtag (30 Pcs)",
+      "unit_price": 20000,
+      "min_qty": 1,
+      "unit_label": "paket (30 pcs)",
+      "notes": "Ukuran 4.5x8 cm",
+      "group": "packaging"
+    },
+    {
+      "slug": "sticker-lembar-a3-plus",
+      "name": "Sticker (Lembar A3+)",
+      "unit_price": 20000,
+      "min_qty": 1,
+      "unit_label": "lembar A3+",
+      "notes": "Ukuran bebas; cutting manual (Free), cutting mesin/die cut dikenakan tambahan biaya Rp20.000 per 100 mata",
+      "die_cut_surcharge_per_100": 20000,
+      "group": "packaging"
+    },
+    {
+      "slug": "tumbler-sublim-2-sisi",
+      "name": "Tumbler (Sublim 2 Sisi)",
+      "unit_price": 72000,
+      "min_qty": 1,
+      "unit_label": "pcs",
+      "notes": "Sublim 2 Sisi",
+      "group": "merchandise"
+    },
+    {
+      "slug": "mug-sublim-2-sisi",
+      "name": "Mug (Sublim 2 Sisi)",
+      "unit_price": 32000,
+      "min_qty": 1,
+      "unit_label": "pcs",
+      "notes": "Sublim 2 Sisi",
+      "group": "merchandise"
+    },
+    {
+      "slug": "topi",
+      "name": "Topi",
+      "unit_price": 27000,
+      "min_qty": 1,
+      "unit_label": "pcs",
+      "notes": null,
+      "group": "merchandise"
+    }
+  ],
+  "garments": [
+    {
+      "slug": "cotton-combed-20s",
+      "name": "Cotton Combed 20s",
+      "category": "T-Shirt",
+      "notes": [],
+      "rows": [
+        {
+          "size": "0",
+          "pdf_size_label": "0",
+          "dimensions_cm": "28X37",
+          "available": true,
+          "prices": {
+            "Polos": 43000,
+            "Logo": 47500,
+            "A7": 57000,
+            "A6": 61000,
+            "A5": 66000,
+            "A4": 76000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "1",
+          "pdf_size_label": "1",
+          "dimensions_cm": "32X43",
+          "available": true,
+          "prices": {
+            "Polos": 49000,
+            "Logo": 53500,
+            "A7": 63000,
+            "A6": 67000,
+            "A5": 72000,
+            "A4": 82000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "2",
+          "pdf_size_label": "2",
+          "dimensions_cm": "35X49",
+          "available": true,
+          "prices": {
+            "Polos": 49000,
+            "Logo": 53500,
+            "A7": 63000,
+            "A6": 67000,
+            "A5": 72000,
+            "A4": 82000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "3",
+          "pdf_size_label": "3",
+          "dimensions_cm": "38X55",
+          "available": true,
+          "prices": {
+            "Polos": 49000,
+            "Logo": 53500,
+            "A7": 63000,
+            "A6": 67000,
+            "A5": 72000,
+            "A4": 82000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "XS",
+          "pdf_size_label": "XS",
+          "dimensions_cm": "41X62",
+          "available": true,
+          "prices": {
+            "Polos": 51000,
+            "Logo": 55500,
+            "A7": 65000,
+            "A6": 69000,
+            "A5": 74000,
+            "A4": 84000,
+            "A3": 93000,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "S",
+          "pdf_size_label": "S",
+          "dimensions_cm": "44x65",
+          "available": true,
+          "prices": {
+            "Polos": 61000,
+            "Logo": 65500,
+            "A7": 75000,
+            "A6": 79000,
+            "A5": 84000,
+            "A4": 94000,
+            "A3": 103000,
+            "A3+": 108000,
+            "A2": 113000
+          }
+        },
+        {
+          "size": "M",
+          "pdf_size_label": "M",
+          "dimensions_cm": "47x68",
+          "available": true,
+          "prices": {
+            "Polos": 61000,
+            "Logo": 65500,
+            "A7": 75000,
+            "A6": 79000,
+            "A5": 84000,
+            "A4": 94000,
+            "A3": 103000,
+            "A3+": 108000,
+            "A2": 113000
+          }
+        },
+        {
+          "size": "L",
+          "pdf_size_label": "L",
+          "dimensions_cm": "50x71",
+          "available": true,
+          "prices": {
+            "Polos": 61000,
+            "Logo": 65500,
+            "A7": 75000,
+            "A6": 79000,
+            "A5": 84000,
+            "A4": 94000,
+            "A3": 103000,
+            "A3+": 108000,
+            "A2": 113000
+          }
+        },
+        {
+          "size": "XL",
+          "pdf_size_label": "XL",
+          "dimensions_cm": "53x73",
+          "available": true,
+          "prices": {
+            "Polos": 61000,
+            "Logo": 65500,
+            "A7": 75000,
+            "A6": 79000,
+            "A5": 84000,
+            "A4": 94000,
+            "A3": 103000,
+            "A3+": 108000,
+            "A2": 113000
+          }
+        },
+        {
+          "size": "XXL",
+          "pdf_size_label": "XXL",
+          "dimensions_cm": "56x76",
+          "available": true,
+          "prices": {
+            "Polos": 63000,
+            "Logo": 67500,
+            "A7": 77000,
+            "A6": 81000,
+            "A5": 86000,
+            "A4": 96000,
+            "A3": 105000,
+            "A3+": 110000,
+            "A2": 115000
+          }
+        },
+        {
+          "size": "3XL",
+          "pdf_size_label": "3XL",
+          "dimensions_cm": "59x79",
+          "available": true,
+          "prices": {
+            "Polos": 68000,
+            "Logo": 72500,
+            "A7": 82000,
+            "A6": 86000,
+            "A5": 91000,
+            "A4": 101000,
+            "A3": 110000,
+            "A3+": 115000,
+            "A2": 120000
+          }
+        },
+        {
+          "size": "4XL",
+          "pdf_size_label": "4XL",
+          "dimensions_cm": "67x78",
+          "available": true,
+          "prices": {
+            "Polos": 73000,
+            "Logo": 77500,
+            "A7": 87000,
+            "A6": 91000,
+            "A5": 96000,
+            "A4": 106000,
+            "A3": 115000,
+            "A3+": 120000,
+            "A2": 125000
+          }
+        }
+      ]
+    },
+    {
+      "slug": "raglan-3-4-cotton-combed-20s",
+      "name": "Raglan 3/4 Cotton Combed 20s",
+      "category": "Raglan",
+      "notes": [],
+      "rows": [
+        {
+          "size": "1",
+          "pdf_size_label": "1",
+          "dimensions_cm": "32X43",
+          "available": true,
+          "prices": {
+            "Polos": 57000,
+            "Logo": 61500,
+            "A7": 71000,
+            "A6": 75000,
+            "A5": 80000,
+            "A4": 90000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "2",
+          "pdf_size_label": "2",
+          "dimensions_cm": "35X49",
+          "available": true,
+          "prices": {
+            "Polos": 57000,
+            "Logo": 61500,
+            "A7": 71000,
+            "A6": 75000,
+            "A5": 80000,
+            "A4": 90000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "3",
+          "pdf_size_label": "3",
+          "dimensions_cm": "38X55",
+          "available": true,
+          "prices": {
+            "Polos": 57000,
+            "Logo": 61500,
+            "A7": 71000,
+            "A6": 75000,
+            "A5": 80000,
+            "A4": 90000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "XS",
+          "pdf_size_label": "XS",
+          "dimensions_cm": "41X62",
+          "available": true,
+          "prices": {
+            "Polos": 57000,
+            "Logo": 61500,
+            "A7": 71000,
+            "A6": 75000,
+            "A5": 80000,
+            "A4": 90000,
+            "A3": 99000,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "S",
+          "pdf_size_label": "S",
+          "dimensions_cm": "44x65",
+          "available": true,
+          "prices": {
+            "Polos": 67000,
+            "Logo": 71500,
+            "A7": 81000,
+            "A6": 85000,
+            "A5": 90000,
+            "A4": 100000,
+            "A3": 109000,
+            "A3+": 114000,
+            "A2": 119000
+          }
+        },
+        {
+          "size": "M",
+          "pdf_size_label": "M",
+          "dimensions_cm": "47x68",
+          "available": true,
+          "prices": {
+            "Polos": 67000,
+            "Logo": 71500,
+            "A7": 81000,
+            "A6": 85000,
+            "A5": 90000,
+            "A4": 100000,
+            "A3": 109000,
+            "A3+": 114000,
+            "A2": 119000
+          }
+        },
+        {
+          "size": "L",
+          "pdf_size_label": "L",
+          "dimensions_cm": "50x71",
+          "available": true,
+          "prices": {
+            "Polos": 67000,
+            "Logo": 71500,
+            "A7": 81000,
+            "A6": 85000,
+            "A5": 90000,
+            "A4": 100000,
+            "A3": 109000,
+            "A3+": 114000,
+            "A2": 119000
+          }
+        },
+        {
+          "size": "XL",
+          "pdf_size_label": "XL",
+          "dimensions_cm": "53x73",
+          "available": true,
+          "prices": {
+            "Polos": 67000,
+            "Logo": 71500,
+            "A7": 81000,
+            "A6": 85000,
+            "A5": 90000,
+            "A4": 100000,
+            "A3": 109000,
+            "A3+": 114000,
+            "A2": 119000
+          }
+        },
+        {
+          "size": "XXL",
+          "pdf_size_label": "XXL",
+          "dimensions_cm": "56x76",
+          "available": true,
+          "prices": {
+            "Polos": 78000,
+            "Logo": 82500,
+            "A7": 92000,
+            "A6": 96000,
+            "A5": 101000,
+            "A4": 111000,
+            "A3": 120000,
+            "A3+": 125000,
+            "A2": 130000
+          }
+        },
+        {
+          "size": "3XL",
+          "pdf_size_label": "3XL",
+          "dimensions_cm": "59x79",
+          "available": true,
+          "prices": {
+            "Polos": 85000,
+            "Logo": 89500,
+            "A7": 99000,
+            "A6": 103000,
+            "A5": 108000,
+            "A4": 118000,
+            "A3": 127000,
+            "A3+": 132000,
+            "A2": 137000
+          }
+        },
+        {
+          "size": "4XL",
+          "pdf_size_label": "4XL",
+          "dimensions_cm": "67x78",
+          "available": true,
+          "prices": {
+            "Polos": 91000,
+            "Logo": 95500,
+            "A7": 105000,
+            "A6": 109000,
+            "A5": 114000,
+            "A4": 124000,
+            "A3": 133000,
+            "A3+": 138000,
+            "A2": 143000
+          }
+        }
+      ]
+    },
+    {
+      "slug": "raglan-panjang-cotton-combed-20s",
+      "name": "Raglan Panjang Cotton Combed 20s",
+      "category": "Raglan",
+      "notes": [],
+      "rows": [
+        {
+          "size": "1",
+          "pdf_size_label": "1",
+          "dimensions_cm": "32X43",
+          "available": false,
+          "prices": {
+            "Polos": null,
+            "Logo": null,
+            "A7": null,
+            "A6": null,
+            "A5": null,
+            "A4": null,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "2",
+          "pdf_size_label": "2",
+          "dimensions_cm": "35X49",
+          "available": false,
+          "prices": {
+            "Polos": null,
+            "Logo": null,
+            "A7": null,
+            "A6": null,
+            "A5": null,
+            "A4": null,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "3",
+          "pdf_size_label": "3",
+          "dimensions_cm": "38X55",
+          "available": false,
+          "prices": {
+            "Polos": null,
+            "Logo": null,
+            "A7": null,
+            "A6": null,
+            "A5": null,
+            "A4": null,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "XS",
+          "pdf_size_label": "XS",
+          "dimensions_cm": "41X62",
+          "available": true,
+          "prices": {
+            "Polos": 50000,
+            "Logo": 54000,
+            "A7": 64000,
+            "A6": 68000,
+            "A5": 73000,
+            "A4": 83000,
+            "A3": 92000,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "S",
+          "pdf_size_label": "S",
+          "dimensions_cm": "44x65",
+          "available": true,
+          "prices": {
+            "Polos": 69000,
+            "Logo": 73000,
+            "A7": 83000,
+            "A6": 87000,
+            "A5": 92000,
+            "A4": 102000,
+            "A3": 111000,
+            "A3+": 116000,
+            "A2": 121000
+          }
+        },
+        {
+          "size": "M",
+          "pdf_size_label": "M",
+          "dimensions_cm": "47x68",
+          "available": true,
+          "prices": {
+            "Polos": 69000,
+            "Logo": 73000,
+            "A7": 83000,
+            "A6": 87000,
+            "A5": 92000,
+            "A4": 102000,
+            "A3": 111000,
+            "A3+": 116000,
+            "A2": 121000
+          }
+        },
+        {
+          "size": "L",
+          "pdf_size_label": "L",
+          "dimensions_cm": "50x71",
+          "available": true,
+          "prices": {
+            "Polos": 69000,
+            "Logo": 73000,
+            "A7": 83000,
+            "A6": 87000,
+            "A5": 92000,
+            "A4": 102000,
+            "A3": 111000,
+            "A3+": 116000,
+            "A2": 121000
+          }
+        },
+        {
+          "size": "XL",
+          "pdf_size_label": "XL",
+          "dimensions_cm": "53x73",
+          "available": true,
+          "prices": {
+            "Polos": 69000,
+            "Logo": 73000,
+            "A7": 83000,
+            "A6": 87000,
+            "A5": 92000,
+            "A4": 102000,
+            "A3": 111000,
+            "A3+": 116000,
+            "A2": 121000
+          }
+        },
+        {
+          "size": "XXL",
+          "pdf_size_label": "XXL",
+          "dimensions_cm": "56x76",
+          "available": true,
+          "prices": {
+            "Polos": 80000,
+            "Logo": 84000,
+            "A7": 94000,
+            "A6": 98000,
+            "A5": 103000,
+            "A4": 113000,
+            "A3": 122000,
+            "A3+": 127000,
+            "A2": 132000
+          }
+        },
+        {
+          "size": "3XL",
+          "pdf_size_label": "3XL",
+          "dimensions_cm": "59x79",
+          "available": true,
+          "prices": {
+            "Polos": 87000,
+            "Logo": 91000,
+            "A7": 101000,
+            "A6": 105000,
+            "A5": 110000,
+            "A4": 120000,
+            "A3": 129000,
+            "A3+": 134000,
+            "A2": 139000
+          }
+        },
+        {
+          "size": "4XL",
+          "pdf_size_label": "4XL",
+          "dimensions_cm": "67x78",
+          "available": true,
+          "prices": {
+            "Polos": 93000,
+            "Logo": 97000,
+            "A7": 107000,
+            "A6": 111000,
+            "A5": 116000,
+            "A4": 126000,
+            "A3": 135000,
+            "A3+": 140000,
+            "A2": 145000
+          }
+        }
+      ]
+    },
+    {
+      "slug": "oversizes-pdk-24s",
+      "name": "Oversizes Pendek 24s",
+      "category": "T-Shirt",
+      "notes": [],
+      "rows": [
+        {
+          "size": "S",
+          "pdf_size_label": "S",
+          "dimensions_cm": "53X70",
+          "available": true,
+          "prices": {
+            "Polos": 68000,
+            "Logo": 72500,
+            "A7": 82000,
+            "A6": 86000,
+            "A5": 91000,
+            "A4": 101000,
+            "A3": 110000,
+            "A3+": 115000,
+            "A2": 125000
+          }
+        },
+        {
+          "size": "M",
+          "pdf_size_label": "M",
+          "dimensions_cm": "55X72",
+          "available": true,
+          "prices": {
+            "Polos": 68000,
+            "Logo": 72500,
+            "A7": 82000,
+            "A6": 86000,
+            "A5": 91000,
+            "A4": 101000,
+            "A3": 110000,
+            "A3+": 115000,
+            "A2": 125000
+          }
+        },
+        {
+          "size": "L",
+          "pdf_size_label": "L",
+          "dimensions_cm": "59X75",
+          "available": true,
+          "prices": {
+            "Polos": 68000,
+            "Logo": 72500,
+            "A7": 82000,
+            "A6": 86000,
+            "A5": 91000,
+            "A4": 101000,
+            "A3": 110000,
+            "A3+": 115000,
+            "A2": 125000
+          }
+        },
+        {
+          "size": "XL",
+          "pdf_size_label": "XL",
+          "dimensions_cm": "63X77",
+          "available": true,
+          "prices": {
+            "Polos": 68000,
+            "Logo": 72500,
+            "A7": 82000,
+            "A6": 86000,
+            "A5": 91000,
+            "A4": 101000,
+            "A3": 110000,
+            "A3+": 115000,
+            "A2": 125000
+          }
+        },
+        {
+          "size": "XXL",
+          "pdf_size_label": "XXL",
+          "dimensions_cm": "65X79",
+          "available": true,
+          "prices": {
+            "Polos": 73000,
+            "Logo": 77500,
+            "A7": 87000,
+            "A6": 91000,
+            "A5": 96000,
+            "A4": 106000,
+            "A3": 115000,
+            "A3+": 120000,
+            "A2": 130000
+          }
+        }
+      ]
+    },
+    {
+      "slug": "cotton-combed-pjg-24s",
+      "name": "Cotton Combed Panjang 24s",
+      "category": "T-Shirt",
+      "notes": [
+        "untuk sementara ukuran sampai 2xl belom ada 3xl dan 4xl",
+        "untuk request warna lain bisa chat admin"
+      ],
+      "rows": [
+        {
+          "size": "S",
+          "pdf_size_label": "S",
+          "dimensions_cm": "47X67X58",
+          "available": true,
+          "prices": {
+            "Polos": 57000,
+            "Logo": 61500,
+            "A7": 71000,
+            "A6": 75000,
+            "A5": 80000,
+            "A4": 90000,
+            "A3": 99000,
+            "A3+": 104000,
+            "A2": 114000
+          }
+        },
+        {
+          "size": "M",
+          "pdf_size_label": "M",
+          "dimensions_cm": "49X69X60",
+          "available": true,
+          "prices": {
+            "Polos": 57000,
+            "Logo": 61500,
+            "A7": 71000,
+            "A6": 75000,
+            "A5": 80000,
+            "A4": 90000,
+            "A3": 99000,
+            "A3+": 104000,
+            "A2": 114000
+          }
+        },
+        {
+          "size": "L",
+          "pdf_size_label": "L",
+          "dimensions_cm": "52X72X62",
+          "available": true,
+          "prices": {
+            "Polos": 57000,
+            "Logo": 61500,
+            "A7": 71000,
+            "A6": 75000,
+            "A5": 80000,
+            "A4": 90000,
+            "A3": 99000,
+            "A3+": 104000,
+            "A2": 114000
+          }
+        },
+        {
+          "size": "XL",
+          "pdf_size_label": "XL",
+          "dimensions_cm": "55X75X64",
+          "available": true,
+          "prices": {
+            "Polos": 57000,
+            "Logo": 61500,
+            "A7": 71000,
+            "A6": 75000,
+            "A5": 80000,
+            "A4": 90000,
+            "A3": 99000,
+            "A3+": 104000,
+            "A2": 114000
+          }
+        },
+        {
+          "size": "XXL",
+          "pdf_size_label": "XXL",
+          "dimensions_cm": "58X78X66",
+          "available": true,
+          "prices": {
+            "Polos": 62000,
+            "Logo": 66500,
+            "A7": 76000,
+            "A6": 80000,
+            "A5": 85000,
+            "A4": 95000,
+            "A3": 104000,
+            "A3+": 109000,
+            "A2": 119000
+          }
+        },
+        {
+          "size": "3XL",
+          "pdf_size_label": "3XL",
+          "dimensions_cm": "60X80X68",
+          "available": true,
+          "prices": {
+            "Polos": 67000,
+            "Logo": 71500,
+            "A7": 81000,
+            "A6": 85000,
+            "A5": 90000,
+            "A4": 100000,
+            "A3": 109000,
+            "A3+": 114000,
+            "A2": 124000
+          }
+        },
+        {
+          "size": "4XL",
+          "pdf_size_label": "4XL",
+          "dimensions_cm": "62X81X70",
+          "available": true,
+          "prices": {
+            "Polos": 72000,
+            "Logo": 76500,
+            "A7": 86000,
+            "A6": 90000,
+            "A5": 95000,
+            "A4": 105000,
+            "A3": 114000,
+            "A3+": 119000,
+            "A2": 129000
+          }
+        }
+      ]
+    },
+    {
+      "slug": "cotton-combed-pdk-24s",
+      "name": "Cotton Combed Pendek 24s",
+      "category": "T-Shirt",
+      "notes": [
+        "untuk sementara ukuran sampai 2xl belom ada 3xl dan 4xl",
+        "untuk request warna lain bisa chat admin"
+      ],
+      "rows": [
+        {
+          "size": "S",
+          "pdf_size_label": "S",
+          "dimensions_cm": "47X67",
+          "available": true,
+          "prices": {
+            "Polos": 50000,
+            "Logo": 54500,
+            "A7": 64000,
+            "A6": 68000,
+            "A5": 73000,
+            "A4": 79000,
+            "A3": 89000,
+            "A3+": 94000,
+            "A2": 107000
+          }
+        },
+        {
+          "size": "M",
+          "pdf_size_label": "M",
+          "dimensions_cm": "49X69",
+          "available": true,
+          "prices": {
+            "Polos": 50000,
+            "Logo": 54500,
+            "A7": 64000,
+            "A6": 68000,
+            "A5": 73000,
+            "A4": 79000,
+            "A3": 89000,
+            "A3+": 94000,
+            "A2": 107000
+          }
+        },
+        {
+          "size": "L",
+          "pdf_size_label": "L",
+          "dimensions_cm": "52X72",
+          "available": true,
+          "prices": {
+            "Polos": 50000,
+            "Logo": 54500,
+            "A7": 64000,
+            "A6": 68000,
+            "A5": 73000,
+            "A4": 79000,
+            "A3": 89000,
+            "A3+": 94000,
+            "A2": 107000
+          }
+        },
+        {
+          "size": "XL",
+          "pdf_size_label": "XL",
+          "dimensions_cm": "55X75",
+          "available": true,
+          "prices": {
+            "Polos": 50000,
+            "Logo": 54500,
+            "A7": 64000,
+            "A6": 68000,
+            "A5": 73000,
+            "A4": 79000,
+            "A3": 89000,
+            "A3+": 94000,
+            "A2": 107000
+          }
+        },
+        {
+          "size": "XXL",
+          "pdf_size_label": "XXL",
+          "dimensions_cm": "58X78",
+          "available": true,
+          "prices": {
+            "Polos": 55000,
+            "Logo": 59500,
+            "A7": 69000,
+            "A6": 73000,
+            "A5": 78000,
+            "A4": 84000,
+            "A3": 94000,
+            "A3+": 99000,
+            "A2": 112000
+          }
+        },
+        {
+          "size": "3XL",
+          "pdf_size_label": "3XL",
+          "dimensions_cm": "60X80",
+          "available": true,
+          "prices": {
+            "Polos": 60000,
+            "Logo": 64500,
+            "A7": 74000,
+            "A6": 78000,
+            "A5": 83000,
+            "A4": 89000,
+            "A3": 99000,
+            "A3+": 104000,
+            "A2": 117000
+          }
+        },
+        {
+          "size": "4XL",
+          "pdf_size_label": "4XL",
+          "dimensions_cm": "62X81",
+          "available": true,
+          "prices": {
+            "Polos": 65000,
+            "Logo": 69500,
+            "A7": 79000,
+            "A6": 83000,
+            "A5": 88000,
+            "A4": 94000,
+            "A3": 104000,
+            "A3+": 109000,
+            "A2": 122000
+          }
+        }
+      ]
+    },
+    {
+      "slug": "polo-shirt-wangky-cvc-24s",
+      "name": "Polo Shirt / Wangky (CVC 24s)",
+      "category": "Polo Shirt",
+      "notes": [],
+      "rows": [
+        {
+          "size": "1",
+          "pdf_size_label": "1",
+          "dimensions_cm": "32X43",
+          "available": false,
+          "prices": {
+            "Polos": null,
+            "Logo": null,
+            "A7": null,
+            "A6": null,
+            "A5": null,
+            "A4": null,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "2",
+          "pdf_size_label": "2",
+          "dimensions_cm": "35X49",
+          "available": false,
+          "prices": {
+            "Polos": null,
+            "Logo": null,
+            "A7": null,
+            "A6": null,
+            "A5": null,
+            "A4": null,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "3",
+          "pdf_size_label": "3",
+          "dimensions_cm": "38X55",
+          "available": false,
+          "prices": {
+            "Polos": null,
+            "Logo": null,
+            "A7": null,
+            "A6": null,
+            "A5": null,
+            "A4": null,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "XS",
+          "pdf_size_label": "XS",
+          "dimensions_cm": "41X62",
+          "available": true,
+          "prices": {
+            "Polos": 69000,
+            "Logo": 73500,
+            "A7": 83000,
+            "A6": 87000,
+            "A5": 92000,
+            "A4": 102000,
+            "A3": 111000,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "S",
+          "pdf_size_label": "S",
+          "dimensions_cm": "44x65",
+          "available": true,
+          "prices": {
+            "Polos": 76000,
+            "Logo": 80500,
+            "A7": 90000,
+            "A6": 94000,
+            "A5": 99000,
+            "A4": 109000,
+            "A3": 118000,
+            "A3+": 123000,
+            "A2": 128000
+          }
+        },
+        {
+          "size": "M",
+          "pdf_size_label": "M",
+          "dimensions_cm": "47x68",
+          "available": true,
+          "prices": {
+            "Polos": 76000,
+            "Logo": 80500,
+            "A7": 90000,
+            "A6": 94000,
+            "A5": 99000,
+            "A4": 109000,
+            "A3": 118000,
+            "A3+": 123000,
+            "A2": 128000
+          }
+        },
+        {
+          "size": "L",
+          "pdf_size_label": "L",
+          "dimensions_cm": "50x71",
+          "available": true,
+          "prices": {
+            "Polos": 76000,
+            "Logo": 80500,
+            "A7": 90000,
+            "A6": 94000,
+            "A5": 99000,
+            "A4": 109000,
+            "A3": 118000,
+            "A3+": 123000,
+            "A2": 128000
+          }
+        },
+        {
+          "size": "XL",
+          "pdf_size_label": "XL",
+          "dimensions_cm": "53x73",
+          "available": true,
+          "prices": {
+            "Polos": 76000,
+            "Logo": 80500,
+            "A7": 90000,
+            "A6": 94000,
+            "A5": 99000,
+            "A4": 109000,
+            "A3": 118000,
+            "A3+": 123000,
+            "A2": 128000
+          }
+        },
+        {
+          "size": "XXL",
+          "pdf_size_label": "XXL",
+          "dimensions_cm": "56x76",
+          "available": true,
+          "prices": {
+            "Polos": 81000,
+            "Logo": 85500,
+            "A7": 95000,
+            "A6": 99000,
+            "A5": 104000,
+            "A4": 114000,
+            "A3": 123000,
+            "A3+": 128000,
+            "A2": 133000
+          }
+        },
+        {
+          "size": "3XL",
+          "pdf_size_label": "3XL",
+          "dimensions_cm": "59x79",
+          "available": true,
+          "prices": {
+            "Polos": 86000,
+            "Logo": 90500,
+            "A7": 100000,
+            "A6": 104000,
+            "A5": 109000,
+            "A4": 119000,
+            "A3": 128000,
+            "A3+": 133000,
+            "A2": 138000
+          }
+        },
+        {
+          "size": "4XL",
+          "pdf_size_label": "4XL",
+          "dimensions_cm": "67x78",
+          "available": true,
+          "prices": {
+            "Polos": 91000,
+            "Logo": 95500,
+            "A7": 105000,
+            "A6": 109000,
+            "A5": 114000,
+            "A4": 124000,
+            "A3": 133000,
+            "A3+": 138000,
+            "A2": 143000
+          }
+        }
+      ]
+    },
+    {
+      "slug": "cotton-combed-pdk-30s",
+      "name": "Cotton Combed Pendek 30s",
+      "category": "T-Shirt",
+      "notes": [],
+      "rows": [
+        {
+          "size": "XS",
+          "pdf_size_label": "XS",
+          "dimensions_cm": "45X63",
+          "available": true,
+          "prices": {
+            "Polos": 43000,
+            "Logo": 47500,
+            "A7": 57000,
+            "A6": 61000,
+            "A5": 66000,
+            "A4": 73000,
+            "A3": 83000,
+            "A3+": 88000,
+            "A2": 100000
+          }
+        },
+        {
+          "size": "S",
+          "pdf_size_label": "S",
+          "dimensions_cm": "47x66",
+          "available": true,
+          "prices": {
+            "Polos": 43000,
+            "Logo": 47500,
+            "A7": 57000,
+            "A6": 61000,
+            "A5": 66000,
+            "A4": 73000,
+            "A3": 83000,
+            "A3+": 88000,
+            "A2": 100000
+          }
+        },
+        {
+          "size": "M",
+          "pdf_size_label": "M",
+          "dimensions_cm": "49X70",
+          "available": true,
+          "prices": {
+            "Polos": 43000,
+            "Logo": 47500,
+            "A7": 57000,
+            "A6": 61000,
+            "A5": 66000,
+            "A4": 73000,
+            "A3": 83000,
+            "A3+": 88000,
+            "A2": 100000
+          }
+        },
+        {
+          "size": "L",
+          "pdf_size_label": "L",
+          "dimensions_cm": "52X72",
+          "available": true,
+          "prices": {
+            "Polos": 43000,
+            "Logo": 47500,
+            "A7": 57000,
+            "A6": 61000,
+            "A5": 66000,
+            "A4": 73000,
+            "A3": 83000,
+            "A3+": 88000,
+            "A2": 100000
+          }
+        },
+        {
+          "size": "XL",
+          "pdf_size_label": "XL",
+          "dimensions_cm": "55X75",
+          "available": true,
+          "prices": {
+            "Polos": 43000,
+            "Logo": 47500,
+            "A7": 57000,
+            "A6": 61000,
+            "A5": 66000,
+            "A4": 73000,
+            "A3": 83000,
+            "A3+": 88000,
+            "A2": 100000
+          }
+        },
+        {
+          "size": "XXL",
+          "pdf_size_label": "XXL",
+          "dimensions_cm": "58X77",
+          "available": true,
+          "prices": {
+            "Polos": 48000,
+            "Logo": 52500,
+            "A7": 62000,
+            "A6": 66000,
+            "A5": 71000,
+            "A4": 78000,
+            "A3": 88000,
+            "A3+": 93000,
+            "A2": 105000
+          }
+        },
+        {
+          "size": "3XL",
+          "pdf_size_label": "3XL",
+          "dimensions_cm": "60X79",
+          "available": true,
+          "prices": {
+            "Polos": 53000,
+            "Logo": 57500,
+            "A7": 67000,
+            "A6": 71000,
+            "A5": 76000,
+            "A4": 83000,
+            "A3": 93000,
+            "A3+": 98000,
+            "A2": 110000
+          }
+        },
+        {
+          "size": "4XL",
+          "pdf_size_label": "4XL",
+          "dimensions_cm": "62X81",
+          "available": true,
+          "prices": {
+            "Polos": 58000,
+            "Logo": 62500,
+            "A7": 72000,
+            "A6": 76000,
+            "A5": 81000,
+            "A4": 88000,
+            "A3": 98000,
+            "A3+": 103000,
+            "A2": 115000
+          }
+        },
+        {
+          "size": "5XL",
+          "pdf_size_label": "5XL",
+          "dimensions_cm": "67X82",
+          "available": true,
+          "prices": {
+            "Polos": 63000,
+            "Logo": 67500,
+            "A7": 77000,
+            "A6": 81000,
+            "A5": 86000,
+            "A4": 93000,
+            "A3": 103000,
+            "A3+": 108000,
+            "A2": 120000
+          }
+        }
+      ]
+    },
+    {
+      "slug": "cotton-combed-pjg-30s",
+      "name": "Cotton Combed Panjang 30s",
+      "category": "T-Shirt",
+      "notes": [],
+      "rows": [
+        {
+          "size": "XS",
+          "pdf_size_label": "XS",
+          "dimensions_cm": "45X63",
+          "available": true,
+          "prices": {
+            "Polos": 48000,
+            "Logo": 52500,
+            "A7": 62000,
+            "A6": 66000,
+            "A5": 71000,
+            "A4": 81000,
+            "A3": 90000,
+            "A3+": 95000,
+            "A2": 100000
+          }
+        },
+        {
+          "size": "S",
+          "pdf_size_label": "S",
+          "dimensions_cm": "47x66",
+          "available": true,
+          "prices": {
+            "Polos": 48000,
+            "Logo": 52500,
+            "A7": 62000,
+            "A6": 66000,
+            "A5": 71000,
+            "A4": 81000,
+            "A3": 90000,
+            "A3+": 95000,
+            "A2": 100000
+          }
+        },
+        {
+          "size": "M",
+          "pdf_size_label": "M",
+          "dimensions_cm": "49X70",
+          "available": true,
+          "prices": {
+            "Polos": 48000,
+            "Logo": 52500,
+            "A7": 62000,
+            "A6": 66000,
+            "A5": 71000,
+            "A4": 81000,
+            "A3": 90000,
+            "A3+": 95000,
+            "A2": 100000
+          }
+        },
+        {
+          "size": "L",
+          "pdf_size_label": "L",
+          "dimensions_cm": "52X72",
+          "available": true,
+          "prices": {
+            "Polos": 48000,
+            "Logo": 52500,
+            "A7": 62000,
+            "A6": 66000,
+            "A5": 71000,
+            "A4": 81000,
+            "A3": 90000,
+            "A3+": 95000,
+            "A2": 100000
+          }
+        },
+        {
+          "size": "XL",
+          "pdf_size_label": "XL",
+          "dimensions_cm": "55X75",
+          "available": true,
+          "prices": {
+            "Polos": 48000,
+            "Logo": 52500,
+            "A7": 62000,
+            "A6": 66000,
+            "A5": 71000,
+            "A4": 81000,
+            "A3": 90000,
+            "A3+": 95000,
+            "A2": 100000
+          }
+        },
+        {
+          "size": "XXL",
+          "pdf_size_label": "XXL",
+          "dimensions_cm": "58X77",
+          "available": true,
+          "prices": {
+            "Polos": 53000,
+            "Logo": 57500,
+            "A7": 67000,
+            "A6": 71000,
+            "A5": 76000,
+            "A4": 86000,
+            "A3": 95000,
+            "A3+": 100000,
+            "A2": 105000
+          }
+        },
+        {
+          "size": "3XL",
+          "pdf_size_label": "3XL",
+          "dimensions_cm": "60X79",
+          "available": true,
+          "prices": {
+            "Polos": 58000,
+            "Logo": 62500,
+            "A7": 72000,
+            "A6": 76000,
+            "A5": 81000,
+            "A4": 91000,
+            "A3": 100000,
+            "A3+": 105000,
+            "A2": 110000
+          }
+        },
+        {
+          "size": "4XL",
+          "pdf_size_label": "4XL",
+          "dimensions_cm": "62X81",
+          "available": true,
+          "prices": {
+            "Polos": 63000,
+            "Logo": 67500,
+            "A7": 77000,
+            "A6": 81000,
+            "A5": 86000,
+            "A4": 96000,
+            "A3": 105000,
+            "A3+": 110000,
+            "A2": 115000
+          }
+        },
+        {
+          "size": "5XL",
+          "pdf_size_label": "5XL",
+          "dimensions_cm": "67X82",
+          "available": true,
+          "prices": {
+            "Polos": 68000,
+            "Logo": 72500,
+            "A7": 82000,
+            "A6": 86000,
+            "A5": 91000,
+            "A4": 101000,
+            "A3": 110000,
+            "A3+": 115000,
+            "A2": 120000
+          }
+        }
+      ]
+    },
+    {
+      "slug": "cotton-combed-kids-pendek-30s",
+      "name": "Cotton Combed Kids Pendek 30s",
+      "category": "Kids",
+      "notes": [],
+      "rows": [
+        {
+          "size": "2",
+          "pdf_size_label": "2",
+          "dimensions_cm": "28X38",
+          "available": true,
+          "prices": {
+            "Polos": 35000,
+            "Logo": 39500,
+            "A7": 49000,
+            "A6": 53000,
+            "A5": 58000,
+            "A4": 68000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "3",
+          "pdf_size_label": "3",
+          "dimensions_cm": "30X41",
+          "available": true,
+          "prices": {
+            "Polos": 35000,
+            "Logo": 39500,
+            "A7": 49000,
+            "A6": 53000,
+            "A5": 58000,
+            "A4": 68000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "4",
+          "pdf_size_label": "4",
+          "dimensions_cm": "32X44",
+          "available": true,
+          "prices": {
+            "Polos": 35000,
+            "Logo": 39500,
+            "A7": 49000,
+            "A6": 53000,
+            "A5": 58000,
+            "A4": 68000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "5",
+          "pdf_size_label": "5",
+          "dimensions_cm": "34X47",
+          "available": true,
+          "prices": {
+            "Polos": 35000,
+            "Logo": 39500,
+            "A7": 49000,
+            "A6": 53000,
+            "A5": 58000,
+            "A4": 68000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "6",
+          "pdf_size_label": "6",
+          "dimensions_cm": "36X50",
+          "available": true,
+          "prices": {
+            "Polos": 35000,
+            "Logo": 39500,
+            "A7": 49000,
+            "A6": 53000,
+            "A5": 58000,
+            "A4": 68000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "7",
+          "pdf_size_label": "7",
+          "dimensions_cm": "37X52",
+          "available": true,
+          "prices": {
+            "Polos": 35000,
+            "Logo": 39500,
+            "A7": 49000,
+            "A6": 53000,
+            "A5": 58000,
+            "A4": 68000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "8",
+          "pdf_size_label": "8",
+          "dimensions_cm": "37X53",
+          "available": true,
+          "prices": {
+            "Polos": 35000,
+            "Logo": 39500,
+            "A7": 49000,
+            "A6": 53000,
+            "A5": 58000,
+            "A4": 68000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "9",
+          "pdf_size_label": "9",
+          "dimensions_cm": "38X54",
+          "available": true,
+          "prices": {
+            "Polos": 35000,
+            "Logo": 39500,
+            "A7": 49000,
+            "A6": 53000,
+            "A5": 58000,
+            "A4": 68000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "10",
+          "pdf_size_label": "10",
+          "dimensions_cm": "38X55",
+          "available": true,
+          "prices": {
+            "Polos": 35000,
+            "Logo": 39500,
+            "A7": 49000,
+            "A6": 53000,
+            "A5": 58000,
+            "A4": 68000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "11",
+          "pdf_size_label": "11",
+          "dimensions_cm": "39X56",
+          "available": true,
+          "prices": {
+            "Polos": 35000,
+            "Logo": 39500,
+            "A7": 49000,
+            "A6": 53000,
+            "A5": 58000,
+            "A4": 68000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "12",
+          "pdf_size_label": "12",
+          "dimensions_cm": "39X57",
+          "available": true,
+          "prices": {
+            "Polos": 35000,
+            "Logo": 39500,
+            "A7": 49000,
+            "A6": 53000,
+            "A5": 58000,
+            "A4": 68000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "13",
+          "pdf_size_label": "13",
+          "dimensions_cm": "40X58",
+          "available": true,
+          "prices": {
+            "Polos": 35000,
+            "Logo": 39500,
+            "A7": 49000,
+            "A6": 53000,
+            "A5": 58000,
+            "A4": 68000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        }
+      ]
+    },
+    {
+      "slug": "cotton-combed-kids-panjang-30s",
+      "name": "Cotton Combed Kids Panjang 30s",
+      "category": "Kids",
+      "notes": [],
+      "rows": [
+        {
+          "size": "2",
+          "pdf_size_label": "2",
+          "dimensions_cm": "28X38X31",
+          "available": true,
+          "prices": {
+            "Polos": 40000,
+            "Logo": 44500,
+            "A7": 54000,
+            "A6": 58000,
+            "A5": 63000,
+            "A4": 73000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "3",
+          "pdf_size_label": "3",
+          "dimensions_cm": "30X41X33",
+          "available": true,
+          "prices": {
+            "Polos": 40000,
+            "Logo": 44500,
+            "A7": 54000,
+            "A6": 58000,
+            "A5": 63000,
+            "A4": 73000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "4",
+          "pdf_size_label": "4",
+          "dimensions_cm": "32X44X34",
+          "available": true,
+          "prices": {
+            "Polos": 40000,
+            "Logo": 44500,
+            "A7": 54000,
+            "A6": 58000,
+            "A5": 63000,
+            "A4": 73000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "5",
+          "pdf_size_label": "5",
+          "dimensions_cm": "34X47X37",
+          "available": true,
+          "prices": {
+            "Polos": 40000,
+            "Logo": 44500,
+            "A7": 54000,
+            "A6": 58000,
+            "A5": 63000,
+            "A4": 73000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "6",
+          "pdf_size_label": "6",
+          "dimensions_cm": "36X50X40",
+          "available": true,
+          "prices": {
+            "Polos": 40000,
+            "Logo": 44500,
+            "A7": 54000,
+            "A6": 58000,
+            "A5": 63000,
+            "A4": 73000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "7",
+          "pdf_size_label": "7",
+          "dimensions_cm": "37X52X43",
+          "available": true,
+          "prices": {
+            "Polos": 40000,
+            "Logo": 44500,
+            "A7": 54000,
+            "A6": 58000,
+            "A5": 63000,
+            "A4": 73000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "8",
+          "pdf_size_label": "8",
+          "dimensions_cm": "37X53X44",
+          "available": true,
+          "prices": {
+            "Polos": 40000,
+            "Logo": 44500,
+            "A7": 54000,
+            "A6": 58000,
+            "A5": 63000,
+            "A4": 73000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "9",
+          "pdf_size_label": "9",
+          "dimensions_cm": "38X54X45",
+          "available": true,
+          "prices": {
+            "Polos": 40000,
+            "Logo": 44500,
+            "A7": 54000,
+            "A6": 58000,
+            "A5": 63000,
+            "A4": 73000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "10",
+          "pdf_size_label": "10",
+          "dimensions_cm": "38X55X46",
+          "available": true,
+          "prices": {
+            "Polos": 40000,
+            "Logo": 44500,
+            "A7": 54000,
+            "A6": 58000,
+            "A5": 63000,
+            "A4": 73000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "11",
+          "pdf_size_label": "11",
+          "dimensions_cm": "39X56X47",
+          "available": true,
+          "prices": {
+            "Polos": 40000,
+            "Logo": 44500,
+            "A7": 54000,
+            "A6": 58000,
+            "A5": 63000,
+            "A4": 73000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "12",
+          "pdf_size_label": "12",
+          "dimensions_cm": "39X57X48",
+          "available": true,
+          "prices": {
+            "Polos": 40000,
+            "Logo": 44500,
+            "A7": 54000,
+            "A6": 58000,
+            "A5": 63000,
+            "A4": 73000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        },
+        {
+          "size": "13",
+          "pdf_size_label": "13",
+          "dimensions_cm": "40X58X49",
+          "available": true,
+          "prices": {
+            "Polos": 40000,
+            "Logo": 44500,
+            "A7": 54000,
+            "A6": 58000,
+            "A5": 63000,
+            "A4": 73000,
+            "A3": null,
+            "A3+": null,
+            "A2": null
+          }
+        }
+      ]
+    },
+    {
+      "slug": "cotton-combed-30s-panjang-rib",
+      "name": "Cotton Combed 30s Panjang Rib",
+      "category": "T-Shirt",
+      "notes": [],
+      "rows": [
+        {
+          "size": "S",
+          "pdf_size_label": "S",
+          "dimensions_cm": "47X66X60",
+          "available": true,
+          "prices": {
+            "Polos": 53000,
+            "Logo": 57500,
+            "A7": 67000,
+            "A6": 71000,
+            "A5": 76000,
+            "A4": 86000,
+            "A3": 95000,
+            "A3+": 100000,
+            "A2": 105000
+          }
+        },
+        {
+          "size": "M",
+          "pdf_size_label": "M",
+          "dimensions_cm": "49X70X62",
+          "available": true,
+          "prices": {
+            "Polos": 53000,
+            "Logo": 57500,
+            "A7": 67000,
+            "A6": 71000,
+            "A5": 76000,
+            "A4": 86000,
+            "A3": 95000,
+            "A3+": 100000,
+            "A2": 105000
+          }
+        },
+        {
+          "size": "L",
+          "pdf_size_label": "L",
+          "dimensions_cm": "52X72X64",
+          "available": true,
+          "prices": {
+            "Polos": 53000,
+            "Logo": 57500,
+            "A7": 67000,
+            "A6": 71000,
+            "A5": 76000,
+            "A4": 86000,
+            "A3": 95000,
+            "A3+": 100000,
+            "A2": 105000
+          }
+        },
+        {
+          "size": "XL",
+          "pdf_size_label": "XL",
+          "dimensions_cm": "55X75X66",
+          "available": true,
+          "prices": {
+            "Polos": 53000,
+            "Logo": 57500,
+            "A7": 67000,
+            "A6": 71000,
+            "A5": 76000,
+            "A4": 86000,
+            "A3": 95000,
+            "A3+": 100000,
+            "A2": 105000
+          }
+        },
+        {
+          "size": "XXL",
+          "pdf_size_label": "XXL",
+          "dimensions_cm": "58X77X68",
+          "available": true,
+          "prices": {
+            "Polos": 58000,
+            "Logo": 62500,
+            "A7": 72000,
+            "A6": 76000,
+            "A5": 81000,
+            "A4": 91000,
+            "A3": 100000,
+            "A3+": 105000,
+            "A2": 110000
+          }
+        },
+        {
+          "size": "3XL",
+          "pdf_size_label": "XXXL",
+          "dimensions_cm": "60X79X69",
+          "available": true,
+          "prices": {
+            "Polos": 63000,
+            "Logo": 67500,
+            "A7": 77000,
+            "A6": 81000,
+            "A5": 86000,
+            "A4": 96000,
+            "A3": 105000,
+            "A3+": 110000,
+            "A2": 115000
+          }
+        },
+        {
+          "size": "4XL",
+          "pdf_size_label": "XXXXL",
+          "dimensions_cm": "62X81X70",
+          "available": true,
+          "prices": {
+            "Polos": 68000,
+            "Logo": 72500,
+            "A7": 82000,
+            "A6": 86000,
+            "A5": 91000,
+            "A4": 101000,
+            "A3": 110000,
+            "A3+": 115000,
+            "A2": 120000
+          }
+        }
+      ]
+    },
+    {
+      "slug": "hoodie-cotton-fleece-reg",
+      "name": "Hoodie Cotton Fleece Reg",
+      "category": "Hoodie",
+      "notes": [],
+      "rows": [
+        {
+          "size": "M",
+          "pdf_size_label": "M",
+          "dimensions_cm": "50x65",
+          "available": true,
+          "prices": {
+            "Polos": 109000,
+            "Logo": 113500,
+            "A7": 118000,
+            "A6": 122000,
+            "A5": 126000,
+            "A4": 135000,
+            "A3": 145000,
+            "A3+": 150000,
+            "A2": 155000
+          }
+        },
+        {
+          "size": "L",
+          "pdf_size_label": "L",
+          "dimensions_cm": "53x68",
+          "available": true,
+          "prices": {
+            "Polos": 109000,
+            "Logo": 113500,
+            "A7": 118000,
+            "A6": 122000,
+            "A5": 126000,
+            "A4": 135000,
+            "A3": 145000,
+            "A3+": 150000,
+            "A2": 155000
+          }
+        },
+        {
+          "size": "XL",
+          "pdf_size_label": "XL",
+          "dimensions_cm": "56x72",
+          "available": true,
+          "prices": {
+            "Polos": 109000,
+            "Logo": 113500,
+            "A7": 118000,
+            "A6": 122000,
+            "A5": 126000,
+            "A4": 135000,
+            "A3": 145000,
+            "A3+": 150000,
+            "A2": 155000
+          }
+        },
+        {
+          "size": "XXL",
+          "pdf_size_label": "XXL",
+          "dimensions_cm": "59x75",
+          "available": true,
+          "prices": {
+            "Polos": 119000,
+            "Logo": 123500,
+            "A7": 128000,
+            "A6": 132000,
+            "A5": 136000,
+            "A4": 145000,
+            "A3": 155000,
+            "A3+": 160000,
+            "A2": 165000
+          }
+        }
+      ]
+    },
+    {
+      "slug": "sweater-crewneck-cotton-fleece-reg",
+      "name": "Sweater Crewneck Cotton Fleece Reg",
+      "category": "Sweatshirt",
+      "notes": [],
+      "rows": [
+        {
+          "size": "M",
+          "pdf_size_label": "M",
+          "dimensions_cm": "50x65",
+          "available": true,
+          "prices": {
+            "Polos": 119000,
+            "Logo": 123500,
+            "A7": 133000,
+            "A6": 137000,
+            "A5": 142000,
+            "A4": 152000,
+            "A3": 161000,
+            "A3+": 166000,
+            "A2": 171000
+          }
+        },
+        {
+          "size": "L",
+          "pdf_size_label": "L",
+          "dimensions_cm": "53x68",
+          "available": true,
+          "prices": {
+            "Polos": 119000,
+            "Logo": 123500,
+            "A7": 133000,
+            "A6": 137000,
+            "A5": 142000,
+            "A4": 152000,
+            "A3": 161000,
+            "A3+": 166000,
+            "A2": 171000
+          }
+        },
+        {
+          "size": "XL",
+          "pdf_size_label": "XL",
+          "dimensions_cm": "56x72",
+          "available": true,
+          "prices": {
+            "Polos": 119000,
+            "Logo": 123500,
+            "A7": 133000,
+            "A6": 137000,
+            "A5": 142000,
+            "A4": 152000,
+            "A3": 161000,
+            "A3+": 166000,
+            "A2": 171000
+          }
+        },
+        {
+          "size": "XXL",
+          "pdf_size_label": "XXL",
+          "dimensions_cm": "59x75",
+          "available": true,
+          "prices": {
+            "Polos": 129000,
+            "Logo": 133500,
+            "A7": 143000,
+            "A6": 147000,
+            "A5": 152000,
+            "A4": 162000,
+            "A3": 171000,
+            "A3+": 176000,
+            "A2": 181000
+          }
+        }
+      ]
+    },
+    {
+      "slug": "hoodie-cotton-fleece-reg-zipper",
+      "name": "Hoodie Cotton Fleece Reg (Zipper)",
+      "category": "Hoodie",
+      "notes": [],
+      "rows": [
+        {
+          "size": "M",
+          "pdf_size_label": "M",
+          "dimensions_cm": "50x65",
+          "available": true,
+          "prices": {
+            "Polos": 139000,
+            "Logo": 143500,
+            "A7": 153000,
+            "A6": 157000,
+            "A5": 162000,
+            "A4": 172000,
+            "A3": 181000,
+            "A3+": 186000,
+            "A2": 191000
+          }
+        },
+        {
+          "size": "L",
+          "pdf_size_label": "L",
+          "dimensions_cm": "53x68",
+          "available": true,
+          "prices": {
+            "Polos": 139000,
+            "Logo": 143500,
+            "A7": 153000,
+            "A6": 157000,
+            "A5": 162000,
+            "A4": 172000,
+            "A3": 181000,
+            "A3+": 186000,
+            "A2": 191000
+          }
+        },
+        {
+          "size": "XL",
+          "pdf_size_label": "XL",
+          "dimensions_cm": "56x72",
+          "available": true,
+          "prices": {
+            "Polos": 139000,
+            "Logo": 143500,
+            "A7": 153000,
+            "A6": 157000,
+            "A5": 162000,
+            "A4": 172000,
+            "A3": 181000,
+            "A3+": 186000,
+            "A2": 191000
+          }
+        },
+        {
+          "size": "XXL",
+          "pdf_size_label": "XXL",
+          "dimensions_cm": "59x75",
+          "available": true,
+          "prices": {
+            "Polos": 149000,
+            "Logo": 153500,
+            "A7": 163000,
+            "A6": 167000,
+            "A5": 172000,
+            "A4": 182000,
+            "A3": 191000,
+            "A3+": 196000,
+            "A2": 201000
+          }
+        }
+      ]
+    },
+    {
+      "slug": "polo-standard",
+      "name": "Polo Standard",
+      "category": "Polo Shirt",
+      "notes": [],
+      "rows": [
+        {
+          "size": "S",
+          "pdf_size_label": "S",
+          "dimensions_cm": "42 x 60 cm",
+          "available": true,
+          "prices": {
+            "Polos": 59000,
+            "Logo": 65000,
+            "A7": 69000,
+            "A6": 75000,
+            "A5": 79000,
+            "A4": 89000,
+            "A3": 99000,
+            "A3+": 109000,
+            "A2": 119000
+          }
+        },
+        {
+          "size": "M",
+          "pdf_size_label": "M",
+          "dimensions_cm": "48 x 65 cm",
+          "available": true,
+          "prices": {
+            "Polos": 59000,
+            "Logo": 65000,
+            "A7": 69000,
+            "A6": 75000,
+            "A5": 79000,
+            "A4": 89000,
+            "A3": 99000,
+            "A3+": 109000,
+            "A2": 119000
+          }
+        },
+        {
+          "size": "L",
+          "pdf_size_label": "L",
+          "dimensions_cm": "50 x 68 cm",
+          "available": true,
+          "prices": {
+            "Polos": 59000,
+            "Logo": 65000,
+            "A7": 69000,
+            "A6": 75000,
+            "A5": 79000,
+            "A4": 89000,
+            "A3": 99000,
+            "A3+": 109000,
+            "A2": 119000
+          }
+        },
+        {
+          "size": "XL",
+          "pdf_size_label": "XL",
+          "dimensions_cm": "52 x 72 cm",
+          "available": true,
+          "prices": {
+            "Polos": 59000,
+            "Logo": 65000,
+            "A7": 69000,
+            "A6": 75000,
+            "A5": 79000,
+            "A4": 89000,
+            "A3": 99000,
+            "A3+": 109000,
+            "A2": 119000
+          }
+        },
+        {
+          "size": "XXL",
+          "pdf_size_label": "XXL",
+          "dimensions_cm": "56 x 74 cm",
+          "available": true,
+          "prices": {
+            "Polos": 65000,
+            "Logo": 72000,
+            "A7": 76000,
+            "A6": 82000,
+            "A5": 86000,
+            "A4": 96000,
+            "A3": 106000,
+            "A3+": 116000,
+            "A2": 126000
+          }
+        },
+        {
+          "size": "3XL",
+          "pdf_size_label": "XXXL",
+          "dimensions_cm": "60 x 76 cm",
+          "available": true,
+          "prices": {
+            "Polos": 72000,
+            "Logo": 79000,
+            "A7": 83000,
+            "A6": 89000,
+            "A5": 93000,
+            "A4": 103000,
+            "A3": 113000,
+            "A3+": 123000,
+            "A2": 133000
+          }
+        }
+      ]
+    },
+    {
+      "slug": "polo-premium-easy-care-8165-nsa",
+      "name": "Polo Premium Easy Care 8165 (NSA)",
+      "category": "Polo Shirt",
+      "notes": [],
+      "rows": [
+        {
+          "size": "S",
+          "pdf_size_label": "S",
+          "dimensions_cm": "48 x 67 cm",
+          "available": true,
+          "prices": {
+            "Polos": 89000,
+            "Logo": 95000,
+            "A7": 99000,
+            "A6": 105000,
+            "A5": 109000,
+            "A4": 119000,
+            "A3": 139000,
+            "A3+": 149000,
+            "A2": 159000
+          }
+        },
+        {
+          "size": "M",
+          "pdf_size_label": "M",
+          "dimensions_cm": "51 x 70 cm",
+          "available": true,
+          "prices": {
+            "Polos": 89000,
+            "Logo": 95000,
+            "A7": 99000,
+            "A6": 105000,
+            "A5": 109000,
+            "A4": 119000,
+            "A3": 139000,
+            "A3+": 149000,
+            "A2": 159000
+          }
+        },
+        {
+          "size": "L",
+          "pdf_size_label": "L",
+          "dimensions_cm": "54 x 73 cm",
+          "available": true,
+          "prices": {
+            "Polos": 89000,
+            "Logo": 95000,
+            "A7": 99000,
+            "A6": 105000,
+            "A5": 109000,
+            "A4": 119000,
+            "A3": 139000,
+            "A3+": 149000,
+            "A2": 159000
+          }
+        },
+        {
+          "size": "XL",
+          "pdf_size_label": "XL",
+          "dimensions_cm": "57 x 76 cm",
+          "available": true,
+          "prices": {
+            "Polos": 89000,
+            "Logo": 95000,
+            "A7": 99000,
+            "A6": 105000,
+            "A5": 109000,
+            "A4": 119000,
+            "A3": 139000,
+            "A3+": 149000,
+            "A2": 159000
+          }
+        },
+        {
+          "size": "XXL",
+          "pdf_size_label": "XXL",
+          "dimensions_cm": "60 x 80 cm",
+          "available": true,
+          "prices": {
+            "Polos": 99000,
+            "Logo": 105000,
+            "A7": 109000,
+            "A6": 115000,
+            "A5": 119000,
+            "A4": 129000,
+            "A3": 149000,
+            "A3+": 159000,
+            "A2": 169000
+          }
+        },
+        {
+          "size": "3XL",
+          "pdf_size_label": "XXXL",
+          "dimensions_cm": "63 x 84 cm",
+          "available": true,
+          "prices": {
+            "Polos": 109000,
+            "Logo": 115000,
+            "A7": 119000,
+            "A6": 125000,
+            "A5": 129000,
+            "A4": 139000,
+            "A3": 159000,
+            "A3+": 169000,
+            "A2": 179000
+          }
+        }
+      ]
+    }
+  ],
+  "unisex_size_charts": {
+    "T-Shirt": {
+      "title": "SIZE CHART T-SHIRT UNISEX",
+      "tolerance_cm": "1-2cm",
+      "rows": [
+        {
+          "size": "S",
+          "length_cm": 66,
+          "width_cm": 47
+        },
+        {
+          "size": "M",
+          "length_cm": 70,
+          "width_cm": 49
+        },
+        {
+          "size": "L",
+          "length_cm": 72,
+          "width_cm": 52
+        },
+        {
+          "size": "XL",
+          "length_cm": 75,
+          "width_cm": 55
+        },
+        {
+          "size": "XXL",
+          "length_cm": 77,
+          "width_cm": 58
+        }
+      ]
+    },
+    "Sweatshirt": {
+      "title": "SIZE CHART SWEATSHIRT UNISEX",
+      "tolerance_cm": "1-2cm",
+      "rows": [
+        {
+          "size": "S",
+          "length_cm": 60,
+          "width_cm": 50
+        },
+        {
+          "size": "M",
+          "length_cm": 62,
+          "width_cm": 52
+        },
+        {
+          "size": "L",
+          "length_cm": 64,
+          "width_cm": 54
+        },
+        {
+          "size": "XL",
+          "length_cm": 66,
+          "width_cm": 56
+        },
+        {
+          "size": "XXL",
+          "length_cm": 68,
+          "width_cm": 58
+        }
+      ]
+    },
+    "Hoodie": {
+      "title": "SIZE CHART HOODIE UNISEX",
+      "tolerance_cm": "1-2cm",
+      "rows": [
+        {
+          "size": "S",
+          "length_cm": 60,
+          "width_cm": 50
+        },
+        {
+          "size": "M",
+          "length_cm": 62,
+          "width_cm": 52
+        },
+        {
+          "size": "L",
+          "length_cm": 64,
+          "width_cm": 54
+        },
+        {
+          "size": "XL",
+          "length_cm": 66,
+          "width_cm": 56
+        },
+        {
+          "size": "XXL",
+          "length_cm": 68,
+          "width_cm": 58
+        }
+      ]
+    }
+  },
+  "pdf_footnotes": "[1] Ukuran 4.5x8 cm\n[2] (ukuran bebas) cutting manual (Free), cutting mesin/die cut dikenakan tamb biaya 20.000 per 100mata"
+}

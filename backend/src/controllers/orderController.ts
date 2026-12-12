@@ -22,6 +22,7 @@ import type { RequestHandler } from 'express';
 import { z } from 'zod';
 import { AppError } from '../middleware/errorHandler.js';
 import defaultOrderService, { type OrderService } from '../services/orderService.js';
+import { extraSelectionInputSchema } from './pricingController.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendSuccess } from '../utils/response.js';
 
@@ -140,6 +141,12 @@ export const createOrderBodySchema: z.ZodType<CreateOrderRequestDto> = z
       invalid_type_error: 'Skema pembayaran tidak valid.',
     }),
     idempotencyKey: z.string().uuid('Format idempotencyKey tidak valid.').nullable().optional(),
+    extras: z
+      .array(extraSelectionInputSchema, {
+        invalid_type_error: 'Daftar item tambahan harus berupa array.',
+      })
+      .max(20, 'Maksimal 20 item tambahan per checkout.')
+      .optional(),
   })
   .strict()
   .superRefine((data, ctx) => {
