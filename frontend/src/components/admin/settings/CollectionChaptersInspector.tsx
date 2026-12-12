@@ -11,11 +11,12 @@ import {
   type HomepageCurationMode,
   type HomepageRunwayCardLimit,
 } from '@yng/shared';
-import { ArrowDown, ArrowUp, ChevronDown, Copy, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Copy, Info, Plus, Search, Trash2, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   buildCollectionTiles,
   getAutoChapterCollectionBundles,
+  getCollectionVariantOptions,
 } from '../../../utils/homepageVisuals';
 
 interface CollectionChaptersInspectorProps {
@@ -24,6 +25,18 @@ interface CollectionChaptersInspectorProps {
   models: readonly GarmentModelDto[];
   disabled?: boolean;
   onChange: (next: HomepageCollectionChaptersConfigDto) => void;
+}
+
+function moveArrayItem<T>(items: readonly T[], index: number, delta: -1 | 1): T[] {
+  const target = index + delta;
+  if (target < 0 || target >= items.length) return [...items];
+  const next = [...items];
+  const current = next[index];
+  const swapped = next[target];
+  if (current === undefined || swapped === undefined) return next;
+  next[index] = swapped;
+  next[target] = current;
+  return next;
 }
 
 export function CollectionChaptersInspector({
@@ -35,6 +48,7 @@ export function CollectionChaptersInspector({
 }: CollectionChaptersInspectorProps) {
   const [pendingSlug, setPendingSlug] = useState('');
   const [expandedCurationSlugs, setExpandedCurationSlugs] = useState<Record<string, boolean>>({});
+  const [curationSearchBySlug, setCurationSearchBySlug] = useState<Record<string, string>>({});
 
   const activeModels = useMemo(() => models.filter((m) => m.isActive), [models]);
 
@@ -100,13 +114,10 @@ export function CollectionChaptersInspector({
   function handleMove(index: number, direction: -1 | 1) {
     const target = index + direction;
     if (target < 0 || target >= value.collectionSlugs.length) return;
-    const nextSlugs = [...value.collectionSlugs];
-    const current = nextSlugs[index];
-    const swapped = nextSlugs[target];
-    if (!current || !swapped) return;
-    nextSlugs[index] = swapped;
-    nextSlugs[target] = current;
-    onChange({ ...value, collectionSlugs: nextSlugs });
+    onChange({
+      ...value,
+      collectionSlugs: moveArrayItem(value.collectionSlugs, index, direction),
+    });
   }
 
   function handleRemove(slug: string) {
@@ -169,6 +180,21 @@ export function CollectionChaptersInspector({
     });
   }
 
+  function toggleCuratedVariant(collectionSlug: string, chapterIndex: number, variantId: string) {
+    updateChapterDisplayConfig(collectionSlug, chapterIndex, (prev) => {
+      const current = prev.curatedVariantIds ?? [];
+      const exists = current.includes(variantId);
+      const next = exists
+        ? current.filter((item) => item !== variantId)
+        : current.length >= HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_VARIANTS
+          ? current
+          : [...current, variantId];
+      const { curatedVariantIds: _old, ...rest } = prev;
+      void _old;
+      return next.length > 0 ? { ...rest, curatedVariantIds: next } : rest;
+    });
+  }
+
   function renderChapterDisplayControls(
     collectionSlug: string,
     chapterIndex: number,
@@ -176,7 +202,32 @@ export function CollectionChaptersInspector({
   ) {
     const displayConfig = resolveChapterDisplayConfig(value, collectionSlug, chapterIndex);
     const isExpanded = Boolean(expandedCurationSlugs[collectionSlug]);
-    const selectedSet = new Set(displayConfig.curatedModelSlugs);
+    const searchKeyword = (curationSearchBySlug[collectionSlug] ?? '').trim().toLowerCase();
+
+    const variantOptions = getCollectionVariantOptions(collectionModels);
+    const useVariantCuration = collectionModels.length <= 2 && variantOptions.length >= 2;
+    const curatedVariantIds = displayConfig.curatedVariantIds ?? [];
+    const selectedModelSet = new Set(displayConfig.curatedModelSlugs);
+    const selectedVariantSet = new Set(curatedVariantIds);
+
+    const modelBySlug = new Map(collectionModels.map((m) => [m.slug, m]));
+    const variantById = new Map(variantOptions.map((v) => [v.variantId, v]));
+
+    const filteredModels = collectionModels.filter((model) =>
+      searchKeyword ? `${model.name} ${model.slug}`.toLowerCase().includes(searchKeyword) : true
+    );
+    const filteredVariants = variantOptions.filter((variant) =>
+      searchKeyword
+        ? `${variant.variantName} ${variant.model.name}`.toLowerCase().includes(searchKeyword)
+        : true
+    );
+
+    const activeCount = useVariantCuration
+      ? curatedVariantIds.length
+      : displayConfig.curatedModelSlugs.length;
+    const maxCount = useVariantCuration
+      ? HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_VARIANTS
+      : HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_MODELS;
 
     return (
       <div className="space-y-3 border-t border-line/80 pt-3">
@@ -220,7 +271,7 @@ export function CollectionChaptersInspector({
               <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
                 Batas Kartu Runway
               </p>
-              <div className="mt-1.5 grid grid-cols-3 rounded-sm border border-line-strong bg-surface p-0.5">
+              <div className="mt-1.5 grid grid-cols-4 rounded-sm border border-line-strong bg-surface p-0.5">
                 {HOMEPAGE_RUNWAY_CARD_LIMITS.map((limit) => {
                   const isActive = displayConfig.runwayLimit === limit;
                   return (
@@ -234,11 +285,11 @@ export function CollectionChaptersInspector({
                           runwayLimit: limit as HomepageRunwayCardLimit,
                         }))
                       }
-                      className={`min-h-[34px] rounded-[2px] px-2 py-1 text-[11px] font-semibold tabular-nums transition-colors ${
+                      className={`min-h-[34px] rounded-[2px] px-1.5 py-1 text-[11px] font-semibold tabular-nums transition-colors ${
                         isActive ? 'bg-ink text-white' : 'text-ink-muted hover:text-ink'
                       }`}
                     >
-                      {limit} kartu
+                      {limit === 12 ? 'Semua' : `${limit} kartu`}
                     </button>
                   );
                 })}
@@ -262,13 +313,11 @@ export function CollectionChaptersInspector({
               className="flex min-h-[40px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold text-ink hover:bg-parchment/50"
             >
               <span>
-                Kurasi Model Tampil di Beranda{' '}
+                {useVariantCuration
+                  ? 'Kurasi Varian Warna Tampil di Beranda'
+                  : 'Kurasi Model Tampil di Beranda'}{' '}
                 <span className="font-normal text-ink-muted tabular-nums">
-                  (
-                  {displayConfig.curatedModelSlugs.length > 0
-                    ? `${displayConfig.curatedModelSlugs.length}/${HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_MODELS} dipilih`
-                    : 'Otomatis teratas'}
-                  )
+                  ({activeCount > 0 ? `${activeCount}/${maxCount} dipilih` : 'Otomatis teratas'})
                 </span>
               </span>
               <ChevronDown
@@ -281,22 +330,26 @@ export function CollectionChaptersInspector({
             </button>
 
             {isExpanded ? (
-              <div className="space-y-2 border-t border-line px-3 py-2.5">
+              <div className="space-y-3 border-t border-line px-3 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[11px] text-ink-muted">
-                    Kosongkan semua centang untuk mengambil model teratas secara otomatis sesuai
-                    batas tampilan. Maksimal {HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_MODELS}{' '}
-                    model.
+                    {useVariantCuration
+                      ? `Koleksi ini memiliki ${collectionModels.length} model dengan ${variantOptions.length} varian warna aktif. Pilih dan urutkan hingga ${maxCount} warna.`
+                      : `Kosongkan semua centang untuk mengambil model teratas secara otomatis. Maksimal ${maxCount} model.`}
                   </p>
-                  {displayConfig.curatedModelSlugs.length > 0 ? (
+                  {activeCount > 0 ? (
                     <button
                       type="button"
                       disabled={disabled}
                       onClick={() =>
-                        updateChapterDisplayConfig(collectionSlug, chapterIndex, (prev) => ({
-                          ...prev,
-                          curatedModelSlugs: [],
-                        }))
+                        updateChapterDisplayConfig(collectionSlug, chapterIndex, (prev) => {
+                          const { curatedVariantIds: _old, ...rest } = prev;
+                          void _old;
+                          return {
+                            ...rest,
+                            curatedModelSlugs: [],
+                          };
+                        })
                       }
                       className="text-[11px] font-semibold text-crimson underline underline-offset-2 hover:text-crimson-hover"
                     >
@@ -305,35 +358,289 @@ export function CollectionChaptersInspector({
                   ) : null}
                 </div>
 
-                <div className="grid max-h-44 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
-                  {collectionModels.map((model) => {
-                    const checked = selectedSet.has(model.slug);
-                    const limitReached =
-                      !checked &&
-                      displayConfig.curatedModelSlugs.length >=
-                        HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_MODELS;
-                    return (
-                      <label
-                        key={model.id}
-                        className={`flex min-h-[36px] cursor-pointer items-center gap-2 rounded-sm border px-2.5 py-1.5 text-xs transition-colors ${
-                          checked
-                            ? 'border-ink bg-parchment/70 font-medium text-ink'
-                            : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
-                        } ${limitReached || disabled ? 'cursor-not-allowed opacity-50' : ''}`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          disabled={disabled || limitReached}
-                          onChange={() =>
-                            toggleCuratedModel(collectionSlug, chapterIndex, model.slug)
-                          }
-                          className="h-3.5 w-3.5 shrink-0 accent-ink"
-                        />
-                        <span className="truncate">{model.name}</span>
-                      </label>
-                    );
-                  })}
+                <div className="relative">
+                  <Search
+                    size={13}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted"
+                  />
+                  <input
+                    type="text"
+                    value={curationSearchBySlug[collectionSlug] ?? ''}
+                    disabled={disabled}
+                    onChange={(event) =>
+                      setCurationSearchBySlug((prev) => ({
+                        ...prev,
+                        [collectionSlug]: event.target.value,
+                      }))
+                    }
+                    placeholder={
+                      useVariantCuration ? 'Cari nama warna...' : 'Cari nama atau slug model...'
+                    }
+                    className="input-sharp min-h-[34px] py-1 pl-8 pr-7 text-xs"
+                  />
+                  {curationSearchBySlug[collectionSlug] ? (
+                    <button
+                      type="button"
+                      aria-label="Hapus pencarian kurasi"
+                      onClick={() =>
+                        setCurationSearchBySlug((prev) => ({
+                          ...prev,
+                          [collectionSlug]: '',
+                        }))
+                      }
+                      className="absolute right-1.5 top-1/2 inline-flex h-6 w-6 min-h-0 -translate-y-1/2 items-center justify-center text-ink-muted hover:text-ink"
+                    >
+                      <X size={12} aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+
+                {/* Daftar Urutan Pilihan */}
+                {useVariantCuration && curatedVariantIds.length > 0 ? (
+                  <div className="space-y-1.5 rounded-sm border border-line/80 bg-parchment/40 p-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+                      Urutan Tampil di Beranda
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {curatedVariantIds.map((variantId, orderIdx) => {
+                        const opt = variantById.get(variantId);
+                        if (!opt) return null;
+                        return (
+                          <div
+                            key={variantId}
+                            className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2 py-1 text-[11px] text-ink"
+                          >
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full border border-neutral-300"
+                              style={{ backgroundColor: opt.hexCode }}
+                              aria-hidden="true"
+                            />
+                            <span className="max-w-[120px] truncate font-medium">
+                              {orderIdx + 1}. {opt.variantName}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={disabled || orderIdx === 0}
+                              aria-label={`Geser kiri ${opt.variantName}`}
+                              onClick={() =>
+                                updateChapterDisplayConfig(
+                                  collectionSlug,
+                                  chapterIndex,
+                                  (prev) => ({
+                                    ...prev,
+                                    curatedVariantIds: moveArrayItem(
+                                      prev.curatedVariantIds ?? [],
+                                      orderIdx,
+                                      -1
+                                    ),
+                                  })
+                                )
+                              }
+                              className="inline-flex h-5 w-5 min-h-0 items-center justify-center rounded-[2px] text-ink-muted hover:bg-parchment hover:text-ink disabled:opacity-30"
+                            >
+                              <ArrowUp size={11} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={disabled || orderIdx === curatedVariantIds.length - 1}
+                              aria-label={`Geser kanan ${opt.variantName}`}
+                              onClick={() =>
+                                updateChapterDisplayConfig(
+                                  collectionSlug,
+                                  chapterIndex,
+                                  (prev) => ({
+                                    ...prev,
+                                    curatedVariantIds: moveArrayItem(
+                                      prev.curatedVariantIds ?? [],
+                                      orderIdx,
+                                      1
+                                    ),
+                                  })
+                                )
+                              }
+                              className="inline-flex h-5 w-5 min-h-0 items-center justify-center rounded-[2px] text-ink-muted hover:bg-parchment hover:text-ink disabled:opacity-30"
+                            >
+                              <ArrowDown size={11} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={disabled}
+                              aria-label={`Hapus ${opt.variantName}`}
+                              onClick={() =>
+                                toggleCuratedVariant(collectionSlug, chapterIndex, variantId)
+                              }
+                              className="inline-flex h-5 w-5 min-h-0 items-center justify-center rounded-[2px] text-rose-700 hover:bg-rose-50"
+                            >
+                              <X size={11} aria-hidden="true" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : !useVariantCuration && displayConfig.curatedModelSlugs.length > 0 ? (
+                  <div className="space-y-1.5 rounded-sm border border-line/80 bg-parchment/40 p-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+                      Urutan Tampil di Beranda
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {displayConfig.curatedModelSlugs.map((slug, orderIdx) => {
+                        const model = modelBySlug.get(slug);
+                        if (!model) return null;
+                        return (
+                          <div
+                            key={slug}
+                            className="inline-flex items-center gap-1.5 rounded-sm border border-line bg-surface px-2 py-1 text-[11px] text-ink"
+                          >
+                            <span className="max-w-[140px] truncate font-medium">
+                              {orderIdx + 1}. {model.name}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={disabled || orderIdx === 0}
+                              aria-label={`Naikkan ${model.name}`}
+                              onClick={() =>
+                                updateChapterDisplayConfig(
+                                  collectionSlug,
+                                  chapterIndex,
+                                  (prev) => ({
+                                    ...prev,
+                                    curatedModelSlugs: moveArrayItem(
+                                      prev.curatedModelSlugs,
+                                      orderIdx,
+                                      -1
+                                    ),
+                                  })
+                                )
+                              }
+                              className="inline-flex h-5 w-5 min-h-0 items-center justify-center rounded-[2px] text-ink-muted hover:bg-parchment hover:text-ink disabled:opacity-30"
+                            >
+                              <ArrowUp size={11} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={
+                                disabled || orderIdx === displayConfig.curatedModelSlugs.length - 1
+                              }
+                              aria-label={`Turunkan ${model.name}`}
+                              onClick={() =>
+                                updateChapterDisplayConfig(
+                                  collectionSlug,
+                                  chapterIndex,
+                                  (prev) => ({
+                                    ...prev,
+                                    curatedModelSlugs: moveArrayItem(
+                                      prev.curatedModelSlugs,
+                                      orderIdx,
+                                      1
+                                    ),
+                                  })
+                                )
+                              }
+                              className="inline-flex h-5 w-5 min-h-0 items-center justify-center rounded-[2px] text-ink-muted hover:bg-parchment hover:text-ink disabled:opacity-30"
+                            >
+                              <ArrowDown size={11} aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={disabled}
+                              aria-label={`Hapus ${model.name}`}
+                              onClick={() => toggleCuratedModel(collectionSlug, chapterIndex, slug)}
+                              className="inline-flex h-5 w-5 min-h-0 items-center justify-center rounded-[2px] text-rose-700 hover:bg-rose-50"
+                            >
+                              <X size={11} aria-hidden="true" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* Grid Pilihan */}
+                <div className="grid max-h-52 grid-cols-1 gap-1.5 overflow-y-auto overflow-x-hidden pr-1 sm:grid-cols-2">
+                  {useVariantCuration
+                    ? filteredVariants.map((variant) => {
+                        const checked = selectedVariantSet.has(variant.variantId);
+                        const limitReached = !checked && curatedVariantIds.length >= maxCount;
+                        return (
+                          <label
+                            key={variant.variantId}
+                            className={`flex min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-sm border px-2 py-1.5 text-xs transition-colors ${
+                              checked
+                                ? 'border-ink bg-parchment/70 font-medium text-ink'
+                                : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
+                            } ${limitReached || disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={disabled || limitReached}
+                              onChange={() =>
+                                toggleCuratedVariant(
+                                  collectionSlug,
+                                  chapterIndex,
+                                  variant.variantId
+                                )
+                              }
+                              className="h-3.5 w-3.5 shrink-0 accent-ink"
+                            />
+                            <div className="h-7 w-7 shrink-0 overflow-hidden rounded-[2px] border border-line bg-stone">
+                              <img
+                                src={variant.imageUrl}
+                                alt={variant.variantName}
+                                className="h-full w-full object-cover"
+                              />
+                            </div>
+                            <span
+                              className="h-2.5 w-2.5 shrink-0 rounded-full border border-neutral-300"
+                              style={{ backgroundColor: variant.hexCode }}
+                              aria-hidden="true"
+                            />
+                            <span className="min-w-0 flex-1 truncate">{variant.variantName}</span>
+                          </label>
+                        );
+                      })
+                    : filteredModels.map((model) => {
+                        const checked = selectedModelSet.has(model.slug);
+                        const limitReached =
+                          !checked && displayConfig.curatedModelSlugs.length >= maxCount;
+                        const thumbUrl =
+                          model.imageUrl ??
+                          model.colorVariants.find((v) => v.isActive && v.imageUrl)?.imageUrl ??
+                          null;
+                        return (
+                          <label
+                            key={model.id}
+                            className={`flex min-w-0 cursor-pointer items-center gap-2 overflow-hidden rounded-sm border px-2 py-1.5 text-xs transition-colors ${
+                              checked
+                                ? 'border-ink bg-parchment/70 font-medium text-ink'
+                                : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
+                            } ${limitReached || disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={disabled || limitReached}
+                              onChange={() =>
+                                toggleCuratedModel(collectionSlug, chapterIndex, model.slug)
+                              }
+                              className="h-3.5 w-3.5 shrink-0 accent-ink"
+                            />
+                            <div className="h-7 w-7 shrink-0 overflow-hidden rounded-[2px] border border-line bg-stone">
+                              {thumbUrl ? (
+                                <img
+                                  src={thumbUrl}
+                                  alt={model.name}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : null}
+                            </div>
+                            <span className="min-w-0 flex-1 truncate">{model.name}</span>
+                          </label>
+                        );
+                      })}
                 </div>
               </div>
             ) : null}
@@ -345,6 +652,15 @@ export function CollectionChaptersInspector({
 
   return (
     <div className="space-y-5">
+      <div className="flex items-start gap-2.5 rounded-sm border border-line bg-parchment/60 px-3.5 py-2.5 text-xs text-ink-muted">
+        <Info size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-crimson" />
+        <p>
+          Tips: selingi mode <strong className="text-ink">Horizontal Runway</strong> dan{' '}
+          <strong className="text-ink">Grid 50/50</strong> secara bergantian agar ritme visual
+          Beranda tetap seimbang.
+        </p>
+      </div>
+
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-muted">
           Sumber &amp; Tampilan Bab Koleksi
@@ -435,7 +751,7 @@ export function CollectionChaptersInspector({
                       </div>
                       <span className="shrink-0 rounded-sm border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
                         {displayConfig.displayMode === 'HORIZONTAL_RUNWAY'
-                          ? `Runway (${displayConfig.runwayLimit})`
+                          ? `Runway (${displayConfig.runwayLimit === 12 ? 'Semua' : displayConfig.runwayLimit})`
                           : 'Grid 50/50'}
                       </span>
                     </div>

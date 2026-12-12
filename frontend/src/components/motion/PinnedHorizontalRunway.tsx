@@ -3,7 +3,14 @@ import type { PublicGarmentModelDto } from '@yng/shared';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { Link } from 'react-router-dom';
 import { WishlistHeartButton } from '../ui/WishlistHeartButton';
 import { GsapWordReveal } from './GsapWordReveal';
@@ -39,12 +46,21 @@ export interface PinnedHorizontalRunwayProps {
   className?: string;
 }
 
+const DRAG_THRESHOLD_PX = 6;
+
 /**
- * Horizontal Runway Carousel non-blocking berbasis GSAP Scroll-Linked Glide (`pin: false`, `scrub: 0.85`):
- * - Tanpa `pin: true` sehingga user tidak pernah terjebak scroll panjang.
- * - Desktop (`>= 1024px`, `prefers-reduced-motion: no-preference`): gentle horizontal glide masuk dari kanan
- *   (`x: 36 -> 0`) + counter-parallax halus pada gambar, disertai tombol panah kiri/kanan dan indikator progres.
- * - Mobile/Tablet (`< 1024px`): native smooth horizontal swipe dengan snap card, padding sejajar container utama.
+ * Multi-Section Free-Glide Editorial Runway:
+ * - Tanpa `pin: true` sehingga tidak pernah menyandera scroll vertikal pengguna.
+ * - Setiap instance terisolasi penuh (`sectionRef`, `viewportRef`, `trackRef`, `useGSAP` + `gsap.matchMedia()`),
+ *   aman dirender berulang kali di satu halaman (`Home.tsx`).
+ * - Desktop (`>= 1024px`):
+ *   1) Scroll-Linked Horizontal Glide (`start: 'top bottom'`, `end: 'bottom top'`, `scrub: 0.85`):
+ *      menggeser `scrollLeft` secara inkremental (±180px) + inner image counter-parallax (`[data-runway-img]`)
+ *      tanpa mengunci posisi scroll manual.
+ *   2) Mouse Click-and-Drag (`cursor-grab active:cursor-grabbing`): menyeret track bebas sampai kartu paling akhir
+ *      dengan ambang 6px agar klik biasa tetap menavigasi halaman produk dengan bersih.
+ *   3) Trackpad horizontal wheel + tombol panah `<` `>` (disabled saat mentok) + progress bar & counter `01 / NN`.
+ * - Mobile/Tablet (`< 1024px`): native touch swipe dengan `snap-x snap-mandatory` dan indikator progres kompak.
  */
 export function PinnedHorizontalRunway({
   eyebrow,
@@ -67,6 +83,16 @@ export function PinnedHorizontalRunway({
   const viewportRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
 
+  const isDraggingRef = useRef(false);
+  const suppressClickUntilRef = useRef(0);
+  const dragSessionRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startScrollLeft: number;
+    hasDragged: boolean;
+  } | null>(null);
+
+  const [isDragging, setIsDragging] = useState(false);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
   const [hasOverflow, setHasOverflow] = useState(false);
@@ -98,7 +124,7 @@ export function PinnedHorizontalRunway({
     setProgress(
       Math.min(
         1,
-        Math.max(0.18, (viewportEl.scrollLeft + viewportEl.clientWidth) / viewportEl.scrollWidth)
+        Math.max(0.16, (viewportEl.scrollLeft + viewportEl.clientWidth) / viewportEl.scrollWidth)
       )
     );
     setActiveIndex(
@@ -131,39 +157,97 @@ export function PinnedHorizontalRunway({
     };
   }, [updateScrollMetrics, items.length, hasMoreItems]);
 
+  useEffect(() => {
+    function handleWindowPointerMove(event: PointerEvent) {
+      const session = dragSessionRef.current;
+      const viewportEl = viewportRef.current;
+      if (!session || !viewportEl || event.pointerId !== session.pointerId) return;
+
+      const deltaX = event.clientX - session.startX;
+      if (!session.hasDragged && Math.abs(deltaX) > DRAG_THRESHOLD_PX) {
+        session.hasDragged = true;
+        isDraggingRef.current = true;
+        setIsDragging(true);
+      }
+
+      if (session.hasDragged) {
+        const maxScroll = Math.max(0, viewportEl.scrollWidth - viewportEl.clientWidth);
+        const nextScroll = Math.max(0, Math.min(maxScroll, session.startScrollLeft - deltaX));
+        viewportEl.scrollLeft = nextScroll;
+      }
+    }
+
+    function finishMouseDrag(event: PointerEvent) {
+      const session = dragSessionRef.current;
+      if (!session || event.pointerId !== session.pointerId) return;
+
+      const didDrag = session.hasDragged;
+      dragSessionRef.current = null;
+      isDraggingRef.current = false;
+      setIsDragging(false);
+
+      if (didDrag) {
+        suppressClickUntilRef.current = performance.now() + 140;
+      }
+    }
+
+    window.addEventListener('pointermove', handleWindowPointerMove);
+    window.addEventListener('pointerup', finishMouseDrag);
+    window.addEventListener('pointercancel', finishMouseDrag);
+
+    return () => {
+      window.removeEventListener('pointermove', handleWindowPointerMove);
+      window.removeEventListener('pointerup', finishMouseDrag);
+      window.removeEventListener('pointercancel', finishMouseDrag);
+    };
+  }, []);
+
   useGSAP(
     () => {
       const sectionEl = sectionRef.current;
+      const viewportEl = viewportRef.current;
       const trackEl = trackRef.current;
-      if (!sectionEl || !trackEl || items.length === 0) return;
+      if (!sectionEl || !viewportEl || !trackEl || items.length === 0) return;
 
       const mm = gsap.matchMedia();
       mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
         const parallaxImgs = trackEl.querySelectorAll<HTMLElement>('[data-runway-img]');
 
-        gsap.fromTo(
-          trackEl,
-          { x: 36 },
-          {
-            x: 0,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: sectionEl,
-              start: 'top 95%',
-              end: 'top 30%',
-              pin: false,
-              scrub: 0.85,
-              invalidateOnRefresh: true,
+        // Scroll-linked delta glide: geser halus ±180px mengikuti scroll vertikal tanpa memblokir kontrol manual
+        const glideProxy = { x: 0 };
+        let prevGlideX = 0;
+
+        gsap.to(glideProxy, {
+          x: 180,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionEl,
+            start: 'top bottom',
+            end: 'bottom top',
+            pin: false,
+            scrub: 0.85,
+            invalidateOnRefresh: true,
+            onRefresh: () => {
+              prevGlideX = glideProxy.x;
             },
-          }
-        );
+          },
+          onUpdate: () => {
+            const delta = glideProxy.x - prevGlideX;
+            prevGlideX = glideProxy.x;
+            if (isDraggingRef.current || Math.abs(delta) < 0.01) return;
+            const maxScroll = viewportEl.scrollWidth - viewportEl.clientWidth;
+            if (maxScroll <= 4) return;
+            const nextLeft = Math.max(0, Math.min(maxScroll, viewportEl.scrollLeft + delta));
+            viewportEl.scrollLeft = nextLeft;
+          },
+        });
 
         if (parallaxImgs.length > 0) {
           gsap.fromTo(
             parallaxImgs,
-            { xPercent: -4 },
+            { xPercent: -5 },
             {
-              xPercent: 4,
+              xPercent: 5,
               ease: 'none',
               scrollTrigger: {
                 trigger: sectionEl,
@@ -182,6 +266,30 @@ export function PinnedHorizontalRunway({
     },
     { scope: sectionRef, dependencies: [items.length, hasMoreItems], revertOnUpdate: true }
   );
+
+  function handleViewportPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('button')) return;
+
+    const viewportEl = viewportRef.current;
+    if (!viewportEl) return;
+    if (viewportEl.scrollWidth <= viewportEl.clientWidth + 4) return;
+
+    dragSessionRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startScrollLeft: viewportEl.scrollLeft,
+      hasDragged: false,
+    };
+  }
+
+  function handleViewportClickCapture(event: ReactMouseEvent<HTMLDivElement>) {
+    if (performance.now() < suppressClickUntilRef.current) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  }
 
   function scrollByDirection(direction: -1 | 1) {
     const viewportEl = viewportRef.current;
@@ -272,7 +380,11 @@ export function PinnedHorizontalRunway({
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div
           ref={viewportRef}
-          className="no-scrollbar w-full overflow-x-auto snap-x snap-mandatory scroll-smooth"
+          onPointerDown={handleViewportPointerDown}
+          onClickCapture={handleViewportClickCapture}
+          className={`no-scrollbar w-full overflow-x-auto snap-x snap-mandatory lg:snap-none ${
+            hasOverflow ? 'lg:cursor-grab' : ''
+          } ${isDragging ? 'select-none lg:cursor-grabbing' : ''}`}
         >
           <div ref={trackRef} className="flex w-max gap-4 pb-2 lg:gap-6">
             {items.map((item) => (
@@ -291,20 +403,25 @@ export function PinnedHorizontalRunway({
 
                 <Link
                   to={item.href}
+                  draggable={false}
                   className="flex flex-col focus:outline-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ink"
                 >
                   <div className="relative aspect-[4/5] w-full overflow-hidden rounded-sm bg-stone">
                     <div
                       data-runway-img
-                      className="h-full w-full scale-[1.08] will-change-transform"
+                      className="h-full w-full scale-[1.12] will-change-transform"
                     >
                       <img
                         src={item.imageUrl}
                         alt={item.title}
+                        draggable={false}
                         loading="lazy"
                         decoding="async"
-                        onLoad={() => window.requestAnimationFrame(() => ScrollTrigger.refresh())}
-                        className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.08]"
+                        onLoad={() => {
+                          updateScrollMetrics();
+                          window.requestAnimationFrame(() => ScrollTrigger.refresh());
+                        }}
+                        className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
                       />
                     </div>
 
@@ -330,6 +447,7 @@ export function PinnedHorizontalRunway({
             {hasMoreItems ? (
               <Link
                 to={exploreHref}
+                draggable={false}
                 className="group flex w-[74vw] shrink-0 snap-start flex-col justify-between rounded-sm border border-white/10 bg-obsidian p-6 text-white transition-[transform,border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-crimson hover:shadow-[0_18px_40px_rgba(17,17,17,0.18)] focus:outline-none focus-visible:ring-2 focus-visible:ring-crimson sm:w-[270px] lg:w-[clamp(250px,21vw,320px)]"
               >
                 <div className="flex items-center justify-between gap-2">
@@ -369,6 +487,20 @@ export function PinnedHorizontalRunway({
             ) : null}
           </div>
         </div>
+
+        {hasOverflow ? (
+          <div className="mt-3 flex items-center justify-between gap-3 lg:hidden">
+            <div aria-hidden="true" className="h-[2px] flex-1 overflow-hidden bg-line">
+              <div
+                className="h-full w-full origin-left bg-ink transition-transform duration-150 ease-out"
+                style={{ transform: `scaleX(${progress})` }}
+              />
+            </div>
+            <span className="shrink-0 font-sans text-[11px] font-semibold tracking-[0.1em] text-ink-muted tabular-nums">
+              {String(activeIndex).padStart(2, '0')} / {paddedTotal}
+            </span>
+          </div>
+        ) : null}
       </div>
     </section>
   );

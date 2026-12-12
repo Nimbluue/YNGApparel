@@ -10,7 +10,16 @@ import {
 import { AnimatePresence, motion } from 'framer-motion';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowRight, ArrowUpRight, Layers, PenTool, Truck } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Layers,
+  Package,
+  PenTool,
+  Printer,
+  Tag,
+  Truck,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { GsapWordReveal } from '../components/motion/GsapWordReveal';
@@ -32,6 +41,7 @@ import {
   resolveHomepageCategories,
   resolveHomepageCollectionChapters,
   resolveHomepageHeroSlides,
+  resolveHomepageStudioSpotlight,
   type CollectionVisualBundle,
   type CollectionVisualTile,
 } from '../utils/homepageVisuals';
@@ -213,16 +223,33 @@ export default function Home() {
     [activeCollections, homepageConfig.collectionChapters, models]
   );
 
+  const studioSpotlight = useMemo(
+    () =>
+      resolveHomepageStudioSpotlight(
+        homepageConfig.studioSpotlight,
+        models,
+        categoriesQuery.data ?? []
+      ),
+    [categoriesQuery.data, homepageConfig.studioSpotlight, models]
+  );
+
   const sectionsReady =
     !configQuery.isLoading &&
     !modelsQuery.isLoading &&
     !categoriesQuery.isLoading &&
     !collectionsQuery.isLoading;
 
-  const pinnedItemCount =
-    majorChapters.find((c) => c.displayMode === 'HORIZONTAL_RUNWAY')?.displayTiles.length ??
-    capsuleDrops[0]?.tiles.length ??
-    0;
+  const runwaySignature = useMemo(() => {
+    const chapterSig = majorChapters
+      .filter((c) => c.displayMode === 'HORIZONTAL_RUNWAY')
+      .map((c) => `${c.collection.slug}:${c.displayTiles.length}`)
+      .join(',');
+    const spotlightSig =
+      studioSpotlight.displayMode === 'HORIZONTAL_RUNWAY'
+        ? `spot:${studioSpotlight.tiles.length}`
+        : 'spot:grid';
+    return `${chapterSig}|${spotlightSig}|cap:${capsuleDrops[0]?.tiles.length ?? 0}`;
+  }, [capsuleDrops, majorChapters, studioSpotlight.displayMode, studioSpotlight.tiles.length]);
 
   // Sinkronkan ulang koordinat GSAP ScrollTrigger setelah data GraphQL dan gambar awal masuk
   useEffect(() => {
@@ -247,7 +274,7 @@ export default function Home() {
     sectionsReady,
     categories.length,
     majorChapters.length,
-    pinnedItemCount,
+    runwaySignature,
     capsuleDrops.length,
     heroSlides.length,
   ]);
@@ -364,16 +391,33 @@ export default function Home() {
       : homepageConfig.catalogCallout.subtitleId
     ).trim() || t('home.callout.subtitle');
 
+  const spotlightTitle =
+    (locale === 'en'
+      ? homepageConfig.studioSpotlight.titleEn
+      : homepageConfig.studioSpotlight.titleId
+    ).trim() || t('home.studioSpotlight.title');
+  const spotlightSubtitle =
+    (locale === 'en'
+      ? homepageConfig.studioSpotlight.subtitleEn
+      : homepageConfig.studioSpotlight.subtitleId
+    ).trim() || t('home.studioSpotlight.subtitle');
+
   const enabledSections = useMemo(
     () =>
       homepageConfig.sections.filter((section) => {
         if (section.id === 'hero') return true;
         if (!section.enabled) return false;
+        if (section.id === 'studio_spotlight') return studioSpotlight.tiles.length > 0;
         if (section.id === 'collection_chapters') return majorChapters.length > 0;
         if (section.id === 'capsule_drops') return capsuleDrops.length > 0;
         return true;
       }),
-    [capsuleDrops.length, homepageConfig.sections, majorChapters.length]
+    [
+      capsuleDrops.length,
+      homepageConfig.sections,
+      majorChapters.length,
+      studioSpotlight.tiles.length,
+    ]
   );
 
   const firstNonHeroSectionId = useMemo(
@@ -639,6 +683,99 @@ export default function Home() {
           </section>
         );
 
+      case 'studio_spotlight': {
+        if (studioSpotlight.tiles.length === 0) return null;
+
+        if (studioSpotlight.displayMode === 'HORIZONTAL_RUNWAY') {
+          const runwayItems = studioSpotlight.tiles.map((tile) => ({
+            key: tile.key,
+            title: tile.title,
+            imageUrl: tile.imageUrl,
+            href: tile.href,
+            priceLabel: formatRupiah(tile.model.basePrice),
+            modelSlug: tile.model.slug,
+            modelName: tile.model.name,
+            modelHint: tile.model,
+          }));
+
+          const exploreCardTitle =
+            locale === 'en'
+              ? `Explore All ${studioSpotlight.totalCatalogModels} Models →`
+              : `Jelajahi Semua ${studioSpotlight.totalCatalogModels} Model →`;
+          const exploreCardSubtitle =
+            locale === 'en'
+              ? 'Open the full studio catalog across every silhouette, fabric, and series.'
+              : 'Buka katalog lengkap studio lintas kategori, bahan, dan seri produksi.';
+
+          return (
+            <div key="studio_spotlight" className={needsTopPaddingFromHero ? 'pt-6 lg:pt-10' : ''}>
+              <PinnedHorizontalRunway
+                eyebrow={t('home.studioSpotlight.eyebrow')}
+                title={spotlightTitle}
+                subtitle={spotlightSubtitle}
+                exploreLabel={t('home.studioSpotlight.viewAll')}
+                exploreHref="/katalog"
+                customizeLabel={customizeLabel}
+                ariaLabel={spotlightTitle}
+                items={runwayItems}
+                hasMoreItems={studioSpotlight.hasMoreItems}
+                totalModelCount={studioSpotlight.totalCatalogModels}
+                exploreAllCardTitle={exploreCardTitle}
+                exploreAllCardSubtitle={exploreCardSubtitle}
+              />
+            </div>
+          );
+        }
+
+        return (
+          <section
+            key="studio_spotlight"
+            aria-labelledby="home-studio-spotlight-heading"
+            className={`mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8 ${
+              needsTopPaddingFromHero ? 'pt-10 lg:pt-14' : 'pt-4 lg:pt-6'
+            }`}
+          >
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+              <div className="min-w-0 space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <span aria-hidden="true" className="h-[2px] w-5 bg-crimson" />
+                  <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
+                    {t('home.studioSpotlight.eyebrow')}
+                  </p>
+                </div>
+                <GsapWordReveal
+                  as="h2"
+                  id="home-studio-spotlight-heading"
+                  text={spotlightTitle}
+                  className="font-display text-2xl font-bold uppercase tracking-tight text-ink sm:text-3xl"
+                />
+                <p className="font-sans text-xs text-ink-muted">{spotlightSubtitle}</p>
+              </div>
+              <Link
+                to="/katalog"
+                className="group/all inline-flex min-h-touch items-center gap-1.5 font-sans text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted transition-colors duration-[180ms] hover:text-crimson"
+              >
+                <span>{t('home.studioSpotlight.viewAll')}</span>
+                <ArrowRight
+                  size={13}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                  className="transition-transform duration-[180ms] group-hover/all:translate-x-1"
+                />
+              </Link>
+            </div>
+
+            <StaggerGrid className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              {studioSpotlight.tiles.map((tile) => (
+                <StaggerItem key={tile.key}>
+                  <HomeGridTileCard tile={tile} customizeLabel={customizeLabel} />
+                </StaggerItem>
+              ))}
+            </StaggerGrid>
+          </section>
+        );
+      }
+
       case 'collection_chapters':
         return (
           <div
@@ -663,8 +800,11 @@ export default function Home() {
                   modelHint: tile.model,
                 }));
 
-                const exploreCardTitle =
-                  locale === 'en'
+                const exploreCardTitle = chapter.isVariantExpanded
+                  ? locale === 'en'
+                    ? `Explore All ${chapter.totalVisualCount} Colors →`
+                    : `Jelajahi Semua ${chapter.totalVisualCount} Warna →`
+                  : locale === 'en'
                     ? `Explore All ${chapter.modelCount} Models →`
                     : `Jelajahi Semua ${chapter.modelCount} Model →`;
                 const exploreCardSubtitle =
@@ -756,6 +896,132 @@ export default function Home() {
             })}
           </div>
         );
+
+      case 'production_capabilities': {
+        const capabilityCards = [
+          {
+            key: 'wholesale-12',
+            icon: Tag,
+            badge: t('home.capabilities.card1Badge'),
+            title: t('home.capabilities.card1Title'),
+            body: t('home.capabilities.card1Body'),
+          },
+          {
+            key: 'dtf-8-sizes',
+            icon: Printer,
+            badge: t('home.capabilities.card2Badge'),
+            title: t('home.capabilities.card2Title'),
+            body: t('home.capabilities.card2Body'),
+          },
+          {
+            key: 'extras-7',
+            icon: Package,
+            badge: t('home.capabilities.card3Badge'),
+            title: t('home.capabilities.card3Title'),
+            body: t('home.capabilities.card3Body'),
+          },
+        ] as const;
+
+        return (
+          <section
+            key="production_capabilities"
+            aria-labelledby="home-capabilities-heading"
+            className={`mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8 ${
+              needsTopPaddingFromHero ? 'pt-12 lg:pt-16' : ''
+            }`}
+          >
+            <div className="rounded-sm border border-line bg-surface p-5 sm:p-8 lg:p-10">
+              <div className="flex flex-col justify-between gap-5 border-b border-line pb-6 lg:flex-row lg:items-end">
+                <div className="min-w-0 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span aria-hidden="true" className="h-[2px] w-5 bg-crimson" />
+                    <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
+                      {t('home.capabilities.eyebrow')}
+                    </p>
+                  </div>
+                  <GsapWordReveal
+                    as="h2"
+                    id="home-capabilities-heading"
+                    text={t('home.capabilities.title')}
+                    className="font-display text-2xl font-bold tracking-[-0.025em] text-ink sm:text-3xl"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <EditorialButton to="/custom-lab" variant="crimson" size="md" className="group">
+                    <span>{t('home.capabilities.ctaLab')}</span>
+                    <ArrowRight
+                      size={15}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="transition-transform duration-[180ms] group-hover:translate-x-1"
+                    />
+                  </EditorialButton>
+
+                  <EditorialButton to="/katalog" variant="secondary" size="md" className="group">
+                    <span>{t('home.capabilities.ctaCatalog')}</span>
+                    <ArrowRight
+                      size={15}
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                      className="transition-transform duration-[180ms] group-hover:translate-x-1"
+                    />
+                  </EditorialButton>
+                </div>
+              </div>
+
+              {/* Mobile (< lg): compact horizontal swipe cards; Desktop (>= lg): 3-column StaggerGrid */}
+              <div className="mt-6 lg:hidden">
+                <div className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto snap-x snap-mandatory px-5 pb-1 sm:-mx-8 sm:px-8">
+                  {capabilityCards.map((card) => {
+                    const IconComponent = card.icon;
+                    return (
+                      <article
+                        key={card.key}
+                        className="flex w-[80vw] max-w-[310px] shrink-0 snap-start flex-col rounded-sm border border-line bg-parchment/55 p-4"
+                      >
+                        <div className="flex items-center gap-2 text-crimson">
+                          <IconComponent size={15} strokeWidth={1.75} aria-hidden="true" />
+                          <span className="font-sans text-[10px] font-semibold uppercase tracking-[0.08em]">
+                            {card.badge}
+                          </span>
+                        </div>
+                        <h3 className="mt-2.5 font-display text-base font-bold tracking-[-0.015em] text-ink">
+                          {card.title}
+                        </h3>
+                        <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">{card.body}</p>
+                      </article>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <StaggerGrid className="mt-6 hidden gap-5 lg:grid lg:grid-cols-3">
+                {capabilityCards.map((card) => {
+                  const IconComponent = card.icon;
+                  return (
+                    <StaggerItem
+                      key={card.key}
+                      className="flex flex-col rounded-sm border border-line bg-parchment/55 p-5 transition-colors duration-300 hover:border-black/25 hover:bg-parchment"
+                    >
+                      <div className="flex items-center gap-2 text-crimson">
+                        <IconComponent size={16} strokeWidth={1.75} aria-hidden="true" />
+                        <span className="font-sans text-[11px] font-semibold uppercase tracking-[0.08em]">
+                          {card.badge}
+                        </span>
+                      </div>
+                      <h3 className="mt-3 font-display text-lg font-bold tracking-[-0.02em] text-ink">
+                        {card.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-ink-muted">{card.body}</p>
+                    </StaggerItem>
+                  );
+                })}
+              </StaggerGrid>
+            </div>
+          </section>
+        );
+      }
 
       case 'capsule_drops': {
         const usePinnedFallback =

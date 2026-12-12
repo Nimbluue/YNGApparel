@@ -530,6 +530,16 @@ export const adminMasterTypeDefs = `#graphql
     chapterDisplayConfigs: JSONObject
   }
 
+  input HomepageStudioSpotlightConfigInput {
+    titleId: String!
+    titleEn: String!
+    subtitleId: String!
+    subtitleEn: String!
+    displayMode: HomepageStudioSpotlightDisplayMode!
+    cardLimit: Int!
+    curatedModelSlugs: [String!]!
+  }
+
   input HomepageCapsuleDropsConfigInput {
     titleId: String!
     titleEn: String!
@@ -547,6 +557,7 @@ export const adminMasterTypeDefs = `#graphql
     hero: HomepageHeroConfigInput!
     categories: HomepageCategoriesConfigInput!
     collectionChapters: HomepageCollectionChaptersConfigInput!
+    studioSpotlight: HomepageStudioSpotlightConfigInput
     capsuleDrops: HomepageCapsuleDropsConfigInput
     catalogCallout: HomepageCatalogCalloutConfigInput!
   }
@@ -726,6 +737,7 @@ function sanitizeHomepageConfig(raw: unknown): Record<string, unknown> | undefin
     'hero',
     'categories',
     'collectionChapters',
+    'studioSpotlight',
     'capsuleDrops',
     'catalogCallout',
   ]) {

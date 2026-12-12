@@ -65,7 +65,9 @@ export const catalogTypeDefs = `#graphql
   enum HomepageSectionId {
     hero
     categories
+    studio_spotlight
     collection_chapters
+    production_capabilities
     capsule_drops
     catalog_callout
     studio_process
@@ -74,6 +76,11 @@ export const catalogTypeDefs = `#graphql
   enum HomepageCurationMode {
     AUTO
     MANUAL
+  }
+
+  enum HomepageStudioSpotlightDisplayMode {
+    HORIZONTAL_RUNWAY
+    GRID_4_COL
   }
 
   type CatalogCategorySummary {
@@ -286,6 +293,16 @@ export const catalogTypeDefs = `#graphql
     chapterDisplayConfigs: JSONObject
   }
 
+  type HomepageStudioSpotlightConfig {
+    titleId: String!
+    titleEn: String!
+    subtitleId: String!
+    subtitleEn: String!
+    displayMode: HomepageStudioSpotlightDisplayMode!
+    cardLimit: Int!
+    curatedModelSlugs: [String!]!
+  }
+
   type HomepageCapsuleDropsConfig {
     titleId: String!
     titleEn: String!
@@ -303,6 +320,7 @@ export const catalogTypeDefs = `#graphql
     hero: HomepageHeroConfig!
     categories: HomepageCategoriesConfig!
     collectionChapters: HomepageCollectionChaptersConfig!
+    studioSpotlight: HomepageStudioSpotlightConfig!
     capsuleDrops: HomepageCapsuleDropsConfig!
     catalogCallout: HomepageCatalogCalloutConfig!
   }

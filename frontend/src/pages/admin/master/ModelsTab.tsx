@@ -20,6 +20,7 @@ import {
   LayoutGrid,
   List,
   Plus,
+  Search,
   Wand2,
   X,
 } from 'lucide-react';
@@ -53,6 +54,7 @@ import {
   createModel,
   deactivateModel,
   hardDeleteModel,
+  listAdminPricelistFabrics,
   listCategories,
   listCollections,
   listFabrics,
@@ -140,6 +142,63 @@ function formatModelColorLabel(model: GarmentModelDto): string {
 }
 
 const MODELS_PAGE_SIZE = 24;
+
+const FABRIC_CATEGORY_ORDER = [
+  'T-Shirt',
+  'Hoodie',
+  'Sweatshirt',
+  'Polo Shirt',
+  'Raglan',
+  'Kids',
+  'Lainnya',
+] as const;
+
+type FabricCategoryGroup = (typeof FABRIC_CATEGORY_ORDER)[number];
+
+function inferFabricCategory(fabric: FabricDto): FabricCategoryGroup {
+  const hay = `${fabric.code} ${fabric.name}`.toLowerCase();
+  if (hay.includes('kids') || hay.includes('anak')) return 'Kids';
+  if (hay.includes('raglan')) return 'Raglan';
+  if (
+    hay.includes('polo') ||
+    hay.includes('wangky') ||
+    hay.includes('lacoste') ||
+    hay.includes('pique')
+  ) {
+    return 'Polo Shirt';
+  }
+  if (hay.includes('hoodie') || hay.includes('zipper')) return 'Hoodie';
+  if (hay.includes('sweater') || hay.includes('crewneck') || hay.includes('sweatshirt')) {
+    return 'Sweatshirt';
+  }
+  if (
+    hay.includes('combed') ||
+    hay.includes('oversize') ||
+    hay.includes('t-shirt') ||
+    hay.includes('kaos') ||
+    hay.includes('heavyweight') ||
+    hay.includes('bamboo') ||
+    hay.includes('tee')
+  ) {
+    return 'T-Shirt';
+  }
+  return 'Lainnya';
+}
+
+function resolveModelCategoryGroup(categoryName?: string | null): FabricCategoryGroup | null {
+  if (!categoryName) return null;
+  const normalized = categoryName.trim().toLowerCase();
+  if (!normalized) return null;
+  if (normalized.includes('kids') || normalized.includes('anak')) return 'Kids';
+  if (normalized.includes('raglan')) return 'Raglan';
+  if (normalized.includes('polo') || normalized.includes('wangky')) return 'Polo Shirt';
+  if (normalized.includes('hoodie')) return 'Hoodie';
+  if (normalized.includes('sweater') || normalized.includes('sweatshirt')) return 'Sweatshirt';
+  if (normalized.includes('t-shirt') || normalized.includes('tee') || normalized.includes('kaos')) {
+    return 'T-Shirt';
+  }
+  return null;
+}
 
 function ModelColorSummaryTag({ model }: { model: GarmentModelDto }) {
   if (model.colorMode === MODEL_COLOR_MODE.VARIANTS) {
@@ -290,6 +349,8 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
   // Modal Atur Bahan
   const [linkingModel, setLinkingModel] = useState<GarmentModelDto | null>(null);
   const [selectedFabricIds, setSelectedFabricIds] = useState<number[]>([]);
+  const [fabricSearchQuery, setFabricSearchQuery] = useState('');
+  const [matrixFabricIds, setMatrixFabricIds] = useState<Set<number>>(() => new Set());
   const [savingFabrics, setSavingFabrics] = useState(false);
 
   // Modal Konfirmasi Hapus Permanen
@@ -396,17 +457,22 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [modelsData, fabricsData, categoriesData, collectionsData] = await Promise.all([
-        listModels(includeInactive),
-        listFabrics(true),
-        listCategories(true),
-        listCollections(true),
-      ]);
+      const [modelsData, fabricsData, categoriesData, collectionsData, matrixFabrics] =
+        await Promise.all([
+          listModels(includeInactive),
+          listFabrics(true),
+          listCategories(true),
+          listCollections(true),
+          listAdminPricelistFabrics().catch(() => []),
+        ]);
       modelsRef.current = modelsData;
       setModels(modelsData);
       setAllFabrics(fabricsData);
       setCategories(categoriesData);
       setCollections(collectionsData);
+      setMatrixFabricIds(
+        new Set(matrixFabrics.filter((item) => item.cellCount > 0).map((f) => f.id))
+      );
     } catch (err: unknown) {
       const parsed = extractApiError(err, 'Gagal memuat bank model pakaian.');
       toast(parsed.message, 'err', { details: parsed.details });
@@ -777,6 +843,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
   function openLinkFabrics(model: GarmentModelDto) {
     setLinkingModel(model);
     setSelectedFabricIds(model.fabricIds);
+    setFabricSearchQuery('');
   }
 
   function toggleFabricSelection(fabricId: number) {
@@ -784,6 +851,59 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
       prev.includes(fabricId) ? prev.filter((id) => id !== fabricId) : [...prev, fabricId]
     );
   }
+
+  function selectAllInFabricGroup(groupFabrics: readonly FabricDto[]) {
+    setSelectedFabricIds((prev) => {
+      const next = new Set(prev);
+      for (const fabric of groupFabrics) {
+        next.add(fabric.id);
+      }
+      return Array.from(next);
+    });
+  }
+
+  function clearFabricGroupSelection(groupFabrics: readonly FabricDto[]) {
+    const groupIds = new Set(groupFabrics.map((fabric) => fabric.id));
+    setSelectedFabricIds((prev) => prev.filter((id) => !groupIds.has(id)));
+  }
+
+  const linkingModelCategoryGroup = useMemo(
+    () => resolveModelCategoryGroup(linkingModel?.category?.name),
+    [linkingModel]
+  );
+
+  const groupedFabricsForModal = useMemo(() => {
+    const queryText = fabricSearchQuery.trim().toLowerCase();
+    const filtered = allFabrics.filter((fabric) => {
+      if (!queryText) return true;
+      const hay = `${fabric.name} ${fabric.code}`.toLowerCase();
+      return hay.includes(queryText);
+    });
+
+    const buckets = new Map<FabricCategoryGroup, FabricDto[]>();
+    for (const group of FABRIC_CATEGORY_ORDER) {
+      buckets.set(group, []);
+    }
+    for (const fabric of filtered) {
+      const group = inferFabricCategory(fabric);
+      buckets.get(group)?.push(fabric);
+    }
+
+    const orderedGroups: FabricCategoryGroup[] = linkingModelCategoryGroup
+      ? [
+          linkingModelCategoryGroup,
+          ...FABRIC_CATEGORY_ORDER.filter((group) => group !== linkingModelCategoryGroup),
+        ]
+      : [...FABRIC_CATEGORY_ORDER];
+
+    return orderedGroups
+      .map((group) => ({
+        group,
+        isModelCategory: group === linkingModelCategoryGroup,
+        fabrics: buckets.get(group) ?? [],
+      }))
+      .filter((entry) => entry.fabrics.length > 0);
+  }, [allFabrics, fabricSearchQuery, linkingModelCategoryGroup]);
 
   async function handleSaveFabrics() {
     if (!linkingModel) return;
@@ -1600,7 +1720,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
           if (!savingFabrics) setLinkingModel(null);
         }}
         title={linkingModel ? `Atur Bahan · ${linkingModel.name}` : 'Atur Bahan Model'}
-        size="md"
+        size="lg"
       >
         {allFabrics.length === 0 ? (
           <p className="text-sm text-muted">
@@ -1608,61 +1728,178 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
           </p>
         ) : (
           <div className="space-y-4">
-            <div className="grid max-h-[55vh] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-              {allFabrics.map((fabric) => {
-                const checked = selectedFabricIds.includes(fabric.id);
-                return (
-                  <label
-                    key={fabric.id}
-                    className={`flex min-h-touch cursor-pointer items-center justify-between gap-3 rounded-sm border px-3.5 py-2.5 transition-colors ${
-                      checked
-                        ? 'border-ink bg-surface'
-                        : 'border-line bg-parchment/70 hover:border-ink'
-                    }`}
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="relative min-w-0 flex-1">
+                <Search
+                  size={15}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
+                />
+                <input
+                  type="text"
+                  value={fabricSearchQuery}
+                  onChange={(event) => setFabricSearchQuery(event.target.value)}
+                  placeholder="Cari nama atau kode bahan..."
+                  aria-label="Cari bahan kompatibel"
+                  className="input-sharp pl-9 pr-8 text-sm"
+                  disabled={savingFabrics}
+                />
+                {fabricSearchQuery ? (
+                  <button
+                    type="button"
+                    aria-label="Hapus pencarian bahan"
+                    onClick={() => setFabricSearchQuery('')}
+                    className="absolute right-2 top-1/2 inline-flex h-7 w-7 min-h-0 -translate-y-1/2 items-center justify-center rounded-sm text-ink-muted hover:text-ink"
                   >
-                    <span className="flex items-center gap-3">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleFabricSelection(fabric.id)}
-                        className="h-4 w-4 accent-crimson"
-                        disabled={savingFabrics}
-                      />
-                      <span>
-                        <span className="block text-sm font-medium">
-                          {fabric.name}{' '}
-                          {!fabric.isActive ? (
-                            <span className="text-xs text-muted">(Nonaktif)</span>
-                          ) : null}
-                        </span>
-                        <span className="font-sans text-xs text-muted">{fabric.code}</span>
-                      </span>
-                    </span>
-                    <span className="tabular-price text-xs font-medium">
-                      +{formatRupiah(fabric.additionalPrice)}
-                    </span>
-                  </label>
-                );
-              })}
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                ) : null}
+              </div>
+
+              <span className="inline-flex shrink-0 items-center justify-center rounded-sm border border-line bg-parchment px-3 py-2 font-sans text-xs font-semibold text-ink tabular-nums">
+                {selectedFabricIds.length} bahan dipilih
+              </span>
             </div>
 
-            <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-3">
-              <button
-                type="button"
-                onClick={() => setLinkingModel(null)}
-                disabled={savingFabrics}
-                className="btn-secondary px-4 py-2 text-xs"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleSaveFabrics()}
-                disabled={savingFabrics}
-                className="btn-primary px-5 py-2 text-xs"
-              >
-                {savingFabrics ? 'Menyimpan...' : 'Simpan Relasi Bahan'}
-              </button>
+            {groupedFabricsForModal.length === 0 ? (
+              <div className="rounded-sm border border-dashed border-line-strong bg-parchment/40 p-6 text-center text-xs text-ink-muted">
+                Tidak ada bahan yang cocok dengan pencarian &ldquo;{fabricSearchQuery}&rdquo;.
+              </div>
+            ) : (
+              <div className="max-h-[54vh] space-y-4 overflow-y-auto overflow-x-hidden pr-1">
+                {groupedFabricsForModal.map(({ group, isModelCategory, fabrics }) => {
+                  const selectedInGroup = fabrics.filter((f) =>
+                    selectedFabricIds.includes(f.id)
+                  ).length;
+
+                  return (
+                    <section
+                      key={group}
+                      className="space-y-2.5 rounded-sm border border-line bg-parchment/30 p-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-2">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <h3 className="font-display text-xs font-bold uppercase tracking-[0.06em] text-ink">
+                            {group}
+                          </h3>
+                          {isModelCategory ? (
+                            <span className="rounded-sm border border-crimson/25 bg-crimson/10 px-1.5 py-0.5 text-[10px] font-semibold text-crimson">
+                              Kategori Model
+                            </span>
+                          ) : null}
+                          <span className="font-sans text-[11px] text-ink-muted tabular-nums">
+                            {selectedInGroup}/{fabrics.length}
+                          </span>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2 text-[11px] font-semibold">
+                          <button
+                            type="button"
+                            disabled={savingFabrics || selectedInGroup === fabrics.length}
+                            onClick={() => selectAllInFabricGroup(fabrics)}
+                            className="text-ink underline underline-offset-2 hover:text-crimson disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            Pilih Semua
+                          </button>
+                          <span className="text-line-strong" aria-hidden="true">
+                            ·
+                          </span>
+                          <button
+                            type="button"
+                            disabled={savingFabrics || selectedInGroup === 0}
+                            onClick={() => clearFabricGroupSelection(fabrics)}
+                            className="text-ink-muted underline underline-offset-2 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            Kosongkan
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        {fabrics.map((fabric) => {
+                          const checked = selectedFabricIds.includes(fabric.id);
+                          const isMatrixFabric = matrixFabricIds.has(fabric.id);
+
+                          return (
+                            <label
+                              key={fabric.id}
+                              className={`flex min-w-0 cursor-pointer items-start gap-2.5 overflow-hidden rounded-sm border px-3 py-2.5 transition-colors ${
+                                checked
+                                  ? 'border-ink bg-surface shadow-[inset_2px_0_0_#111111]'
+                                  : 'border-line bg-surface/75 hover:border-ink'
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleFabricSelection(fabric.id)}
+                                className="mt-0.5 h-4 w-4 shrink-0 accent-crimson"
+                                disabled={savingFabrics}
+                              />
+                              <span className="min-w-0 flex-1 space-y-1 overflow-hidden">
+                                <span
+                                  title={fabric.name}
+                                  className="line-clamp-2 break-words text-sm font-medium leading-snug text-ink"
+                                >
+                                  {fabric.name}
+                                  {!fabric.isActive ? (
+                                    <span className="ml-1 text-xs font-normal text-muted">
+                                      (Nonaktif)
+                                    </span>
+                                  ) : null}
+                                </span>
+
+                                <span
+                                  title={fabric.code}
+                                  className="block truncate font-mono text-[11px] text-ink-muted"
+                                >
+                                  {fabric.code}
+                                </span>
+
+                                <span className="flex flex-wrap items-center gap-1 pt-0.5">
+                                  <span className="rounded-sm border border-line bg-parchment px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
+                                    {group}
+                                  </span>
+                                  {isMatrixFabric ? (
+                                    <span className="rounded-sm border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">
+                                      Matriks
+                                    </span>
+                                  ) : null}
+                                </span>
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+              <p className="text-xs text-ink-muted tabular-nums">
+                Total terpilih: <strong className="text-ink">{selectedFabricIds.length}</strong>{' '}
+                bahan
+              </p>
+              <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setLinkingModel(null)}
+                  disabled={savingFabrics}
+                  className="btn-secondary px-4 py-2 text-xs"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleSaveFabrics()}
+                  disabled={savingFabrics}
+                  className="btn-primary px-5 py-2 text-xs"
+                >
+                  {savingFabrics ? 'Menyimpan...' : 'Simpan Relasi Bahan'}
+                </button>
+              </div>
             </div>
           </div>
         )}

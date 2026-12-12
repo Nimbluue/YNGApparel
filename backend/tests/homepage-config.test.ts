@@ -441,8 +441,10 @@ describe('Guardrailed Homepage Merchandising CMS (homepage_config)', () => {
     const customConfig: HomepageConfigDto = {
       sections: [
         { id: 'hero', enabled: true },
+        { id: 'studio_spotlight', enabled: true },
         { id: 'collection_chapters', enabled: true },
         { id: 'categories', enabled: true },
+        { id: 'production_capabilities', enabled: true },
         { id: 'capsule_drops', enabled: false },
         { id: 'catalog_callout', enabled: true },
         { id: 'studio_process', enabled: true },
@@ -484,6 +486,15 @@ describe('Guardrailed Homepage Merchandising CMS (homepage_config)', () => {
         coverModelSlugs: {
           'basic-series': 'essential-tee-24s',
         },
+      },
+      studioSpotlight: {
+        titleId: 'Kurasi Pilihan Studio',
+        titleEn: 'Studio Spotlight',
+        subtitleId: 'Siluet unggulan lintas seri produksi.',
+        subtitleEn: 'Featured silhouettes across series.',
+        displayMode: 'GRID_4_COL',
+        cardLimit: 8,
+        curatedModelSlugs: ['boxy-heavyweight-tee', 'fleece-hoodie-oversized'],
       },
       capsuleDrops: {
         titleId: 'Rilis Kapsul Studio',
@@ -551,7 +562,9 @@ describe('Guardrailed Homepage Merchandising CMS (homepage_config)', () => {
       { id: 'hero', enabled: true },
       { id: 'categories', enabled: true },
       { id: 'studio_process', enabled: false },
+      { id: 'studio_spotlight', enabled: true },
       { id: 'collection_chapters', enabled: true },
+      { id: 'production_capabilities', enabled: true },
       { id: 'capsule_drops', enabled: true },
       { id: 'catalog_callout', enabled: true },
     ]);
@@ -728,7 +741,7 @@ describe('Guardrailed Homepage Merchandising CMS (homepage_config)', () => {
     expect(putLegacyJson.data.homepageConfig.capsuleDrops).toEqual({ titleId: '', titleEn: '' });
   });
 
-  it('menyimpan dan menyajikan chapterDisplayConfigs per koleksi secara backward-compatible', async () => {
+  it('menyimpan dan menyajikan chapterDisplayConfigs (runwayLimit 4/6/8/12 + curatedVariantIds) secara backward-compatible', async () => {
     const withDisplayConfigs: HomepageConfigDto = {
       ...DEFAULT_HOMEPAGE_CONFIG,
       collectionChapters: {
@@ -738,12 +751,13 @@ describe('Guardrailed Homepage Merchandising CMS (homepage_config)', () => {
         chapterDisplayConfigs: {
           'basic-series': {
             displayMode: 'HORIZONTAL_RUNWAY',
-            runwayLimit: 5,
+            runwayLimit: 8,
             curatedModelSlugs: ['essential-tee-24s', 'heavyweight-tee'],
+            curatedVariantIds: ['var-black', 'var-ivory', 'var-olive'],
           },
           'urban-collection': {
             displayMode: 'GRID_50_50',
-            runwayLimit: 4,
+            runwayLimit: 12,
             curatedModelSlugs: ['boxy-heavyweight-tee'],
           },
         },
@@ -775,6 +789,152 @@ describe('Guardrailed Homepage Merchandising CMS (homepage_config)', () => {
     expect(catalogJson.data.homepageConfig.collectionChapters.chapterDisplayConfigs).toEqual(
       withDisplayConfigs.collectionChapters.chapterDisplayConfigs
     );
+  });
+
+  it('mengonversi payload lama runwayLimit: 5 dan 6 seksi tanpa studioSpotlight/production_capabilities secara backward-compatible', async () => {
+    // 1. Data JSON lama di DB (6 seksi + runwayLimit: 5 + tanpa studioSpotlight)
+    store.setHomepageRaw({
+      sections: [
+        { id: 'hero', enabled: true },
+        { id: 'categories', enabled: true },
+        { id: 'collection_chapters', enabled: true },
+        { id: 'capsule_drops', enabled: true },
+        { id: 'catalog_callout', enabled: true },
+        { id: 'studio_process', enabled: false },
+      ],
+      hero: DEFAULT_HOMEPAGE_CONFIG.hero,
+      categories: DEFAULT_HOMEPAGE_CONFIG.categories,
+      collectionChapters: {
+        mode: 'MANUAL',
+        collectionSlugs: ['basic-series'],
+        coverModelSlugs: {},
+        chapterDisplayConfigs: {
+          'basic-series': {
+            displayMode: 'HORIZONTAL_RUNWAY',
+            runwayLimit: 5,
+            curatedModelSlugs: ['essential-tee-24s'],
+          },
+        },
+      },
+      capsuleDrops: DEFAULT_HOMEPAGE_CONFIG.capsuleDrops,
+      catalogCallout: DEFAULT_HOMEPAGE_CONFIG.catalogCallout,
+    });
+
+    const readLegacyRes = await fetch(`${baseUrl}/api/catalog/config`);
+    expect(readLegacyRes.status).toBe(200);
+    const legacyJson = (await readLegacyRes.json()) as { data: PublicCatalogConfigDto };
+    expect(legacyJson.data.homepageConfig.sections).toEqual([
+      { id: 'hero', enabled: true },
+      { id: 'categories', enabled: true },
+      { id: 'collection_chapters', enabled: true },
+      { id: 'capsule_drops', enabled: true },
+      { id: 'catalog_callout', enabled: true },
+      { id: 'studio_process', enabled: false },
+      { id: 'studio_spotlight', enabled: true },
+      { id: 'production_capabilities', enabled: true },
+    ]);
+    expect(
+      legacyJson.data.homepageConfig.collectionChapters.chapterDisplayConfigs?.['basic-series']
+        ?.runwayLimit
+    ).toBe(6);
+    expect(legacyJson.data.homepageConfig.studioSpotlight).toEqual(
+      DEFAULT_HOMEPAGE_CONFIG.studioSpotlight
+    );
+
+    // 2. Payload PUT lama dengan runwayLimit: 5 & tanpa studioSpotlight tetap diterima 200
+    const { studioSpotlight: _omitSpot, ...legacyPutBody } = DEFAULT_HOMEPAGE_CONFIG;
+    void _omitSpot;
+    const putLegacyRes = await fetch(`${baseUrl}/api/admin/settings`, {
+      method: 'PUT',
+      headers: { Cookie: adminCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        homepageConfig: {
+          ...legacyPutBody,
+          collectionChapters: {
+            mode: 'MANUAL',
+            collectionSlugs: ['basic-series'],
+            coverModelSlugs: {},
+            chapterDisplayConfigs: {
+              'basic-series': {
+                displayMode: 'HORIZONTAL_RUNWAY',
+                runwayLimit: 5,
+                curatedModelSlugs: [],
+              },
+            },
+          },
+        },
+      }),
+    });
+    expect(putLegacyRes.status).toBe(200);
+    const putLegacyJson = (await putLegacyRes.json()) as { data: StoreSettingsDto };
+    expect(
+      putLegacyJson.data.homepageConfig.collectionChapters.chapterDisplayConfigs?.['basic-series']
+        ?.runwayLimit
+    ).toBe(6);
+    expect(putLegacyJson.data.homepageConfig.studioSpotlight).toEqual(
+      DEFAULT_HOMEPAGE_CONFIG.studioSpotlight
+    );
+  });
+
+  it('memvalidasi studioSpotlight dan menolak 400 jika melewati batas judul/subjudul/jumlah model', async () => {
+    const validRes = await fetch(`${baseUrl}/api/admin/settings`, {
+      method: 'PUT',
+      headers: { Cookie: adminCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        homepageConfig: {
+          ...DEFAULT_HOMEPAGE_CONFIG,
+          sections: DEFAULT_HOMEPAGE_CONFIG.sections.map((s) =>
+            s.id === 'production_capabilities' ? { ...s, enabled: false } : s
+          ),
+          studioSpotlight: {
+            titleId: 'Kurasi Pilihan Studio',
+            titleEn: 'Studio Spotlight',
+            subtitleId: 'Campuran terbaik.',
+            subtitleEn: 'Top curated mix.',
+            displayMode: 'HORIZONTAL_RUNWAY',
+            cardLimit: 12,
+            curatedModelSlugs: ['m-1', 'm-2', 'm-3', 'm-4'],
+          },
+        },
+      }),
+    });
+    expect(validRes.status).toBe(200);
+    const validJson = (await validRes.json()) as { data: StoreSettingsDto };
+    expect(
+      validJson.data.homepageConfig.sections.find((s) => s.id === 'production_capabilities')
+        ?.enabled
+    ).toBe(false);
+    expect(validJson.data.homepageConfig.studioSpotlight.cardLimit).toBe(12);
+
+    const badTitleRes = await fetch(`${baseUrl}/api/admin/settings`, {
+      method: 'PUT',
+      headers: { Cookie: adminCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        homepageConfig: {
+          ...DEFAULT_HOMEPAGE_CONFIG,
+          studioSpotlight: {
+            ...DEFAULT_HOMEPAGE_CONFIG.studioSpotlight,
+            titleId: 'X'.repeat(65),
+          },
+        },
+      }),
+    });
+    expect(badTitleRes.status).toBe(400);
+
+    const badModelsRes = await fetch(`${baseUrl}/api/admin/settings`, {
+      method: 'PUT',
+      headers: { Cookie: adminCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        homepageConfig: {
+          ...DEFAULT_HOMEPAGE_CONFIG,
+          studioSpotlight: {
+            ...DEFAULT_HOMEPAGE_CONFIG.studioSpotlight,
+            curatedModelSlugs: Array.from({ length: 13 }, (_, idx) => `model-${idx + 1}`),
+          },
+        },
+      }),
+    });
+    expect(badModelsRes.status).toBe(400);
   });
 
   it('memiliki file migrasi idempoten 008_homepage_config.sql pada backend/db/migrations', async () => {

@@ -10,6 +10,8 @@ import {
   type HomepageCollectionChaptersConfigDto,
   type HomepageHeroConfigDto,
   type HomepageRunwayCardLimit,
+  type HomepageStudioSpotlightConfigDto,
+  type HomepageStudioSpotlightDisplayMode,
   type ModelColorMode,
   type ModelColorVariantDto,
   type Rupiah,
@@ -51,6 +53,19 @@ export interface CollectionVisualTile<TModel extends VisualModelLike = VisualMod
   imageUrl: string;
   title: string;
   href: string;
+  variantId?: string;
+  variantName?: string;
+  variantHex?: string;
+}
+
+export interface CuratableVariantOption<TModel extends VisualModelLike = VisualModelLike> {
+  variantId: string;
+  model: TModel;
+  variantName: string;
+  hexCode: string;
+  imageUrl: string;
+  title: string;
+  href: string;
 }
 
 export interface CollectionVisualBundle<
@@ -70,8 +85,18 @@ export interface ResolvedChapterBundle<
   displayMode: HomepageChapterDisplayMode;
   runwayLimit: HomepageRunwayCardLimit;
   curatedModelSlugs: string[];
+  curatedVariantIds: string[];
   displayTiles: CollectionVisualTile<TModel>[];
   totalVisualCount: number;
+  hasMoreItems: boolean;
+}
+
+export interface ResolvedStudioSpotlight<TModel extends VisualModelLike = VisualModelLike> {
+  displayMode: HomepageStudioSpotlightDisplayMode;
+  cardLimit: HomepageRunwayCardLimit;
+  isAutoMode: boolean;
+  tiles: CollectionVisualTile<TModel>[];
+  totalCatalogModels: number;
   hasMoreItems: boolean;
 }
 
@@ -115,9 +140,41 @@ function getPreferredModelTile<TModel extends VisualModelLike>(
       imageUrl: activeVariant.imageUrl,
       title: `${model.name} — ${activeVariant.name}`,
       href: `/custom-lab?model=${encodeURIComponent(model.slug)}&color=${encodeURIComponent(activeVariant.name)}`,
+      variantId: activeVariant.id,
+      variantName: activeVariant.name,
+      variantHex: activeVariant.hexCode,
     };
   }
   return null;
+}
+
+export function getCollectionVariantOptions<TModel extends VisualModelLike>(
+  collectionModels: readonly TModel[]
+): CuratableVariantOption<TModel>[] {
+  const options: CuratableVariantOption<TModel>[] = [];
+  const seenIds = new Set<string>();
+
+  for (const model of collectionModels) {
+    const activeVariants = [...model.colorVariants]
+      .filter((variant) => variant.isActive && Boolean(variant.imageUrl))
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+
+    for (const variant of activeVariants) {
+      if (!variant.imageUrl || seenIds.has(variant.id)) continue;
+      seenIds.add(variant.id);
+      options.push({
+        variantId: variant.id,
+        model,
+        variantName: variant.name,
+        hexCode: variant.hexCode,
+        imageUrl: variant.imageUrl,
+        title: `${model.name} — ${variant.name}`,
+        href: `/custom-lab?model=${encodeURIComponent(model.slug)}&color=${encodeURIComponent(variant.name)}`,
+      });
+    }
+  }
+
+  return options;
 }
 
 /**
@@ -188,6 +245,9 @@ export function buildCollectionTiles<
           imageUrl: variant.imageUrl,
           title: `${model.name} — ${variant.name}`,
           href: `/custom-lab?model=${encodeURIComponent(model.slug)}&color=${encodeURIComponent(variant.name)}`,
+          variantId: variant.id,
+          variantName: variant.name,
+          variantHex: variant.hexCode,
         });
       }
     }
@@ -545,15 +605,45 @@ export function resolveHomepageCollectionChapters<
         .slice()
         .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
 
+      const curatedVariantIds = displayConfig.curatedVariantIds ?? [];
+      const variantOptions = getCollectionVariantOptions(collectionModels);
+      const variantById = new Map(variantOptions.map((opt) => [opt.variantId, opt]));
+
       const curatedTiles: CollectionVisualTile<TModel>[] = [];
+      const seenCuratedKeys = new Set<string>();
       const seenCuratedUrls = new Set<string>();
-      for (const slug of displayConfig.curatedModelSlugs) {
-        const model = collectionModels.find((m) => m.slug === slug);
-        if (!model) continue;
-        const tile = getPreferredModelTile(model);
-        if (!tile || seenCuratedUrls.has(tile.imageUrl)) continue;
-        seenCuratedUrls.add(tile.imageUrl);
-        curatedTiles.push(tile);
+
+      if (collectionModels.length <= 2 && curatedVariantIds.length > 0) {
+        for (const variantId of curatedVariantIds) {
+          const opt = variantById.get(variantId);
+          if (!opt) continue;
+          const tileKey = `variant-${opt.model.id}-${opt.variantId}`;
+          if (seenCuratedKeys.has(tileKey) || seenCuratedUrls.has(opt.imageUrl)) continue;
+          seenCuratedKeys.add(tileKey);
+          seenCuratedUrls.add(opt.imageUrl);
+          curatedTiles.push({
+            key: tileKey,
+            model: opt.model,
+            imageUrl: opt.imageUrl,
+            title: opt.title,
+            href: opt.href,
+            variantId: opt.variantId,
+            variantName: opt.variantName,
+            variantHex: opt.hexCode,
+          });
+        }
+      }
+
+      if (curatedTiles.length === 0 && displayConfig.curatedModelSlugs.length > 0) {
+        for (const slug of displayConfig.curatedModelSlugs) {
+          const model = collectionModels.find((m) => m.slug === slug);
+          if (!model) continue;
+          const tile = getPreferredModelTile(model);
+          if (!tile || seenCuratedUrls.has(tile.imageUrl)) continue;
+          seenCuratedKeys.add(tile.key);
+          seenCuratedUrls.add(tile.imageUrl);
+          curatedTiles.push(tile);
+        }
       }
 
       let displayTiles: CollectionVisualTile<TModel>[];
@@ -596,15 +686,17 @@ export function resolveHomepageCollectionChapters<
       }
 
       const totalVisualCount = bundle.tiles.length;
+      const totalAvailableCount = Math.max(bundle.modelCount, totalVisualCount);
       const hasMoreItems =
         displayConfig.displayMode === 'HORIZONTAL_RUNWAY' &&
-        (bundle.modelCount > displayTiles.length || totalVisualCount > displayTiles.length);
+        totalAvailableCount > displayTiles.length;
 
       return {
         ...bundle,
         displayMode: displayConfig.displayMode,
         runwayLimit: displayConfig.runwayLimit,
         curatedModelSlugs: displayConfig.curatedModelSlugs,
+        curatedVariantIds,
         displayTiles,
         totalVisualCount,
         hasMoreItems,
@@ -615,5 +707,120 @@ export function resolveHomepageCollectionChapters<
   return {
     majorChapters,
     capsuleDrops,
+  };
+}
+
+/**
+ * Menyelesaikan seksi `Kurasi Pilihan Studio` lintas koleksi & kategori.
+ * - Jika `curatedModelSlugs` diisi, tampilkan tepat model pilihan sesuai urutan (maks `cardLimit`).
+ * - Jika kosong (otomatis), racik campuran lintas kategori & koleksi (prioritas variasi T-Shirt, Hoodie, Sweatshirt).
+ */
+export function resolveHomepageStudioSpotlight<
+  TCategory extends VisualCategoryLike,
+  TModel extends VisualModelLike,
+>(
+  spotlightConfig: HomepageStudioSpotlightConfigDto,
+  models: readonly TModel[],
+  categories: readonly TCategory[] = []
+): ResolvedStudioSpotlight<TModel> {
+  const sortedModels = models.slice().sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
+  const modelBySlug = new Map(sortedModels.map((m) => [m.slug, m]));
+  const limit = spotlightConfig.cardLimit;
+
+  const manualTiles: CollectionVisualTile<TModel>[] = [];
+  const seenKeys = new Set<string>();
+  const seenUrls = new Set<string>();
+
+  for (const slug of spotlightConfig.curatedModelSlugs) {
+    if (manualTiles.length >= limit) break;
+    const model = modelBySlug.get(slug);
+    if (!model) continue;
+    const tile = getPreferredModelTile(model);
+    if (!tile || seenKeys.has(tile.key) || seenUrls.has(tile.imageUrl)) continue;
+    seenKeys.add(tile.key);
+    seenUrls.add(tile.imageUrl);
+    manualTiles.push(tile);
+  }
+
+  if (manualTiles.length > 0) {
+    return {
+      displayMode: spotlightConfig.displayMode,
+      cardLimit: limit,
+      isAutoMode: false,
+      tiles: manualTiles,
+      totalCatalogModels: sortedModels.length,
+      hasMoreItems: sortedModels.length > manualTiles.length,
+    };
+  }
+
+  // Mode otomatis: round-robin lintas kategori (utamakan T-Shirt, Hoodie, Sweatshirt) + hindari koleksi berulang berturut-turut
+  const categoryNameById = new Map(
+    categories.map((cat) => [cat.id, cat.name.trim().toLowerCase()])
+  );
+  const priorityOrder = ['t-shirt', 'hoodie', 'sweatshirt', 'polo', 'raglan', 'kids'];
+
+  const buckets = new Map<string, CollectionVisualTile<TModel>[]>();
+  for (const model of sortedModels) {
+    const tile = getPreferredModelTile(model);
+    if (!tile) continue;
+    const catKey = model.categoryId
+      ? (categoryNameById.get(model.categoryId) ?? model.categoryId)
+      : 'other';
+    const list = buckets.get(catKey) ?? [];
+    list.push(tile);
+    buckets.set(catKey, list);
+  }
+
+  const orderedBucketKeys = Array.from(buckets.keys()).sort((a, b) => {
+    const idxA = priorityOrder.findIndex((p) => a.includes(p));
+    const idxB = priorityOrder.findIndex((p) => b.includes(p));
+    const rankA = idxA === -1 ? 99 : idxA;
+    const rankB = idxB === -1 ? 99 : idxB;
+    return rankA - rankB || a.localeCompare(b);
+  });
+
+  const autoTiles: CollectionVisualTile<TModel>[] = [];
+  const autoSeenUrls = new Set<string>();
+  const autoSeenIds = new Set<number>();
+  let addedInPass = true;
+
+  while (autoTiles.length < limit && addedInPass) {
+    addedInPass = false;
+    for (const bucketKey of orderedBucketKeys) {
+      if (autoTiles.length >= limit) break;
+      const queue = buckets.get(bucketKey);
+      if (!queue || queue.length === 0) continue;
+
+      const lastColId = autoTiles[autoTiles.length - 1]?.model.collectionId ?? null;
+      let pickIdx = queue.findIndex(
+        (cand) =>
+          !autoSeenIds.has(cand.model.id) &&
+          !autoSeenUrls.has(cand.imageUrl) &&
+          (lastColId === null || cand.model.collectionId !== lastColId)
+      );
+      if (pickIdx === -1) {
+        pickIdx = queue.findIndex(
+          (cand) => !autoSeenIds.has(cand.model.id) && !autoSeenUrls.has(cand.imageUrl)
+        );
+      }
+      if (pickIdx !== -1) {
+        const [picked] = queue.splice(pickIdx, 1);
+        if (picked) {
+          autoSeenIds.add(picked.model.id);
+          autoSeenUrls.add(picked.imageUrl);
+          autoTiles.push(picked);
+          addedInPass = true;
+        }
+      }
+    }
+  }
+
+  return {
+    displayMode: spotlightConfig.displayMode,
+    cardLimit: limit,
+    isAutoMode: true,
+    tiles: autoTiles,
+    totalCatalogModels: sortedModels.length,
+    hasMoreItems: sortedModels.length > autoTiles.length,
   };
 }

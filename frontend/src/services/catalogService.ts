@@ -219,6 +219,15 @@ const CATALOG_CONFIG_QUERY = `
           coverModelSlugs
           chapterDisplayConfigs
         }
+        studioSpotlight {
+          titleId
+          titleEn
+          subtitleId
+          subtitleEn
+          displayMode
+          cardLimit
+          curatedModelSlugs
+        }
         capsuleDrops {
           titleId
           titleEn
