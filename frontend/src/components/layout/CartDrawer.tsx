@@ -198,7 +198,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
   const drawerContent = (
     <AnimatePresence>
       {open ? (
-        <div data-lenis-prevent className="fixed inset-0 z-[990]">
+        <div data-lenis-prevent className="fixed inset-0 z-[999]">
           <motion.div
             aria-hidden="true"
             initial={{ opacity: 0 }}
@@ -218,7 +218,7 @@ export function CartDrawer({ open, onClose, returnFocusRef }: CartDrawerProps) {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={DRAWER_TRANSITION}
-            className="fixed inset-y-0 right-0 z-10 flex w-full max-w-[420px] flex-col border-l border-line bg-surface md:inset-y-3 md:right-3 md:h-[calc(100vh-1.5rem)] md:rounded-sm md:border md:border-line md:shadow-2xl"
+            className="fixed inset-y-0 right-0 z-10 flex h-[100dvh] w-full max-w-[420px] flex-col border-l border-line bg-surface md:inset-y-3 md:right-3 md:h-[calc(100dvh-1.5rem)] md:rounded-sm md:border md:border-line md:shadow-2xl"
           >
             <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-5">
               <div className="flex items-center gap-2.5">

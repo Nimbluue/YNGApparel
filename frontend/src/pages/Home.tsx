@@ -219,7 +219,10 @@ export default function Home() {
     !categoriesQuery.isLoading &&
     !collectionsQuery.isLoading;
 
-  const pinnedItemCount = majorChapters[0]?.tiles.length ?? capsuleDrops[0]?.tiles.length ?? 0;
+  const pinnedItemCount =
+    majorChapters.find((c) => c.displayMode === 'HORIZONTAL_RUNWAY')?.displayTiles.length ??
+    capsuleDrops[0]?.tiles.length ??
+    0;
 
   // Sinkronkan ulang koordinat GSAP ScrollTrigger setelah data GraphQL dan gambar awal masuk
   useEffect(() => {
@@ -397,8 +400,8 @@ export default function Home() {
             className="w-full overflow-hidden border-b border-white/10 bg-obsidian text-white"
           >
             {modelsQuery.isLoading && !activeSlide ? (
-              <div className="grid w-full grid-cols-1 items-stretch lg:h-[min(78vh,680px)] lg:min-h-[540px] lg:grid-cols-12">
-                <Skeleton className="aspect-[4/3] w-full rounded-none bg-obsidian-elevated lg:col-span-7 lg:aspect-auto lg:h-full" />
+              <div className="grid w-full grid-cols-1 items-stretch lg:h-[min(78dvh,680px)] lg:min-h-[540px] lg:grid-cols-12">
+                <Skeleton className="min-h-[68dvh] w-full rounded-none bg-obsidian-elevated sm:min-h-[58dvh] lg:col-span-7 lg:min-h-0 lg:h-full" />
                 <div className="grid aspect-square grid-cols-2 grid-rows-2 gap-[2px] bg-obsidian lg:col-span-5 lg:aspect-auto lg:h-full">
                   {Array.from({ length: 4 }).map((_, idx) => (
                     <Skeleton
@@ -409,9 +412,9 @@ export default function Home() {
                 </div>
               </div>
             ) : activeSlide ? (
-              <div className="grid w-full grid-cols-1 items-stretch lg:h-[min(78vh,680px)] lg:min-h-[540px] lg:grid-cols-12">
+              <div className="grid w-full grid-cols-1 items-stretch lg:h-[min(78dvh,680px)] lg:min-h-[540px] lg:grid-cols-12">
                 {/* Kolom Kiri: Main Stage GSAP Scrubbed Parallax + Framer Motion Cross-Dissolve */}
-                <div className="relative aspect-[4/3] w-full overflow-hidden bg-obsidian sm:aspect-[16/10] lg:col-span-7 lg:aspect-auto lg:h-full">
+                <div className="relative min-h-[68dvh] w-full overflow-hidden bg-obsidian sm:min-h-[58dvh] lg:col-span-7 lg:min-h-0 lg:h-full">
                   <div
                     data-hero-media
                     className="absolute inset-0 h-full w-full will-change-transform lg:inset-x-0 lg:-top-[22%] lg:h-[124%]"
@@ -423,7 +426,7 @@ export default function Home() {
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.985 }}
                         transition={HERO_CROSSFADE_TRANSITION}
-                        className="h-full w-full"
+                        className="absolute inset-0 h-full w-full"
                       >
                         <img
                           src={activeSlide.mainTile.imageUrl}
@@ -437,12 +440,12 @@ export default function Home() {
 
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-tr from-obsidian/95 via-obsidian/65 to-transparent"
+                    className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-obsidian/95 via-obsidian/55 to-obsidian/15 lg:bg-gradient-to-tr lg:from-obsidian/95 lg:via-obsidian/65 lg:to-transparent"
                   />
 
                   <div
                     data-hero-copy
-                    className="absolute inset-x-0 bottom-0 z-20 flex w-full max-w-xl min-w-0 flex-col items-start gap-4 p-6 will-change-transform sm:p-10 lg:p-12"
+                    className="absolute inset-x-0 bottom-0 z-20 flex w-full max-w-xl min-w-0 flex-col items-start gap-3.5 p-5 will-change-transform sm:gap-4 sm:p-10 lg:p-12"
                   >
                     <p className="font-sans text-xs font-medium uppercase tracking-[0.14em] text-white/75">
                       {heroEyebrow}
@@ -474,7 +477,7 @@ export default function Home() {
                       <div
                         role="tablist"
                         aria-label={t('home.hero.switcherAria')}
-                        className="flex max-w-full flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                        className="no-scrollbar -mx-5 flex w-[calc(100%+2.5rem)] flex-nowrap items-center gap-2 overflow-x-auto px-5 pb-1 pt-1 sm:mx-0 sm:w-full sm:px-0"
                       >
                         {heroSlides.map((slide, idx) => {
                           const isActive = idx === activeSlideIdx;
@@ -648,8 +651,8 @@ export default function Home() {
             {majorChapters.map((chapter, idx) => {
               const collectionHref = `/katalog?koleksi=${encodeURIComponent(chapter.collection.slug)}`;
 
-              if (idx === 0) {
-                const runwayItems = chapter.tiles.slice(0, 12).map((tile) => ({
+              if (chapter.displayMode === 'HORIZONTAL_RUNWAY') {
+                const runwayItems = chapter.displayTiles.map((tile) => ({
                   key: tile.key,
                   title: tile.title,
                   imageUrl: tile.imageUrl,
@@ -659,6 +662,15 @@ export default function Home() {
                   modelName: tile.model.name,
                   modelHint: tile.model,
                 }));
+
+                const exploreCardTitle =
+                  locale === 'en'
+                    ? `Explore All ${chapter.modelCount} Models →`
+                    : `Jelajahi Semua ${chapter.modelCount} Model →`;
+                const exploreCardSubtitle =
+                  locale === 'en'
+                    ? `Browse the complete ${chapter.collection.name} lineup and customize in studio.`
+                    : `Lihat seluruh lini ${chapter.collection.name} dan kustomisasi langsung di studio.`;
 
                 return (
                   <PinnedHorizontalRunway
@@ -671,12 +683,16 @@ export default function Home() {
                     customizeLabel={customizeLabel}
                     ariaLabel={chapter.collection.name}
                     items={runwayItems}
+                    hasMoreItems={chapter.hasMoreItems}
+                    totalModelCount={chapter.modelCount}
+                    exploreAllCardTitle={exploreCardTitle}
+                    exploreAllCardSubtitle={exploreCardSubtitle}
                   />
                 );
               }
 
-              const featureTile = chapter.tiles[0];
-              const gridTiles = chapter.tiles.slice(1, 5);
+              const featureTile = chapter.displayTiles[0];
+              const gridTiles = chapter.displayTiles.slice(1, 5);
               const reverseLayout = idx % 2 === 1;
 
               return (
@@ -690,13 +706,15 @@ export default function Home() {
                         to={collectionHref}
                         className="group relative block h-full min-h-[380px] overflow-hidden rounded-sm border border-line/80 bg-obsidian transition-[transform,border-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-black/30 hover:shadow-[0_18px_40px_rgba(17,17,17,0.14)] focus:outline-none focus-visible:ring-2 focus-visible:ring-ink lg:min-h-0"
                       >
-                        <img
-                          src={featureTile.imageUrl}
-                          alt={chapter.collection.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.08]"
-                        />
+                        {featureTile ? (
+                          <img
+                            src={featureTile.imageUrl}
+                            alt={chapter.collection.name}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover object-center transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.08]"
+                          />
+                        ) : null}
                         <div
                           aria-hidden="true"
                           className="pointer-events-none absolute inset-0 bg-gradient-to-t from-obsidian/90 via-obsidian/35 to-transparent"
@@ -748,7 +766,7 @@ export default function Home() {
         if (usePinnedFallback) {
           const drop = capsuleDrops[0];
           const collectionHref = `/katalog?koleksi=${encodeURIComponent(drop.collection.slug)}`;
-          const runwayItems = drop.tiles.map((tile) => ({
+          const runwayItems = drop.tiles.slice(0, 6).map((tile) => ({
             key: tile.key,
             title: tile.title,
             imageUrl: tile.imageUrl,
@@ -770,6 +788,8 @@ export default function Home() {
                 customizeLabel={customizeLabel}
                 ariaLabel={capsuleTitle}
                 items={runwayItems}
+                hasMoreItems={drop.modelCount > runwayItems.length}
+                totalModelCount={drop.modelCount}
               />
             </div>
           );

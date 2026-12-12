@@ -346,13 +346,13 @@ export default function TrackDetail() {
       />
 
       {/* Header & Identitas Tersamarkan */}
-      <header className="space-y-4 border-b border-line pb-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <header className="space-y-3 border-b border-line pb-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0 space-y-2">
             <p className="eyebrow">
               YNG Studio · {pick('Live Tracker Publik', 'Public Live Tracker')}
             </p>
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-start sm:gap-2.5">
               <h1 className="order-code text-2xl font-bold text-ink sm:text-3xl">
                 {order.orderCode}
               </h1>
@@ -361,17 +361,18 @@ export default function TrackDetail() {
                 onClick={() =>
                   void copyToClipboard(order.orderCode, pick('Kode pesanan', 'Order code'))
                 }
-                className="inline-flex min-h-touch items-center gap-1.5 rounded-[2px] border border-line bg-surface px-3.5 text-xs font-semibold text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[2px] border border-line bg-surface px-3 text-xs font-semibold text-ink transition-colors duration-[180ms] hover:border-ink hover:bg-parchment"
               >
                 <Copy size={13} strokeWidth={1.5} aria-hidden="true" />
                 <span>{t('order.copyCode')}</span>
               </button>
-
-              {order.paymentDeadlineAt ? (
-                <PaymentDeadlineCountdown deadlineAt={order.paymentDeadlineAt} variant="badge" />
-              ) : null}
             </div>
-            <p className="tabular-price text-xs text-ink-muted">
+            {order.paymentDeadlineAt ? (
+              <div className="pt-0.5">
+                <PaymentDeadlineCountdown deadlineAt={order.paymentDeadlineAt} variant="badge" />
+              </div>
+            ) : null}
+            <p className="tabular-price text-xs leading-relaxed text-ink-muted">
               {pick('Dibuat', 'Created')} {formatLocalizedWibDateTime(order.createdAt, locale)} ·{' '}
               {getLocalizedFulfillmentLabel(order.fulfillmentType, locale)} ·{' '}
               {getLocalizedPaymentSchemeLabel(order.paymentScheme, order.dpPercentSnapshot, locale)}

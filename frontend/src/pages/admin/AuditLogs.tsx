@@ -151,7 +151,67 @@ export default function AuditLogs() {
           />
         ) : (
           <div className="space-y-4">
-            <div className="overflow-x-auto border-y border-line bg-surface">
+            {/* Mobile Card List (< lg) */}
+            <div className="grid grid-cols-1 gap-3 lg:hidden">
+              {items.map((log) => (
+                <article
+                  key={log.uuid}
+                  className="space-y-2.5 rounded-lg border border-black/10 bg-white p-4 text-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-block rounded-[2px] border border-line bg-parchment px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.04em] text-ink">
+                      {log.action}
+                    </span>
+                    <span className="font-sans text-[11px] text-ink-muted tabular-nums">
+                      {formatWibDateTime(log.createdAt)}
+                    </span>
+                  </div>
+
+                  <p className="text-sm font-medium leading-snug text-ink">{log.summary}</p>
+
+                  <div className="flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
+                    <span className="font-semibold text-ink">
+                      {log.actorName || log.actorEmail}
+                    </span>
+                    <span
+                      className={`rounded-[2px] border px-1.5 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.05em] ${
+                        log.actorRole === USER_ROLE.SUPERADMIN
+                          ? 'border-ink bg-ink text-bone'
+                          : 'border-line bg-parchment text-ink-muted'
+                      }`}
+                    >
+                      {log.actorRole}
+                    </span>
+                    <span className="text-ink-muted">· {log.targetType}</span>
+                  </div>
+
+                  {Object.keys(log.metadata).length > 0 ? (
+                    <div className="flex flex-wrap gap-1.5">
+                      {Object.entries(log.metadata).map(([k, v]) => (
+                        <span
+                          key={k}
+                          className="rounded-[2px] border border-line bg-parchment/60 px-1.5 py-0.5 font-sans text-[10px] text-ink-muted tabular-nums"
+                        >
+                          {k}: {Array.isArray(v) ? v.join(', ') : String(v)}
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted tabular-nums">
+                    {log.targetId ? (
+                      <span className="max-w-[200px] truncate">{log.targetId}</span>
+                    ) : (
+                      <span />
+                    )}
+                    <span>IP: {log.ipAddress || '-'}</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+
+            {/* Tabel Desktop (>= lg) */}
+            <div className="hidden overflow-x-auto border-y border-line bg-surface lg:block">
               <table className="min-w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-line bg-parchment/70 font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">

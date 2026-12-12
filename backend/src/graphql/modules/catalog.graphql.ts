@@ -232,6 +232,7 @@ export const catalogTypeDefs = `#graphql
     mode: HomepageCurationMode!
     collectionSlugs: [String!]!
     coverModelSlugs: JSONObject!
+    chapterDisplayConfigs: JSONObject
   }
 
   type HomepageCapsuleDropsConfig {

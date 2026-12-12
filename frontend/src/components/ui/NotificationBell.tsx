@@ -328,7 +328,7 @@ export function NotificationBell({ tone = 'dark', variant = 'public' }: Notifica
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
             transition={PANEL_TRANSITION}
-            className="fixed inset-x-3 top-[68px] z-50 flex max-h-[75vh] flex-col overflow-hidden rounded-[2px] border border-line-strong bg-surface text-ink shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96"
+            className="fixed inset-x-3 top-[60px] z-50 flex max-h-[75vh] flex-col overflow-hidden rounded-[2px] border border-line-strong bg-surface text-ink shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-96"
           >
             {/* Header Dropdown */}
             <div className="flex items-center justify-between gap-2 border-b border-line bg-parchment px-4 py-3">

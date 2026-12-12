@@ -377,7 +377,7 @@ export function PriceSummary({
         ? createPortal(
             <div
               data-lenis-prevent
-              className="fixed inset-0 z-[990] flex items-end bg-black/55 backdrop-blur-[2px] lg:hidden"
+              className="fixed inset-0 z-[999] flex items-end bg-black/60 backdrop-blur-[2px] lg:hidden"
               role="dialog"
               aria-modal="true"
               aria-label={pick('Rincian harga Custom Lab', 'Custom Lab price breakdown')}
@@ -386,15 +386,22 @@ export function PriceSummary({
               <div
                 data-lenis-prevent
                 onClick={(event) => event.stopPropagation()}
-                className="max-h-[85vh] w-full overflow-y-auto rounded-t-sm border-t border-white/10 bg-ink p-5 pb-28 text-white"
+                className="max-h-[88dvh] w-full overflow-y-auto rounded-t-2xl border-t border-white/15 bg-ink px-5 pb-[calc(24px+env(safe-area-inset-bottom))] pt-3 text-white shadow-2xl"
               >
-                <div className="mb-3 flex justify-end">
+                <div
+                  className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25"
+                  aria-hidden="true"
+                />
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <p className="font-display text-sm font-semibold text-white">
+                    {pick('Rincian Harga & Estimasi', 'Price & Estimate Breakdown')}
+                  </p>
                   <button
                     type="button"
                     onClick={() => setMobileExpanded(false)}
                     className="inline-flex min-h-touch items-center rounded-sm border border-white/25 px-4 text-xs font-semibold text-white transition-colors duration-[180ms] hover:bg-white/10"
                   >
-                    {pick('Tutup Rincian', 'Close Breakdown')}
+                    {pick('Tutup', 'Close')}
                   </button>
                 </div>
                 {summaryBody}
@@ -405,48 +412,41 @@ export function PriceSummary({
         : null}
 
       {/* Mobile bottom sticky bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-ink/95 px-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 text-white backdrop-blur-md lg:hidden">
-        <div className="mx-auto flex max-w-xl items-center justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <p className="tabular-price truncate text-sm font-bold text-white">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-[#FAF9F6]/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 text-ink backdrop-blur-md lg:hidden">
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-2.5">
+          <button
+            type="button"
+            onClick={() => setMobileExpanded((prev) => !prev)}
+            className="min-w-0 flex-1 text-left"
+          >
+            <p className="tabular-nums truncate text-base font-bold text-ink">
               {formatRupiah(activeSubtotal)}
             </p>
-            <p className="truncate text-xs text-neutral-400">
-              <span className="tabular-price font-medium text-white">{activeTotalQty} pcs</span> ·{' '}
-              {activeDpEligible ? (
-                pick(`${dpLabel} tersedia`, `${dpLabel} unlocked`)
-              ) : (
-                <>
-                  {pick('DP min.', 'Min. deposit')}{' '}
-                  <span className="tabular-price">{activeDpMinQty} pcs</span>
-                </>
-              )}
+            <p className="truncate text-[11px] text-ink-muted">
+              <span className="tabular-nums font-semibold text-ink">{activeTotalQty} pcs</span>
+              {' · '}
+              <span className="underline decoration-black/30 underline-offset-2">
+                {mobileExpanded
+                  ? pick('Tutup rincian', 'Hide details')
+                  : pick('Lihat rincian', 'View details')}
+              </span>
             </p>
-          </div>
+          </button>
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setMobileExpanded((prev) => !prev)}
-              className="inline-flex min-h-touch items-center rounded-sm border border-white/25 bg-transparent px-3.5 text-xs font-semibold text-white transition-colors duration-[180ms] hover:bg-white/10"
-            >
-              {mobileExpanded ? pick('Tutup', 'Close') : pick('Rincian', 'Details')}
-            </button>
-            <button
-              type="button"
-              onClick={onAddToCart}
-              disabled={isSubmittingCart}
-              className="inline-flex min-h-touch items-center rounded-sm bg-crimson px-4 text-xs font-semibold text-white transition-all duration-[180ms] hover:bg-crimson-hover active:scale-[0.985] disabled:opacity-45"
-            >
-              {isSubmittingCart
-                ? pick('Menyimpan...', 'Saving...')
-                : isGuest
-                  ? pick('Masuk', 'Sign In')
-                  : submitCartLabel
-                    ? pick('Simpan', 'Save')
-                    : pick('Keranjang', 'Add to Cart')}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onAddToCart}
+            disabled={isSubmittingCart}
+            className="inline-flex min-h-[44px] shrink-0 items-center rounded-sm bg-ink px-5 text-xs font-semibold text-white transition-all duration-[180ms] hover:bg-neutral-800 active:scale-[0.985] disabled:opacity-45"
+          >
+            {isSubmittingCart
+              ? pick('Menyimpan...', 'Saving...')
+              : isGuest
+                ? pick('Masuk', 'Sign In')
+                : submitCartLabel
+                  ? pick('Simpan', 'Save')
+                  : pick('Tambah ke Keranjang', 'Add to Cart')}
+          </button>
         </div>
       </div>
     </>

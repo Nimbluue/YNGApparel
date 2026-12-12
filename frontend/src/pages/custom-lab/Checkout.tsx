@@ -690,7 +690,7 @@ export default function Checkout() {
   }
 
   return (
-    <div className="w-full space-y-6 pb-10">
+    <div className="w-full space-y-6 pb-28 lg:pb-10">
       <EditorialBackBar
         fallbackTo="/keranjang"
         breadcrumbs={[
@@ -1625,6 +1625,44 @@ export default function Checkout() {
             </button>
           </div>
         </aside>
+
+        {/* Mobile Sticky Bottom Checkout Bar (< lg) */}
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-[#FAF9F6]/95 px-4 py-3 pb-[calc(12px+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
+          <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="tabular-price truncate font-display text-base font-bold text-ink">
+                {formatRupiah(checkoutSummary.payableNow)}
+              </p>
+              <p className="truncate text-[11px] text-ink-muted">
+                {paymentScheme === PAYMENT_SCHEME.DP && checkoutSummary.dpEligible
+                  ? getLocalizedPaymentSchemeLabel(
+                      PAYMENT_SCHEME.DP,
+                      checkoutSummary.dpPercent,
+                      locale
+                    )
+                  : pick('Total Bayar', 'Total Due')}{' '}
+                · {checkoutSummary.totalQty} pcs
+              </p>
+            </div>
+            <button
+              type="submit"
+              disabled={
+                createOrderMutation.isPending ||
+                checkoutSummary.hasUnavailable ||
+                (shippingMethod === SHIPPING_METHOD.PICKUP && !enablePickup) ||
+                (shippingMethod === SHIPPING_METHOD.COURIER &&
+                  (!hasCourierDestination ||
+                    shippingRatesQuery.isLoading ||
+                    !selectedShippingOption))
+              }
+              className="btn-crimson shrink-0 px-4 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {createOrderMutation.isPending
+                ? pick('Memproses...', 'Processing...')
+                : pick('Buat Pesanan', 'Place Order')}
+            </button>
+          </div>
+        </div>
       </form>
     </div>
   );

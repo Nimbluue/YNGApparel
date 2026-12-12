@@ -268,8 +268,94 @@ export default function KanbanBoard() {
   }, [filteredColumns, mobileStatus]);
 
   return (
-    <div className="w-full min-w-0 space-y-6">
-      <section className="border-b border-line pb-6">
+    <div className="w-full min-w-0 space-y-4 lg:space-y-6">
+      {/* Mobile Header + Compact KPI Strip (< lg) — kartu pesanan langsung terlihat above the fold */}
+      <section className="space-y-3 lg:hidden">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate font-sans text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-muted">
+              RUANG PRODUKSI — YNG APPAREL
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <AdminRefreshButton
+              label="Muat Ulang Dashboard"
+              isFetching={kanbanQuery.isFetching}
+              onClick={() => void kanbanQuery.refetch()}
+            />
+            <Link
+              to="/admin/orders/new"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-[2px] bg-crimson px-3 font-display text-xs font-semibold uppercase tracking-[0.06em] text-white transition-colors active:bg-crimson-hover"
+            >
+              <Plus size={14} strokeWidth={2} aria-hidden="true" />
+              <span>Order</span>
+            </Link>
+          </div>
+        </div>
+
+        {kanbanQuery.data ? (
+          <div className="grid grid-cols-3 divide-x divide-black/10 rounded-lg border border-black/10 bg-white py-2 text-center">
+            <div className="px-2">
+              <p className="font-sans text-[10px] font-medium uppercase tracking-[0.04em] text-ink-muted">
+                Aktif
+              </p>
+              <p className="mt-0.5 font-display text-lg font-bold leading-tight text-ink tabular-nums">
+                {totalActiveOrders}
+              </p>
+            </div>
+            <div className="px-2">
+              <p className="font-sans text-[10px] font-medium uppercase tracking-[0.04em] text-ink-muted">
+                Selesai
+              </p>
+              <p className="mt-0.5 font-display text-lg font-bold leading-tight text-[#047857] tabular-nums">
+                {kanbanQuery.data.archivedCounts.completed}
+              </p>
+            </div>
+            <div className="px-2">
+              <p className="font-sans text-[10px] font-medium uppercase tracking-[0.04em] text-ink-muted">
+                Batal
+              </p>
+              <p className="mt-0.5 font-display text-lg font-bold leading-tight text-[#B91C1C] tabular-nums">
+                {kanbanQuery.data.archivedCounts.cancelled}
+              </p>
+            </div>
+          </div>
+        ) : null}
+
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <input
+              type="search"
+              aria-label="Cari pesanan di dashboard"
+              placeholder="Cari kode / nama / WA..."
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+              className="input-sharp"
+            />
+          </div>
+          <button
+            type="button"
+            aria-pressed={attentionOnly}
+            onClick={() => setAttentionOnly((prev) => !prev)}
+            className={`inline-flex min-h-touch shrink-0 items-center gap-1.5 rounded-[2px] border px-3 text-xs font-semibold transition-colors ${
+              attentionOnly
+                ? 'border-[#D97706] bg-[#FEF3C7] text-[#92400E]'
+                : 'border-black/10 bg-white text-ink'
+            }`}
+          >
+            <AlertCircle
+              size={14}
+              strokeWidth={1.6}
+              aria-hidden="true"
+              className={attentionOnly ? 'text-[#B45309]' : 'text-ink-muted'}
+            />
+            <span className="tabular-nums">{attentionCount}</span>
+          </button>
+        </div>
+      </section>
+
+      {/* Desktop Header (>= lg) — Utuh tanpa perubahan */}
+      <section className="hidden border-b border-line pb-6 lg:block">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <p className="eyebrow">Ruang Produksi · Alur Pesanan</p>
@@ -390,12 +476,12 @@ export default function KanbanBoard() {
         />
       ) : (
         <>
-          {/* Tampilan Mobile / Tablet Kecil (< 1024px) — Tab tahap + daftar vertikal penuh */}
-          <section className="space-y-4 lg:hidden">
+          {/* Tampilan Mobile / Tablet Kecil (< 1024px) — Filter Tahap Horizontal + Daftar Kartu Vertikal */}
+          <section className="space-y-3 lg:hidden">
             <div
               role="tablist"
               aria-label="Tahap produksi"
-              className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="no-scrollbar -mx-4 flex flex-nowrap gap-2 overflow-x-auto px-4 pb-1"
             >
               {filteredColumns.map((column) => {
                 const isActive = activeMobileColumn?.status === column.status;
@@ -406,21 +492,15 @@ export default function KanbanBoard() {
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setMobileStatus(column.status)}
-                    className={`inline-flex min-h-touch shrink-0 items-center gap-2 rounded-sm border px-4 py-2 font-display text-xs font-semibold transition-colors ${
+                    className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 font-display text-xs font-semibold transition-colors ${
                       isActive
-                        ? 'border-ink bg-ink text-white'
-                        : 'border-line bg-surface text-ink hover:border-ink'
+                        ? 'border-[#111111] bg-[#111111] text-white'
+                        : 'border-black/10 bg-white text-ink'
                     }`}
                   >
-                    <span className="whitespace-nowrap">
-                      {column.label || getProductionStatusLabel(column.status)}
-                    </span>
-                    <span
-                      className={`rounded-[2px] px-2 py-0.5 font-sans text-[11px] tabular-nums ${
-                        isActive ? 'bg-white text-ink' : 'bg-parchment text-muted'
-                      }`}
-                    >
-                      {column.filteredCount}
+                    <span>{column.label || getProductionStatusLabel(column.status)}</span>
+                    <span className="font-sans text-[11px] tabular-nums opacity-85">
+                      ({column.filteredCount})
                     </span>
                   </button>
                 );

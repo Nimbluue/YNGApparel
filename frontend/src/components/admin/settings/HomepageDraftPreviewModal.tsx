@@ -284,8 +284,73 @@ export function HomepageDraftPreviewModal({
             className={`space-y-10 pb-10 ${needsTopPadding ? 'pt-10' : ''}`}
           >
             {majorChapters.map((chapter, idx) => {
-              const featureTile = chapter.tiles[0];
-              const gridTiles = chapter.tiles.slice(1, 5);
+              if (chapter.displayMode === 'HORIZONTAL_RUNWAY') {
+                return (
+                  <div
+                    key={chapter.collection.id}
+                    className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8"
+                  >
+                    <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-line pb-3">
+                      <div>
+                        <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
+                          {tFor(locale, 'home.chapters.eyebrow')}
+                        </p>
+                        <h3 className="mt-1 font-display text-2xl font-bold uppercase tracking-tight text-ink">
+                          {chapter.collection.name}
+                        </h3>
+                        <p className="font-sans text-xs text-ink-muted tabular-nums">
+                          {formatSubtitle(
+                            chapter.modelCount,
+                            chapter.isVariantExpanded,
+                            chapter.tiles.length
+                          )}
+                        </p>
+                      </div>
+                      <span className="font-sans text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                        {tFor(locale, 'home.chapters.exploreSeries')} →
+                      </span>
+                    </div>
+
+                    <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2">
+                      {chapter.displayTiles.map((tile) => (
+                        <div
+                          key={tile.key}
+                          className="w-48 shrink-0 rounded-sm border border-line bg-surface p-2"
+                        >
+                          <div className="aspect-[4/5] w-full overflow-hidden rounded-sm bg-stone">
+                            <img
+                              src={tile.imageUrl}
+                              alt={tile.title}
+                              className="h-full w-full object-cover object-center"
+                            />
+                          </div>
+                          <p className="mt-2 truncate font-sans text-sm font-medium text-ink">
+                            {tile.title}
+                          </p>
+                          <p className="mt-0.5 font-sans text-xs text-ink-muted tabular-nums">
+                            {formatRupiah(tile.model.basePrice)}
+                          </p>
+                        </div>
+                      ))}
+
+                      {chapter.hasMoreItems ? (
+                        <div className="flex w-48 shrink-0 flex-col justify-between rounded-sm bg-obsidian p-4 text-white">
+                          <span className="h-[2px] w-5 bg-crimson" />
+                          <p className="font-display text-lg font-bold uppercase leading-tight">
+                            Explore All {chapter.modelCount} Models →
+                          </p>
+                          <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/75">
+                            {tFor(locale, 'home.chapters.exploreSeries')}
+                          </span>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              }
+
+              const featureTile = chapter.displayTiles[0];
+              const gridTiles = chapter.displayTiles.slice(1, 5);
               const reverse = idx % 2 === 1;
               return (
                 <div key={chapter.collection.id} className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">

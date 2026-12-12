@@ -1,8 +1,20 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useState, type MouseEventHandler, type ReactNode, type Ref } from 'react';
+import {
+  useState,
+  type FocusEvent,
+  type MouseEventHandler,
+  type PointerEvent,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { Link } from 'react-router-dom';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { PANEL_TRANSITION } from '../../utils/motion';
+
+function canHoverWithFinePointer(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
 
 const MotionLink = motion.create(Link);
 
@@ -137,10 +149,27 @@ export function IconTooltip({
   const useAriaDisabled = disabled && showTooltipWhenDisabled;
 
   const showHandlers = {
-    onMouseEnter: () => setVisible(true),
+    onMouseEnter: () => {
+      if (canHoverWithFinePointer()) {
+        setVisible(true);
+      }
+    },
     onMouseLeave: () => setVisible(false),
-    onFocus: () => setVisible(true),
+    onFocus: (event: FocusEvent<HTMLDivElement>) => {
+      if (
+        canHoverWithFinePointer() &&
+        event.target instanceof HTMLElement &&
+        event.target.matches(':focus-visible')
+      ) {
+        setVisible(true);
+      }
+    },
     onBlur: () => setVisible(false),
+    onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
+      if (event.pointerType !== 'mouse') {
+        setVisible(false);
+      }
+    },
   };
 
   const inner = (
@@ -213,7 +242,7 @@ export function IconTooltip({
 
       <AnimatePresence>
         {shouldShowTooltip ? (
-          <div className={`pointer-events-none absolute ${tooltipPositionClass}`}>
+          <div className={`pointer-events-none absolute hidden lg:block ${tooltipPositionClass}`}>
             <motion.span
               role="tooltip"
               initial={{

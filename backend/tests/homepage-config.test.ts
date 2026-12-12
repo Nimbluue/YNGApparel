@@ -728,6 +728,55 @@ describe('Guardrailed Homepage Merchandising CMS (homepage_config)', () => {
     expect(putLegacyJson.data.homepageConfig.capsuleDrops).toEqual({ titleId: '', titleEn: '' });
   });
 
+  it('menyimpan dan menyajikan chapterDisplayConfigs per koleksi secara backward-compatible', async () => {
+    const withDisplayConfigs: HomepageConfigDto = {
+      ...DEFAULT_HOMEPAGE_CONFIG,
+      collectionChapters: {
+        mode: 'MANUAL',
+        collectionSlugs: ['basic-series', 'urban-collection'],
+        coverModelSlugs: { 'basic-series': 'essential-tee-24s' },
+        chapterDisplayConfigs: {
+          'basic-series': {
+            displayMode: 'HORIZONTAL_RUNWAY',
+            runwayLimit: 5,
+            curatedModelSlugs: ['essential-tee-24s', 'heavyweight-tee'],
+          },
+          'urban-collection': {
+            displayMode: 'GRID_50_50',
+            runwayLimit: 4,
+            curatedModelSlugs: ['boxy-heavyweight-tee'],
+          },
+        },
+      },
+    };
+
+    const saveRes = await fetch(`${baseUrl}/api/admin/settings`, {
+      method: 'PUT',
+      headers: { Cookie: adminCookie, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ homepageConfig: withDisplayConfigs }),
+    });
+    expect(saveRes.status).toBe(200);
+    const savedJson = (await saveRes.json()) as { data: StoreSettingsDto };
+    expect(savedJson.data.homepageConfig.collectionChapters.chapterDisplayConfigs).toEqual(
+      withDisplayConfigs.collectionChapters.chapterDisplayConfigs
+    );
+
+    const [publicRes, catalogRes] = await Promise.all([
+      fetch(`${baseUrl}/api/settings/public`),
+      fetch(`${baseUrl}/api/catalog/config`),
+    ]);
+    expect(publicRes.status).toBe(200);
+    expect(catalogRes.status).toBe(200);
+    const publicJson = (await publicRes.json()) as { data: PublicCatalogConfigDto };
+    const catalogJson = (await catalogRes.json()) as { data: PublicCatalogConfigDto };
+    expect(publicJson.data.homepageConfig.collectionChapters.chapterDisplayConfigs).toEqual(
+      withDisplayConfigs.collectionChapters.chapterDisplayConfigs
+    );
+    expect(catalogJson.data.homepageConfig.collectionChapters.chapterDisplayConfigs).toEqual(
+      withDisplayConfigs.collectionChapters.chapterDisplayConfigs
+    );
+  });
+
   it('memiliki file migrasi idempoten 008_homepage_config.sql pada backend/db/migrations', async () => {
     const migrationPath = path.resolve(
       process.cwd(),

@@ -1,12 +1,17 @@
 import {
   COLLECTION_STATUS,
   HOMEPAGE_CONFIG_LIMITS,
+  HOMEPAGE_RUNWAY_CARD_LIMITS,
+  resolveChapterDisplayConfig,
   type CatalogCollectionDto,
   type GarmentModelDto,
+  type HomepageChapterDisplayConfigDto,
+  type HomepageChapterDisplayMode,
   type HomepageCollectionChaptersConfigDto,
   type HomepageCurationMode,
+  type HomepageRunwayCardLimit,
 } from '@yng/shared';
-import { ArrowDown, ArrowUp, Copy, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, Copy, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   buildCollectionTiles,
@@ -29,6 +34,7 @@ export function CollectionChaptersInspector({
   onChange,
 }: CollectionChaptersInspectorProps) {
   const [pendingSlug, setPendingSlug] = useState('');
+  const [expandedCurationSlugs, setExpandedCurationSlugs] = useState<Record<string, boolean>>({});
 
   const activeModels = useMemo(() => models.filter((m) => m.isActive), [models]);
 
@@ -106,10 +112,14 @@ export function CollectionChaptersInspector({
   function handleRemove(slug: string) {
     const nextCover = { ...value.coverModelSlugs };
     delete nextCover[slug];
+    const nextDisplayConfigs = { ...(value.chapterDisplayConfigs ?? {}) };
+    delete nextDisplayConfigs[slug];
     onChange({
       ...value,
       collectionSlugs: value.collectionSlugs.filter((item) => item !== slug),
       coverModelSlugs: nextCover,
+      chapterDisplayConfigs:
+        Object.keys(nextDisplayConfigs).length > 0 ? nextDisplayConfigs : undefined,
     });
   }
 
@@ -123,11 +133,221 @@ export function CollectionChaptersInspector({
     onChange({ ...value, coverModelSlugs: nextCover });
   }
 
+  function updateChapterDisplayConfig(
+    collectionSlug: string,
+    chapterIndex: number,
+    updater: (prev: HomepageChapterDisplayConfigDto) => HomepageChapterDisplayConfigDto
+  ) {
+    const current = resolveChapterDisplayConfig(value, collectionSlug, chapterIndex);
+    const nextEntry = updater(current);
+    const nextMap: Record<string, HomepageChapterDisplayConfigDto> = {
+      ...(value.chapterDisplayConfigs ?? {}),
+      [collectionSlug]: nextEntry,
+    };
+    onChange({
+      ...value,
+      chapterDisplayConfigs: nextMap,
+    });
+  }
+
+  function toggleCuratedModel(collectionSlug: string, chapterIndex: number, modelSlug: string) {
+    updateChapterDisplayConfig(collectionSlug, chapterIndex, (prev) => {
+      const exists = prev.curatedModelSlugs.includes(modelSlug);
+      if (exists) {
+        return {
+          ...prev,
+          curatedModelSlugs: prev.curatedModelSlugs.filter((item) => item !== modelSlug),
+        };
+      }
+      if (prev.curatedModelSlugs.length >= HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_MODELS) {
+        return prev;
+      }
+      return {
+        ...prev,
+        curatedModelSlugs: [...prev.curatedModelSlugs, modelSlug],
+      };
+    });
+  }
+
+  function renderChapterDisplayControls(
+    collectionSlug: string,
+    chapterIndex: number,
+    collectionModels: readonly GarmentModelDto[]
+  ) {
+    const displayConfig = resolveChapterDisplayConfig(value, collectionSlug, chapterIndex);
+    const isExpanded = Boolean(expandedCurationSlugs[collectionSlug]);
+    const selectedSet = new Set(displayConfig.curatedModelSlugs);
+
+    return (
+      <div className="space-y-3 border-t border-line/80 pt-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+              Mode Tampilan
+            </p>
+            <div className="mt-1.5 grid grid-cols-2 rounded-sm border border-line-strong bg-surface p-0.5">
+              {(
+                [
+                  { id: 'GRID_50_50', label: 'Grid 50/50 Asimetris' },
+                  { id: 'HORIZONTAL_RUNWAY', label: 'Horizontal Runway' },
+                ] as const
+              ).map((option) => {
+                const isActive = displayConfig.displayMode === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    disabled={disabled}
+                    onClick={() =>
+                      updateChapterDisplayConfig(collectionSlug, chapterIndex, (prev) => ({
+                        ...prev,
+                        displayMode: option.id as HomepageChapterDisplayMode,
+                      }))
+                    }
+                    className={`min-h-[34px] rounded-[2px] px-2 py-1 text-[11px] font-semibold transition-colors ${
+                      isActive ? 'bg-ink text-white' : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {displayConfig.displayMode === 'HORIZONTAL_RUNWAY' ? (
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+                Batas Kartu Runway
+              </p>
+              <div className="mt-1.5 grid grid-cols-3 rounded-sm border border-line-strong bg-surface p-0.5">
+                {HOMEPAGE_RUNWAY_CARD_LIMITS.map((limit) => {
+                  const isActive = displayConfig.runwayLimit === limit;
+                  return (
+                    <button
+                      key={limit}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() =>
+                        updateChapterDisplayConfig(collectionSlug, chapterIndex, (prev) => ({
+                          ...prev,
+                          runwayLimit: limit as HomepageRunwayCardLimit,
+                        }))
+                      }
+                      className={`min-h-[34px] rounded-[2px] px-2 py-1 text-[11px] font-semibold tabular-nums transition-colors ${
+                        isActive ? 'bg-ink text-white' : 'text-ink-muted hover:text-ink'
+                      }`}
+                    >
+                      {limit} kartu
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        {collectionModels.length > 0 ? (
+          <div className="rounded-sm border border-line bg-surface">
+            <button
+              type="button"
+              disabled={disabled}
+              aria-expanded={isExpanded}
+              onClick={() =>
+                setExpandedCurationSlugs((prev) => ({
+                  ...prev,
+                  [collectionSlug]: !prev[collectionSlug],
+                }))
+              }
+              className="flex min-h-[40px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-semibold text-ink hover:bg-parchment/50"
+            >
+              <span>
+                Kurasi Model Tampil di Beranda{' '}
+                <span className="font-normal text-ink-muted tabular-nums">
+                  (
+                  {displayConfig.curatedModelSlugs.length > 0
+                    ? `${displayConfig.curatedModelSlugs.length}/${HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_MODELS} dipilih`
+                    : 'Otomatis teratas'}
+                  )
+                </span>
+              </span>
+              <ChevronDown
+                size={14}
+                aria-hidden="true"
+                className={`shrink-0 text-ink-muted transition-transform duration-150 ${
+                  isExpanded ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {isExpanded ? (
+              <div className="space-y-2 border-t border-line px-3 py-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] text-ink-muted">
+                    Kosongkan semua centang untuk mengambil model teratas secara otomatis sesuai
+                    batas tampilan. Maksimal {HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_MODELS}{' '}
+                    model.
+                  </p>
+                  {displayConfig.curatedModelSlugs.length > 0 ? (
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() =>
+                        updateChapterDisplayConfig(collectionSlug, chapterIndex, (prev) => ({
+                          ...prev,
+                          curatedModelSlugs: [],
+                        }))
+                      }
+                      className="text-[11px] font-semibold text-crimson underline underline-offset-2 hover:text-crimson-hover"
+                    >
+                      Reset Otomatis
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="grid max-h-44 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                  {collectionModels.map((model) => {
+                    const checked = selectedSet.has(model.slug);
+                    const limitReached =
+                      !checked &&
+                      displayConfig.curatedModelSlugs.length >=
+                        HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_MODELS;
+                    return (
+                      <label
+                        key={model.id}
+                        className={`flex min-h-[36px] cursor-pointer items-center gap-2 rounded-sm border px-2.5 py-1.5 text-xs transition-colors ${
+                          checked
+                            ? 'border-ink bg-parchment/70 font-medium text-ink'
+                            : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink'
+                        } ${limitReached || disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={disabled || limitReached}
+                          onChange={() =>
+                            toggleCuratedModel(collectionSlug, chapterIndex, model.slug)
+                          }
+                          className="h-3.5 w-3.5 shrink-0 accent-ink"
+                        />
+                        <span className="truncate">{model.name}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-muted">
-          Sumber Bab Koleksi 50/50
+          Sumber &amp; Tampilan Bab Koleksi
         </p>
         <div className="mt-2 inline-flex rounded-sm border border-line-strong bg-parchment p-1">
           <button
@@ -172,36 +392,57 @@ export function CollectionChaptersInspector({
 
           {autoChapterBundles.length > 0 ? (
             <ul className="space-y-2">
-              {autoChapterBundles.map((bundle, idx) => (
-                <li
-                  key={bundle.collection.id}
-                  className="flex items-center justify-between gap-3 rounded-sm border border-line bg-parchment/35 px-3 py-2"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="font-sans text-xs font-semibold text-crimson">0{idx + 1}</span>
-                    <div className="h-10 w-10 shrink-0 overflow-hidden rounded-sm border border-line bg-stone">
-                      {bundle.tiles[0]?.imageUrl ? (
-                        <img
-                          src={bundle.tiles[0].imageUrl}
-                          alt={bundle.collection.name}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : null}
+              {autoChapterBundles.map((bundle, idx) => {
+                const collectionModels = activeModels
+                  .filter(
+                    (m) =>
+                      m.collection?.slug === bundle.collection.slug ||
+                      m.collectionId === bundle.collection.id
+                  )
+                  .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
+                const displayConfig = resolveChapterDisplayConfig(
+                  value,
+                  bundle.collection.slug,
+                  idx
+                );
+                return (
+                  <li
+                    key={bundle.collection.id}
+                    className="space-y-3 rounded-sm border border-line bg-parchment/35 p-3"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="font-sans text-xs font-semibold text-crimson">
+                          0{idx + 1}
+                        </span>
+                        <div className="h-10 w-10 shrink-0 overflow-hidden rounded-sm border border-line bg-stone">
+                          {bundle.tiles[0]?.imageUrl ? (
+                            <img
+                              src={bundle.tiles[0].imageUrl}
+                              alt={bundle.collection.name}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : null}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-ink">
+                            {bundle.collection.name}
+                          </p>
+                          <p className="font-sans text-[11px] text-ink-muted tabular-nums">
+                            {bundle.modelCount} model · {bundle.tiles.length} visual
+                          </p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 rounded-sm border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                        {displayConfig.displayMode === 'HORIZONTAL_RUNWAY'
+                          ? `Runway (${displayConfig.runwayLimit})`
+                          : 'Grid 50/50'}
+                      </span>
                     </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-ink">
-                        {bundle.collection.name}
-                      </p>
-                      <p className="font-sans text-[11px] text-ink-muted tabular-nums">
-                        {bundle.modelCount} model · {bundle.tiles.length} visual
-                      </p>
-                    </div>
-                  </div>
-                  <span className="shrink-0 rounded-sm border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
-                    Siap 50/50
-                  </span>
-                </li>
-              ))}
+                    {renderChapterDisplayControls(bundle.collection.slug, idx, collectionModels)}
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="rounded-sm border border-dashed border-line-strong bg-parchment/40 p-3 text-xs text-ink-muted">
@@ -393,6 +634,8 @@ export function CollectionChaptersInspector({
                         </select>
                       </div>
                     ) : null}
+
+                    {col ? renderChapterDisplayControls(slug, index, collectionModels) : null}
                   </li>
                 );
               })}

@@ -107,9 +107,102 @@ export default function AdminOrders() {
   const items = ordersQuery.data?.items ?? [];
   const meta = ordersQuery.data?.meta;
 
+  type MobileOrderPillKey = 'ALL' | 'PENDING_PROOF' | 'CANCEL_REQ' | ProductionStatus;
+
+  const activeMobilePill: MobileOrderPillKey =
+    cancelRequestFilter === CANCEL_REQUEST_STATUS.PENDING
+      ? 'CANCEL_REQ'
+      : paymentFilter === PAYMENT_STATUS.PENDING
+        ? 'PENDING_PROOF'
+        : statusFilter || 'ALL';
+
+  function handleSelectMobilePill(key: MobileOrderPillKey) {
+    if (key === 'ALL') {
+      setStatusFilter('');
+      setPaymentFilter('');
+      setCancelRequestFilter('');
+    } else if (key === 'PENDING_PROOF') {
+      setStatusFilter('');
+      setCancelRequestFilter('');
+      setPaymentFilter(PAYMENT_STATUS.PENDING);
+    } else if (key === 'CANCEL_REQ') {
+      setStatusFilter('');
+      setPaymentFilter('');
+      setCancelRequestFilter(CANCEL_REQUEST_STATUS.PENDING);
+    } else {
+      setPaymentFilter('');
+      setCancelRequestFilter('');
+      setStatusFilter(key);
+    }
+    setPage(1);
+  }
+
   return (
-    <div className="w-full min-w-0 space-y-6">
-      <section className="border-b border-line pb-6">
+    <div className="w-full min-w-0 space-y-4 lg:space-y-6">
+      {/* Mobile Header + Search + Horizontal Quick Pills (< lg) */}
+      <section className="space-y-3 lg:hidden">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <p className="eyebrow">Ruang Produksi</p>
+            <h1 className="font-display text-2xl font-semibold text-ink">Semua Order</h1>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <AdminRefreshButton
+              label="Muat Ulang Daftar Order"
+              isFetching={ordersQuery.isFetching}
+              onClick={() => void ordersQuery.refetch()}
+            />
+            <Link
+              to="/admin/orders/new"
+              className="inline-flex min-h-[40px] items-center rounded-[2px] bg-crimson px-3 font-display text-xs font-semibold uppercase tracking-[0.06em] text-white"
+            >
+              + Order
+            </Link>
+          </div>
+        </div>
+
+        <input
+          type="search"
+          aria-label="Cari pesanan"
+          placeholder="Cari kode order, nama, atau no. telepon..."
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+          className="input-sharp"
+        />
+
+        <div className="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1">
+          {(
+            [
+              { key: 'ALL', label: 'Semua' },
+              { key: 'PENDING_PROOF', label: 'Menunggu Bayar' },
+              { key: 'CANCEL_REQ', label: 'Pengajuan Batal' },
+              ...STATUS_OPTIONS.map((status) => ({
+                key: status,
+                label: PRODUCTION_STATUS_LABELS[status],
+              })),
+            ] satisfies Array<{ key: MobileOrderPillKey; label: string }>
+          ).map((pill) => {
+            const isActive = activeMobilePill === pill.key;
+            return (
+              <button
+                key={pill.key}
+                type="button"
+                onClick={() => handleSelectMobilePill(pill.key)}
+                className={`inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-full border px-3.5 py-1.5 font-display text-xs font-semibold transition-colors ${
+                  isActive
+                    ? 'border-[#111111] bg-[#111111] text-white'
+                    : 'border-black/10 bg-white text-ink'
+                }`}
+              >
+                {pill.label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Desktop Header & Filters (>= lg) — Utuh tanpa perubahan */}
+      <section className="hidden border-b border-line pb-6 lg:block">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="eyebrow">Ruang Produksi · Arsip &amp; Pencarian</p>
@@ -349,12 +442,21 @@ export default function AdminOrders() {
                     </p>
                   </div>
 
-                  <Link
-                    to={`/admin/orders/${order.transactionUuid}`}
-                    className="inline-flex min-h-touch items-center rounded-sm bg-ink px-4 font-display text-xs font-semibold text-white transition-colors hover:bg-obsidian-elevated"
-                  >
-                    Detail
-                  </Link>
+                  {order.hasPendingProof ? (
+                    <Link
+                      to={`/admin/orders/${order.transactionUuid}`}
+                      className="inline-flex min-h-touch items-center rounded-sm bg-crimson px-4 font-display text-xs font-semibold text-white transition-colors hover:bg-crimson-hover"
+                    >
+                      Verifikasi →
+                    </Link>
+                  ) : (
+                    <Link
+                      to={`/admin/orders/${order.transactionUuid}`}
+                      className="inline-flex min-h-touch items-center rounded-sm bg-ink px-4 font-display text-xs font-semibold text-white transition-colors hover:bg-obsidian-elevated"
+                    >
+                      Detail Pesanan →
+                    </Link>
+                  )}
                 </div>
               </article>
             ))}

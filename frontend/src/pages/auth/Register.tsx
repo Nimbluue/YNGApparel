@@ -288,13 +288,6 @@ export default function Register() {
             </div>
           ) : null}
 
-          <GoogleSignInButton
-            mode="register"
-            disabled={submitting}
-            onCredential={handleGoogleCredential}
-            onError={(msg) => setErrorMessage(msg)}
-          />
-
           <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4" noValidate>
             <div>
               <label htmlFor="register-fullname" className="block text-sm font-medium text-ink">
@@ -471,6 +464,13 @@ export default function Register() {
               {submitting ? t('auth.registerSubmitting') : t('auth.registerSubmit')}
             </EditorialButton>
           </form>
+
+          <GoogleSignInButton
+            mode="register"
+            disabled={submitting}
+            onCredential={handleGoogleCredential}
+            onError={(msg) => setErrorMessage(msg)}
+          />
         </>
       )}
     </AuthEditorialShell>

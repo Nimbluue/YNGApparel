@@ -212,6 +212,7 @@ const CATALOG_CONFIG_QUERY = `
           mode
           collectionSlugs
           coverModelSlugs
+          chapterDisplayConfigs
         }
         capsuleDrops {
           titleId
