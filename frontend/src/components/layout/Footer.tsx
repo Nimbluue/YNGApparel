@@ -134,11 +134,6 @@ export function Footer({ dpPercent = 70, waHref = null }: FooterProps) {
                   </Link>
                 </li>
                 <li>
-                  <Link to="/lacak" className="transition-colors duration-[180ms] hover:text-white">
-                    {t('nav.trackInvoice')}
-                  </Link>
-                </li>
-                <li>
                   <Link to="/akun" className="transition-colors duration-[180ms] hover:text-white">
                     {t('tooltip.account')}
                   </Link>

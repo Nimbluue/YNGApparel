@@ -6,21 +6,27 @@ import { PAGE_TRANSITION, REVEAL_VIEWPORT, STUDIO_EASE } from '../../utils/motio
 export interface PageTransitionProps {
   children: ReactNode;
   className?: string;
+  disableTransform?: boolean;
 }
 
 /**
  * Transisi masuk rute halaman universal (Guest, Customer, dan Admin).
  * Membersihkan CSS `transform` setelah animasi selesai agar elemen `fixed`/`sticky` di dalamnya
- * tidak pernah terjebak containing block.
+ * tidak pernah terjebak containing block. Pada halaman ber-GSAP `pin: true`, gunakan `disableTransform`
+ * agar wrapper luar tidak pernah memakai `transform` selama siklus animasi masuk.
  */
-export function PageTransition({ children, className }: PageTransitionProps) {
+export function PageTransition({
+  children,
+  className,
+  disableTransform = false,
+}: PageTransitionProps) {
   const containerRef = useRef<HTMLDivElement>(null);
 
   return (
     <motion.div
       ref={containerRef}
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={disableTransform ? { opacity: 0 } : { opacity: 0, y: 8 }}
+      animate={disableTransform ? { opacity: 1 } : { opacity: 1, y: 0 }}
       transition={PAGE_TRANSITION}
       onAnimationComplete={() => {
         if (containerRef.current) {
@@ -189,6 +195,7 @@ export interface StaggerGridProps {
   className?: string;
   stagger?: number;
   delayChildren?: number;
+  viewportAmount?: number;
   role?: string;
   ariaLabel?: string;
 }
@@ -199,14 +206,15 @@ export interface StaggerGridProps {
 export function StaggerGrid({
   children,
   className,
-  stagger = 0.07,
+  stagger = 0.09,
   delayChildren = 0,
+  viewportAmount = 0.18,
   role,
   ariaLabel,
 }: StaggerGridProps) {
   const ref = useRef<HTMLDivElement>(null);
   const prefersReducedMotion = useReducedMotion();
-  const isInView = useInView(ref, { once: true, amount: 0.05 });
+  const isInView = useInView(ref, { once: true, amount: viewportAmount });
 
   return (
     <motion.div
@@ -234,21 +242,49 @@ export function StaggerGrid({
 export interface StaggerItemProps {
   children: ReactNode;
   className?: string;
+  viewportReveal?: boolean;
+  delay?: number;
 }
 
 /**
- * Item anak di dalam `<StaggerGrid>` (`y: 22 -> 0`, `opacity: 0 -> 1`).
+ * Item anak di dalam `<StaggerGrid>` atau reveal per-kartu (`y: 48 -> 0`, `scale: 0.97 -> 1`, `opacity: 0 -> 1`).
  */
-export function StaggerItem({ children, className }: StaggerItemProps) {
+export function StaggerItem({
+  children,
+  className,
+  viewportReveal = false,
+  delay = 0,
+}: StaggerItemProps) {
+  const prefersReducedMotion = useReducedMotion();
+
+  if (viewportReveal) {
+    return (
+      <motion.div
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 48, scale: 0.97 }}
+        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+        viewport={{ once: true, amount: 0.18 }}
+        transition={{
+          duration: prefersReducedMotion ? 0 : 0.72,
+          delay: prefersReducedMotion ? 0 : delay,
+          ease: STUDIO_EASE,
+        }}
+        className={className}
+      >
+        {children}
+      </motion.div>
+    );
+  }
+
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0, y: 22 },
+        hidden: { opacity: 0, y: 48, scale: 0.97 },
         visible: {
           opacity: 1,
           y: 0,
+          scale: 1,
           transition: {
-            duration: 0.44,
+            duration: 0.72,
             ease: STUDIO_EASE,
           },
         },

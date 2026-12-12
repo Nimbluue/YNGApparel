@@ -1,8 +1,12 @@
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis, { type ScrollToOptions } from 'lenis';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { isBodyScrollLocked } from '../../hooks/useBodyScrollLock';
 import { SmoothScrollContext } from './smoothScrollContext';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export interface SmoothScrollProviderProps {
   children: ReactNode;
@@ -21,7 +25,8 @@ function shouldDisableSmoothScroll(pathname: string): boolean {
 }
 
 /**
- * Provider smooth scroll berbasis `lenis` (`lerp: 0.09`, `smoothWheel: true`) khusus rute publik desktop.
+ * Provider smooth scroll berbasis `lenis` yang tersinkron penuh dengan `GSAP ScrollTrigger`
+ * melalui `gsap.ticker` dan `lenis.on('scroll', ScrollTrigger.update)` khusus rute publik desktop.
  * Otomatis nonaktif pada `/admin/*`, perangkat sentuh mobile, dan `prefers-reduced-motion: reduce`,
  * serta otomatis berhenti/jalan mengikuti `useBodyScrollLock` (`yng:scroll-lock`) dan `[data-lenis-prevent]`.
  */
@@ -62,8 +67,10 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
     }
 
     const lenis = new Lenis({
-      lerp: 0.09,
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      wheelMultiplier: 0.95,
       syncTouch: false,
       respectReducedMotion: true,
       prevent: (node) => Boolean(node.closest('[data-lenis-prevent]')),
@@ -75,12 +82,13 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
       lenis.stop();
     }
 
-    let rafId = 0;
-    const raf = (time: number) => {
-      lenis.raf(time);
-      rafId = window.requestAnimationFrame(raf);
+    const unsubscribeScroll = lenis.on('scroll', ScrollTrigger.update);
+    const updateLenis = (time: number) => {
+      lenis.raf(time * 1000);
     };
-    rafId = window.requestAnimationFrame(raf);
+
+    gsap.ticker.add(updateLenis);
+    gsap.ticker.lagSmoothing(0);
 
     const handleScrollLock = (event: Event) => {
       const customEvent = event as CustomEvent<{ locked?: boolean }>;
@@ -95,7 +103,8 @@ export function SmoothScrollProvider({ children }: SmoothScrollProviderProps) {
 
     return () => {
       window.removeEventListener('yng:scroll-lock', handleScrollLock);
-      window.cancelAnimationFrame(rafId);
+      unsubscribeScroll();
+      gsap.ticker.remove(updateLenis);
       lenis.destroy();
       lenisRef.current = null;
     };
