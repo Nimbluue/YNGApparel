@@ -89,6 +89,10 @@ function toPublicPrintSizeDto(row: PrintSizeRow): PublicPrintSizeDto {
     widthCm: toNumber(row.width_cm),
     heightCm: toNumber(row.height_cm),
     pricePerSpot: toRupiahInt(row.price_per_spot),
+    wholesalePrice12Plus:
+      row.wholesale_price_12_plus === null || row.wholesale_price_12_plus === undefined
+        ? null
+        : toRupiahInt(row.wholesale_price_12_plus),
     sortOrder: toNumber(row.sort_order),
   };
 }

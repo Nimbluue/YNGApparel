@@ -4,10 +4,12 @@ import { TAB_SPRING } from '../../utils/motion';
 import CategoriesCollectionsTab from './master/CategoriesCollectionsTab';
 import FabricsTab from './master/FabricsTab';
 import ModelsTab from './master/ModelsTab';
+import PricelistMatrixTab from './master/PricelistMatrixTab';
 import PrintSizesTab from './master/PrintSizesTab';
 import SizesTab from './master/SizesTab';
 
-type MasterTabKey = 'models' | 'categories-collections' | 'fabrics' | 'sizes' | 'print-sizes';
+type MasterTabKey =
+  'models' | 'categories-collections' | 'fabrics' | 'sizes' | 'print-sizes' | 'pricelist-extras';
 
 const MASTER_TABS: ReadonlyArray<{ key: MasterTabKey; label: string }> = [
   { key: 'models', label: 'Bank Model' },
@@ -15,6 +17,7 @@ const MASTER_TABS: ReadonlyArray<{ key: MasterTabKey; label: string }> = [
   { key: 'fabrics', label: 'Bahan & Warna' },
   { key: 'sizes', label: 'Ukuran' },
   { key: 'print-sizes', label: 'Ukuran Sablon' },
+  { key: 'pricelist-extras', label: 'Matriks Harga & Extra' },
 ];
 
 export default function MasterData() {
@@ -90,6 +93,9 @@ export default function MasterData() {
       {activeTab === 'fabrics' ? <FabricsTab includeInactive={includeInactive} /> : null}
       {activeTab === 'sizes' ? <SizesTab includeInactive={includeInactive} /> : null}
       {activeTab === 'print-sizes' ? <PrintSizesTab includeInactive={includeInactive} /> : null}
+      {activeTab === 'pricelist-extras' ? (
+        <PricelistMatrixTab includeInactive={includeInactive} />
+      ) : null}
     </div>
   );
 }

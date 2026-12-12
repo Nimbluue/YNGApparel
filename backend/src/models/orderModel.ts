@@ -75,6 +75,8 @@ export interface OrderRow {
   payment_scheme: PaymentScheme;
   dp_percent_snapshot: number | null;
   subtotal_amount: Rupiah;
+  extras_json?: unknown;
+  extras_total?: Rupiah;
   discount_amount: Rupiah;
   discount_note: string | null;
   shipping_cost: Rupiah;
@@ -374,7 +376,7 @@ export interface TrackerRepository {
 }
 
 const ORDER_COLUMNS =
-  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, shipping_method, province_name, city_name, district_name, postal_code, full_address, total_qty, total_weight_gram, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, shipping_etd, tracking_receipt_number, shipped_at, received_at, received_by_role, delivery_proof_storage_path, delivery_note, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, refund_required, refund_amount, refund_status, refund_bank_name, refund_account_number, refund_account_holder, refund_proof_storage_path, refund_reference, refunded_by, refunded_at, created_at, updated_at';
+  'id, transaction_uuid, order_code, user_id, source, idempotency_key, customer_name, customer_whatsapp, fulfillment_type, shipping_method, province_name, city_name, district_name, postal_code, full_address, total_qty, total_weight_gram, dp_min_qty_snapshot, is_dp_eligible, payment_scheme, dp_percent_snapshot, subtotal_amount, extras_json, extras_total, discount_amount, discount_note, shipping_cost, grand_total, dp_required_amount, remaining_balance, refunded_amount, production_status, design_status, design_review_notes, admin_notes, estimated_finish_date, shipping_courier, shipping_service, shipping_etd, tracking_receipt_number, shipped_at, received_at, received_by_role, delivery_proof_storage_path, delivery_note, payment_due_at, cancelled_reason, cancelled_at, completed_at, cancel_request_status, cancel_request_reason, cancel_request_refund_info, cancel_requested_at, cancel_request_resolved_at, cancel_request_admin_note, refund_required, refund_amount, refund_status, refund_bank_name, refund_account_number, refund_account_holder, refund_proof_storage_path, refund_reference, refunded_by, refunded_at, created_at, updated_at';
 
 const PAYMENT_COLUMNS =
   'id, payment_uuid, order_id, payment_stage, payment_method, payment_account_id, amount, proof_image_path, status, rejection_reason, proof_uploaded_at, verified_at, created_at';
@@ -617,7 +619,7 @@ export function buildDesignTransferPlans(
   return plans;
 }
 
-function collectLookupIds(rows: readonly CartItemRow[]): PricingLookupIds {
+function collectLookupIds(rows: readonly CartItemRow[], includeExtras = false): PricingLookupIds {
   const modelIds = new Set<number>();
   const fabricIds = new Set<number>();
   const fabricColorIds = new Set<number>();
@@ -644,6 +646,7 @@ function collectLookupIds(rows: readonly CartItemRow[]): PricingLookupIds {
     fabricColorIds: [...fabricColorIds],
     sizeIds: [...sizeIds],
     printSizeIds: [...printSizeIds],
+    includeExtras,
   };
 }
 
@@ -903,7 +906,7 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
         }
 
         // Hitung ulang harga & validasi Dynamic DP Gatekeeper dari katalog aktif server
-        const lookup = collectLookupIds(cartRes.rows);
+        const lookup = collectLookupIds(cartRes.rows, (payload.extras?.length ?? 0) > 0);
         const refData = await catalogRepo.loadPricingReferenceData(lookup, client);
 
         const quote = calculateQuoteFromReferenceData(
@@ -921,6 +924,7 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
                 printPosition: p.printPosition,
               })),
             })),
+            extras: payload.extras,
           },
           refData
         );
@@ -1123,6 +1127,14 @@ export function createOrderModel(deps: OrderModelDeps = {}): OrderRepository & T
 
         if (!insertedOrder) {
           throw new AppError('Gagal menghasilkan kode pesanan unik. Silakan coba lagi.', 500);
+        }
+
+        // Batch 13: snapshot Extra (subtotal_amount sudah memuat total Extra)
+        if (quote.extras && quote.extras.length > 0) {
+          await client.query(
+            `UPDATE orders SET extras_json = $2::jsonb, extras_total = $3 WHERE id = $1`,
+            [insertedOrder.id, JSON.stringify(quote.extras), quote.extrasTotalAmount ?? 0]
+          );
         }
 
         const userFileRegex = buildUserCartFileRegex(user.user_uuid);

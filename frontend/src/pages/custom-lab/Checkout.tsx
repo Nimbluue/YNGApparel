@@ -3,8 +3,10 @@ import {
   FULFILLMENT_TYPE,
   PAYMENT_SCHEME,
   SHIPPING_METHOD,
+  calculateExtraLines,
   estimateProductionLeadTime,
   type CreateOrderRequestDto,
+  type ExtraSelectionInput,
   type PaymentScheme,
   type PublicGarmentModelDto,
   type ShippingMethod,
@@ -14,6 +16,8 @@ import {
 } from '@yng/shared';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ExtrasSelectorPanel } from '../../components/custom-lab/ExtrasSelectorPanel';
+import { OrderExtrasSummaryBlock } from '../../components/order/OrderExtrasSummaryBlock';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorState } from '../../components/ui/ErrorState';
@@ -35,6 +39,7 @@ import {
   catalogQueryKeys,
   getCatalogConfig,
   getCatalogModels,
+  getMasterExtras,
 } from '../../services/catalogService';
 import {
   clearCheckoutSelection,
@@ -78,6 +83,20 @@ const EMPTY_SHIPPING_FORM: ShippingAddressFormState = {
   postalCode: '',
   fullAddress: '',
 };
+
+const CHECKOUT_EXTRAS_STORAGE_KEY = 'yng_checkout_extras_v1';
+
+function readStoredCheckoutExtras(): ExtraSelectionInput[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.sessionStorage.getItem(CHECKOUT_EXTRAS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as ExtraSelectionInput[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function Checkout() {
   const { locale, t, pick } = useLanguage();
@@ -131,6 +150,12 @@ export default function Checkout() {
     retry: false,
   });
 
+  const extrasQuery = useQuery({
+    queryKey: catalogQueryKeys.extras,
+    queryFn: getMasterExtras,
+    staleTime: 5 * 60_000,
+  });
+
   const modelById = useMemo(() => {
     const map = new Map<number, PublicGarmentModelDto>();
     for (const model of modelsQuery.data ?? []) {
@@ -152,7 +177,23 @@ export default function Checkout() {
   const [pickupName, setPickupName] = useState('');
   const [pickupWhatsapp, setPickupWhatsapp] = useState('');
   const [paymentScheme, setPaymentScheme] = useState<PaymentScheme>(PAYMENT_SCHEME.FULL);
+  const [extraSelections, setExtraSelections] = useState<ExtraSelectionInput[]>(() =>
+    readStoredCheckoutExtras()
+  );
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      if (extraSelections.length > 0) {
+        window.sessionStorage.setItem(CHECKOUT_EXTRAS_STORAGE_KEY, JSON.stringify(extraSelections));
+      } else {
+        window.sessionStorage.removeItem(CHECKOUT_EXTRAS_STORAGE_KEY);
+      }
+    } catch {
+      // Abaikan error kuota storage
+    }
+  }, [extraSelections]);
 
   const handleRegionIdsChange = useCallback((ids: IndonesiaRegionIds) => {
     setManualRegionIds((prev) =>
@@ -340,6 +381,12 @@ export default function Checkout() {
     );
   }, [courierOptions, hasCourierDestination, pickupOption, selectedRateKey, shippingMethod]);
 
+  const masterExtras = useMemo(() => extrasQuery.data ?? [], [extrasQuery.data]);
+  const extrasSummary = useMemo(
+    () => calculateExtraLines(masterExtras, extraSelections),
+    [masterExtras, extraSelections]
+  );
+
   const checkoutSummary = useMemo(() => {
     const dpMinQty = cartQuery.data?.summary.dpMinQty ?? configQuery.data?.dpMinQty ?? 12;
     const dpPercent = cartQuery.data?.summary.dpPercent ?? configQuery.data?.dpPercent ?? 70;
@@ -347,9 +394,11 @@ export default function Checkout() {
     const totalQty = selectedItems
       .filter((item) => item.isAvailable)
       .reduce((sum, item) => sum + item.itemQty, 0);
-    const subtotalAmount = selectedItems
+    const itemsSubtotalAmount = selectedItems
       .filter((item) => item.isAvailable)
       .reduce((sum, item) => sum + item.lineSubtotal, 0);
+    const extrasTotal = extrasSummary.ok ? extrasSummary.total : 0;
+    const subtotalAmount = itemsSubtotalAmount + extrasTotal;
     const dpEligible = !hasUnavailable && totalQty >= dpMinQty;
     const dpAmount = Math.round((subtotalAmount * dpPercent) / 100);
     const shippingFeeResolved =
@@ -365,6 +414,9 @@ export default function Checkout() {
     return {
       hasUnavailable,
       totalQty,
+      itemsSubtotalAmount,
+      extrasTotal,
+      extrasLines: extrasSummary.ok ? extrasSummary.lines : [],
       subtotalAmount,
       shippingFeeResolved,
       grandTotal,
@@ -381,6 +433,7 @@ export default function Checkout() {
     cartQuery.data?.summary.dpPercent,
     configQuery.data?.dpMinQty,
     configQuery.data?.dpPercent,
+    extrasSummary,
     paymentScheme,
     selectedItems,
     selectedShippingOption,
@@ -418,6 +471,10 @@ export default function Checkout() {
       ]);
       uncheckAll();
       clearCheckoutSelection();
+      setExtraSelections([]);
+      if (typeof window !== 'undefined') {
+        window.sessionStorage.removeItem(CHECKOUT_EXTRAS_STORAGE_KEY);
+      }
       toast(
         pick(`Pesanan ${order.orderCode} berhasil dibuat.`, `Order ${order.orderCode} created.`),
         'ok'
@@ -509,6 +566,7 @@ export default function Checkout() {
             serviceCode: selectedShippingOption.serviceCode,
             addressUuid: selectedAddressUuid,
             paymentScheme: effectiveScheme,
+            ...(extraSelections.length > 0 ? { extras: extraSelections } : {}),
           },
         });
         return;
@@ -586,6 +644,7 @@ export default function Checkout() {
             districtId: manualRegionIds.districtId,
           },
           paymentScheme: effectiveScheme,
+          ...(extraSelections.length > 0 ? { extras: extraSelections } : {}),
         },
       });
       return;
@@ -623,6 +682,7 @@ export default function Checkout() {
         pickupName: trimmedPickupName,
         pickupWhatsapp: normalizedPickupWa,
         paymentScheme: effectiveScheme,
+        ...(extraSelections.length > 0 ? { extras: extraSelections } : {}),
       },
     });
   }
@@ -1286,6 +1346,15 @@ export default function Checkout() {
             </div>
           </section>
 
+          {/* Tambahan Kemasan & Merchandise (Extra) */}
+          {masterExtras.length > 0 ? (
+            <ExtrasSelectorPanel
+              extras={masterExtras}
+              selections={extraSelections}
+              onChange={setExtraSelections}
+            />
+          ) : null}
+
           {/* Rincian Item Terpilih */}
           <section className="rounded-sm border border-line bg-surface p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
@@ -1485,6 +1554,10 @@ export default function Checkout() {
                   {formatRupiah(checkoutSummary.subtotalAmount)}
                 </dd>
               </div>
+              <OrderExtrasSummaryBlock
+                extras={checkoutSummary.extrasLines}
+                extrasTotal={checkoutSummary.extrasTotal}
+              />
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <dt className="text-neutral-400">{pick('Ongkos kirim', 'Shipping fee')}</dt>

@@ -208,6 +208,10 @@ function toPrintSizeDto(row: PrintSizeRow): PrintSizeDto {
     widthCm: row.width_cm,
     heightCm: row.height_cm,
     pricePerSpot: row.price_per_spot,
+    wholesalePrice12Plus:
+      row.wholesale_price_12_plus === null || row.wholesale_price_12_plus === undefined
+        ? null
+        : Math.round(Number(row.wholesale_price_12_plus)),
     sortOrder: row.sort_order,
     isActive: row.is_active,
     orderUsageCount,

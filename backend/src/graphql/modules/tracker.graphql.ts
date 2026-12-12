@@ -51,6 +51,8 @@ export const trackerTypeDefs = `#graphql
     paymentScheme: PaymentScheme!
     dpPercentSnapshot: Int
     subtotalAmount: Rupiah!
+    extras: [OrderExtraLine!]
+    extrasTotal: Rupiah
     discountAmount: Rupiah!
     discountNote: String
     shippingCost: Rupiah!

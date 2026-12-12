@@ -24,6 +24,7 @@ import type {
 import type { CourierCode, CourierInfo } from './couriers.js';
 import type { HomepageConfigDto } from './homepageConfig.js';
 import type { EstimatedLeadTimeDto } from './leadTime.js';
+import type { ExtraLineDto, ExtraSelectionInput } from './pricelist.js';
 import type { PublicShippingConfigDto, ShippingConfigDto } from './shippingConfig.js';
 
 /**
@@ -506,6 +507,7 @@ export interface PrintSizeDto {
   widthCm: number;
   heightCm: number;
   pricePerSpot: Rupiah;
+  wholesalePrice12Plus?: Rupiah | null;
   sortOrder: number;
   isActive: boolean;
   orderUsageCount?: number;
@@ -731,6 +733,7 @@ export interface PublicPrintSizeDto {
   widthCm: number;
   heightCm: number;
   pricePerSpot: Rupiah;
+  wholesalePrice12Plus?: Rupiah | null;
   sortOrder: number;
 }
 
@@ -782,6 +785,8 @@ export interface PricingQuoteItemInputDto {
 
 export interface PricingQuoteRequestDto {
   items: PricingQuoteItemInputDto[];
+  /** Item tambahan opsional (kemasan & merchandise) dari master_extras. */
+  extras?: ExtraSelectionInput[];
 }
 
 export interface PricingQuoteSizeBreakdownDto {
@@ -791,6 +796,8 @@ export interface PricingQuoteSizeBreakdownDto {
   extraCharge: Rupiah;
   unitPrice: Rupiah;
   lineTotal: Rupiah;
+  /** Sumber harga satuan: sel pricelist matrix (eceran/grosir 12+) atau rumus modular lama. */
+  pricingTier?: 'RETAIL' | 'WHOLESALE_12' | 'MODULAR';
 }
 
 export interface PricingQuotePrintBreakdownDto {
@@ -799,6 +806,8 @@ export interface PricingQuotePrintBreakdownDto {
   printSizeName: string;
   printPosition: PrintPosition;
   pricePerSpot: Rupiah;
+  /** true = sablon titik pertama sudah termasuk di harga sel pricelist matrix. */
+  includedInMatrix?: boolean;
 }
 
 export interface PricingQuoteItemBreakdownDto {
@@ -833,6 +842,12 @@ export interface PricingPaymentSchemeOptionDto {
 
 export interface PricingQuoteResponseDto {
   items: PricingQuoteItemBreakdownDto[];
+  /** Subtotal pakaian saja (tanpa Extra). */
+  itemsSubtotalAmount?: Rupiah;
+  /** Rincian item Extra yang dipilih. */
+  extras?: ExtraLineDto[];
+  extrasTotalAmount?: Rupiah;
+  /** Total pakaian + Extra (dasar DP, diskon, & grand total). */
   subtotalAmount: Rupiah;
   totalQty: number;
   dpEligible: boolean;
@@ -988,6 +1003,7 @@ export interface CreateOrderRequestDto {
   pickupWhatsapp?: string | null;
   paymentScheme: PaymentScheme;
   idempotencyKey?: string | null;
+  extras?: ExtraSelectionInput[];
 }
 
 export type CreateOrderInput = CreateOrderRequestDto;
@@ -1275,6 +1291,9 @@ export interface OrderDetailDto {
   paymentScheme: PaymentScheme;
   dpPercentSnapshot: number | null;
   subtotalAmount: Rupiah;
+  /** Snapshot item Extra (sudah termasuk di subtotalAmount). */
+  extras?: ExtraLineDto[];
+  extrasTotal?: Rupiah;
   discountAmount: Rupiah;
   discountNote: string | null;
   shippingCost: Rupiah;
@@ -1427,6 +1446,9 @@ export interface AdminOrderDetailDto {
   paymentScheme: PaymentScheme;
   dpPercentSnapshot: number | null;
   subtotalAmount: Rupiah;
+  /** Snapshot item Extra (sudah termasuk di subtotalAmount). */
+  extras?: ExtraLineDto[];
+  extrasTotal?: Rupiah;
   discountAmount: Rupiah;
   discountNote: string | null;
   shippingCost: Rupiah;
@@ -1590,6 +1612,9 @@ export interface TrackerOrderDto {
   paymentScheme: PaymentScheme;
   dpPercentSnapshot: number | null;
   subtotalAmount: Rupiah;
+  /** Snapshot item Extra (sudah termasuk di subtotalAmount). */
+  extras?: ExtraLineDto[];
+  extrasTotal?: Rupiah;
   discountAmount: Rupiah;
   discountNote: string | null;
   shippingCost: Rupiah;
@@ -1890,6 +1915,13 @@ export interface InviteStaffMemberInputDto {
   fullName: string;
   email: string;
   phone?: string | null;
+  /** Opsional, default ADMIN. Hanya Superadmin yang boleh memilih SUPERADMIN. */
+  role?: Extract<UserRole, 'ADMIN' | 'SUPERADMIN'>;
+}
+
+export interface ChangeTeamMemberRoleInputDto {
+  userUuid: string;
+  role: Extract<UserRole, 'ADMIN' | 'SUPERADMIN'>;
 }
 
 export interface SetTeamMemberStatusInputDto {

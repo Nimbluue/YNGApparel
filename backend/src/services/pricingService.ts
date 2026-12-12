@@ -1,8 +1,14 @@
 import {
+  calculateExtraLines,
   getPaymentSchemeLabel,
   MODEL_COLOR_MODE,
   PAYMENT_SCHEME,
+  PRICELIST_PLAIN_PRINT_CODE,
+  PRICELIST_WHOLESALE_MIN_QTY,
+  pricelistCellKey,
   PRINT_POSITION,
+  resolveMatrixUnitPrice,
+  type MatrixExtraSpotInput,
   type PaymentScheme,
   type PricingPaymentSchemeOptionDto,
   type PricingQuoteItemBreakdownDto,
@@ -71,6 +77,7 @@ function collectPricingLookupIds(input: PricingQuoteRequestDto): PricingLookupId
     fabricColorIds: [...fabricColorIds],
     sizeIds: [...sizeIds],
     printSizeIds: [...printSizeIds],
+    includeExtras: (input.extras?.length ?? 0) > 0,
   };
 }
 
@@ -97,6 +104,16 @@ export function calculateQuoteFromReferenceData(
   const itemBreakdowns: PricingQuoteItemBreakdownDto[] = [];
   let subtotalAmount: Rupiah = 0;
   let totalQty = 0;
+
+  // Qty per bahan di seluruh pesanan: penentu tier grosir 12+ pada pricelist matrix.
+  const fabricQtyById = new Map<number, number>();
+  for (const rawItem of input.items) {
+    let qty = 0;
+    for (const rawSize of rawItem.sizes ?? []) {
+      if (Number.isInteger(rawSize.qty) && rawSize.qty > 0) qty += rawSize.qty;
+    }
+    fabricQtyById.set(rawItem.fabricId, (fabricQtyById.get(rawItem.fabricId) ?? 0) + qty);
+  }
 
   input.items.forEach((item, itemIndex) => {
     const label = `Item #${itemIndex + 1}`;
@@ -245,9 +262,16 @@ export function calculateQuoteFromReferenceData(
     const printInputs = item.prints ?? [];
     const seenPositions = new Set<PrintPosition>();
     const printBreakdowns: PricingQuotePrintBreakdownDto[] = [];
+    const matrixExtraSpots: MatrixExtraSpotInput[] = [];
     let printSpotsTotal: Rupiah = 0;
 
-    for (const spot of printInputs) {
+    // Pricelist matrix berlaku bila bahan memiliki sel harga; selain itu fallback ke rumus modular.
+    const fabricMatrix = ref.pricelistByFabricId?.get(item.fabricId);
+    const useMatrix = fabricMatrix !== undefined && fabricMatrix.size > 0;
+    const fabricQty = fabricQtyById.get(item.fabricId) ?? 0;
+    const isWholesaleQty = fabricQty >= PRICELIST_WHOLESALE_MIN_QTY;
+
+    for (const [spotIndex, spot] of printInputs.entries()) {
       if (spot.printPosition !== PRINT_POSITION.OTHER) {
         if (seenPositions.has(spot.printPosition)) {
           throw new AppError(
@@ -263,7 +287,24 @@ export function calculateQuoteFromReferenceData(
         throw new AppError(`${label}: ukuran sablon tidak ditemukan atau sedang nonaktif.`, 400);
       }
 
-      const pricePerSpot = toRupiahInt(printSize.price_per_spot);
+      const retailSpotPrice = toRupiahInt(printSize.price_per_spot);
+      const wholesaleSpotPrice =
+        printSize.wholesale_price_12_plus === null ||
+        printSize.wholesale_price_12_plus === undefined
+          ? null
+          : toRupiahInt(printSize.wholesale_price_12_plus);
+      const includedInMatrix = useMatrix && spotIndex === 0;
+      const pricePerSpot = includedInMatrix
+        ? 0
+        : useMatrix && isWholesaleQty && wholesaleSpotPrice !== null
+          ? wholesaleSpotPrice
+          : retailSpotPrice;
+      if (useMatrix && spotIndex > 0) {
+        matrixExtraSpots.push({
+          retailPrice: retailSpotPrice,
+          wholesale12PlusPrice: wholesaleSpotPrice,
+        });
+      }
       printSpotsTotal += pricePerSpot;
       printBreakdowns.push({
         printSizeId: Number(printSize.id),
@@ -271,6 +312,7 @@ export function calculateQuoteFromReferenceData(
         printSizeName: printSize.name,
         printPosition: spot.printPosition,
         pricePerSpot,
+        ...(includedInMatrix ? { includedInMatrix: true } : {}),
       });
     }
 
@@ -282,8 +324,9 @@ export function calculateQuoteFromReferenceData(
       );
     }
 
-    const basePrice = toRupiahInt(model.base_price);
-    const fabricAdditionalPrice = toRupiahInt(fabric.additional_price);
+    const basePrice = useMatrix ? 0 : toRupiahInt(model.base_price);
+    const fabricAdditionalPrice = useMatrix ? 0 : toRupiahInt(fabric.additional_price);
+    const firstPrintCode = printBreakdowns[0]?.printSizeCode ?? PRICELIST_PLAIN_PRINT_CODE;
     const seenSizeIds = new Set<number>();
     const sizeBreakdowns: PricingQuoteSizeBreakdownDto[] = [];
     let itemQty = 0;
@@ -305,7 +348,30 @@ export function calculateQuoteFromReferenceData(
       }
 
       const extraCharge = toRupiahInt(size.extra_charge);
-      const unitPrice = basePrice + fabricAdditionalPrice + extraCharge + printSpotsTotal;
+      let unitPrice: Rupiah;
+      let sizeExtraCharge: Rupiah;
+      let pricingTier: 'RETAIL' | 'WHOLESALE_12' | 'MODULAR' = 'MODULAR';
+
+      if (useMatrix && fabricMatrix) {
+        // Harga persis dari pricelist matrix (pakaian + sablon pertama); titik ke-2 dst. ditambah tarif sablon.
+        const matrixResult = resolveMatrixUnitPrice({
+          cell: fabricMatrix.get(pricelistCellKey(size.code, firstPrintCode)),
+          fabricQty,
+          extraSpots: matrixExtraSpots,
+          sizeCode: size.code,
+          printCode: firstPrintCode,
+        });
+        if (!matrixResult.ok) {
+          throw new AppError(`${label}: ${matrixResult.reason}`, 400);
+        }
+        unitPrice = matrixResult.unitPrice;
+        // base 0 + bahan 0 + extraCharge(sel matrix) + sablon tambahan = harga satuan (konsisten dengan snapshot order).
+        sizeExtraCharge = matrixResult.cellPrice;
+        pricingTier = matrixResult.tier;
+      } else {
+        sizeExtraCharge = extraCharge;
+        unitPrice = basePrice + fabricAdditionalPrice + extraCharge + printSpotsTotal;
+      }
       const lineTotal = sizeEntry.qty * unitPrice;
 
       itemQty += sizeEntry.qty;
@@ -315,9 +381,10 @@ export function calculateQuoteFromReferenceData(
         sizeId: Number(size.id),
         sizeCode: size.code,
         qty: sizeEntry.qty,
-        extraCharge,
+        extraCharge: sizeExtraCharge,
         unitPrice,
         lineTotal,
+        pricingTier,
       });
     }
 
@@ -345,6 +412,13 @@ export function calculateQuoteFromReferenceData(
       prints: printBreakdowns,
     });
   });
+
+  const itemsSubtotalAmount = subtotalAmount;
+  const extrasResult = calculateExtraLines(ref.extrasCatalog ?? [], input.extras);
+  if (!extrasResult.ok) {
+    throw new AppError(extrasResult.reason, 400);
+  }
+  subtotalAmount += extrasResult.total;
 
   const discountAmount = options.discountAmount ?? 0;
   if (!Number.isInteger(discountAmount) || discountAmount < 0 || discountAmount > subtotalAmount) {
@@ -383,6 +457,9 @@ export function calculateQuoteFromReferenceData(
 
   return {
     items: itemBreakdowns,
+    itemsSubtotalAmount,
+    extras: extrasResult.lines,
+    extrasTotalAmount: extrasResult.total,
     subtotalAmount,
     totalQty,
     dpEligible,

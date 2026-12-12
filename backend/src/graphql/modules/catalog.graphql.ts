@@ -1,4 +1,5 @@
 import type {
+  MasterExtraDto,
   PublicCatalogCategoryDto,
   PublicCatalogCollectionDto,
   PublicCatalogConfigDto,
@@ -6,6 +7,7 @@ import type {
   PublicGarmentModelDto,
   PublicModelDetailDto,
   PublicPaymentAccountDto,
+  PublicPricelistDto,
   PublicPrintSizeDto,
   PublicSizeDto,
 } from '@yng/shared';
@@ -15,6 +17,9 @@ import catalogService, {
   type CatalogModelsFilter,
   type CatalogService,
 } from '../../services/catalogService.js';
+import defaultPricelistCatalogService, {
+  type PricelistCatalogService,
+} from '../../services/pricelistCatalogService.js';
 
 const catalogModelsFilterSchema = z
   .object({
@@ -204,7 +209,53 @@ export const catalogTypeDefs = `#graphql
     widthCm: Float!
     heightCm: Float!
     pricePerSpot: Rupiah!
+    wholesalePrice12Plus: Rupiah
     sortOrder: Int!
+  }
+
+  type PricelistMatrixCell {
+    sizeCode: String!
+    printCode: String!
+    dimensionsCm: String
+    retailPrice: Rupiah
+    wholesale12Price: Rupiah
+    isAvailable: Boolean!
+  }
+
+  type FabricSizeChartRow {
+    sizeCode: String!
+    dimensionsCm: String!
+  }
+
+  type FabricPricelist {
+    fabricId: SafeInt!
+    slug: String
+    name: String!
+    categoryName: String
+    notes: String
+    sizeChartRows: [FabricSizeChartRow!]!
+    cells: [PricelistMatrixCell!]!
+  }
+
+  type MasterExtra {
+    id: SafeInt!
+    slug: String!
+    name: String!
+    groupType: String!
+    unitPrice: Rupiah!
+    minQty: Int!
+    unitLabel: String!
+    dieCutSurchargePer100: Rupiah
+    notes: String
+    isActive: Boolean!
+    sortOrder: Int!
+  }
+
+  type PublicPricelist {
+    fabrics: [FabricPricelist!]!
+    extras: [MasterExtra!]!
+    unisexSizeCharts: JSONObject!
+    printWholesale12Plus: JSONObject!
   }
 
   type HomepageSectionConfig {
@@ -299,12 +350,17 @@ export const catalogTypeDefs = `#graphql
     catalogFabrics: [PublicFabric!]!
     catalogSizes: [PublicSize!]!
     catalogPrintSizes: [PublicPrintSize!]!
+    catalogPricelist: PublicPricelist!
+    masterExtras: [MasterExtra!]!
     catalogConfig: PublicCatalogConfig!
     publicPaymentAccounts: [PublicPaymentAccount!]!
   }
 `;
 
-export function createCatalogResolvers(service: CatalogService = catalogService) {
+export function createCatalogResolvers(
+  service: CatalogService = catalogService,
+  pricelistSvc: PricelistCatalogService = defaultPricelistCatalogService
+) {
   return {
     Query: {
       catalogCategories: async (): Promise<PublicCatalogCategoryDto[]> => {
@@ -344,6 +400,14 @@ export function createCatalogResolvers(service: CatalogService = catalogService)
 
       catalogPrintSizes: async (): Promise<PublicPrintSizeDto[]> => {
         return service.listPrintSizes();
+      },
+
+      catalogPricelist: async (): Promise<PublicPricelistDto> => {
+        return pricelistSvc.getPublicPricelist();
+      },
+
+      masterExtras: async (): Promise<MasterExtraDto[]> => {
+        return pricelistSvc.listPublicExtras();
       },
 
       catalogConfig: async (): Promise<PublicCatalogConfigDto> => {

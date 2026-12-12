@@ -12,7 +12,8 @@ import type {
   PrintSizeRow,
   SizeRow,
 } from './masterModel.js';
-import type { AppSettingKey } from '@yng/shared';
+import type { AppSettingKey, MasterExtraDto, PricelistMatrixCellDto } from '@yng/shared';
+import pricelistModel from './pricelistModel.js';
 
 export const PUBLIC_CATALOG_SETTING_KEYS: readonly AppSettingKey[] = [
   'store_name',
@@ -38,6 +39,8 @@ export interface PricingLookupIds {
   fabricColorIds: number[];
   sizeIds: number[];
   printSizeIds: number[];
+  /** true = muat katalog Extra aktif (master_extras) untuk validasi & harga Extra. */
+  includeExtras?: boolean;
 }
 
 export interface PricingReferenceData {
@@ -48,6 +51,10 @@ export interface PricingReferenceData {
   colorVariantsByModelId?: Map<number, ModelColorVariantRow[]>;
   sizesById: Map<number, SizeRow>;
   printSizesById: Map<number, PrintSizeRow>;
+  /** Matrix harga persis per bahan (kunci dalam: `${sizeCode}|${printCode}`). Opsional agar backward-compatible. */
+  pricelistByFabricId?: Map<number, Map<string, PricelistMatrixCellDto>>;
+  /** Katalog Extra aktif (hanya dimuat bila lookup.includeExtras). */
+  extrasCatalog?: MasterExtraDto[];
   dpMinQty: number;
   dpPercent: number;
 }
@@ -110,7 +117,7 @@ const FABRIC_COLUMNS_ALIASED =
 const FABRIC_COLOR_COLUMNS = 'id, fabric_id, color_name, color_hex, sort_order, is_active';
 const SIZE_COLUMNS = 'id, code, sort_order, extra_charge, is_active';
 const PRINT_SIZE_COLUMNS =
-  'id, code, name, dimensions_cm, width_cm, height_cm, price_per_spot, sort_order, is_active';
+  'id, code, name, dimensions_cm, width_cm, height_cm, price_per_spot, wholesale_price_12_plus, sort_order, is_active';
 const PAYMENT_ACCOUNT_COLUMNS =
   'id, method, provider_name, account_number, account_holder, qr_image_path, instructions, is_active, created_at, updated_at';
 
@@ -551,6 +558,15 @@ export const catalogModel: CatalogRepository = {
        WHERE setting_key IN ('dp_percent', 'dp_min_qty')`
     );
 
+    // Batch 13: matrix harga persis per bahan & katalog Extra (keduanya opsional / backward-compatible)
+    const pricelistByFabricId =
+      lookup.fabricIds.length > 0
+        ? await pricelistModel.loadMatrixByFabricIds(lookup.fabricIds, executor)
+        : new Map<number, Map<string, PricelistMatrixCellDto>>();
+    const extrasCatalog: MasterExtraDto[] | undefined = lookup.includeExtras
+      ? await pricelistModel.listExtras(false, executor)
+      : undefined;
+
     // ASSUMPTION: fallback default migrasi 001 (70% & 12 pcs) hanya dipakai bila kunci belum tersedia di app_settings
     let dpPercent = 70;
     let dpMinQty = 12;
@@ -576,6 +592,8 @@ export const catalogModel: CatalogRepository = {
       colorVariantsByModelId,
       sizesById,
       printSizesById,
+      pricelistByFabricId,
+      extrasCatalog,
       dpMinQty,
       dpPercent,
     };

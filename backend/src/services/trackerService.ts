@@ -6,6 +6,7 @@ import {
   getCourierByCode,
   getPaymentStageLabel,
   getProductionStatusLabel,
+  parseOrderExtras,
   NOTIFICATION_TYPE,
   PAYMENT_STAGE,
   PAYMENT_STATUS,
@@ -360,6 +361,8 @@ export function createTrackerService(deps: TrackerServiceDeps = {}) {
       dpPercentSnapshot:
         order.dp_percent_snapshot !== null ? Number(order.dp_percent_snapshot) : null,
       subtotalAmount: Number(order.subtotal_amount),
+      extras: parseOrderExtras(order.extras_json),
+      extrasTotal: Number(order.extras_total ?? 0),
       discountAmount: Number(order.discount_amount),
       discountNote: order.discount_note,
       shippingCost: Number(order.shipping_cost),

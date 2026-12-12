@@ -83,6 +83,12 @@ export function PriceSummary({
   const fabricAdditionalPrice =
     serverItem?.fabricAdditionalPrice ?? localEstimate.fabricAdditionalPrice;
   const printSpotsTotal = serverItem?.printSpotsTotal ?? localEstimate.printSpotsTotal;
+  const hasUnavailable = localEstimate.unavailableErrors.length > 0;
+  const isMatrixMode =
+    localEstimate.usedMatrix || sizeRows.some((r) => r.pricingTier && r.pricingTier !== 'MODULAR');
+  const isWholesaleTier =
+    localEstimate.activeTier === 'WHOLESALE_12' ||
+    sizeRows.some((r) => r.pricingTier === 'WHOLESALE_12');
 
   const summaryBody = (
     <div className="space-y-5">
@@ -119,24 +125,55 @@ export function PriceSummary({
       </dl>
 
       <div className="space-y-2 rounded-sm border border-white/10 bg-obsidian-elevated p-4 text-xs">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-neutral-400">{pick('Harga dasar model', 'Model base price')}</span>
-          <span className="tabular-price font-medium text-[#F5F3EF]">
-            {formatRupiah(basePrice)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-neutral-400">{pick('Tambahan bahan', 'Fabric surcharge')}</span>
-          <span className="tabular-price font-medium text-[#F5F3EF]">
-            {formatRupiah(fabricAdditionalPrice)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-neutral-400">{pick('Total sablon / pcs', 'Print total / pc')}</span>
-          <span className="tabular-price font-medium text-[#F5F3EF]">
-            {formatRupiah(printSpotsTotal)}
-          </span>
-        </div>
+        {isMatrixMode ? (
+          <>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-neutral-400">
+                {pick('Skema Harga Matriks', 'Matrix Pricing Tier')}
+              </span>
+              <span className="rounded-[2px] border border-white/20 bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-white">
+                {isWholesaleTier
+                  ? pick('Grosir 12+ Pcs', 'Wholesale 12+ Pcs')
+                  : pick('Pricelist Eceran', 'Retail Pricelist')}
+              </span>
+            </div>
+            {printSpotsTotal > 0 ? (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-neutral-400">
+                  {pick('Sablon tambahan (titik ke-2 dst.)', 'Extra print spots')}
+                </span>
+                <span className="tabular-price font-medium text-[#F5F3EF]">
+                  +{formatRupiah(printSpotsTotal)} / pcs
+                </span>
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-neutral-400">
+                {pick('Harga dasar model', 'Model base price')}
+              </span>
+              <span className="tabular-price font-medium text-[#F5F3EF]">
+                {formatRupiah(basePrice)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-neutral-400">{pick('Tambahan bahan', 'Fabric surcharge')}</span>
+              <span className="tabular-price font-medium text-[#F5F3EF]">
+                {formatRupiah(fabricAdditionalPrice)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-neutral-400">
+                {pick('Total sablon / pcs', 'Print total / pc')}
+              </span>
+              <span className="tabular-price font-medium text-[#F5F3EF]">
+                {formatRupiah(printSpotsTotal)}
+              </span>
+            </div>
+          </>
+        )}
 
         {sizeRows.length > 0 ? (
           <div className="mt-2 space-y-1.5 border-t border-white/10 pt-2.5">
@@ -145,7 +182,11 @@ export function PriceSummary({
                 <span className="text-neutral-200">
                   <span className="font-sans">{row.sizeCode}</span> ×{' '}
                   <span className="tabular-price">{row.qty}</span> pcs{' '}
-                  {row.extraCharge > 0 ? (
+                  {isMatrixMode ? (
+                    <span className="text-neutral-400">
+                      (@ <span className="tabular-price">{formatRupiah(row.unitPrice)}</span>)
+                    </span>
+                  ) : row.extraCharge > 0 ? (
                     <span className="text-neutral-400">
                       (<span className="tabular-price">+{formatRupiah(row.extraCharge)}</span>)
                     </span>
@@ -166,6 +207,17 @@ export function PriceSummary({
           </p>
         )}
       </div>
+
+      {hasUnavailable ? (
+        <div
+          role="alert"
+          className="space-y-1 rounded-sm border border-rose-500/40 bg-rose-950/50 p-3 text-xs text-rose-200"
+        >
+          {localEstimate.unavailableErrors.map((errMsg) => (
+            <p key={errMsg}>{errMsg}</p>
+          ))}
+        </div>
+      ) : null}
 
       {/* Dynamic DP Gatekeeper */}
       <div className="space-y-2.5">
@@ -329,8 +381,8 @@ export function PriceSummary({
         <button
           type="button"
           onClick={onAddToCart}
-          disabled={isSubmittingCart}
-          className="btn-crimson w-full"
+          disabled={isSubmittingCart || hasUnavailable}
+          className="btn-crimson w-full disabled:cursor-not-allowed disabled:opacity-45"
         >
           {isSubmittingCart
             ? pick('Menyimpan...', 'Saving...')
@@ -436,7 +488,7 @@ export function PriceSummary({
           <button
             type="button"
             onClick={onAddToCart}
-            disabled={isSubmittingCart}
+            disabled={isSubmittingCart || hasUnavailable}
             className="inline-flex min-h-[44px] shrink-0 items-center rounded-sm bg-ink px-5 text-xs font-semibold text-white transition-all duration-[180ms] hover:bg-neutral-800 active:scale-[0.985] disabled:opacity-45"
           >
             {isSubmittingCart

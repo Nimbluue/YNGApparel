@@ -1,4 +1,5 @@
 import {
+  MAX_EXTRA_QTY,
   PRINT_POSITION,
   type PricingQuoteRequestDto,
   type PricingQuoteResponseDto,
@@ -165,6 +166,30 @@ const pricingQuoteItemSchema = z
     });
   });
 
+export const extraSelectionInputSchema = z
+  .object({
+    slug: z
+      .string({ required_error: 'Slug item tambahan wajib diisi.' })
+      .trim()
+      .min(1, 'Slug item tambahan wajib diisi.')
+      .max(100, 'Slug item tambahan maksimal 100 karakter.'),
+    qty: z
+      .number({
+        required_error: 'Jumlah item tambahan wajib diisi.',
+        invalid_type_error: 'Jumlah item tambahan harus berupa angka.',
+      })
+      .int('Jumlah item tambahan harus berupa bilangan bulat.')
+      .min(1, 'Jumlah item tambahan minimal 1.')
+      .max(MAX_EXTRA_QTY, `Jumlah item tambahan maksimal ${MAX_EXTRA_QTY}.`),
+    dieCutEyes: z
+      .number({ invalid_type_error: 'Jumlah mata die cut harus berupa angka.' })
+      .int('Jumlah mata die cut harus berupa bilangan bulat.')
+      .min(0, 'Jumlah mata die cut minimal 0.')
+      .max(MAX_EXTRA_QTY, `Jumlah mata die cut maksimal ${MAX_EXTRA_QTY}.`)
+      .optional(),
+  })
+  .strict();
+
 // ASSUMPTION: batas maksimal 50 item per permintaan simulasi quote
 export const pricingQuoteBodySchema = z
   .object({
@@ -175,6 +200,12 @@ export const pricingQuoteBodySchema = z
       })
       .min(1, 'Minimal satu item konfigurasi harus diisi.')
       .max(50, 'Maksimal 50 item dalam satu simulasi harga.'),
+    extras: z
+      .array(extraSelectionInputSchema, {
+        invalid_type_error: 'Daftar item tambahan harus berupa array.',
+      })
+      .max(20, 'Maksimal 20 item tambahan per permintaan.')
+      .optional(),
   })
   .strict();
 

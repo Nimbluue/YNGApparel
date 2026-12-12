@@ -33,6 +33,19 @@ const TRACKER_ORDER_FIELDS = `
   paymentScheme
   dpPercentSnapshot
   subtotalAmount
+  extras {
+    slug
+    name
+    groupType
+    unitLabel
+    qty
+    unitPrice
+    dieCutEyes
+    dieCutSurcharge
+    lineTotal
+    notes
+  }
+  extrasTotal
   discountAmount
   discountNote
   shippingCost

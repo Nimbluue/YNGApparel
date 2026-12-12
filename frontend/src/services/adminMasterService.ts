@@ -18,13 +18,16 @@ import type {
   FabricDto,
   GarmentModelDto,
   HardDeleteMasterResultDto,
+  MasterExtraDto,
   ModelColorVariantDto,
   PaymentAccountDto,
+  PricelistMatrixCellDto,
   PrintSizeDto,
   ReorderCatalogEntitiesDto,
   ReorderModelColorVariantsDto,
   ReplaceCategoryCollectionsDto,
   ReplaceModelFabricsDto,
+  Rupiah,
   SizeDto,
   UpdateAppSettingsDto,
   UpdateCatalogCategoryDto,
@@ -196,6 +199,7 @@ const ADMIN_PRINT_SIZE_FIELDS = /* GraphQL */ `
     widthCm
     heightCm
     pricePerSpot
+    wholesalePrice12Plus
     sortOrder
     isActive
     orderUsageCount
@@ -1327,4 +1331,182 @@ export async function updateSettings(
     variables: { input: payload },
   });
   return data.updateAdminSettings;
+}
+
+// ── Exact Pricelist Matrix & Master Extras (Batch 13) ──────────────────────
+
+export interface AdminPricelistFabricSummary {
+  id: number;
+  name: string;
+  slug: string | null;
+  cellCount: number;
+}
+
+const MASTER_EXTRA_FIELDS = /* GraphQL */ `
+  fragment MasterExtraFields on MasterExtra {
+    id
+    slug
+    name
+    groupType
+    unitPrice
+    minQty
+    unitLabel
+    dieCutSurchargePer100
+    notes
+    isActive
+    sortOrder
+  }
+`;
+
+export async function listAdminPricelistFabrics(): Promise<AdminPricelistFabricSummary[]> {
+  const data = await graphqlRequest<{ adminPricelistFabrics: AdminPricelistFabricSummary[] }>({
+    operationName: 'AdminPricelistFabrics',
+    query: `
+      query AdminPricelistFabrics {
+        adminPricelistFabrics {
+          id
+          name
+          slug
+          cellCount
+        }
+      }
+    `,
+  });
+  return data.adminPricelistFabrics;
+}
+
+export async function listAdminPricelistMatrix(
+  fabricId: number
+): Promise<PricelistMatrixCellDto[]> {
+  const data = await graphqlRequest<
+    { adminPricelistMatrix: PricelistMatrixCellDto[] },
+    { fabricId: number }
+  >({
+    operationName: 'AdminPricelistMatrix',
+    query: `
+      query AdminPricelistMatrix($fabricId: SafeInt!) {
+        adminPricelistMatrix(fabricId: $fabricId) {
+          sizeCode
+          printCode
+          dimensionsCm
+          retailPrice
+          wholesale12Price
+          isAvailable
+        }
+      }
+    `,
+    variables: { fabricId },
+  });
+  return data.adminPricelistMatrix;
+}
+
+export async function updateAdminPricelistCell(input: {
+  fabricId: number;
+  sizeCode: string;
+  printCode: string;
+  retailPrice: Rupiah | null;
+  wholesale12Price: Rupiah | null;
+  isAvailable: boolean;
+}): Promise<PricelistMatrixCellDto> {
+  const data = await graphqlRequest<
+    { updateAdminPricelistCell: PricelistMatrixCellDto },
+    { input: typeof input }
+  >({
+    operationName: 'UpdateAdminPricelistCell',
+    query: `
+      mutation UpdateAdminPricelistCell($input: UpdatePricelistCellInput!) {
+        updateAdminPricelistCell(input: $input) {
+          sizeCode
+          printCode
+          dimensionsCm
+          retailPrice
+          wholesale12Price
+          isAvailable
+        }
+      }
+    `,
+    variables: { input },
+  });
+  return data.updateAdminPricelistCell;
+}
+
+export async function updateAdminPrintWholesale(
+  id: number,
+  wholesalePrice12Plus: Rupiah | null
+): Promise<boolean> {
+  const data = await graphqlRequest<
+    { updateAdminPrintWholesale: boolean },
+    { id: number; wholesalePrice12Plus: Rupiah | null }
+  >({
+    operationName: 'UpdateAdminPrintWholesale',
+    query: `
+      mutation UpdateAdminPrintWholesale($id: SafeInt!, $wholesalePrice12Plus: Rupiah) {
+        updateAdminPrintWholesale(id: $id, wholesalePrice12Plus: $wholesalePrice12Plus)
+      }
+    `,
+    variables: { id, wholesalePrice12Plus },
+  });
+  return data.updateAdminPrintWholesale;
+}
+
+export async function listAdminMasterExtras(includeInactive: boolean): Promise<MasterExtraDto[]> {
+  const data = await graphqlRequest<
+    { adminMasterExtras: MasterExtraDto[] },
+    { includeInactive: boolean }
+  >({
+    operationName: 'AdminMasterExtras',
+    query: `
+      query AdminMasterExtras($includeInactive: Boolean) {
+        adminMasterExtras(includeInactive: $includeInactive) {
+          ...MasterExtraFields
+        }
+      }
+      ${MASTER_EXTRA_FIELDS}
+    `,
+    variables: { includeInactive },
+  });
+  return data.adminMasterExtras;
+}
+
+export async function createAdminMasterExtra(
+  input: Omit<MasterExtraDto, 'id'>
+): Promise<MasterExtraDto> {
+  const data = await graphqlRequest<
+    { createAdminMasterExtra: MasterExtraDto },
+    { input: Omit<MasterExtraDto, 'id'> }
+  >({
+    operationName: 'CreateAdminMasterExtra',
+    query: `
+      mutation CreateAdminMasterExtra($input: CreateMasterExtraInput!) {
+        createAdminMasterExtra(input: $input) {
+          ...MasterExtraFields
+        }
+      }
+      ${MASTER_EXTRA_FIELDS}
+    `,
+    variables: { input },
+  });
+  return data.createAdminMasterExtra;
+}
+
+export async function updateAdminMasterExtra(
+  id: number,
+  input: Omit<MasterExtraDto, 'id' | 'slug'>
+): Promise<MasterExtraDto> {
+  const data = await graphqlRequest<
+    { updateAdminMasterExtra: MasterExtraDto },
+    { id: number; input: Omit<MasterExtraDto, 'id' | 'slug'> }
+  >({
+    operationName: 'UpdateAdminMasterExtra',
+    query: `
+      mutation UpdateAdminMasterExtra($id: SafeInt!, $input: UpdateMasterExtraInput!) {
+        updateAdminMasterExtra(id: $id, input: $input) {
+          ...MasterExtraFields
+        }
+      }
+      ${MASTER_EXTRA_FIELDS}
+    `,
+    variables: { id, input },
+  });
+  return data.updateAdminMasterExtra;
 }

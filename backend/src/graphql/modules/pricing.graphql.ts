@@ -29,6 +29,12 @@ export const pricingTypeDefs = `#graphql
     printPosition: PrintPosition!
   }
 
+  input ExtraSelectionInput {
+    slug: String!
+    qty: SafeInt!
+    dieCutEyes: SafeInt
+  }
+
   input PricingQuoteItemInput {
     modelId: SafeInt!
     fabricId: SafeInt!
@@ -42,6 +48,7 @@ export const pricingTypeDefs = `#graphql
 
   input PricingQuoteInput {
     items: [PricingQuoteItemInput!]!
+    extras: [ExtraSelectionInput!]
   }
 
   type PricingQuoteSizeBreakdown {
@@ -51,6 +58,7 @@ export const pricingTypeDefs = `#graphql
     extraCharge: Rupiah!
     unitPrice: Rupiah!
     lineTotal: Rupiah!
+    pricingTier: String
   }
 
   type PricingQuotePrintBreakdown {
@@ -59,6 +67,20 @@ export const pricingTypeDefs = `#graphql
     printSizeName: String!
     printPosition: PrintPosition!
     pricePerSpot: Rupiah!
+    includedInMatrix: Boolean
+  }
+
+  type OrderExtraLine {
+    slug: String!
+    name: String!
+    groupType: String!
+    unitLabel: String!
+    qty: SafeInt!
+    unitPrice: Rupiah!
+    dieCutEyes: SafeInt!
+    dieCutSurcharge: Rupiah!
+    lineTotal: Rupiah!
+    notes: String
   }
 
   type PricingQuoteItemBreakdown {
@@ -93,6 +115,9 @@ export const pricingTypeDefs = `#graphql
 
   type PricingQuoteResponse {
     items: [PricingQuoteItemBreakdown!]!
+    itemsSubtotalAmount: Rupiah
+    extras: [OrderExtraLine!]
+    extrasTotalAmount: Rupiah
     subtotalAmount: Rupiah!
     totalQty: SafeInt!
     dpEligible: Boolean!
@@ -114,13 +139,24 @@ function normalizePricingInput(rawInput: unknown): unknown {
     return rawInput;
   }
 
-  const record = rawInput as { items?: unknown };
+  const record = rawInput as { items?: unknown; extras?: unknown };
   if (!Array.isArray(record.items)) {
-    return { ...record };
+    return {
+      ...record,
+      ...(record.extras === null ? { extras: undefined } : {}),
+    };
   }
 
   return {
     ...record,
+    extras:
+      record.extras === null
+        ? undefined
+        : Array.isArray(record.extras)
+          ? record.extras.map((ex) =>
+              ex && typeof ex === 'object' ? { ...(ex as Record<string, unknown>) } : ex
+            )
+          : record.extras,
     items: record.items.map((item) => {
       if (!item || typeof item !== 'object' || Array.isArray(item)) {
         return item;

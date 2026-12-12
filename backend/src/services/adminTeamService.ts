@@ -64,6 +64,25 @@ export const inviteStaffMemberInputSchema = z.object({
       }
       return normalized;
     }),
+  role: z
+    .enum([USER_ROLE.ADMIN, USER_ROLE.SUPERADMIN], {
+      errorMap: () => ({ message: 'Role harus ADMIN atau SUPERADMIN.' }),
+    })
+    .optional()
+    .default(USER_ROLE.ADMIN),
+});
+
+export const changeTeamMemberRoleInputSchema = z.object({
+  userUuid: z
+    .string({
+      required_error: 'UUID anggota tim wajib diisi.',
+      invalid_type_error: 'UUID anggota tim harus berupa teks.',
+    })
+    .trim()
+    .uuid('Format UUID anggota tim tidak valid.'),
+  role: z.enum([USER_ROLE.ADMIN, USER_ROLE.SUPERADMIN], {
+    errorMap: () => ({ message: 'Role harus ADMIN atau SUPERADMIN.' }),
+  }),
 });
 
 export const setTeamMemberStatusInputSchema = z.object({
@@ -209,6 +228,7 @@ export function createAdminTeamService(deps: AdminTeamServiceDeps = {}) {
         phone: parsed.phone ?? null,
         passwordHash,
         invitedByUserId: params.actor.id,
+        role: parsed.role,
       });
 
       await issueAndSendInviteToken({
@@ -223,10 +243,10 @@ export function createAdminTeamService(deps: AdminTeamServiceDeps = {}) {
         action: ADMIN_AUDIT_ACTION.TEAM_STAFF_INVITED,
         targetType: 'USER',
         targetId: created.user_uuid,
-        summary: `Mengundang staf baru ${created.full_name} (${created.email}) dengan role ${USER_ROLE.ADMIN}.`,
+        summary: `Mengundang staf baru ${created.full_name} (${created.email}) dengan role ${parsed.role}.`,
         metadata: {
           invitedEmail: created.email,
-          assignedRole: USER_ROLE.ADMIN,
+          assignedRole: parsed.role,
         },
         ipAddress: params.ipAddress ?? null,
       });
@@ -346,6 +366,50 @@ export function createAdminTeamService(deps: AdminTeamServiceDeps = {}) {
             targetEmail: result.member.email,
             targetRole: result.member.role,
             isActive: parsed.isActive,
+          },
+          ipAddress: params.ipAddress ?? null,
+        });
+      }
+
+      return mapTeamMemberRowToDto(result.member);
+    },
+
+    async changeMemberRole(params: {
+      actor: AuthenticatedUser;
+      input: unknown;
+      ipAddress?: string | null;
+    }): Promise<TeamMemberDto> {
+      const parsed = changeTeamMemberRoleInputSchema.parse(params.input);
+
+      const result = await teamRepo.changeStaffRoleAtomic({
+        userUuid: parsed.userUuid,
+        role: parsed.role,
+      });
+
+      if (!result.ok) {
+        if (result.reason === 'NOT_FOUND') {
+          throw new AppError('Anggota tim tidak ditemukan.', 404);
+        }
+        throw new AppError(
+          'Tidak dapat menurunkan role satu-satunya SUPERADMIN aktif di sistem.',
+          400,
+          null,
+          'LAST_SUPERADMIN_PROTECTED'
+        );
+      }
+
+      if (result.changed) {
+        await auditService.recordSafely({
+          actor: params.actor,
+          action: ADMIN_AUDIT_ACTION.TEAM_ROLE_CHANGED,
+          targetType: 'USER',
+          targetId: result.member.user_uuid,
+          summary: `Mengubah role ${result.member.full_name} (${result.member.email}) dari ${result.previousRole} menjadi ${parsed.role}.`,
+          metadata: {
+            targetEmail: result.member.email,
+            fromRole: result.previousRole,
+            toRole: parsed.role,
+            selfChange: result.member.user_uuid === params.actor.userUuid,
           },
           ipAddress: params.ipAddress ?? null,
         });

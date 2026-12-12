@@ -5,7 +5,7 @@ import {
   type TeamMemberDto,
   type TeamMemberStatus,
 } from '@yng/shared';
-import { ArrowUpRight, Mail, Plus, ShieldCheck, UserCheck, UserX } from 'lucide-react';
+import { ArrowUpRight, Mail, Plus, ShieldCheck, UserCheck, UserCog, UserX } from 'lucide-react';
 import { useCallback, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { translateLocale, type TranslationKey } from '../../context/publicDictionary';
@@ -21,6 +21,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import {
   adminTeamQueryKeys,
+  changeTeamMemberRole,
   inviteStaffMember,
   listAdminAuditLogs,
   listTeamMembers,
@@ -48,6 +49,8 @@ function getStatusBadgeClass(status: TeamMemberStatus): string {
       return 'border-line bg-stone text-ink-muted';
   }
 }
+
+type StaffRoleValue = typeof USER_ROLE.ADMIN | typeof USER_ROLE.SUPERADMIN;
 
 export interface AccountTeamTabProps {
   forceIndonesian?: boolean;
@@ -89,6 +92,7 @@ export function AccountTeamTab({ forceIndonesian = false }: AccountTeamTabProps 
   const [inviteName, setInviteName] = useState('');
   const [inviteEmail, setInviteEmail] = useState('');
   const [invitePhone, setInvitePhone] = useState('');
+  const [inviteRole, setInviteRole] = useState<StaffRoleValue>(USER_ROLE.ADMIN);
   const [inviting, setInviting] = useState(false);
   const [inviteError, setInviteError] = useState<{ message: string; details?: string[] } | null>(
     null
@@ -100,6 +104,11 @@ export function AccountTeamTab({ forceIndonesian = false }: AccountTeamTabProps 
     nextActive: boolean;
   } | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [roleTarget, setRoleTarget] = useState<{
+    member: TeamMemberDto;
+    nextRole: StaffRoleValue;
+  } | null>(null);
+  const [updatingRole, setUpdatingRole] = useState(false);
 
   function refreshTeamAndLogs() {
     void queryClient.invalidateQueries({ queryKey: adminTeamQueryKeys.members });
@@ -110,6 +119,7 @@ export function AccountTeamTab({ forceIndonesian = false }: AccountTeamTabProps 
     setInviteName('');
     setInviteEmail('');
     setInvitePhone('');
+    setInviteRole(USER_ROLE.ADMIN);
     setInviteError(null);
     setInviteOpen(true);
   }
@@ -145,6 +155,7 @@ export function AccountTeamTab({ forceIndonesian = false }: AccountTeamTabProps 
         fullName: trimmedName,
         email: trimmedEmail,
         phone: trimmedPhone ? trimmedPhone : null,
+        role: inviteRole,
       });
       setInviteOpen(false);
       refreshTeamAndLogs();
@@ -219,6 +230,35 @@ export function AccountTeamTab({ forceIndonesian = false }: AccountTeamTabProps 
       setFeedback({ variant: 'error', message: parsed.message, details: parsed.details });
     } finally {
       setUpdatingStatus(false);
+    }
+  }
+
+  async function handleConfirmRoleChange() {
+    if (!roleTarget) return;
+    setUpdatingRole(true);
+    setFeedback(null);
+    try {
+      const updated = await changeTeamMemberRole({
+        userUuid: roleTarget.member.userUuid,
+        role: roleTarget.nextRole,
+      });
+      refreshTeamAndLogs();
+      const msg = pick(
+        `Role ${updated.fullName} diubah menjadi ${updated.role}. Sesi login aktifnya dicabut agar izin baru berlaku.`,
+        `Role of ${updated.fullName} changed to ${updated.role}. Active sessions were revoked so new permissions apply.`
+      );
+      toast(msg, 'ok');
+      setFeedback({ variant: 'success', message: msg });
+      setRoleTarget(null);
+    } catch (err: unknown) {
+      const parsed = extractApiError(
+        err,
+        pick('Gagal mengubah role anggota tim.', 'Failed to change team member role.')
+      );
+      setRoleTarget(null);
+      setFeedback({ variant: 'error', message: parsed.message, details: parsed.details });
+    } finally {
+      setUpdatingRole(false);
     }
   }
 
@@ -306,8 +346,9 @@ export function AccountTeamTab({ forceIndonesian = false }: AccountTeamTabProps 
                 member.isActive &&
                 activeSuperadminCount <= 1;
               const canToggleStatus = !isSelf && !isLastSuperadmin;
-              const canResend =
-                member.isActive && !member.emailVerifiedAt && member.role === USER_ROLE.ADMIN;
+              const nextRole: StaffRoleValue =
+                member.role === USER_ROLE.SUPERADMIN ? USER_ROLE.ADMIN : USER_ROLE.SUPERADMIN;
+              const canResend = member.isActive && !member.emailVerifiedAt;
 
               return (
                 <div
@@ -367,18 +408,45 @@ export function AccountTeamTab({ forceIndonesian = false }: AccountTeamTabProps 
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                     {canResend ? (
                       <IconTooltip
                         label={t('account.teamResendInvite')}
                         compact
                         onClick={() => void handleResendInvite(member)}
                         disabled={resendingUuid === member.userUuid}
-                        className="h-9 w-9 border border-line bg-surface text-ink hover:border-ink hover:bg-parchment"
+                        className="h-11 w-11 border border-line bg-surface text-ink hover:border-ink hover:bg-parchment lg:h-9 lg:w-9"
                       >
                         <Mail size={15} strokeWidth={1.5} aria-hidden="true" />
                       </IconTooltip>
                     ) : null}
+
+                    {isLastSuperadmin ? (
+                      <span
+                        title={pick(
+                          'Superadmin aktif terakhir tidak dapat diturunkan role-nya',
+                          'The last active Superadmin cannot be demoted'
+                        )}
+                        aria-disabled="true"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-[2px] border border-line/70 bg-parchment text-muted opacity-60 lg:h-9 lg:w-9"
+                      >
+                        <UserCog size={15} strokeWidth={1.5} aria-hidden="true" />
+                      </span>
+                    ) : (
+                      <IconTooltip
+                        label={
+                          nextRole === USER_ROLE.SUPERADMIN
+                            ? pick('Jadikan Superadmin', 'Make Superadmin')
+                            : pick('Turunkan ke Admin', 'Demote to Admin')
+                        }
+                        compact
+                        tooltipAlign="right"
+                        onClick={() => setRoleTarget({ member, nextRole })}
+                        className="h-11 w-11 border border-line bg-surface text-ink hover:border-ink hover:bg-parchment lg:h-9 lg:w-9"
+                      >
+                        <UserCog size={15} strokeWidth={1.5} aria-hidden="true" />
+                      </IconTooltip>
+                    )}
 
                     {canToggleStatus ? (
                       <IconTooltip
@@ -390,7 +458,7 @@ export function AccountTeamTab({ forceIndonesian = false }: AccountTeamTabProps 
                         compact
                         tooltipAlign="right"
                         onClick={() => setStatusTarget({ member, nextActive: !member.isActive })}
-                        className={`h-9 w-9 border border-line bg-surface ${
+                        className={`h-11 w-11 border border-line bg-surface lg:h-9 lg:w-9 ${
                           member.isActive
                             ? 'text-ink hover:border-crimson hover:bg-crimson-soft hover:text-crimson'
                             : 'text-ink hover:border-emerald-700 hover:bg-emerald-50 hover:text-emerald-800'
@@ -415,7 +483,7 @@ export function AccountTeamTab({ forceIndonesian = false }: AccountTeamTabProps 
                                 'Last active Superadmin is protected'
                               )
                         }
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-[2px] border border-line/70 bg-parchment text-muted"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-[2px] border border-line/70 bg-parchment text-muted lg:h-9 lg:w-9"
                       >
                         <ShieldCheck size={15} strokeWidth={1.5} aria-hidden="true" />
                       </span>
@@ -513,7 +581,7 @@ export function AccountTeamTab({ forceIndonesian = false }: AccountTeamTabProps 
               value={inviteName}
               onChange={(event) => setInviteName(event.target.value)}
               placeholder={pick('Contoh: Raka Pratama', 'e.g. Raka Pratama')}
-              className="input-sharp mt-1.5"
+              className="input-sharp mt-1.5 text-base lg:text-sm"
               disabled={inviting}
             />
           </div>
@@ -529,9 +597,42 @@ export function AccountTeamTab({ forceIndonesian = false }: AccountTeamTabProps 
               value={inviteEmail}
               onChange={(event) => setInviteEmail(event.target.value)}
               placeholder="staf@yngapparel.web.id"
-              className="input-sharp mt-1.5"
+              className="input-sharp mt-1.5 text-base lg:text-sm"
               disabled={inviting}
             />
+          </div>
+
+          <div>
+            <label htmlFor="invite-role" className="block text-xs font-semibold text-ink">
+              Role
+            </label>
+            <select
+              id="invite-role"
+              value={inviteRole}
+              onChange={(event) =>
+                setInviteRole(
+                  event.target.value === USER_ROLE.SUPERADMIN
+                    ? USER_ROLE.SUPERADMIN
+                    : USER_ROLE.ADMIN
+                )
+              }
+              className="input-sharp mt-1.5 min-h-[44px] text-base lg:min-h-0 lg:text-sm"
+              disabled={inviting}
+            >
+              <option value={USER_ROLE.ADMIN}>Admin</option>
+              <option value={USER_ROLE.SUPERADMIN}>Superadmin</option>
+            </select>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted">
+              {inviteRole === USER_ROLE.SUPERADMIN
+                ? pick(
+                    'Superadmin punya akses penuh: mengelola tim, rekening, pengaturan, dan audit log.',
+                    'Superadmin has full access: team, bank accounts, settings, and audit logs.'
+                  )
+                : pick(
+                    'Admin mengelola pesanan dan katalog, tanpa akses tim, rekening, dan pengaturan.',
+                    'Admin manages orders and catalog, without team, bank account, or settings access.'
+                  )}
+            </p>
           </div>
 
           <PhoneInput
@@ -605,6 +706,45 @@ export function AccountTeamTab({ forceIndonesian = false }: AccountTeamTabProps 
                 {statusTarget.nextActive
                   ? t('account.teamReactivateAccess')
                   : t('account.teamDeactivateAccess')}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      {/* Modal Konfirmasi Ubah Role */}
+      <Modal
+        open={Boolean(roleTarget)}
+        onClose={() => {
+          if (!updatingRole) setRoleTarget(null);
+        }}
+        title={pick('Ubah Role Anggota Tim', 'Change Team Member Role')}
+        size="sm"
+      >
+        {roleTarget ? (
+          <div className="space-y-4">
+            <p className="text-sm leading-relaxed text-ink-muted">
+              {pick(
+                `Role "${roleTarget.member.fullName}" (${roleTarget.member.email}) akan diubah dari ${roleTarget.member.role} menjadi ${roleTarget.nextRole}. Seluruh sesi login aktifnya dicabut agar izin baru berlaku.`,
+                `Role of "${roleTarget.member.fullName}" (${roleTarget.member.email}) will change from ${roleTarget.member.role} to ${roleTarget.nextRole}. All active sessions will be revoked so new permissions apply.`
+              )}
+            </p>
+            <div className="flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={updatingRole}
+                onClick={() => setRoleTarget(null)}
+              >
+                {t('account.cancel')}
+              </Button>
+              <Button
+                type="button"
+                variant={roleTarget.nextRole === USER_ROLE.SUPERADMIN ? 'primary' : 'danger'}
+                loading={updatingRole}
+                onClick={() => void handleConfirmRoleChange()}
+              >
+                {pick('Ya, Ubah Role', 'Yes, Change Role')}
               </Button>
             </div>
           </div>

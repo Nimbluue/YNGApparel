@@ -28,6 +28,7 @@ const PRICING_QUOTE_QUERY = `
           extraCharge
           unitPrice
           lineTotal
+          pricingTier
         }
         prints {
           printSizeId
@@ -35,8 +36,23 @@ const PRICING_QUOTE_QUERY = `
           printSizeName
           printPosition
           pricePerSpot
+          includedInMatrix
         }
       }
+      itemsSubtotalAmount
+      extras {
+        slug
+        name
+        groupType
+        unitLabel
+        qty
+        unitPrice
+        dieCutEyes
+        dieCutSurcharge
+        lineTotal
+        notes
+      }
+      extrasTotalAmount
       subtotalAmount
       totalQty
       dpEligible

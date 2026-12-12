@@ -1,4 +1,5 @@
 import type {
+  MasterExtraDto,
   PublicCatalogCategoryDto,
   PublicCatalogCollectionDto,
   PublicCatalogConfigDto,
@@ -6,6 +7,7 @@ import type {
   PublicGarmentModelDto,
   PublicModelDetailDto,
   PublicPaymentAccountDto,
+  PublicPricelistDto,
   PublicPrintSizeDto,
   PublicSizeDto,
 } from '@yng/shared';
@@ -19,6 +21,8 @@ export const catalogQueryKeys = {
   fabrics: ['catalog', 'fabrics'] as const,
   sizes: ['catalog', 'sizes'] as const,
   printSizes: ['catalog', 'print-sizes'] as const,
+  pricelist: ['catalog', 'pricelist'] as const,
+  extras: ['catalog', 'extras'] as const,
   config: ['catalog', 'config'] as const,
   paymentAccounts: ['catalog', 'payment-accounts'] as const,
 };
@@ -168,6 +172,7 @@ const CATALOG_PRINT_SIZES_QUERY = `
       widthCm
       heightCm
       pricePerSpot
+      wholesalePrice12Plus
       sortOrder
     }
   }
@@ -298,6 +303,81 @@ export async function getCatalogPrintSizes(): Promise<PublicPrintSizeDto[]> {
     query: CATALOG_PRINT_SIZES_QUERY,
   });
   return data.catalogPrintSizes;
+}
+
+const CATALOG_PRICELIST_QUERY = `
+  query CatalogPricelist {
+    catalogPricelist {
+      fabrics {
+        fabricId
+        slug
+        name
+        categoryName
+        notes
+        sizeChartRows {
+          sizeCode
+          dimensionsCm
+        }
+        cells {
+          sizeCode
+          printCode
+          dimensionsCm
+          retailPrice
+          wholesale12Price
+          isAvailable
+        }
+      }
+      extras {
+        id
+        slug
+        name
+        groupType
+        unitPrice
+        minQty
+        unitLabel
+        dieCutSurchargePer100
+        notes
+        isActive
+        sortOrder
+      }
+      unisexSizeCharts
+      printWholesale12Plus
+    }
+  }
+`;
+
+export async function getCatalogPricelist(): Promise<PublicPricelistDto> {
+  const data = await graphqlRequest<{ catalogPricelist: PublicPricelistDto }>({
+    operationName: 'CatalogPricelist',
+    query: CATALOG_PRICELIST_QUERY,
+  });
+  return data.catalogPricelist;
+}
+
+const MASTER_EXTRAS_QUERY = `
+  query MasterExtras {
+    masterExtras {
+      id
+      slug
+      name
+      groupType
+      unitPrice
+      minQty
+      unitLabel
+      dieCutSurchargePer100
+      notes
+      isActive
+      sortOrder
+    }
+  }
+`;
+
+export async function getMasterExtras(): Promise<MasterExtraDto[]> {
+  const data = await graphqlRequest<{ masterExtras: MasterExtraDto[] }>({
+    operationName: 'MasterExtras',
+    query: MASTER_EXTRAS_QUERY,
+  });
+  return data.masterExtras;
 }
 
 export async function getCatalogConfig(): Promise<PublicCatalogConfigDto> {

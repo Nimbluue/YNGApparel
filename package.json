@@ -21,8 +21,11 @@
     "db:check": "npm -w backend run db:check",
     "db:migrate": "npm -w backend run db:migrate",
     "db:seed": "npm -w backend run db:seed",
+    "sync:pricelist": "npm -w backend run sync:pricelist",
+    "db:deploy": "npm -w backend run db:deploy",
     "storage:init": "npm -w backend run storage:init",
     "seed:admin": "npm -w backend run seed:admin",
+    "seed:superadmin": "npm -w backend run seed:superadmin",
     "dev:backend": "npm -w backend run dev",
     "dev:frontend": "npm -w frontend run dev"
   },
