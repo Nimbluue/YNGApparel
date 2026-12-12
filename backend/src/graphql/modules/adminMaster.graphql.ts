@@ -476,6 +476,7 @@ export const adminMasterTypeDefs = `#graphql
     mode: HomepageCurationMode!
     collectionSlugs: [String!]!
     coverModelSlugs: JSONObject!
+    chapterDisplayConfigs: JSONObject
   }
 
   input HomepageCapsuleDropsConfigInput {
@@ -672,6 +673,32 @@ function sanitizeHomepageConfig(raw: unknown): Record<string, unknown> | undefin
   ]) {
     if (obj[nestedKey] !== undefined) {
       obj[nestedKey] = sanitizePlainObject(obj[nestedKey]);
+    }
+  }
+  const chaptersObj = obj.collectionChapters;
+  if (
+    chaptersObj &&
+    typeof chaptersObj === 'object' &&
+    !Array.isArray(chaptersObj) &&
+    'chapterDisplayConfigs' in chaptersObj
+  ) {
+    const chaptersRecord = chaptersObj as Record<string, unknown>;
+    const rawDisplayConfigs = chaptersRecord.chapterDisplayConfigs;
+    if (rawDisplayConfigs === null || rawDisplayConfigs === undefined) {
+      delete chaptersRecord.chapterDisplayConfigs;
+    } else if (typeof rawDisplayConfigs === 'object' && !Array.isArray(rawDisplayConfigs)) {
+      const sanitizedEntries: Record<string, unknown> = {};
+      for (const [slug, entry] of Object.entries(rawDisplayConfigs as Record<string, unknown>)) {
+        if (slug === '__proto__' || slug === 'constructor' || slug === 'prototype') continue;
+        if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+          sanitizedEntries[slug] = sanitizePlainObject(entry);
+        }
+      }
+      if (Object.keys(sanitizedEntries).length > 0) {
+        chaptersRecord.chapterDisplayConfigs = sanitizedEntries;
+      } else {
+        delete chaptersRecord.chapterDisplayConfigs;
+      }
     }
   }
   return obj;

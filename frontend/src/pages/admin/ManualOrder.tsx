@@ -1282,6 +1282,32 @@ export default function ManualOrder() {
             </Button>
           </section>
         </aside>
+
+        {/* Mobile Sticky Submit Bar (< lg) */}
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-[#FAF9F6]/95 px-4 py-3 pb-[calc(12px+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="tabular-price truncate font-display text-sm font-bold text-ink">
+                {items.length} Item ·{' '}
+                {items.reduce(
+                  (sum, it) => sum + Object.values(it.sizeQtyMap).reduce((s, q) => s + (q || 0), 0),
+                  0
+                )}{' '}
+                pcs
+              </p>
+              <p className="truncate text-[11px] text-ink-muted">Order Manual Admin</p>
+            </div>
+            <Button
+              type="submit"
+              variant="crimson"
+              size="sm"
+              loading={createMutation.isPending}
+              disabled={createMutation.isPending}
+            >
+              Buat Order Manual
+            </Button>
+          </div>
+        </div>
       </form>
     </div>
   );

@@ -288,13 +288,66 @@ export function SectionLivePreview({
         )
       ) : null}
 
-      {/* 3. Bab Koleksi 50/50 */}
+      {/* 3. Bab Koleksi (Runway & Grid 50/50) */}
       {sectionId === 'collection_chapters' ? (
         majorChapters.length > 0 ? (
-          <div className="space-y-3 rounded-sm border border-line bg-parchment p-3">
+          <div className="space-y-4 rounded-sm border border-line bg-parchment p-3">
             {majorChapters.slice(0, 2).map((chapter, idx) => {
-              const featureTile = chapter.tiles[0];
-              const gridTiles = chapter.tiles.slice(1, 5);
+              if (chapter.displayMode === 'HORIZONTAL_RUNWAY') {
+                return (
+                  <div
+                    key={chapter.collection.id}
+                    className="space-y-2 rounded-sm border border-line bg-surface p-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="font-display text-xs font-bold uppercase text-ink">
+                          {chapter.collection.name}
+                        </p>
+                        <p className="font-sans text-[10px] text-ink-muted tabular-nums">
+                          Horizontal Runway · {chapter.displayTiles.length} kartu
+                        </p>
+                      </div>
+                      <span className="rounded-sm bg-obsidian px-2 py-0.5 text-[10px] font-semibold text-white">
+                        Runway
+                      </span>
+                    </div>
+                    <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+                      {chapter.displayTiles.map((tile) => (
+                        <div
+                          key={tile.key}
+                          className="w-24 shrink-0 rounded-sm border border-line p-1"
+                        >
+                          <div className="aspect-[4/5] overflow-hidden rounded-[2px] bg-stone">
+                            <img
+                              src={tile.imageUrl}
+                              alt={tile.title}
+                              className="h-full w-full object-cover object-center"
+                            />
+                          </div>
+                          <p className="mt-1 truncate text-[10px] font-medium text-ink">
+                            {tile.title}
+                          </p>
+                          <p className="font-sans text-[9px] text-ink-muted tabular-nums">
+                            {formatRupiah(tile.model.basePrice)}
+                          </p>
+                        </div>
+                      ))}
+                      {chapter.hasMoreItems ? (
+                        <div className="flex w-24 shrink-0 flex-col justify-between rounded-sm bg-obsidian p-2 text-white">
+                          <span className="h-[2px] w-4 bg-crimson" />
+                          <p className="font-display text-[10px] font-bold uppercase leading-tight">
+                            Explore All {chapter.modelCount} Models →
+                          </p>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              }
+
+              const featureTile = chapter.displayTiles[0];
+              const gridTiles = chapter.displayTiles.slice(1, 5);
               const reverse = idx % 2 === 1;
               return (
                 <div key={chapter.collection.id} className="grid grid-cols-2 gap-2.5">
@@ -357,7 +410,7 @@ export function SectionLivePreview({
           </div>
         ) : (
           <div className="rounded-sm border border-dashed border-line-strong bg-surface p-6 text-center text-xs text-ink-muted">
-            Belum ada koleksi aktif dengan minimal 5 visual unik untuk Bab Koleksi 50/50.
+            Belum ada koleksi aktif dengan minimal 5 visual unik untuk Bab Koleksi.
           </div>
         )
       ) : null}

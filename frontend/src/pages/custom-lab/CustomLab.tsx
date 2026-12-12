@@ -1481,7 +1481,10 @@ export default function CustomLab() {
   function renderPickerFilterControls(searchInputId: string, compact = false) {
     return (
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2" role="tablist">
+        <div
+          className="no-scrollbar -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 sm:pb-0"
+          role="tablist"
+        >
           <button
             type="button"
             role="tab"
@@ -1548,7 +1551,7 @@ export default function CustomLab() {
             value={pickerSearch}
             onChange={(event) => setPickerSearch(event.target.value)}
             placeholder={t('lab.searchModelsPlaceholder')}
-            className="min-h-[38px] w-full rounded-sm border border-line bg-surface py-1.5 pl-9 pr-3 text-xs text-ink placeholder:text-ink-muted/70 focus:border-ink focus:outline-none"
+            className="input-sharp pl-9"
           />
         </div>
       </div>
@@ -1633,7 +1636,7 @@ export default function CustomLab() {
                   onClick={() => handleSelectModel(model.id, { scrollToTop: true })}
                   className="flex flex-1 flex-col text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                 >
-                  <div className="relative aspect-square w-full overflow-hidden rounded-sm border border-line bg-stone">
+                  <div className="relative aspect-[4/3] max-h-[340px] w-full overflow-hidden rounded-sm border border-line bg-stone sm:aspect-square sm:max-h-none">
                     {model.imageUrl ? (
                       <img
                         src={model.imageUrl}
@@ -1737,7 +1740,7 @@ export default function CustomLab() {
       <div className="grid gap-8 lg:grid-cols-2 lg:items-start xl:gap-12">
         {/* Kolom Kiri PDP: Galeri Full-Bleed Model Aktif (sticky di desktop) */}
         <div className="min-w-0 space-y-3 lg:sticky lg:top-24">
-          <div className="relative aspect-square w-full overflow-hidden rounded-sm border border-line bg-stone">
+          <div className="relative aspect-[4/3] max-h-[340px] w-full overflow-hidden rounded-sm border border-line bg-stone sm:aspect-square sm:max-h-none">
             {activeMainImageUrl ? (
               <AnimatePresence mode="wait" initial={false}>
                 <motion.img

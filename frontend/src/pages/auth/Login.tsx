@@ -241,16 +241,27 @@ export default function Login() {
       }
       redirectState={preservedState}
       footer={
-        <p>
-          {t('auth.noAccount')}{' '}
-          <Link
-            to={{ pathname: '/register', search: location.search }}
-            state={preservedState}
-            className="font-semibold text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-crimson hover:decoration-crimson"
-          >
-            {t('auth.registerLink')}
-          </Link>
-        </p>
+        <div className="space-y-2.5">
+          <p>
+            {t('auth.noAccount')}{' '}
+            <Link
+              to={{ pathname: '/register', search: location.search }}
+              state={preservedState}
+              className="font-semibold text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-crimson hover:decoration-crimson"
+            >
+              {t('auth.registerLink')}
+            </Link>
+          </p>
+          <p className="text-xs text-muted">
+            {pick('Sudah memesan tanpa login?', 'Ordered without an account?')}{' '}
+            <Link
+              to="/lacak"
+              className="font-semibold text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:text-crimson hover:decoration-crimson"
+            >
+              {t('nav.trackInvoice')}
+            </Link>
+          </p>
+        </div>
       }
     >
       {otpView ? (
@@ -326,13 +337,6 @@ export default function Login() {
             </div>
           ) : null}
 
-          <GoogleSignInButton
-            mode="login"
-            disabled={submitting}
-            onCredential={handleGoogleCredential}
-            onError={(msg) => setErrorMessage(msg)}
-          />
-
           <form onSubmit={(event) => void handleSubmit(event)} className="space-y-5" noValidate>
             <div>
               <label htmlFor="login-email" className="block text-sm font-medium text-ink">
@@ -407,6 +411,13 @@ export default function Login() {
               {submitting ? t('auth.loginSubmitting') : t('auth.loginSubmit')}
             </EditorialButton>
           </form>
+
+          <GoogleSignInButton
+            mode="login"
+            disabled={submitting}
+            onCredential={handleGoogleCredential}
+            onError={(msg) => setErrorMessage(msg)}
+          />
         </>
       )}
     </AuthEditorialShell>

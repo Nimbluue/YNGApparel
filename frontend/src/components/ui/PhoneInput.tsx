@@ -359,7 +359,7 @@ export function PhoneInput({
           onChange={(event) => handleLocalChange(event.target.value)}
           onPaste={handlePaste}
           placeholder={placeholder}
-          className="w-full min-w-0 bg-transparent px-3.5 py-2.5 font-sans text-sm text-ink tabular-nums placeholder:text-ink-muted/65 focus:outline-none disabled:cursor-not-allowed"
+          className="w-full min-w-0 bg-transparent px-3.5 py-2.5 font-sans text-base text-ink tabular-nums placeholder:text-ink-muted/65 focus:outline-none disabled:cursor-not-allowed lg:text-sm"
         />
 
         <AnimatePresence>

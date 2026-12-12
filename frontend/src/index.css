@@ -171,7 +171,7 @@
   }
 
   .input-sharp {
-    @apply min-h-touch w-full rounded-[2px] border border-line-strong bg-surface px-3.5 py-2.5 font-sans text-sm text-ink transition-colors placeholder:text-ink-muted/70 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink disabled:bg-parchment disabled:text-ink-muted;
+    @apply min-h-touch w-full rounded-[2px] border border-line-strong bg-surface px-3.5 py-2.5 font-sans text-base text-ink transition-colors placeholder:text-ink-muted/70 focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink disabled:bg-parchment disabled:text-ink-muted lg:text-sm;
   }
 
   .card-sharp {
@@ -202,6 +202,15 @@
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 
   .no-spinner::-webkit-outer-spin-button,

@@ -2,11 +2,14 @@ import {
   COLLECTION_STATUS,
   HOMEPAGE_CONFIG_LIMITS,
   MODEL_COLOR_MODE,
+  resolveChapterDisplayConfig,
   type CatalogCollectionSummaryDto,
   type CollectionStatus,
   type HomepageCategoriesConfigDto,
+  type HomepageChapterDisplayMode,
   type HomepageCollectionChaptersConfigDto,
   type HomepageHeroConfigDto,
+  type HomepageRunwayCardLimit,
   type ModelColorMode,
   type ModelColorVariantDto,
   type Rupiah,
@@ -58,6 +61,18 @@ export interface CollectionVisualBundle<
   modelCount: number;
   isVariantExpanded: boolean;
   tiles: CollectionVisualTile<TModel>[];
+}
+
+export interface ResolvedChapterBundle<
+  TCollection extends VisualCollectionLike = VisualCollectionLike,
+  TModel extends VisualModelLike = VisualModelLike,
+> extends CollectionVisualBundle<TCollection, TModel> {
+  displayMode: HomepageChapterDisplayMode;
+  runwayLimit: HomepageRunwayCardLimit;
+  curatedModelSlugs: string[];
+  displayTiles: CollectionVisualTile<TModel>[];
+  totalVisualCount: number;
+  hasMoreItems: boolean;
 }
 
 export interface ResolvedHeroSlide<TModel extends VisualModelLike = VisualModelLike> {
@@ -438,7 +453,9 @@ export function getAutoChapterCollectionBundles<
 }
 
 /**
- * Menyelesaikan Bab Koleksi 50/50 (maks. 6 koleksi >= 5 visual) & Capsule Drops (koleksi 1-4 visual).
+ * Menyelesaikan Bab Koleksi (Grid 50/50 Asimetris & Horizontal Runway) serta Capsule Drops (koleksi 1-4 visual).
+ * Kualifikasi (>= 5 visual) dihitung dari bundel koleksi penuh terlebih dahulu sebelum pemotongan kurasi/runwayLimit
+ * agar pemilihan batas 4 kartu tidak memindahkan koleksi utama ke Capsule Drops.
  */
 export function resolveHomepageCollectionChapters<
   TCollection extends VisualCollectionLike,
@@ -448,7 +465,7 @@ export function resolveHomepageCollectionChapters<
   collections: readonly TCollection[],
   models: readonly TModel[]
 ): {
-  majorChapters: CollectionVisualBundle<TCollection, TModel>[];
+  majorChapters: ResolvedChapterBundle<TCollection, TModel>[];
   capsuleDrops: CollectionVisualBundle<TCollection, TModel>[];
 } {
   const { mode, collectionSlugs, coverModelSlugs } = chaptersConfig;
@@ -470,51 +487,133 @@ export function resolveHomepageCollectionChapters<
   );
 
   const autoQualified = allBundles.filter((bundle) => bundle.tiles.length >= 5);
+
+  let selectedMajor: CollectionVisualBundle<TCollection, TModel>[];
   if (mode !== 'MANUAL' || collectionSlugs.length === 0) {
-    return {
-      majorChapters: autoQualified.slice(0, HOMEPAGE_CONFIG_LIMITS.CHAPTERS_MAX_COLLECTIONS),
-      capsuleDrops,
-    };
-  }
-
-  const qualifiedBySlug = new Map(autoQualified.map((bundle) => [bundle.collection.slug, bundle]));
-  const chosen: CollectionVisualBundle<TCollection, TModel>[] = [];
-  const chosenIds = new Set<string>();
-  let skippedCount = 0;
-
-  for (const slug of collectionSlugs) {
-    const match = qualifiedBySlug.get(slug);
-    if (match && !chosenIds.has(match.collection.id)) {
-      chosen.push(match);
-      chosenIds.add(match.collection.id);
-    } else {
-      skippedCount += 1;
-    }
-  }
-
-  if (chosen.length === 0) {
-    return {
-      majorChapters: autoQualified.slice(0, HOMEPAGE_CONFIG_LIMITS.CHAPTERS_MAX_COLLECTIONS),
-      capsuleDrops,
-    };
-  }
-
-  if (skippedCount > 0) {
-    const targetCount = Math.min(
-      HOMEPAGE_CONFIG_LIMITS.CHAPTERS_MAX_COLLECTIONS,
-      chosen.length + skippedCount
+    selectedMajor = autoQualified.slice(0, HOMEPAGE_CONFIG_LIMITS.CHAPTERS_MAX_COLLECTIONS);
+  } else {
+    const qualifiedBySlug = new Map(
+      autoQualified.map((bundle) => [bundle.collection.slug, bundle])
     );
-    for (const candidate of autoQualified) {
-      if (chosen.length >= targetCount) break;
-      if (!chosenIds.has(candidate.collection.id)) {
-        chosen.push(candidate);
-        chosenIds.add(candidate.collection.id);
+    const chosen: CollectionVisualBundle<TCollection, TModel>[] = [];
+    const chosenIds = new Set<string>();
+    let skippedCount = 0;
+
+    for (const slug of collectionSlugs) {
+      const match = qualifiedBySlug.get(slug);
+      if (match && !chosenIds.has(match.collection.id)) {
+        chosen.push(match);
+        chosenIds.add(match.collection.id);
+      } else {
+        skippedCount += 1;
       }
     }
+
+    if (chosen.length === 0) {
+      selectedMajor = autoQualified.slice(0, HOMEPAGE_CONFIG_LIMITS.CHAPTERS_MAX_COLLECTIONS);
+    } else {
+      if (skippedCount > 0) {
+        const targetCount = Math.min(
+          HOMEPAGE_CONFIG_LIMITS.CHAPTERS_MAX_COLLECTIONS,
+          chosen.length + skippedCount
+        );
+        for (const candidate of autoQualified) {
+          if (chosen.length >= targetCount) break;
+          if (!chosenIds.has(candidate.collection.id)) {
+            chosen.push(candidate);
+            chosenIds.add(candidate.collection.id);
+          }
+        }
+      }
+      selectedMajor = chosen.slice(0, HOMEPAGE_CONFIG_LIMITS.CHAPTERS_MAX_COLLECTIONS);
+    }
   }
 
+  const majorChapters: ResolvedChapterBundle<TCollection, TModel>[] = selectedMajor.map(
+    (bundle, index) => {
+      const displayConfig = resolveChapterDisplayConfig(
+        chaptersConfig,
+        bundle.collection.slug,
+        index
+      );
+      const collectionModels = models
+        .filter(
+          (model) =>
+            model.collection?.slug === bundle.collection.slug ||
+            model.collectionId === bundle.collection.id
+        )
+        .slice()
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
+
+      const curatedTiles: CollectionVisualTile<TModel>[] = [];
+      const seenCuratedUrls = new Set<string>();
+      for (const slug of displayConfig.curatedModelSlugs) {
+        const model = collectionModels.find((m) => m.slug === slug);
+        if (!model) continue;
+        const tile = getPreferredModelTile(model);
+        if (!tile || seenCuratedUrls.has(tile.imageUrl)) continue;
+        seenCuratedUrls.add(tile.imageUrl);
+        curatedTiles.push(tile);
+      }
+
+      let displayTiles: CollectionVisualTile<TModel>[];
+      if (displayConfig.displayMode === 'HORIZONTAL_RUNWAY') {
+        const source = curatedTiles.length > 0 ? curatedTiles : bundle.tiles;
+        displayTiles = source.slice(0, displayConfig.runwayLimit);
+      } else {
+        const coverSlug = mode === 'MANUAL' ? coverModelSlugs[bundle.collection.slug] : null;
+        const coverModel = coverSlug
+          ? collectionModels.find((m) => m.slug === coverSlug)
+          : undefined;
+        const coverTile = coverModel ? getPreferredModelTile(coverModel) : null;
+        const featureTile = coverTile ?? curatedTiles[0] ?? bundle.tiles[0];
+
+        if (!featureTile) {
+          displayTiles = bundle.tiles.slice(0, 5);
+        } else {
+          const gridPool: CollectionVisualTile<TModel>[] = [];
+          const usedKeys = new Set<string>([featureTile.key]);
+          const usedUrls = new Set<string>([featureTile.imageUrl]);
+
+          for (const tile of curatedTiles) {
+            if (gridPool.length >= 4) break;
+            if (usedKeys.has(tile.key) || usedUrls.has(tile.imageUrl)) continue;
+            usedKeys.add(tile.key);
+            usedUrls.add(tile.imageUrl);
+            gridPool.push(tile);
+          }
+
+          for (const tile of bundle.tiles) {
+            if (gridPool.length >= 4) break;
+            if (usedKeys.has(tile.key) || usedUrls.has(tile.imageUrl)) continue;
+            usedKeys.add(tile.key);
+            usedUrls.add(tile.imageUrl);
+            gridPool.push(tile);
+          }
+
+          displayTiles = [featureTile, ...gridPool];
+        }
+      }
+
+      const totalVisualCount = bundle.tiles.length;
+      const hasMoreItems =
+        displayConfig.displayMode === 'HORIZONTAL_RUNWAY' &&
+        (bundle.modelCount > displayTiles.length || totalVisualCount > displayTiles.length);
+
+      return {
+        ...bundle,
+        displayMode: displayConfig.displayMode,
+        runwayLimit: displayConfig.runwayLimit,
+        curatedModelSlugs: displayConfig.curatedModelSlugs,
+        displayTiles,
+        totalVisualCount,
+        hasMoreItems,
+      };
+    }
+  );
+
   return {
-    majorChapters: chosen.slice(0, HOMEPAGE_CONFIG_LIMITS.CHAPTERS_MAX_COLLECTIONS),
+    majorChapters,
     capsuleDrops,
   };
 }

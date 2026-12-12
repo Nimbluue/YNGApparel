@@ -223,7 +223,15 @@ export function GoogleSignInButton({
   }
 
   return (
-    <div className="mb-6 space-y-3">
+    <div className="mt-6 space-y-3">
+      <div className="relative flex items-center py-1">
+        <div className="flex-grow border-t border-line" />
+        <span className="mx-3 shrink-0 font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+          {pick('atau', 'or')}
+        </span>
+        <div className="flex-grow border-t border-line" />
+      </div>
+
       <div
         className={`relative rounded-[2px] border border-line bg-white p-1.5 transition-opacity ${
           disabled || busy ? 'pointer-events-none opacity-55' : ''
@@ -264,14 +272,6 @@ export function GoogleSignInButton({
           .
         </p>
       ) : null}
-
-      <div className="relative flex items-center py-1">
-        <div className="flex-grow border-t border-line" />
-        <span className="mx-3 shrink-0 font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
-          {pick('atau', 'or')}
-        </span>
-        <div className="flex-grow border-t border-line" />
-      </div>
     </div>
   );
 }

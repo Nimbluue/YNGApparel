@@ -265,6 +265,7 @@ const ADMIN_SETTINGS_FIELDS = /* GraphQL */ `
         mode
         collectionSlugs
         coverModelSlugs
+        chapterDisplayConfigs
       }
       capsuleDrops {
         titleId

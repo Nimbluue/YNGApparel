@@ -1,5 +1,6 @@
 import {
   COLLECTION_STATUS,
+  HOMEPAGE_CHAPTER_DISPLAY_MODES,
   HOMEPAGE_CONFIG_LIMITS,
   HOMEPAGE_SECTION_IDS,
   MODEL_COLOR_MODE,
@@ -590,6 +591,33 @@ const coverModelSlugsSchema = z
 
 const curationModeSchema = z.enum(['AUTO', 'MANUAL']);
 
+const chapterDisplayItemSchema = z
+  .object({
+    displayMode: z.enum(HOMEPAGE_CHAPTER_DISPLAY_MODES),
+    runwayLimit: z.union([z.literal(4), z.literal(5), z.literal(6)]),
+    curatedModelSlugs: buildSlugArraySchema(
+      HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_MODELS,
+      'Kurasi model per bab'
+    ),
+  })
+  .strict();
+
+const chapterDisplayConfigsSchema = z
+  .record(
+    z.string().trim().min(1).max(HOMEPAGE_CONFIG_LIMITS.SLUG_MAX_LEN),
+    chapterDisplayItemSchema
+  )
+  .optional()
+  .transform((record) => {
+    if (!record) return undefined;
+    const clean: Record<string, z.infer<typeof chapterDisplayItemSchema>> = {};
+    for (const [key, value] of Object.entries(record)) {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
+      clean[key] = value;
+    }
+    return Object.keys(clean).length > 0 ? clean : undefined;
+  });
+
 export const homepageConfigBodySchema = z
   .object({
     sections: z
@@ -660,6 +688,7 @@ export const homepageConfigBodySchema = z
           'Bab Koleksi Beranda'
         ),
         coverModelSlugs: coverModelSlugsSchema,
+        chapterDisplayConfigs: chapterDisplayConfigsSchema,
       })
       .strict(),
     capsuleDrops: z

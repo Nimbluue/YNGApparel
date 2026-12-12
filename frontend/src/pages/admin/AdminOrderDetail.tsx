@@ -279,6 +279,10 @@ export default function AdminOrderDetail() {
 
   const order = detailQuery.data;
   const nextStepGuide = getOrderNextStepGuide(order);
+  const pendingProofPayment =
+    order.payments.find(
+      (payment) => payment.status === PAYMENT_STATUS.PENDING && payment.hasProof
+    ) ?? null;
 
   return (
     <div className="w-full min-w-0 space-y-6">
@@ -1006,13 +1010,123 @@ export default function AdminOrderDetail() {
         </div>
 
         {/* Kolom Kanan — Panel Aksi Operasional Kontekstual & Sticky */}
-        <aside className="w-full min-w-0 lg:sticky lg:top-28 lg:self-start lg:col-span-5 xl:col-span-4">
+        <aside
+          id="admin-order-action-panels"
+          className="w-full min-w-0 lg:sticky lg:top-28 lg:self-start lg:col-span-5 xl:col-span-4"
+        >
           <AdminOrderActionPanels
             key={`${order.transactionUuid}:${order.updatedAt}`}
             order={order}
             onUpdated={handleOrderUpdated}
           />
         </aside>
+      </div>
+
+      {/* Mobile Sticky Bottom Action Bar (< lg) — Verifikasi 1-Ibu-Jari */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-[#FAF9F6]/95 px-4 py-3 pb-[calc(12px+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden">
+        <div className="flex items-center justify-between gap-3">
+          {pendingProofPayment ? (
+            <>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-[#B45309]">
+                  {pendingProofPayment.paymentStageLabel}
+                </p>
+                <p className="tabular-price truncate font-display text-sm font-bold text-ink">
+                  {formatRupiah(pendingProofPayment.amount)}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                {pendingProofPayment.proofImageUrl ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      setLightbox({
+                        url: pendingProofPayment.proofImageUrl ?? '',
+                        title: `Bukti ${pendingProofPayment.paymentStageLabel} — #${order.orderCode}`,
+                        subtitle: formatRupiah(pendingProofPayment.amount),
+                      })
+                    }
+                  >
+                    Bukti
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="crimson"
+                  size="sm"
+                  onClick={() => setVerifyTarget(pendingProofPayment)}
+                >
+                  Verifikasi Bayar
+                </Button>
+              </div>
+            </>
+          ) : nextStepGuide.primaryAction?.enabled ? (
+            <>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+                  {nextStepGuide.stageHeading}
+                </p>
+                <p className="truncate text-xs font-medium text-ink">{nextStepGuide.summary}</p>
+              </div>
+              <Button
+                type="button"
+                variant="crimson"
+                size="sm"
+                loading={quickTransitionMutation.isPending}
+                onClick={() => {
+                  if (nextStepGuide.primaryAction) {
+                    quickTransitionMutation.mutate(nextStepGuide.primaryAction.toStatus);
+                  }
+                }}
+              >
+                {nextStepGuide.primaryAction.label} →
+              </Button>
+            </>
+          ) : nextStepGuide.primaryAction ? (
+            <>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-sans text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+                  {nextStepGuide.stageHeading}
+                </p>
+                <p className="truncate text-xs font-medium text-ink">{nextStepGuide.summary}</p>
+              </div>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  document
+                    .getElementById('admin-order-action-panels')
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              >
+                Panel Aksi ↓
+              </Button>
+            </>
+          ) : (
+            <>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-display text-xs font-semibold text-ink">
+                  #{order.orderCode}
+                </p>
+                <p className="truncate text-[11px] text-ink-muted">
+                  {getProductionStatusLabel(order.productionStatus, order.fulfillmentType)}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={downloadingSpk}
+                onClick={() => void handleDownloadSpk(order)}
+              >
+                Unduh SPK PDF
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       <ImageLightboxModal

@@ -32,10 +32,25 @@ export interface HomepageCategoriesConfigDto {
   coverModelSlugs: Record<string, string>;
 }
 
+export const HOMEPAGE_CHAPTER_DISPLAY_MODES = ['GRID_50_50', 'HORIZONTAL_RUNWAY'] as const;
+
+export type HomepageChapterDisplayMode = (typeof HOMEPAGE_CHAPTER_DISPLAY_MODES)[number];
+
+export const HOMEPAGE_RUNWAY_CARD_LIMITS = [4, 5, 6] as const;
+
+export type HomepageRunwayCardLimit = (typeof HOMEPAGE_RUNWAY_CARD_LIMITS)[number];
+
+export interface HomepageChapterDisplayConfigDto {
+  displayMode: HomepageChapterDisplayMode;
+  runwayLimit: HomepageRunwayCardLimit;
+  curatedModelSlugs: string[];
+}
+
 export interface HomepageCollectionChaptersConfigDto {
   mode: HomepageCurationMode;
   collectionSlugs: string[];
   coverModelSlugs: Record<string, string>;
+  chapterDisplayConfigs?: Record<string, HomepageChapterDisplayConfigDto>;
 }
 
 export interface HomepageCatalogCalloutConfigDto {
@@ -68,6 +83,7 @@ export const HOMEPAGE_CONFIG_LIMITS = {
   HERO_MAX_COLLECTIONS: 5,
   CATEGORIES_MAX_ITEMS: 3,
   CHAPTERS_MAX_COLLECTIONS: 6,
+  CHAPTER_CURATED_MAX_MODELS: 6,
   SLUG_MAX_LEN: 120,
 } as const;
 
@@ -155,6 +171,76 @@ function normalizeCoverModelSlugs(value: unknown): Record<string, string> {
   return result;
 }
 
+export function getDefaultChapterDisplayMode(index: number): HomepageChapterDisplayMode {
+  return index === 0 ? 'HORIZONTAL_RUNWAY' : 'GRID_50_50';
+}
+
+function normalizeChapterDisplayMode(
+  value: unknown,
+  fallback: HomepageChapterDisplayMode = 'GRID_50_50'
+): HomepageChapterDisplayMode {
+  if (value === 'HORIZONTAL_RUNWAY' || value === 'GRID_50_50') {
+    return value;
+  }
+  return fallback;
+}
+
+function normalizeRunwayLimit(value: unknown): HomepageRunwayCardLimit {
+  if (value === 4 || value === 5 || value === 6) {
+    return value;
+  }
+  return 6;
+}
+
+function normalizeChapterDisplayConfigs(
+  value: unknown
+): Record<string, HomepageChapterDisplayConfigDto> {
+  if (!isPlainRecord(value)) return {};
+  const result: Record<string, HomepageChapterDisplayConfigDto> = {};
+
+  for (const [rawKey, rawVal] of Object.entries(value)) {
+    const key = rawKey.trim();
+    if (!key || FORBIDDEN_RECORD_KEYS.has(key)) continue;
+    if (key.length > HOMEPAGE_CONFIG_LIMITS.SLUG_MAX_LEN) continue;
+    if (!isPlainRecord(rawVal)) continue;
+
+    result[key] = {
+      displayMode: normalizeChapterDisplayMode(rawVal.displayMode, 'GRID_50_50'),
+      runwayLimit: normalizeRunwayLimit(rawVal.runwayLimit),
+      curatedModelSlugs: normalizeSlugArray(
+        rawVal.curatedModelSlugs,
+        HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_MODELS
+      ),
+    };
+  }
+
+  return result;
+}
+
+export function resolveChapterDisplayConfig(
+  config: HomepageCollectionChaptersConfigDto,
+  collectionSlug: string,
+  chapterIndex: number
+): HomepageChapterDisplayConfigDto {
+  const defaultMode = getDefaultChapterDisplayMode(chapterIndex);
+  const rawEntry = config.chapterDisplayConfigs?.[collectionSlug];
+  if (!rawEntry) {
+    return {
+      displayMode: defaultMode,
+      runwayLimit: 6,
+      curatedModelSlugs: [],
+    };
+  }
+  return {
+    displayMode: normalizeChapterDisplayMode(rawEntry.displayMode, defaultMode),
+    runwayLimit: normalizeRunwayLimit(rawEntry.runwayLimit),
+    curatedModelSlugs: normalizeSlugArray(
+      rawEntry.curatedModelSlugs,
+      HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_MODELS
+    ),
+  };
+}
+
 /**
  * Mengembalikan salinan baru DEFAULT_HOMEPAGE_CONFIG agar mutasi state lokal tidak mencemari konstanta kanonis.
  */
@@ -235,6 +321,10 @@ export function normalizeHomepageConfig(raw: unknown): HomepageConfigDto {
   const rawCapsule = isPlainRecord(raw.capsuleDrops) ? raw.capsuleDrops : {};
   const rawCallout = isPlainRecord(raw.catalogCallout) ? raw.catalogCallout : {};
 
+  const normalizedChapterDisplayConfigs = normalizeChapterDisplayConfigs(
+    rawChapters.chapterDisplayConfigs
+  );
+
   return {
     sections: normalizeHomepageSections(raw.sections),
     hero: {
@@ -264,6 +354,9 @@ export function normalizeHomepageConfig(raw: unknown): HomepageConfigDto {
         HOMEPAGE_CONFIG_LIMITS.CHAPTERS_MAX_COLLECTIONS
       ),
       coverModelSlugs: normalizeCoverModelSlugs(rawChapters.coverModelSlugs),
+      ...(Object.keys(normalizedChapterDisplayConfigs).length > 0
+        ? { chapterDisplayConfigs: normalizedChapterDisplayConfigs }
+        : {}),
     },
     capsuleDrops: {
       titleId: normalizeBoundedText(

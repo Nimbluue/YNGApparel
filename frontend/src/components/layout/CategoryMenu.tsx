@@ -130,7 +130,7 @@ export function CategoryMenu() {
         />
         {isCategoryRouteActive ? (
           <motion.span
-            layoutId="public-nav-indicator"
+            layoutId="public-nav-active-bar"
             transition={TAB_SPRING}
             className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] bg-crimson"
           />

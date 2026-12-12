@@ -33,9 +33,9 @@ const SECTION_META: Record<HomepageSectionId, SectionMeta> = {
     description: 'Tiga kartu kategori persegi (1:1) dengan label dan jumlah model aktif.',
   },
   collection_chapters: {
-    title: 'Bab Koleksi 50/50',
+    title: 'Bab Koleksi & Runway',
     description:
-      'Blok koleksi asimetris 50/50 (1 Feature Tile + 4 produk 2×2 untuk koleksi ≥ 5 visual).',
+      'Atur tiap bab koleksi sebagai Horizontal Runway (4–6 kartu) atau Grid 50/50 Asimetris dengan kurasi model.',
   },
   capsule_drops: {
     title: 'Capsule & Limited Drops',
@@ -578,7 +578,7 @@ export function HomepageLayoutTab({
       </div>
 
       {/* Sticky Bottom Action Bar */}
-      <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-sm bg-ink px-5 py-3.5 text-white shadow-lg">
+      <div className="sticky bottom-[calc(68px+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center justify-between gap-3 rounded-sm bg-ink px-4 py-3 text-white shadow-lg sm:px-5 sm:py-3.5 lg:bottom-4">
         <div className="flex items-center gap-2.5 text-xs">
           <span
             className={`inline-block h-2 w-2 rounded-full ${

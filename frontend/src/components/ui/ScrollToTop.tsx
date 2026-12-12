@@ -26,6 +26,12 @@ export function ScrollToTop() {
       }
     }
 
+    // Untuk rute publik, reset scroll ke atas dijalankan di PublicLayout `onExitComplete`
+    // agar halaman keluar tidak melompat ke atas sebelum animasi exit selesai.
+    if (!pathname.startsWith('/admin')) {
+      return;
+    }
+
     if (activeLenis) {
       activeLenis.scrollTo(0, { immediate: true, force: true });
     }

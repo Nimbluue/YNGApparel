@@ -1143,7 +1143,7 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
               <span>{reorderMode ? 'Selesai Urutkan' : 'Atur Urutan'}</span>
             </button>
 
-            <div className="flex items-center rounded-sm border border-line bg-parchment p-0.5">
+            <div className="hidden items-center rounded-sm border border-line bg-parchment p-0.5 lg:flex">
               <IconTooltip
                 label="Tampilan Grid Kartu"
                 onClick={() => setViewMode('grid')}
@@ -1197,147 +1197,201 @@ export default function ModelsTab({ includeInactive, onChangeIncludeInactive }: 
           </button>
         </div>
       ) : viewMode === 'table' ? (
-        <div className="card-sharp overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-line bg-parchment/80 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
-                  {reorderMode ? <th className="w-24 px-3 py-3">Urutan</th> : null}
-                  <th className="px-4 py-3">Model</th>
-                  <th className="px-4 py-3">Kategori</th>
-                  <th className="px-4 py-3">Koleksi / Series</th>
-                  <th className="px-4 py-3 text-right">Harga Dasar</th>
-                  <th className="px-4 py-3">Warna</th>
-                  <th className="px-4 py-3 text-center">Bahan</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {displayedModels.map((model, index) => {
-                  const globalIndex = globalIndexById.get(model.id) ?? index;
-                  const isReorderLocked = reordering || isFiltering || models.length < 2;
+        <>
+          <div className="card-sharp hidden overflow-hidden lg:block">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-line bg-parchment/80 text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+                    {reorderMode ? <th className="w-24 px-3 py-3">Urutan</th> : null}
+                    <th className="px-4 py-3">Model</th>
+                    <th className="px-4 py-3">Kategori</th>
+                    <th className="px-4 py-3">Koleksi / Series</th>
+                    <th className="px-4 py-3 text-right">Harga Dasar</th>
+                    <th className="px-4 py-3">Warna</th>
+                    <th className="px-4 py-3 text-center">Bahan</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {displayedModels.map((model, index) => {
+                    const globalIndex = globalIndexById.get(model.id) ?? index;
+                    const isReorderLocked = reordering || isFiltering || models.length < 2;
 
-                  return (
-                    <tr key={model.id} className="transition-colors hover:bg-[#F8F6F1]">
-                      {reorderMode ? (
-                        <td className="px-3 py-3 align-middle">
-                          <div className="flex items-center gap-1">
-                            <span className="tabular-price mr-1 font-sans text-xs text-muted">
-                              #{globalIndex + 1}
-                            </span>
-                            <IconTooltip
-                              label="Geser naik"
-                              disabled={globalIndex === 0 || isReorderLocked}
-                              onClick={() => handleStepMove(globalIndex, -1)}
-                              className="h-8 w-8 min-h-[32px] border border-line bg-surface hover:border-ink"
-                            >
-                              <ArrowUp size={13} strokeWidth={1.5} aria-hidden="true" />
-                            </IconTooltip>
-                            <IconTooltip
-                              label="Geser turun"
-                              disabled={globalIndex === models.length - 1 || isReorderLocked}
-                              onClick={() => handleStepMove(globalIndex, 1)}
-                              className="h-8 w-8 min-h-[32px] border border-line bg-surface hover:border-ink"
-                            >
-                              <ArrowDown size={13} strokeWidth={1.5} aria-hidden="true" />
-                            </IconTooltip>
+                    return (
+                      <tr key={model.id} className="transition-colors hover:bg-[#F8F6F1]">
+                        {reorderMode ? (
+                          <td className="px-3 py-3 align-middle">
+                            <div className="flex items-center gap-1">
+                              <span className="tabular-price mr-1 font-sans text-xs text-muted">
+                                #{globalIndex + 1}
+                              </span>
+                              <IconTooltip
+                                label="Geser naik"
+                                disabled={globalIndex === 0 || isReorderLocked}
+                                onClick={() => handleStepMove(globalIndex, -1)}
+                                className="h-8 w-8 min-h-[32px] border border-line bg-surface hover:border-ink"
+                              >
+                                <ArrowUp size={13} strokeWidth={1.5} aria-hidden="true" />
+                              </IconTooltip>
+                              <IconTooltip
+                                label="Geser turun"
+                                disabled={globalIndex === models.length - 1 || isReorderLocked}
+                                onClick={() => handleStepMove(globalIndex, 1)}
+                                className="h-8 w-8 min-h-[32px] border border-line bg-surface hover:border-ink"
+                              >
+                                <ArrowDown size={13} strokeWidth={1.5} aria-hidden="true" />
+                              </IconTooltip>
+                            </div>
+                          </td>
+                        ) : null}
+
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <div className="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-stone">
+                              {model.imageUrl ? (
+                                <img
+                                  src={model.imageUrl}
+                                  alt={model.name}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <span className="text-[9px] text-muted">—</span>
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="truncate font-display font-semibold text-ink">
+                                {model.name}
+                              </p>
+                              <p className="truncate font-sans text-xs text-muted">{model.slug}</p>
+                            </div>
                           </div>
                         </td>
-                      ) : null}
 
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-stone">
-                            {model.imageUrl ? (
-                              <img
-                                src={model.imageUrl}
-                                alt={model.name}
-                                className="h-full w-full object-cover"
+                        <td className="px-4 py-3 text-xs text-ink">
+                          {model.category?.name ?? <span className="text-muted">—</span>}
+                        </td>
+
+                        <td className="px-4 py-3 text-xs">
+                          {model.collection ? (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-ink">{model.collection.name}</span>
+                              {model.collection.status === COLLECTION_STATUS.SOLD_OUT ? (
+                                <Badge variant="warn">Sold Out</Badge>
+                              ) : null}
+                            </div>
+                          ) : (
+                            <span className="text-muted">—</span>
+                          )}
+                        </td>
+
+                        <td className="tabular-price px-4 py-3 text-right font-semibold text-ink">
+                          <div>{formatRupiah(model.basePrice)}</div>
+                          <div className="font-sans text-[11px] font-normal text-muted">
+                            {model.weightGram} g
+                          </div>
+                        </td>
+
+                        <td className="px-4 py-3">
+                          <ModelColorSummaryTag model={model} />
+                        </td>
+
+                        <td className="tabular-price px-4 py-3 text-center text-xs text-ink">
+                          {model.fabricIds.length}
+                        </td>
+
+                        <td className="px-4 py-3">
+                          <ActiveStatusBadge isActive={model.isActive} />
+                        </td>
+
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <MasterActionButton variant="edit" onClick={() => startEdit(model)} />
+                            <MasterActionButton
+                              variant="fabrics"
+                              label={`Atur bahan kompatibel (${model.fabricIds.length})`}
+                              onClick={() => openLinkFabrics(model)}
+                            />
+                            <MasterActionButton
+                              variant={model.isActive ? 'deactivate' : 'activate'}
+                              loading={busyId === model.id}
+                              onClick={() => void handleToggleActive(model)}
+                            />
+                            {!model.isActive ? (
+                              <MasterActionButton
+                                variant="hardDelete"
+                                blockedReason={
+                                  model.canHardDelete === false
+                                    ? (model.hardDeleteBlockedReason ??
+                                      'Model tidak dapat dihapus permanen')
+                                    : null
+                                }
+                                onClick={() => setConfirmDeleteModel(model)}
                               />
-                            ) : (
-                              <span className="text-[9px] text-muted">—</span>
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="truncate font-display font-semibold text-ink">
-                              {model.name}
-                            </p>
-                            <p className="truncate font-sans text-xs text-muted">{model.slug}</p>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3 text-xs text-ink">
-                        {model.category?.name ?? <span className="text-muted">—</span>}
-                      </td>
-
-                      <td className="px-4 py-3 text-xs">
-                        {model.collection ? (
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-ink">{model.collection.name}</span>
-                            {model.collection.status === COLLECTION_STATUS.SOLD_OUT ? (
-                              <Badge variant="warn">Sold Out</Badge>
                             ) : null}
                           </div>
-                        ) : (
-                          <span className="text-muted">—</span>
-                        )}
-                      </td>
-
-                      <td className="tabular-price px-4 py-3 text-right font-semibold text-ink">
-                        <div>{formatRupiah(model.basePrice)}</div>
-                        <div className="font-sans text-[11px] font-normal text-muted">
-                          {model.weightGram} g
-                        </div>
-                      </td>
-
-                      <td className="px-4 py-3">
-                        <ModelColorSummaryTag model={model} />
-                      </td>
-
-                      <td className="tabular-price px-4 py-3 text-center text-xs text-ink">
-                        {model.fabricIds.length}
-                      </td>
-
-                      <td className="px-4 py-3">
-                        <ActiveStatusBadge isActive={model.isActive} />
-                      </td>
-
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <MasterActionButton variant="edit" onClick={() => startEdit(model)} />
-                          <MasterActionButton
-                            variant="fabrics"
-                            label={`Atur bahan kompatibel (${model.fabricIds.length})`}
-                            onClick={() => openLinkFabrics(model)}
-                          />
-                          <MasterActionButton
-                            variant={model.isActive ? 'deactivate' : 'activate'}
-                            loading={busyId === model.id}
-                            onClick={() => void handleToggleActive(model)}
-                          />
-                          {!model.isActive ? (
-                            <MasterActionButton
-                              variant="hardDelete"
-                              blockedReason={
-                                model.canHardDelete === false
-                                  ? (model.hardDeleteBlockedReason ??
-                                    'Model tidak dapat dihapus permanen')
-                                  : null
-                              }
-                              onClick={() => setConfirmDeleteModel(model)}
-                            />
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+          <div className="grid grid-cols-1 gap-4 lg:hidden">
+            {displayedModels.map((model) => (
+              <article
+                key={model.id}
+                className="flex flex-col gap-3 rounded-lg border border-black/10 bg-white p-3.5"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="flex h-14 w-12 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-stone">
+                    {model.imageUrl ? (
+                      <img
+                        src={model.imageUrl}
+                        alt={model.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-[9px] text-muted">—</span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="truncate font-display text-sm font-semibold text-ink">
+                        {model.name}
+                      </p>
+                      <ActiveStatusBadge isActive={model.isActive} />
+                    </div>
+                    <p className="truncate text-xs text-muted">{model.slug}</p>
+                    <p className="tabular-price mt-1 text-xs font-semibold text-ink">
+                      {formatRupiah(model.basePrice)} · {model.weightGram} g
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5 text-xs text-muted">
+                  <span>
+                    {model.category?.name ?? '—'} · {model.collection?.name ?? '—'}
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <MasterActionButton variant="edit" onClick={() => startEdit(model)} />
+                    <MasterActionButton
+                      variant="fabrics"
+                      label={`Atur bahan kompatibel (${model.fabricIds.length})`}
+                      onClick={() => openLinkFabrics(model)}
+                    />
+                    <MasterActionButton
+                      variant={model.isActive ? 'deactivate' : 'activate'}
+                      loading={busyId === model.id}
+                      onClick={() => void handleToggleActive(model)}
+                    />
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </>
       ) : (
         <div
           className={`relative grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3 ${

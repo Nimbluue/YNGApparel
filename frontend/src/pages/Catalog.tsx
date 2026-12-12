@@ -23,7 +23,6 @@ import { StaggerItem, WordReveal } from '../components/motion/MotionPrimitives';
 import { EmptyState } from '../components/ui/EmptyState';
 import { EditorialButton } from '../components/ui/EditorialButton';
 import { ErrorState } from '../components/ui/ErrorState';
-import { IconTooltip } from '../components/ui/IconTooltip';
 import { CardSkeleton } from '../components/ui/Skeleton';
 import { EditorialBackBar } from '../components/ui/EditorialBackBar';
 import { WishlistHeartButton } from '../components/ui/WishlistHeartButton';
@@ -225,7 +224,7 @@ export default function Catalog() {
   });
 
   const rawCategoryParam = searchParams.get('kategori') ?? '';
-  const rawCollectionParam = searchParams.get('koleksi') ?? '';
+  const rawCollectionParam = searchParams.get('koleksi') ?? searchParams.get('collection') ?? '';
   const selectedCategorySlugs = useMemo(
     () => parseSlugListParam(rawCategoryParam),
     [rawCategoryParam]
@@ -539,7 +538,7 @@ export default function Catalog() {
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder={t('catalog.searchPlaceholder')}
-              className="min-h-touch w-full rounded-sm border border-line bg-surface py-2 pl-9 pr-3 text-xs text-ink placeholder:text-ink-muted/65 focus:border-ink focus:outline-none"
+              className="input-sharp pl-9"
             />
           </div>
         </div>
@@ -868,7 +867,7 @@ export default function Catalog() {
                       }}
                       placeholder={t('catalog.minPricePlaceholder')}
                       aria-label={t('catalog.minPricePlaceholder')}
-                      className="min-h-touch w-full rounded-sm border border-line bg-surface px-2.5 py-1.5 font-sans text-xs text-ink tabular-nums placeholder:font-sans placeholder:text-ink-muted/65 focus:border-ink focus:outline-none"
+                      className="input-sharp tabular-nums"
                     />
                     <input
                       type="text"
@@ -880,7 +879,7 @@ export default function Catalog() {
                       }}
                       placeholder={t('catalog.maxPricePlaceholder')}
                       aria-label={t('catalog.maxPricePlaceholder')}
-                      className="min-h-touch w-full rounded-sm border border-line bg-surface px-2.5 py-1.5 font-sans text-xs text-ink tabular-nums placeholder:font-sans placeholder:text-ink-muted/65 focus:border-ink focus:outline-none"
+                      className="input-sharp tabular-nums"
                     />
                   </div>
                 </fieldset>
@@ -969,27 +968,80 @@ export default function Catalog() {
           </aside>
 
           {/* Kolom Utama: Toolbar + Grid Produk */}
-          <div className="min-w-0 flex-1 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-              <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1 space-y-5 lg:space-y-6">
+            {/* Mobile Sticky Compact Filter Bar (< lg) */}
+            <div className="sticky top-14 z-20 -mx-4 flex items-center gap-2 border-y border-black/10 bg-[#FAF9F6]/95 px-4 py-2.5 backdrop-blur-md lg:hidden">
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(true)}
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border border-black/15 bg-white px-3.5 font-display text-xs font-semibold text-ink active:bg-parchment"
+              >
+                <SlidersHorizontal size={14} strokeWidth={1.6} aria-hidden="true" />
+                <span>Filter &amp; Urutkan</span>
+                {activeFilterCount > 0 ? (
+                  <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-crimson px-1 font-sans text-[10px] font-semibold text-white tabular-nums">
+                    {activeFilterCount}
+                  </span>
+                ) : null}
+              </button>
+
+              <div className="no-scrollbar flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto">
                 <button
                   type="button"
-                  onClick={() => setMobileFilterOpen(true)}
-                  className="inline-flex min-h-touch items-center gap-2 rounded-sm border border-line bg-surface px-3.5 font-display text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors duration-[180ms] hover:border-ink lg:hidden"
+                  onClick={() => resetFilters()}
+                  className={`inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition-colors ${
+                    selectedCategorySlugs.length === 0 && selectedCollectionSlugs.length === 0
+                      ? 'border-[#111111] bg-[#111111] text-white'
+                      : 'border-black/10 bg-white text-ink'
+                  }`}
                 >
-                  <SlidersHorizontal size={15} strokeWidth={1.5} aria-hidden="true" />
-                  <span>{t('catalog.openFilters')}</span>
-                  {activeFilterCount > 0 ? (
-                    <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-sm bg-crimson px-1 font-sans text-[10px] text-white tabular-nums">
-                      {activeFilterCount}
-                    </span>
-                  ) : null}
+                  Semua
                 </button>
-
-                <p className="font-sans text-xs font-medium text-ink-muted tabular-nums">
-                  {t('catalog.resultsCount', { count: filteredAndSortedModels.length })}
-                </p>
+                {categories.map((category) => {
+                  const isActive = selectedCategorySlugs.includes(category.slug);
+                  return (
+                    <button
+                      key={category.id}
+                      type="button"
+                      onClick={() =>
+                        toggleSlugParam('kategori', selectedCategorySlugs, category.slug)
+                      }
+                      className={`inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition-colors ${
+                        isActive
+                          ? 'border-[#111111] bg-[#111111] text-white'
+                          : 'border-black/10 bg-white text-ink'
+                      }`}
+                    >
+                      {category.name}
+                    </button>
+                  );
+                })}
+                {collections.map((collection) => {
+                  const isActive = selectedCollectionSlugs.includes(collection.slug);
+                  return (
+                    <button
+                      key={collection.id}
+                      type="button"
+                      onClick={() =>
+                        toggleSlugParam('koleksi', selectedCollectionSlugs, collection.slug)
+                      }
+                      className={`inline-flex min-h-[38px] shrink-0 items-center whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition-colors ${
+                        isActive
+                          ? 'border-crimson bg-crimson text-white'
+                          : 'border-black/10 bg-white text-ink-muted'
+                      }`}
+                    >
+                      {collection.name}
+                    </button>
+                  );
+                })}
               </div>
+            </div>
+
+            <div className="hidden flex-wrap items-center justify-between gap-3 border-b border-line pb-4 lg:flex">
+              <p className="font-sans text-xs font-medium text-ink-muted tabular-nums">
+                {t('catalog.resultsCount', { count: filteredAndSortedModels.length })}
+              </p>
 
               <div className="flex items-center gap-2">
                 <label
@@ -1012,8 +1064,12 @@ export default function Catalog() {
               </div>
             </div>
 
+            <p className="font-sans text-xs font-medium text-ink-muted tabular-nums lg:hidden">
+              {t('catalog.resultsCount', { count: filteredAndSortedModels.length })}
+            </p>
+
             {modelsQuery.isLoading ? (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
                 <CardSkeleton />
                 <CardSkeleton />
                 <CardSkeleton />
@@ -1036,7 +1092,7 @@ export default function Catalog() {
               />
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
                   {displayedModels.map((model, idx) => (
                     <StaggerItem key={model.id} viewportReveal delay={(idx % 3) * 0.09}>
                       <CatalogModelCard model={model} />
@@ -1079,7 +1135,7 @@ export default function Catalog() {
         </div>
       )}
 
-      {/* Drawer Filter Mobile (`360px` friendly) */}
+      {/* Bottom Sheet Filter & Urutkan Mobile (`360px` friendly) */}
       {typeof document !== 'undefined'
         ? createPortal(
             <AnimatePresence>
@@ -1100,40 +1156,64 @@ export default function Catalog() {
                     aria-modal="true"
                     aria-label={t('catalog.filtersTitle')}
                     data-lenis-prevent
-                    initial={{ x: '-100%' }}
-                    animate={{ x: 0 }}
-                    exit={{ x: '-100%' }}
+                    initial={{ y: '100%' }}
+                    animate={{ y: 0 }}
+                    exit={{ y: '100%' }}
                     transition={DRAWER_TRANSITION}
-                    className="fixed inset-y-0 left-0 z-10 flex w-[88vw] max-w-[360px] flex-col border-r border-line bg-surface"
+                    className="fixed inset-x-0 bottom-0 z-10 flex max-h-[88dvh] flex-col overflow-hidden rounded-t-2xl border-t border-black/10 bg-[#FAF9F6] shadow-2xl"
                   >
-                    <div className="flex h-16 shrink-0 items-center justify-between border-b border-line px-4">
-                      <span className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-ink">
-                        {t('catalog.filtersTitle')}
-                      </span>
-                      <IconTooltip
-                        label={t('catalog.closeFilters')}
-                        buttonRef={filterCloseBtnRef}
-                        compact
-                        tooltipAlign="right"
-                        onClick={() => setMobileFilterOpen(false)}
-                        className="h-10 w-10 text-ink hover:bg-parchment"
-                      >
-                        <X size={20} strokeWidth={1.5} aria-hidden="true" />
-                      </IconTooltip>
+                    <div className="shrink-0 border-b border-line bg-surface px-4 pb-3 pt-2.5">
+                      <div
+                        aria-hidden="true"
+                        className="mx-auto mb-2 h-1 w-10 rounded-full bg-black/20"
+                      />
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-display text-xs font-semibold uppercase tracking-[0.14em] text-ink">
+                          Filter &amp; Urutkan
+                        </span>
+                        <button
+                          ref={filterCloseBtnRef}
+                          type="button"
+                          aria-label={t('catalog.closeFilters')}
+                          onClick={() => setMobileFilterOpen(false)}
+                          className="inline-flex h-10 w-10 min-h-0 items-center justify-center rounded-full border border-black/10 bg-parchment text-ink active:bg-stone"
+                        >
+                          <X size={18} strokeWidth={1.6} aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="flex-1 overflow-y-auto p-4">
+                    <div className="flex-1 space-y-4 overflow-y-auto bg-surface p-4">
+                      <div>
+                        <label
+                          htmlFor="catalog-sort-mobile"
+                          className="block font-display text-[11px] font-semibold uppercase tracking-[0.14em] text-ink"
+                        >
+                          {t('catalog.sortLabel')}
+                        </label>
+                        <select
+                          id="catalog-sort-mobile"
+                          value={sortBy}
+                          onChange={(event) => setSortBy(event.target.value as CatalogSortKey)}
+                          className="input-sharp mt-1.5"
+                        >
+                          <option value="featured">{t('catalog.sortFeatured')}</option>
+                          <option value="price_asc">{t('catalog.sortPriceAsc')}</option>
+                          <option value="price_desc">{t('catalog.sortPriceDesc')}</option>
+                          <option value="name_asc">{t('catalog.sortNameAsc')}</option>
+                        </select>
+                      </div>
                       {renderFilterControls('mobile')}
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2 border-t border-line bg-parchment p-4">
+                    <div className="flex shrink-0 items-center gap-2 border-t border-line bg-[#FAF9F6] p-4 pb-[calc(16px+env(safe-area-inset-bottom))]">
                       {hasActiveFilters ? (
                         <button
                           type="button"
                           onClick={resetFilters}
                           className="btn-secondary flex-1 rounded-sm px-3 text-xs"
                         >
-                          {t('catalog.resetFilters')}
+                          Reset
                         </button>
                       ) : null}
                       <button
@@ -1141,7 +1221,7 @@ export default function Catalog() {
                         onClick={() => setMobileFilterOpen(false)}
                         className="btn-crimson flex-1 rounded-sm px-3 text-xs"
                       >
-                        {t('catalog.applyFilters', { count: filteredAndSortedModels.length })}
+                        Terapkan Filter ({filteredAndSortedModels.length})
                       </button>
                     </div>
                   </motion.aside>

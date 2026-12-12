@@ -9,6 +9,7 @@ import { BrandEssentialLogo } from './BrandEssentialLogo';
 export interface FooterProps {
   dpPercent?: number;
   waHref?: string | null;
+  hasMobileBottomNav?: boolean;
 }
 
 const FALLBACK_CATEGORIES = [
@@ -21,7 +22,7 @@ const FALLBACK_CATEGORIES = [
  * Footer editorial 4-kolom Deep Obsidian (#111111) dengan proporsi simetris flagship,
  * tipografi Inter + Geist yang bersih, tautan kategori langsung, dan ikon tipis.
  */
-export function Footer({ dpPercent = 70, waHref = null }: FooterProps) {
+export function Footer({ dpPercent = 70, waHref = null, hasMobileBottomNav = false }: FooterProps) {
   const { t } = useLanguage();
   const currentYear = new Date().getFullYear();
 
@@ -51,7 +52,11 @@ export function Footer({ dpPercent = 70, waHref = null }: FooterProps) {
   ];
 
   return (
-    <footer className="border-t border-white/10 bg-obsidian text-white">
+    <footer
+      className={`border-t border-white/10 bg-obsidian text-white ${
+        hasMobileBottomNav ? 'pb-[calc(76px+env(safe-area-inset-bottom))] lg:pb-0' : ''
+      }`}
+    >
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12">
           {/* Kolom 1: Brand, Deskripsi Singkat Studio, & Kontak Cepat */}
