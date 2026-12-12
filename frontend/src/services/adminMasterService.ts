@@ -271,6 +271,15 @@ const ADMIN_SETTINGS_FIELDS = /* GraphQL */ `
         coverModelSlugs
         chapterDisplayConfigs
       }
+      studioSpotlight {
+        titleId
+        titleEn
+        subtitleId
+        subtitleEn
+        displayMode
+        cardLimit
+        curatedModelSlugs
+      }
       capsuleDrops {
         titleId
         titleEn

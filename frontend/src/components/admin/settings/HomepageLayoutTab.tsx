@@ -17,6 +17,7 @@ import { CollectionChaptersInspector } from './CollectionChaptersInspector';
 import { HeroSectionInspector } from './HeroSectionInspector';
 import { HomepageDraftPreviewModal } from './HomepageDraftPreviewModal';
 import { SectionLivePreview } from './SectionLivePreview';
+import { StudioSpotlightInspector } from './StudioSpotlightInspector';
 
 interface SectionMeta {
   title: string;
@@ -32,10 +33,20 @@ const SECTION_META: Record<HomepageSectionId, SectionMeta> = {
     title: 'Strip 3 Kategori',
     description: 'Tiga kartu kategori persegi (1:1) dengan label dan jumlah model aktif.',
   },
+  studio_spotlight: {
+    title: 'Kurasi Pilihan Studio',
+    description:
+      'Panggung unggulan lintas koleksi & kategori (Horizontal Runway atau Grid Editorial 4 Kolom).',
+  },
   collection_chapters: {
     title: 'Bab Koleksi & Runway',
     description:
-      'Atur tiap bab koleksi sebagai Horizontal Runway (4–6 kartu) atau Grid 50/50 Asimetris dengan kurasi model.',
+      'Atur tiap bab koleksi sebagai Horizontal Runway (4/6/8/Semua kartu) atau Grid 50/50 dengan kurasi model/warna.',
+  },
+  production_capabilities: {
+    title: 'Pita Keunggulan Produksi 12+',
+    description:
+      'Blok editorial ringkas keunggulan grosir 12+ pcs, 8 ukuran sablon DTF, dan 7 extra kemasan/merchandise.',
   },
   capsule_drops: {
     title: 'Capsule & Limited Drops',
@@ -324,6 +335,33 @@ export function HomepageLayoutTab({
                 setDraft((prev) => ({ ...prev, collectionChapters }))
               }
             />
+          ) : null}
+
+          {selectedSectionId === 'studio_spotlight' ? (
+            <StudioSpotlightInspector
+              value={draft.studioSpotlight}
+              categories={categories}
+              collections={collections}
+              models={models}
+              disabled={saving}
+              onChange={(studioSpotlight) => setDraft((prev) => ({ ...prev, studioSpotlight }))}
+            />
+          ) : null}
+
+          {selectedSectionId === 'production_capabilities' ? (
+            <div className="rounded-sm border border-line bg-parchment/30 p-4">
+              <p className="text-xs leading-relaxed text-ink-muted">
+                Blok{' '}
+                <strong className="text-ink">Keunggulan Produksi Studio &amp; Grosir 12+</strong>{' '}
+                menampilkan ringkasan resmi data Batch 13: tarif grosir otomatis{' '}
+                <strong className="text-ink">12+ Pcs</strong>,{' '}
+                <strong className="text-ink">8 ukuran sablon DTF</strong> (Logo hingga A2), serta{' '}
+                <strong className="text-ink">7 extra kemasan &amp; merchandise brand</strong>{' '}
+                disertai CTA langsung ke Custom Lab dan Katalog. Gunakan sakelar{' '}
+                <strong className="text-ink">Seksi Aktif</strong> di atas untuk mengatur
+                visibilitasnya.
+              </p>
+            </div>
           ) : null}
 
           {selectedSectionId === 'capsule_drops' ? (

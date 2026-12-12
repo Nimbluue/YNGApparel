@@ -573,7 +573,9 @@ function createInMemoryCatalogStore() {
     sections: [
       { id: 'hero', enabled: true },
       { id: 'categories', enabled: true },
+      { id: 'studio_spotlight', enabled: true },
       { id: 'collection_chapters', enabled: true },
+      { id: 'production_capabilities', enabled: true },
       { id: 'capsule_drops', enabled: true },
       { id: 'catalog_callout', enabled: true },
       { id: 'studio_process', enabled: true },
@@ -596,6 +598,15 @@ function createInMemoryCatalogStore() {
       mode: 'AUTO',
       collectionSlugs: [],
       coverModelSlugs: {},
+    },
+    studioSpotlight: {
+      titleId: 'Pilihan Studio',
+      titleEn: 'Studio Spotlight',
+      subtitleId: 'Pilihan lintas koleksi.',
+      subtitleEn: 'Cross-collection picks.',
+      displayMode: 'HORIZONTAL_RUNWAY',
+      cardLimit: 8,
+      curatedModelSlugs: [],
     },
     capsuleDrops: {
       titleId: 'Rilisan Pilihan',
@@ -1140,6 +1151,7 @@ describe('GraphQL & Apollo Server — Gelombang 1', () => {
                   hero { mode eyebrowId eyebrowEn headlineId headlineEn collectionSlugs coverModelSlugs }
                   categories { mode categorySlugs coverModelSlugs }
                   collectionChapters { mode collectionSlugs coverModelSlugs }
+                  studioSpotlight { titleId titleEn subtitleId subtitleEn displayMode cardLimit curatedModelSlugs }
                   capsuleDrops { titleId titleEn }
                   catalogCallout { titleId titleEn subtitleId subtitleEn }
                 }

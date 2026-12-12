@@ -7,8 +7,8 @@ import {
   type HomepageConfigDto,
   type HomepageSectionId,
 } from '@yng/shared';
-import { ArrowRight, Layers, PenTool, Truck, X } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { ArrowRight, Layers, Package, PenTool, Printer, Tag, Truck, X } from 'lucide-react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   PUBLIC_DICTIONARIES,
@@ -22,6 +22,7 @@ import {
   resolveHomepageCategories,
   resolveHomepageCollectionChapters,
   resolveHomepageHeroSlides,
+  resolveHomepageStudioSpotlight,
 } from '../../../utils/homepageVisuals';
 
 interface HomepageDraftPreviewModalProps {
@@ -54,6 +55,12 @@ export function HomepageDraftPreviewModal({
 }: HomepageDraftPreviewModalProps) {
   const [locale, setLocale] = useState<Locale>(initialLocale);
   const [heroIdx, setHeroIdx] = useState(0);
+
+  useEffect(() => {
+    if (open) {
+      setLocale(initialLocale);
+    }
+  }, [initialLocale, open]);
 
   useBodyScrollLock(open);
   useEscapeKey(open, onClose);
@@ -92,6 +99,16 @@ export function HomepageDraftPreviewModal({
     [activeCollections, activeModels, normalizedDraft.collectionChapters]
   );
 
+  const studioSpotlight = useMemo(
+    () =>
+      resolveHomepageStudioSpotlight(
+        normalizedDraft.studioSpotlight,
+        activeModels,
+        activeCategories
+      ),
+    [activeCategories, activeModels, normalizedDraft.studioSpotlight]
+  );
+
   if (!open) return null;
 
   const safeHeroIdx = heroSlides.length > 0 ? heroIdx % heroSlides.length : 0;
@@ -121,10 +138,21 @@ export function HomepageDraftPreviewModal({
       ? normalizedDraft.catalogCallout.subtitleEn
       : normalizedDraft.catalogCallout.subtitleId
     ).trim() || tFor(locale, 'home.callout.subtitle');
+  const spotlightTitle =
+    (locale === 'en'
+      ? normalizedDraft.studioSpotlight.titleEn
+      : normalizedDraft.studioSpotlight.titleId
+    ).trim() || tFor(locale, 'home.studioSpotlight.title');
+  const spotlightSubtitle =
+    (locale === 'en'
+      ? normalizedDraft.studioSpotlight.subtitleEn
+      : normalizedDraft.studioSpotlight.subtitleId
+    ).trim() || tFor(locale, 'home.studioSpotlight.subtitle');
 
   const enabledSections = normalizedDraft.sections.filter((section) => {
     if (section.id === 'hero') return true;
     if (!section.enabled) return false;
+    if (section.id === 'studio_spotlight') return studioSpotlight.tiles.length > 0;
     if (section.id === 'collection_chapters') return majorChapters.length > 0;
     if (section.id === 'capsule_drops') return capsuleDrops.length > 0;
     return true;
@@ -277,6 +305,87 @@ export function HomepageDraftPreviewModal({
           </section>
         ) : null;
 
+      case 'studio_spotlight':
+        return studioSpotlight.tiles.length > 0 ? (
+          <section
+            key="studio_spotlight"
+            className={`mx-auto max-w-6xl px-4 pb-10 sm:px-6 lg:px-8 ${
+              needsTopPadding ? 'pt-10' : ''
+            }`}
+          >
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-line pb-3">
+              <div>
+                <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
+                  {tFor(locale, 'home.studioSpotlight.eyebrow')}
+                </p>
+                <h3 className="mt-1 font-display text-2xl font-bold uppercase tracking-tight text-ink">
+                  {spotlightTitle}
+                </h3>
+                <p className="font-sans text-xs text-ink-muted">{spotlightSubtitle}</p>
+              </div>
+              <span className="font-sans text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                {tFor(locale, 'home.studioSpotlight.viewAll')} →
+              </span>
+            </div>
+
+            {studioSpotlight.displayMode === 'HORIZONTAL_RUNWAY' ? (
+              <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2">
+                {studioSpotlight.tiles.map((tile) => (
+                  <div
+                    key={tile.key}
+                    className="w-48 shrink-0 rounded-sm border border-line bg-surface p-2"
+                  >
+                    <div className="aspect-[4/5] w-full overflow-hidden rounded-sm bg-stone">
+                      <img
+                        src={tile.imageUrl}
+                        alt={tile.title}
+                        className="h-full w-full object-cover object-center"
+                      />
+                    </div>
+                    <p className="mt-2 truncate font-sans text-sm font-medium text-ink">
+                      {tile.title}
+                    </p>
+                    <p className="mt-0.5 font-sans text-xs text-ink-muted tabular-nums">
+                      {formatRupiah(tile.model.basePrice)}
+                    </p>
+                  </div>
+                ))}
+                {studioSpotlight.hasMoreItems ? (
+                  <div className="flex w-48 shrink-0 flex-col justify-between rounded-sm bg-obsidian p-4 text-white">
+                    <span className="h-[2px] w-5 bg-crimson" />
+                    <p className="font-display text-lg font-bold uppercase leading-tight">
+                      Explore All {studioSpotlight.totalCatalogModels} Models →
+                    </p>
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/75">
+                      {tFor(locale, 'home.studioSpotlight.viewAll')}
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                {studioSpotlight.tiles.map((tile) => (
+                  <div key={tile.key} className="rounded-sm border border-line bg-surface p-2">
+                    <div className="aspect-square w-full overflow-hidden rounded-sm bg-stone">
+                      <img
+                        src={tile.imageUrl}
+                        alt={tile.title}
+                        className="h-full w-full object-cover object-center"
+                      />
+                    </div>
+                    <p className="mt-2 truncate font-sans text-sm font-medium text-ink">
+                      {tile.title}
+                    </p>
+                    <p className="mt-0.5 font-sans text-xs text-ink-muted tabular-nums">
+                      {formatRupiah(tile.model.basePrice)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        ) : null;
+
       case 'collection_chapters':
         return (
           <section
@@ -337,7 +446,9 @@ export function HomepageDraftPreviewModal({
                         <div className="flex w-48 shrink-0 flex-col justify-between rounded-sm bg-obsidian p-4 text-white">
                           <span className="h-[2px] w-5 bg-crimson" />
                           <p className="font-display text-lg font-bold uppercase leading-tight">
-                            Explore All {chapter.modelCount} Models →
+                            {chapter.isVariantExpanded
+                              ? `Explore All ${chapter.totalVisualCount} Colors →`
+                              : `Explore All ${chapter.modelCount} Models →`}
                           </p>
                           <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/75">
                             {tFor(locale, 'home.chapters.exploreSeries')}
@@ -410,6 +521,87 @@ export function HomepageDraftPreviewModal({
                 </div>
               );
             })}
+          </section>
+        );
+
+      case 'production_capabilities':
+        return (
+          <section
+            key="production_capabilities"
+            className={`mx-auto max-w-6xl px-4 pb-10 sm:px-6 lg:px-8 ${
+              needsTopPadding ? 'pt-10' : ''
+            }`}
+          >
+            <div className="rounded-sm border border-line bg-surface p-6 sm:p-8">
+              <div className="flex flex-col justify-between gap-4 border-b border-line pb-5 md:flex-row md:items-end">
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <span aria-hidden="true" className="h-[2px] w-5 bg-crimson" />
+                    <p className="font-sans text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">
+                      {tFor(locale, 'home.capabilities.eyebrow')}
+                    </p>
+                  </div>
+                  <h3 className="font-display text-2xl font-bold tracking-tight text-ink">
+                    {tFor(locale, 'home.capabilities.title')}
+                  </h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="rounded-sm bg-crimson px-4 py-2 font-display text-xs font-semibold uppercase tracking-[0.06em] text-white">
+                    {tFor(locale, 'home.capabilities.ctaLab')} →
+                  </span>
+                  <span className="rounded-sm border border-ink px-4 py-2 font-display text-xs font-semibold uppercase tracking-[0.06em] text-ink">
+                    {tFor(locale, 'home.capabilities.ctaCatalog')} →
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div className="rounded-sm border border-line bg-parchment/50 p-4">
+                  <div className="flex items-center gap-2 text-crimson">
+                    <Tag size={15} aria-hidden="true" />
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.06em]">
+                      {tFor(locale, 'home.capabilities.card1Badge')}
+                    </span>
+                  </div>
+                  <p className="mt-2 font-display text-base font-bold text-ink">
+                    {tFor(locale, 'home.capabilities.card1Title')}
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                    {tFor(locale, 'home.capabilities.card1Body')}
+                  </p>
+                </div>
+
+                <div className="rounded-sm border border-line bg-parchment/50 p-4">
+                  <div className="flex items-center gap-2 text-crimson">
+                    <Printer size={15} aria-hidden="true" />
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.06em]">
+                      {tFor(locale, 'home.capabilities.card2Badge')}
+                    </span>
+                  </div>
+                  <p className="mt-2 font-display text-base font-bold text-ink">
+                    {tFor(locale, 'home.capabilities.card2Title')}
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                    {tFor(locale, 'home.capabilities.card2Body')}
+                  </p>
+                </div>
+
+                <div className="rounded-sm border border-line bg-parchment/50 p-4">
+                  <div className="flex items-center gap-2 text-crimson">
+                    <Package size={15} aria-hidden="true" />
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.06em]">
+                      {tFor(locale, 'home.capabilities.card3Badge')}
+                    </span>
+                  </div>
+                  <p className="mt-2 font-display text-base font-bold text-ink">
+                    {tFor(locale, 'home.capabilities.card3Title')}
+                  </p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-muted">
+                    {tFor(locale, 'home.capabilities.card3Body')}
+                  </p>
+                </div>
+              </div>
+            </div>
           </section>
         );
 

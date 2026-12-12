@@ -108,6 +108,27 @@ export const idDictionary = {
   'home.step2Body': 'Unggah artwork dan atur jumlah satuan atau tim.',
   'home.step3Title': 'Produksi & Lacak',
   'home.step3Body': 'Pantau cetak, QC, hingga resi pengiriman.',
+  'home.studioSpotlight.eyebrow': 'Kurasi Lintas Koleksi',
+  'home.studioSpotlight.title': 'Pilihan Studio YNG',
+  'home.studioSpotlight.subtitle':
+    'Campuran siluet unggulan lintas kategori dan seri siap kustomisasi.',
+  'home.studioSpotlight.viewAll': 'Lihat Semua Model',
+  'home.capabilities.eyebrow': 'Standar Produksi Transparan',
+  'home.capabilities.title': 'Keunggulan Produksi Studio & Grosir 12+',
+  'home.capabilities.ctaLab': 'Mulai di Custom Lab',
+  'home.capabilities.ctaCatalog': 'Lihat Katalog',
+  'home.capabilities.card1Badge': '01 · Grosir Otomatis',
+  'home.capabilities.card1Title': 'Tarif 12+ Pcs Otomatis',
+  'home.capabilities.card1Body':
+    'Harga langsung turun saat kuantitas ≥ 12 pcs di Custom Lab. Cotton Combed 30s mulai Rp 43.000, Hoodie Cotton Fleece mulai Rp 99.000.',
+  'home.capabilities.card2Badge': '02 · Sablon DTF Presisi',
+  'home.capabilities.card2Title': '8 Ukuran Cetak Lengkap',
+  'home.capabilities.card2Body':
+    'Pilihan presisi dari Logo (5,2×6 cm) hingga A2 (42×59 cm) dengan tarif eceran & grosir 12+ yang transparan.',
+  'home.capabilities.card3Badge': '03 · Extra Kemasan & Merch',
+  'home.capabilities.card3Title': '7 Add-on Siap Brand',
+  'home.capabilities.card3Body':
+    'Lengkapi rilis brand & komunitas dengan Box Die Cut, Hangtag, Sticker A3+, Pouch Zipper, Tumbler, Mug, dan Topi.',
 
   'tooltip.search': 'Cari Produk',
   'tooltip.wishlist': 'Wishlist',
@@ -715,6 +736,27 @@ export const enDictionary: Record<TranslationKey, string> = {
   'home.step2Body': 'Upload artwork and set single or team quantities.',
   'home.step3Title': 'Produce & Track',
   'home.step3Body': 'Follow printing, QC, and courier delivery.',
+  'home.studioSpotlight.eyebrow': 'Cross-Collection Curation',
+  'home.studioSpotlight.title': 'Studio Spotlight',
+  'home.studioSpotlight.subtitle':
+    'Featured silhouettes curated across categories and signature series.',
+  'home.studioSpotlight.viewAll': 'View All Models',
+  'home.capabilities.eyebrow': 'Transparent Production Standard',
+  'home.capabilities.title': 'Studio Production & 12+ Wholesale Edge',
+  'home.capabilities.ctaLab': 'Start in Custom Lab',
+  'home.capabilities.ctaCatalog': 'Browse Catalog',
+  'home.capabilities.card1Badge': '01 · Auto Wholesale',
+  'home.capabilities.card1Title': '12+ Pcs Auto Tier',
+  'home.capabilities.card1Body':
+    'Unit pricing drops automatically at ≥ 12 pcs in Custom Lab. Cotton Combed 30s from Rp 43.000, Hoodie Cotton Fleece from Rp 99.000.',
+  'home.capabilities.card2Badge': '02 · Precision DTF Print',
+  'home.capabilities.card2Title': '8 Exact Print Sizes',
+  'home.capabilities.card2Body':
+    'Full range from Logo (5,2×6 cm) up to A2 (42×59 cm) with transparent retail and 12+ wholesale rates.',
+  'home.capabilities.card3Badge': '03 · Packaging & Merch Extras',
+  'home.capabilities.card3Title': '7 Brand-Ready Add-ons',
+  'home.capabilities.card3Body':
+    'Complete brand & community drops with Box Die Cut, Hangtag, Sticker A3+, Pouch Zipper, Tumbler, Mug, and Cap.',
 
   'tooltip.search': 'Search Studio',
   'tooltip.wishlist': 'Wishlist',

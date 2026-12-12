@@ -6,7 +6,7 @@ import {
   type HomepageConfigDto,
   type HomepageSectionId,
 } from '@yng/shared';
-import { ArrowRight, Layers, Lock, PenTool, Truck } from 'lucide-react';
+import { ArrowRight, Layers, Lock, Package, PenTool, Printer, Tag, Truck } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   PUBLIC_DICTIONARIES,
@@ -18,6 +18,7 @@ import {
   resolveHomepageCategories,
   resolveHomepageCollectionChapters,
   resolveHomepageHeroSlides,
+  resolveHomepageStudioSpotlight,
 } from '../../../utils/homepageVisuals';
 
 interface SectionLivePreviewProps {
@@ -87,6 +88,11 @@ export function SectionLivePreview({
     [activeCollections, activeModels, config.collectionChapters]
   );
 
+  const studioSpotlight = useMemo(
+    () => resolveHomepageStudioSpotlight(config.studioSpotlight, activeModels, activeCategories),
+    [activeCategories, activeModels, config.studioSpotlight]
+  );
+
   const safeHeroIdx = heroSlides.length > 0 ? heroPreviewIndex % heroSlides.length : 0;
   const activeHeroSlide = heroSlides[safeHeroIdx] ?? null;
 
@@ -114,6 +120,17 @@ export function SectionLivePreview({
       ? config.catalogCallout.subtitleEn
       : config.catalogCallout.subtitleId
     ).trim() || translate(previewLocale, 'home.callout.subtitle');
+
+  const spotlightTitle =
+    (previewLocale === 'en'
+      ? config.studioSpotlight.titleEn
+      : config.studioSpotlight.titleId
+    ).trim() || translate(previewLocale, 'home.studioSpotlight.title');
+  const spotlightSubtitle =
+    (previewLocale === 'en'
+      ? config.studioSpotlight.subtitleEn
+      : config.studioSpotlight.subtitleId
+    ).trim() || translate(previewLocale, 'home.studioSpotlight.subtitle');
 
   return (
     <div className="rounded-sm border border-line bg-parchment/45 p-4">
@@ -288,11 +305,88 @@ export function SectionLivePreview({
         )
       ) : null}
 
-      {/* 3. Bab Koleksi (Runway & Grid 50/50) */}
+      {/* 3. Kurasi Pilihan Studio */}
+      {sectionId === 'studio_spotlight' ? (
+        studioSpotlight.tiles.length > 0 ? (
+          <div className="space-y-2.5 rounded-sm border border-line bg-parchment p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-muted">
+                  {translate(previewLocale, 'home.studioSpotlight.eyebrow')}
+                </p>
+                <p className="truncate font-display text-sm font-bold uppercase text-ink">
+                  {spotlightTitle}
+                </p>
+                <p className="truncate text-[11px] text-ink-muted">{spotlightSubtitle}</p>
+              </div>
+              <span className="shrink-0 rounded-sm bg-obsidian px-2 py-0.5 text-[10px] font-semibold text-white">
+                {studioSpotlight.displayMode === 'HORIZONTAL_RUNWAY'
+                  ? `Runway · ${studioSpotlight.tiles.length} kartu`
+                  : `Grid 4 Kolom · ${studioSpotlight.tiles.length} kartu`}
+              </span>
+            </div>
+
+            {studioSpotlight.displayMode === 'HORIZONTAL_RUNWAY' ? (
+              <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+                {studioSpotlight.tiles.map((tile) => (
+                  <div
+                    key={tile.key}
+                    className="w-24 shrink-0 rounded-sm border border-line bg-surface p-1"
+                  >
+                    <div className="aspect-[4/5] overflow-hidden rounded-[2px] bg-stone">
+                      <img
+                        src={tile.imageUrl}
+                        alt={tile.title}
+                        className="h-full w-full object-cover object-center"
+                      />
+                    </div>
+                    <p className="mt-1 truncate text-[10px] font-medium text-ink">{tile.title}</p>
+                    <p className="font-sans text-[9px] text-ink-muted tabular-nums">
+                      {formatRupiah(tile.model.basePrice)}
+                    </p>
+                  </div>
+                ))}
+                {studioSpotlight.hasMoreItems ? (
+                  <div className="flex w-24 shrink-0 flex-col justify-between rounded-sm bg-obsidian p-2 text-white">
+                    <span className="h-[2px] w-4 bg-crimson" />
+                    <p className="font-display text-[10px] font-bold uppercase leading-tight">
+                      Explore All {studioSpotlight.totalCatalogModels} →
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {studioSpotlight.tiles.map((tile) => (
+                  <div key={tile.key} className="rounded-sm border border-line bg-surface p-1">
+                    <div className="aspect-square overflow-hidden rounded-[2px] bg-stone">
+                      <img
+                        src={tile.imageUrl}
+                        alt={tile.title}
+                        className="h-full w-full object-cover object-center"
+                      />
+                    </div>
+                    <p className="mt-1 truncate text-[10px] font-medium text-ink">{tile.title}</p>
+                    <p className="font-sans text-[9px] text-ink-muted tabular-nums">
+                      {formatRupiah(tile.model.basePrice)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-sm border border-dashed border-line-strong bg-surface p-6 text-center text-xs text-ink-muted">
+            Belum ada model aktif berfoto untuk dipratinjau.
+          </div>
+        )
+      ) : null}
+
+      {/* 4. Bab Koleksi (Runway & Grid 50/50) */}
       {sectionId === 'collection_chapters' ? (
         majorChapters.length > 0 ? (
-          <div className="space-y-4 rounded-sm border border-line bg-parchment p-3">
-            {majorChapters.slice(0, 2).map((chapter, idx) => {
+          <div className="max-h-[420px] space-y-4 overflow-y-auto rounded-sm border border-line bg-parchment p-3">
+            {majorChapters.map((chapter, idx) => {
               if (chapter.displayMode === 'HORIZONTAL_RUNWAY') {
                 return (
                   <div
@@ -305,7 +399,8 @@ export function SectionLivePreview({
                           {chapter.collection.name}
                         </p>
                         <p className="font-sans text-[10px] text-ink-muted tabular-nums">
-                          Horizontal Runway · {chapter.displayTiles.length} kartu
+                          Horizontal Runway · {chapter.displayTiles.length} kartu (batas{' '}
+                          {chapter.runwayLimit === 12 ? 'Semua' : chapter.runwayLimit})
                         </p>
                       </div>
                       <span className="rounded-sm bg-obsidian px-2 py-0.5 text-[10px] font-semibold text-white">
@@ -337,7 +432,11 @@ export function SectionLivePreview({
                         <div className="flex w-24 shrink-0 flex-col justify-between rounded-sm bg-obsidian p-2 text-white">
                           <span className="h-[2px] w-4 bg-crimson" />
                           <p className="font-display text-[10px] font-bold uppercase leading-tight">
-                            Explore All {chapter.modelCount} Models →
+                            Explore All{' '}
+                            {chapter.isVariantExpanded
+                              ? chapter.totalVisualCount
+                              : chapter.modelCount}{' '}
+                            →
                           </p>
                         </div>
                       ) : null}
@@ -401,18 +500,80 @@ export function SectionLivePreview({
                 </div>
               );
             })}
-            {majorChapters.length > 2 ? (
-              <p className="text-center font-sans text-[11px] text-ink-muted">
-                +{majorChapters.length - 2} bab koleksi lainnya aktif — buka Pratinjau Draf untuk
-                melihat seluruhnya.
-              </p>
-            ) : null}
           </div>
         ) : (
           <div className="rounded-sm border border-dashed border-line-strong bg-surface p-6 text-center text-xs text-ink-muted">
             Belum ada koleksi aktif dengan minimal 5 visual unik untuk Bab Koleksi.
           </div>
         )
+      ) : null}
+
+      {/* 5. Pita Keunggulan Produksi & Grosir 12+ */}
+      {sectionId === 'production_capabilities' ? (
+        <div className="space-y-3 rounded-sm border border-line bg-parchment p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
+            <div>
+              <p className="font-sans text-[10px] font-semibold uppercase tracking-[0.08em] text-crimson">
+                {translate(previewLocale, 'home.capabilities.eyebrow')}
+              </p>
+              <p className="font-display text-sm font-bold text-ink">
+                {translate(previewLocale, 'home.capabilities.title')}
+              </p>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <span className="rounded-sm bg-crimson px-2.5 py-1 text-[10px] font-semibold text-white">
+                {translate(previewLocale, 'home.capabilities.ctaLab')} →
+              </span>
+              <span className="rounded-sm border border-ink bg-surface px-2.5 py-1 text-[10px] font-semibold text-ink">
+                {translate(previewLocale, 'home.capabilities.ctaCatalog')} →
+              </span>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="rounded-sm border border-line bg-surface p-2.5">
+              <div className="flex items-center gap-1.5 text-crimson">
+                <Tag size={13} aria-hidden="true" />
+                <span className="text-[10px] font-semibold uppercase">
+                  {translate(previewLocale, 'home.capabilities.card1Badge')}
+                </span>
+              </div>
+              <p className="mt-1 font-display text-xs font-bold text-ink">
+                {translate(previewLocale, 'home.capabilities.card1Title')}
+              </p>
+              <p className="mt-0.5 text-[10px] leading-relaxed text-ink-muted">
+                {translate(previewLocale, 'home.capabilities.card1Body')}
+              </p>
+            </div>
+            <div className="rounded-sm border border-line bg-surface p-2.5">
+              <div className="flex items-center gap-1.5 text-crimson">
+                <Printer size={13} aria-hidden="true" />
+                <span className="text-[10px] font-semibold uppercase">
+                  {translate(previewLocale, 'home.capabilities.card2Badge')}
+                </span>
+              </div>
+              <p className="mt-1 font-display text-xs font-bold text-ink">
+                {translate(previewLocale, 'home.capabilities.card2Title')}
+              </p>
+              <p className="mt-0.5 text-[10px] leading-relaxed text-ink-muted">
+                {translate(previewLocale, 'home.capabilities.card2Body')}
+              </p>
+            </div>
+            <div className="rounded-sm border border-line bg-surface p-2.5">
+              <div className="flex items-center gap-1.5 text-crimson">
+                <Package size={13} aria-hidden="true" />
+                <span className="text-[10px] font-semibold uppercase">
+                  {translate(previewLocale, 'home.capabilities.card3Badge')}
+                </span>
+              </div>
+              <p className="mt-1 font-display text-xs font-bold text-ink">
+                {translate(previewLocale, 'home.capabilities.card3Title')}
+              </p>
+              <p className="mt-0.5 text-[10px] leading-relaxed text-ink-muted">
+                {translate(previewLocale, 'home.capabilities.card3Body')}
+              </p>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {/* 4. Capsule & Limited Drops */}

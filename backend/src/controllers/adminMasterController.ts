@@ -1,8 +1,10 @@
 import {
   COLLECTION_STATUS,
+  DEFAULT_HOMEPAGE_CONFIG,
   HOMEPAGE_CHAPTER_DISPLAY_MODES,
   HOMEPAGE_CONFIG_LIMITS,
   HOMEPAGE_SECTION_IDS,
+  HOMEPAGE_STUDIO_SPOTLIGHT_DISPLAY_MODES,
   MASTER_EXTRA_GROUP,
   MAX_EXTRA_QTY,
   MODEL_COLOR_MODE,
@@ -195,7 +197,9 @@ const colorHexSchema = z
   .regex(/^#[0-9A-Fa-f]{6}$/, 'Format kode warna hex harus #RRGGBB.')
   .transform((val) => val.toUpperCase());
 
-function nonEmptyPatch<T extends Record<string, unknown>>(schema: z.ZodType<T>) {
+function nonEmptyPatch<Output extends Record<string, unknown>, Input = Output>(
+  schema: z.ZodType<Output, z.ZodTypeDef, Input>
+) {
   return schema.refine(
     (obj) => Object.keys(obj).length > 0,
     'Minimal satu field harus diisi untuk pembaruan.'
@@ -642,16 +646,30 @@ const coverModelSlugsSchema = z
 
 const curationModeSchema = z.enum(['AUTO', 'MANUAL']);
 
+const runwayCardLimitSchema = z
+  .union([z.literal(4), z.literal(5), z.literal(6), z.literal(8), z.literal(12)])
+  .transform((val) => (val === 5 ? (6 as const) : val));
+
 const chapterDisplayItemSchema = z
   .object({
     displayMode: z.enum(HOMEPAGE_CHAPTER_DISPLAY_MODES),
-    runwayLimit: z.union([z.literal(4), z.literal(5), z.literal(6)]),
+    runwayLimit: runwayCardLimitSchema,
     curatedModelSlugs: buildSlugArraySchema(
       HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_MODELS,
       'Kurasi model per bab'
     ),
+    curatedVariantIds: buildSlugArraySchema(
+      HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_VARIANTS,
+      'Kurasi varian warna per bab'
+    ).optional(),
   })
-  .strict();
+  .strict()
+  .transform((entry) => {
+    const { curatedVariantIds, ...rest } = entry;
+    return curatedVariantIds && curatedVariantIds.length > 0
+      ? { ...rest, curatedVariantIds }
+      : rest;
+  });
 
 const chapterDisplayConfigsSchema = z
   .record(
@@ -742,6 +760,52 @@ export const homepageConfigBodySchema = z
         chapterDisplayConfigs: chapterDisplayConfigsSchema,
       })
       .strict(),
+    studioSpotlight: z
+      .object({
+        titleId: z
+          .string()
+          .trim()
+          .max(
+            HOMEPAGE_CONFIG_LIMITS.STUDIO_SPOTLIGHT_TITLE_MAX_LEN,
+            `Judul Pilihan Studio ID maksimal ${HOMEPAGE_CONFIG_LIMITS.STUDIO_SPOTLIGHT_TITLE_MAX_LEN} karakter.`
+          ),
+        titleEn: z
+          .string()
+          .trim()
+          .max(
+            HOMEPAGE_CONFIG_LIMITS.STUDIO_SPOTLIGHT_TITLE_MAX_LEN,
+            `Judul Pilihan Studio EN maksimal ${HOMEPAGE_CONFIG_LIMITS.STUDIO_SPOTLIGHT_TITLE_MAX_LEN} karakter.`
+          ),
+        subtitleId: z
+          .string()
+          .trim()
+          .max(
+            HOMEPAGE_CONFIG_LIMITS.STUDIO_SPOTLIGHT_SUBTITLE_MAX_LEN,
+            `Subjudul Pilihan Studio ID maksimal ${HOMEPAGE_CONFIG_LIMITS.STUDIO_SPOTLIGHT_SUBTITLE_MAX_LEN} karakter.`
+          ),
+        subtitleEn: z
+          .string()
+          .trim()
+          .max(
+            HOMEPAGE_CONFIG_LIMITS.STUDIO_SPOTLIGHT_SUBTITLE_MAX_LEN,
+            `Subjudul Pilihan Studio EN maksimal ${HOMEPAGE_CONFIG_LIMITS.STUDIO_SPOTLIGHT_SUBTITLE_MAX_LEN} karakter.`
+          ),
+        displayMode: z.enum(HOMEPAGE_STUDIO_SPOTLIGHT_DISPLAY_MODES),
+        cardLimit: runwayCardLimitSchema,
+        curatedModelSlugs: buildSlugArraySchema(
+          HOMEPAGE_CONFIG_LIMITS.STUDIO_SPOTLIGHT_MAX_MODELS,
+          'Kurasi model Pilihan Studio'
+        ),
+      })
+      .strict()
+      .optional()
+      .transform(
+        (val) =>
+          val ?? {
+            ...DEFAULT_HOMEPAGE_CONFIG.studioSpotlight,
+            curatedModelSlugs: [],
+          }
+      ),
     capsuleDrops: z
       .object({
         titleId: z

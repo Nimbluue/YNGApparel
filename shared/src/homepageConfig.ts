@@ -1,7 +1,9 @@
 export const HOMEPAGE_SECTION_IDS = [
   'hero',
   'categories',
+  'studio_spotlight',
   'collection_chapters',
+  'production_capabilities',
   'capsule_drops',
   'catalog_callout',
   'studio_process',
@@ -36,13 +38,29 @@ export const HOMEPAGE_CHAPTER_DISPLAY_MODES = ['GRID_50_50', 'HORIZONTAL_RUNWAY'
 
 export type HomepageChapterDisplayMode = (typeof HOMEPAGE_CHAPTER_DISPLAY_MODES)[number];
 
-export const HOMEPAGE_RUNWAY_CARD_LIMITS = [4, 5, 6] as const;
+export const HOMEPAGE_RUNWAY_CARD_LIMITS = [4, 6, 8, 12] as const;
 
 export type HomepageRunwayCardLimit = (typeof HOMEPAGE_RUNWAY_CARD_LIMITS)[number];
+
+export const HOMEPAGE_STUDIO_SPOTLIGHT_DISPLAY_MODES = ['HORIZONTAL_RUNWAY', 'GRID_4_COL'] as const;
+
+export type HomepageStudioSpotlightDisplayMode =
+  (typeof HOMEPAGE_STUDIO_SPOTLIGHT_DISPLAY_MODES)[number];
 
 export interface HomepageChapterDisplayConfigDto {
   displayMode: HomepageChapterDisplayMode;
   runwayLimit: HomepageRunwayCardLimit;
+  curatedModelSlugs: string[];
+  curatedVariantIds?: string[];
+}
+
+export interface HomepageStudioSpotlightConfigDto {
+  titleId: string;
+  titleEn: string;
+  subtitleId: string;
+  subtitleEn: string;
+  displayMode: HomepageStudioSpotlightDisplayMode;
+  cardLimit: HomepageRunwayCardLimit;
   curatedModelSlugs: string[];
 }
 
@@ -70,6 +88,7 @@ export interface HomepageConfigDto {
   hero: HomepageHeroConfigDto;
   categories: HomepageCategoriesConfigDto;
   collectionChapters: HomepageCollectionChaptersConfigDto;
+  studioSpotlight: HomepageStudioSpotlightConfigDto;
   capsuleDrops: HomepageCapsuleDropsConfigDto;
   catalogCallout: HomepageCatalogCalloutConfigDto;
 }
@@ -80,10 +99,14 @@ export const HOMEPAGE_CONFIG_LIMITS = {
   CAPSULE_TITLE_MAX_LEN: 64,
   CALLOUT_TITLE_MAX_LEN: 64,
   CALLOUT_SUBTITLE_MAX_LEN: 140,
+  STUDIO_SPOTLIGHT_TITLE_MAX_LEN: 64,
+  STUDIO_SPOTLIGHT_SUBTITLE_MAX_LEN: 140,
   HERO_MAX_COLLECTIONS: 5,
   CATEGORIES_MAX_ITEMS: 3,
   CHAPTERS_MAX_COLLECTIONS: 6,
-  CHAPTER_CURATED_MAX_MODELS: 6,
+  CHAPTER_CURATED_MAX_MODELS: 12,
+  CHAPTER_CURATED_MAX_VARIANTS: 12,
+  STUDIO_SPOTLIGHT_MAX_MODELS: 12,
   SLUG_MAX_LEN: 120,
 } as const;
 
@@ -107,6 +130,15 @@ export const DEFAULT_HOMEPAGE_CONFIG: HomepageConfigDto = {
     mode: 'AUTO',
     collectionSlugs: [],
     coverModelSlugs: {},
+  },
+  studioSpotlight: {
+    titleId: '',
+    titleEn: '',
+    subtitleId: '',
+    subtitleEn: '',
+    displayMode: 'HORIZONTAL_RUNWAY',
+    cardLimit: 8,
+    curatedModelSlugs: [],
   },
   capsuleDrops: {
     titleId: '',
@@ -185,11 +217,28 @@ function normalizeChapterDisplayMode(
   return fallback;
 }
 
-function normalizeRunwayLimit(value: unknown): HomepageRunwayCardLimit {
-  if (value === 4 || value === 5 || value === 6) {
+export function normalizeRunwayLimit(
+  value: unknown,
+  fallback: HomepageRunwayCardLimit = 6
+): HomepageRunwayCardLimit {
+  const num = typeof value === 'number' ? value : Number(value);
+  if (num === 4 || num === 6 || num === 8 || num === 12) {
+    return num;
+  }
+  if (num === 5) {
+    return 6;
+  }
+  return fallback;
+}
+
+function normalizeStudioSpotlightDisplayMode(
+  value: unknown,
+  fallback: HomepageStudioSpotlightDisplayMode = 'HORIZONTAL_RUNWAY'
+): HomepageStudioSpotlightDisplayMode {
+  if (value === 'HORIZONTAL_RUNWAY' || value === 'GRID_4_COL') {
     return value;
   }
-  return 6;
+  return fallback;
 }
 
 function normalizeChapterDisplayConfigs(
@@ -204,6 +253,11 @@ function normalizeChapterDisplayConfigs(
     if (key.length > HOMEPAGE_CONFIG_LIMITS.SLUG_MAX_LEN) continue;
     if (!isPlainRecord(rawVal)) continue;
 
+    const curatedVariantIds = normalizeSlugArray(
+      rawVal.curatedVariantIds,
+      HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_VARIANTS
+    );
+
     result[key] = {
       displayMode: normalizeChapterDisplayMode(rawVal.displayMode, 'GRID_50_50'),
       runwayLimit: normalizeRunwayLimit(rawVal.runwayLimit),
@@ -211,6 +265,7 @@ function normalizeChapterDisplayConfigs(
         rawVal.curatedModelSlugs,
         HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_MODELS
       ),
+      ...(curatedVariantIds.length > 0 ? { curatedVariantIds } : {}),
     };
   }
 
@@ -231,6 +286,10 @@ export function resolveChapterDisplayConfig(
       curatedModelSlugs: [],
     };
   }
+  const curatedVariantIds = normalizeSlugArray(
+    rawEntry.curatedVariantIds,
+    HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_VARIANTS
+  );
   return {
     displayMode: normalizeChapterDisplayMode(rawEntry.displayMode, defaultMode),
     runwayLimit: normalizeRunwayLimit(rawEntry.runwayLimit),
@@ -238,6 +297,7 @@ export function resolveChapterDisplayConfig(
       rawEntry.curatedModelSlugs,
       HOMEPAGE_CONFIG_LIMITS.CHAPTER_CURATED_MAX_MODELS
     ),
+    ...(curatedVariantIds.length > 0 ? { curatedVariantIds } : {}),
   };
 }
 
@@ -262,6 +322,10 @@ export function cloneDefaultHomepageConfig(): HomepageConfigDto {
       collectionSlugs: [],
       coverModelSlugs: {},
     },
+    studioSpotlight: {
+      ...DEFAULT_HOMEPAGE_CONFIG.studioSpotlight,
+      curatedModelSlugs: [],
+    },
     capsuleDrops: {
       ...DEFAULT_HOMEPAGE_CONFIG.capsuleDrops,
     },
@@ -275,7 +339,7 @@ export function cloneDefaultHomepageConfig(): HomepageConfigDto {
  * Menormalkan daftar seksi Beranda:
  * - Memaksa `hero` selalu di indeks 0 dengan `enabled: true`
  * - Deduplikasi ID seksi
- * - Melengkapi seluruh 6 ID seksi kanonis yang hilang dengan `enabled: true`
+ * - Melengkapi seluruh 8 ID seksi kanonis yang hilang dengan `enabled: true`
  */
 export function normalizeHomepageSections(rawSections: unknown): HomepageSectionConfigDto[] {
   const seen = new Set<HomepageSectionId>(['hero']);
@@ -318,6 +382,7 @@ export function normalizeHomepageConfig(raw: unknown): HomepageConfigDto {
   const rawHero = isPlainRecord(raw.hero) ? raw.hero : {};
   const rawCategories = isPlainRecord(raw.categories) ? raw.categories : {};
   const rawChapters = isPlainRecord(raw.collectionChapters) ? raw.collectionChapters : {};
+  const rawStudioSpotlight = isPlainRecord(raw.studioSpotlight) ? raw.studioSpotlight : {};
   const rawCapsule = isPlainRecord(raw.capsuleDrops) ? raw.capsuleDrops : {};
   const rawCallout = isPlainRecord(raw.catalogCallout) ? raw.catalogCallout : {};
 
@@ -357,6 +422,33 @@ export function normalizeHomepageConfig(raw: unknown): HomepageConfigDto {
       ...(Object.keys(normalizedChapterDisplayConfigs).length > 0
         ? { chapterDisplayConfigs: normalizedChapterDisplayConfigs }
         : {}),
+    },
+    studioSpotlight: {
+      titleId: normalizeBoundedText(
+        rawStudioSpotlight.titleId,
+        HOMEPAGE_CONFIG_LIMITS.STUDIO_SPOTLIGHT_TITLE_MAX_LEN
+      ),
+      titleEn: normalizeBoundedText(
+        rawStudioSpotlight.titleEn,
+        HOMEPAGE_CONFIG_LIMITS.STUDIO_SPOTLIGHT_TITLE_MAX_LEN
+      ),
+      subtitleId: normalizeBoundedText(
+        rawStudioSpotlight.subtitleId,
+        HOMEPAGE_CONFIG_LIMITS.STUDIO_SPOTLIGHT_SUBTITLE_MAX_LEN
+      ),
+      subtitleEn: normalizeBoundedText(
+        rawStudioSpotlight.subtitleEn,
+        HOMEPAGE_CONFIG_LIMITS.STUDIO_SPOTLIGHT_SUBTITLE_MAX_LEN
+      ),
+      displayMode: normalizeStudioSpotlightDisplayMode(
+        rawStudioSpotlight.displayMode,
+        'HORIZONTAL_RUNWAY'
+      ),
+      cardLimit: normalizeRunwayLimit(rawStudioSpotlight.cardLimit, 8),
+      curatedModelSlugs: normalizeSlugArray(
+        rawStudioSpotlight.curatedModelSlugs,
+        HOMEPAGE_CONFIG_LIMITS.STUDIO_SPOTLIGHT_MAX_MODELS
+      ),
     },
     capsuleDrops: {
       titleId: normalizeBoundedText(
